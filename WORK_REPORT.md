@@ -256,3 +256,10 @@ INV_LEDGER.jsonl, .github/dependabot.yml (github-actions only — stdlib-only),
   проектом (мандат РШ-028/РШ-029), сценарий остаётся у пользователя (РШ-027).
   Статусы 061-070 в реестре: IMPLEMENTED_TESTS_PENDING до зелёного CI на
   точном HEAD.
+- Канал доставки волны 3 (наблюдаемо): push-канал в этой сессии недоступен
+  (git push без учётных данных окружения — could not read Username); волна
+  закоммичена локально в main (9 коммитов в фиксированном порядке, HEAD
+  b2895226…); для доставки собраны bundle (база 5df0cdf7 — последний
+  наблюдённый на GitHub HEAD) и format-patch серия — в deliverables сессии.
+  Статусы 061-070 остаются IMPLEMENTED_TESTS_PENDING до зелёного CI на точном
+  HEAD (ТЗ v2: локальные тесты — необходимое, но недостаточное условие).
