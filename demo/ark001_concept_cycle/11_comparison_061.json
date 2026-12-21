@@ -1,0 +1,117 @@
+{
+  "item_id": "GEN-PROD-061",
+  "source_title": "Сравнение концепций по оригинальности, выразительности, реализуемости и потенциалу.",
+  "algorithm_version": "1.1.0",
+  "project_id": "P-ARK-001",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "dimensions": [
+    "originality",
+    "expressiveness",
+    "feasibility",
+    "potential"
+  ],
+  "grading_scale": {
+    "min": 0,
+    "max": 5,
+    "semantics": "higher is better, human-supplied ordinal grade"
+  },
+  "assessor": "Concept Panel Lead",
+  "independent_reviewer": "Editor — независимая дорожка",
+  "assessments": [
+    {
+      "variant_id": "V1",
+      "dimensions": {
+        "originality": 4,
+        "expressiveness": 4,
+        "feasibility": 4,
+        "potential": 5
+      },
+      "rationale": "Сильнейший сериальный двигатель: паспорт целостности переигрывается в каждом эпизоде на новом носителе; средняя выразительность, высокая реализуемость.",
+      "evidence_refs": [
+        "DISC-ARK-001/He57aeb941e",
+        "AUD-ARK-V1"
+      ],
+      "assessed_by": "Concept Panel Lead"
+    },
+    {
+      "variant_id": "V2",
+      "dimensions": {
+        "originality": 3,
+        "expressiveness": 4,
+        "feasibility": 4,
+        "potential": 3
+      },
+      "rationale": "Добротный детектив о подмене и происхождении; интрига двойника знакома зрителю, потенциал сериальности средний.",
+      "evidence_refs": [
+        "DISC-ARK-001/H436126b96f",
+        "AUD-ARK-V2"
+      ],
+      "assessed_by": "Concept Panel Lead"
+    },
+    {
+      "variant_id": "V3",
+      "dimensions": {
+        "originality": 3,
+        "expressiveness": 3,
+        "feasibility": 5,
+        "potential": 4
+      },
+      "rationale": "Самый дешёвый в производстве и самый тёплый; конфликт мягче остальных, но эстафета даёт естественный сериальный ритм.",
+      "evidence_refs": [
+        "DISC-ARK-001/H911496e1b5",
+        "AUD-ARK-V3"
+      ],
+      "assessed_by": "Concept Panel Lead"
+    },
+    {
+      "variant_id": "V4",
+      "dimensions": {
+        "originality": 4,
+        "expressiveness": 5,
+        "feasibility": 3,
+        "potential": 3
+      },
+      "rationale": "Роскошный визуал зеркального зала; споры отражений дороги в производстве и рискованны для режиссуры.",
+      "evidence_refs": [
+        "DISC-ARK-001/Hb48644049b",
+        "AUD-ARK-V4"
+      ],
+      "assessed_by": "Concept Panel Lead"
+    }
+  ],
+  "dominance_pairs": [
+    {
+      "dominates": "V1",
+      "dominated": "V2",
+      "strictly_better_in": [
+        "originality",
+        "potential"
+      ]
+    }
+  ],
+  "pareto_front": [
+    "V1",
+    "V3",
+    "V4"
+  ],
+  "dominated_variants": [
+    "V2"
+  ],
+  "critical_thresholds": {
+    "originality": 2,
+    "expressiveness": 2,
+    "feasibility": 2,
+    "potential": 2
+  },
+  "vetoed_variants": [],
+  "selection_status": "NOT_SELECTED",
+  "approval_status": "NOT_APPROVED",
+  "guardrails": [
+    "Dimensions are never aggregated into a single scalar quality score; GENESIS 3.1 forbids a scalar AI-score.",
+    "Ordinal grades are human judgments recorded as evidence; they do not prove artistic originality by themselves.",
+    "The module computes the dominance relation only; choosing the concept is a separate decision (GEN-PROD-067).",
+    "Variants outside the Pareto front stay preserved in the package and may be restored by a later decision with a new comparison.",
+    "Optional critical thresholds apply the outranking veto (ELECTRE discordance): a variant below a declared critical level never sits on the front; thresholds are declared before the comparison, never adjusted after it."
+  ],
+  "comparison_sha256": "456ece63b41ed9dd5e2c01d74b5520147ba9f9c2cd13785c47c7eb3e464ba574"
+}

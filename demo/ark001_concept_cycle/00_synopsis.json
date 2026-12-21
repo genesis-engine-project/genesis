@@ -1,0 +1,12 @@
+{
+  "intent_id": "APO-ARK-001",
+  "objective": "Раскрыть тему «Протокол сохраняемой целостности: как знание остаётся знанием, когда меняется носитель» для детской серии «А ПОЧЕМУ?» в каноне «Дом Знаний», через опыт ребёнка и без слов-терминов",
+  "discovery_id": "DISC-ARK-001",
+  "selected_hypothesis_id": "He57aeb941e",
+  "selected_axes": {
+    "carrier": "migrating_book",
+    "opposing_force": "single_point",
+    "conserved_charge": "invariant_checklist"
+  },
+  "discovery_request_sha256": "f08dfbd5366673f584b7b4f849ffde4610edd93c2a6aaca11ee64a4186327134"
+}
