@@ -1,0 +1,63 @@
+{
+  "item_id": "GEN-PROD-062",
+  "source_title": "Проверка соответствия аудитории.",
+  "algorithm_version": "1.0.0",
+  "gate_type": "AUDIENCE_FIT",
+  "applicable": true,
+  "project_id": "P-ARK-001",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+  "checked_by": "Audience Reviewer — «А ПОЧЕМУ?»",
+  "checks": [
+    {
+      "variant_id": "V1",
+      "verdict": "PASS",
+      "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+      "evidence_refs": [
+        "AUD-ARK-V1"
+      ],
+      "audience_alignment_notes": "Переезд и спасаемая книга — опыт ребёнка; запугивание смягчено комичным смотрителем"
+    },
+    {
+      "variant_id": "V2",
+      "verdict": "PASS",
+      "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+      "evidence_refs": [
+        "AUD-ARK-V2"
+      ],
+      "audience_alignment_notes": "Детектив о двойнике читается детьми как «найди отличия»"
+    },
+    {
+      "variant_id": "V3",
+      "verdict": "PASS",
+      "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+      "evidence_refs": [
+        "AUD-ARK-V3"
+      ],
+      "audience_alignment_notes": "Эстафета и припев проверок доступны самым маленьким"
+    },
+    {
+      "variant_id": "V4",
+      "verdict": "PASS",
+      "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+      "evidence_refs": [
+        "AUD-ARK-V4"
+      ],
+      "audience_alignment_notes": "Спор зеркал — игра «кто прав?»; ледяные оковы стилизованы, не пугают"
+    }
+  ],
+  "per_variant": {
+    "V1": "PASS",
+    "V2": "PASS",
+    "V3": "PASS",
+    "V4": "PASS"
+  },
+  "gate_status": "PASS",
+  "guardrails": [
+    "Mandatory gate: WAIVED is not an allowed verdict for audience fit.",
+    "The checker must be independent of the package author; producer self-judgment is forbidden.",
+    "The declared audience is restated verbatim in every check for traceability.",
+    "PASS records alignment notes; FAIL records concrete findings; neither invents audience research."
+  ],
+  "gate_sha256": "d90fa34a3f028f635a06ddb432a73b099ef51c44f557855552e0e8d2893d9ef0"
+}

@@ -1,0 +1,62 @@
+{
+  "item_id": "GEN-PROD-063",
+  "source_title": "Проверка драматургического потенциала.",
+  "algorithm_version": "1.0.0",
+  "gate_type": "DRAMATIC_POTENTIAL",
+  "applicable": true,
+  "project_id": "P-ARK-001",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "checked_by": "Dramaturg",
+  "checks": [
+    {
+      "variant_id": "V1",
+      "verdict": "PASS",
+      "conflict_grounding": "necessity",
+      "stakes": "Знание книги потеряется при переезде без проверяемого паспорта",
+      "evidence_refs": [
+        "DRAMA-ARK-V1"
+      ]
+    },
+    {
+      "variant_id": "V2",
+      "verdict": "PASS",
+      "conflict_grounding": "necessity",
+      "stakes": "Настоящая печать навсегда уступит место двойнику",
+      "evidence_refs": [
+        "DRAMA-ARK-V2"
+      ]
+    },
+    {
+      "variant_id": "V3",
+      "verdict": "PASS",
+      "conflict_grounding": "necessity",
+      "stakes": "Последний узел отношений рассыплется до следующего звена",
+      "evidence_refs": [
+        "DRAMA-ARK-V3"
+      ]
+    },
+    {
+      "variant_id": "V4",
+      "verdict": "PASS",
+      "conflict_grounding": "necessity",
+      "stakes": "Живая копия останется в ледяных оковах, знание замирёт",
+      "evidence_refs": [
+        "DRAMA-ARK-V4"
+      ]
+    }
+  ],
+  "per_variant": {
+    "V1": "PASS",
+    "V2": "PASS",
+    "V3": "PASS",
+    "V4": "PASS"
+  },
+  "gate_status": "PASS",
+  "guardrails": [
+    "Mandatory gate: WAIVED is not an allowed verdict for dramatic potential.",
+    "PASS must declare the causal grounding: necessity or probability; unsupported conflict cannot pass.",
+    "The checker must be independent of the package author.",
+    "The module validates recorded review evidence; it does not grade drama or rewrite concepts."
+  ],
+  "gate_sha256": "ffb44a3be5febc80f75c1418815cd6d9b3291d9f95be6f9b5246ba2805c3a7cd"
+}

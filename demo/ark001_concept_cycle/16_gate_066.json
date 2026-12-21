@@ -1,0 +1,58 @@
+{
+  "item_id": "GEN-PROD-066",
+  "source_title": "Проверка возможности развития идеи в серию или франшизу, если это предусмотрено.",
+  "algorithm_version": "1.0.0",
+  "gate_type": "SERIES_FRANCHISE_POTENTIAL",
+  "applicable": true,
+  "series_planned": true,
+  "project_id": "P-ARK-001",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "checked_by": "Development Producer",
+  "checks": [
+    {
+      "variant_id": "V1",
+      "verdict": "PASS",
+      "serial_engine": "Каждый эпизод — новый носитель и новая проверка паспорта: глина, папирус, печать, свет, сеть",
+      "evidence_refs": [
+        "SERIES-ARK-V1"
+      ]
+    },
+    {
+      "variant_id": "V2",
+      "verdict": "PASS",
+      "serial_engine": "Витрина подмен время от времени подбрасывает новых двойников — соседи каждый раз сверяют заново",
+      "evidence_refs": [
+        "SERIES-ARK-V2"
+      ]
+    },
+    {
+      "variant_id": "V3",
+      "verdict": "PASS",
+      "serial_engine": "Эстафета продолжается: новое звено — новая эпоха и новый носитель с тем же ритуалом",
+      "evidence_refs": [
+        "SERIES-ARK-V3"
+      ]
+    },
+    {
+      "variant_id": "V4",
+      "verdict": "PASS",
+      "serial_engine": "В зал приходят новые «заморозки» и новые «переводы» — линейка измеряет каждый раз",
+      "evidence_refs": [
+        "SERIES-ARK-V4"
+      ]
+    }
+  ],
+  "per_variant": {
+    "V1": "PASS",
+    "V2": "PASS",
+    "V3": "PASS",
+    "V4": "PASS"
+  },
+  "gate_status": "PASS",
+  "guardrails": [
+    "When a series is planned, every variant needs a recorded verdict.",
+    "PASS requires an explicitly described serial dramatic engine.",
+    "The checker must be independent of the package author."
+  ],
+  "gate_sha256": "ddfa42d67d7e8800e2707e0b461b8d94255fc2084be5291d146b944d9e086a19"
+}

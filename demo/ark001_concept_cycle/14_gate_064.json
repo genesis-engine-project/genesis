@@ -1,0 +1,66 @@
+{
+  "item_id": "GEN-PROD-064",
+  "source_title": "Проверка визуального потенциала.",
+  "algorithm_version": "1.0.0",
+  "gate_type": "VISUAL_POTENTIAL",
+  "applicable": true,
+  "project_id": "P-ARK-001",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "checked_by": "Art Director",
+  "checks": [
+    {
+      "variant_id": "V1",
+      "verdict": "PASS",
+      "visual_promise_addressed": true,
+      "distinctive_mechanism_addressed": true,
+      "visual_notes": "Светлячки-инварианты читаются на светлом фоне Дома Знаний; паспорт — физический предмет",
+      "evidence_refs": [
+        "VIS-ARK-V1"
+      ]
+    },
+    {
+      "variant_id": "V2",
+      "verdict": "PASS",
+      "visual_promise_addressed": true,
+      "distinctive_mechanism_addressed": true,
+      "visual_notes": "Пустые «швы» двойника — контраст блеска и пустоты; сверка соседей — световые нити",
+      "evidence_refs": [
+        "VIS-ARK-V2"
+      ]
+    },
+    {
+      "variant_id": "V3",
+      "verdict": "PASS",
+      "visual_promise_addressed": true,
+      "distinctive_mechanism_addressed": true,
+      "visual_notes": "Коридор эпох: глина → папирус → бумага → свет; повтор припева-проверки",
+      "evidence_refs": [
+        "VIS-ARK-V3"
+      ]
+    },
+    {
+      "variant_id": "V4",
+      "verdict": "PASS",
+      "visual_promise_addressed": true,
+      "distinctive_mechanism_addressed": true,
+      "visual_notes": "Зеркальный зал: ледяное совершенство против полёта переводов; линейка — светящаяся мерная лента",
+      "evidence_refs": [
+        "VIS-ARK-V4"
+      ]
+    }
+  ],
+  "per_variant": {
+    "V1": "PASS",
+    "V2": "PASS",
+    "V3": "PASS",
+    "V4": "PASS"
+  },
+  "gate_status": "PASS",
+  "guardrails": [
+    "Mandatory gate: WAIVED is not an allowed verdict for visual potential.",
+    "PASS requires explicit confirmation that the visual promise and the distinctive mechanism were addressed.",
+    "The checker must be independent of the package author.",
+    "The module validates recorded review evidence; it does not judge taste or draw designs."
+  ],
+  "gate_sha256": "f0f355eb37cd9614d83c124fbb851975c120ea3b2c7d382f48d819b47db2c3d1"
+}

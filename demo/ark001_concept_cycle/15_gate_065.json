@@ -1,0 +1,126 @@
+{
+  "item_id": "GEN-PROD-065",
+  "source_title": "Проверка возможности создания выразительных анимационных сцен.",
+  "algorithm_version": "1.0.0",
+  "gate_type": "ANIMATIC_SCENE_EXPRESSIVENESS",
+  "applicable": true,
+  "project_id": "P-ARK-001",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "checked_by": "Animation Lead",
+  "checks": [
+    {
+      "variant_id": "V1",
+      "verdict": "PASS",
+      "scene_candidates": [
+        {
+          "scene_ref": "ARK-V1-S1",
+          "expressive_action": "Страница рассыпается, связи улетают светлячками в новый носитель",
+          "animation_techniques": [
+            "particle migration",
+            "secondary motion"
+          ]
+        },
+        {
+          "scene_ref": "ARK-V1-S2",
+          "expressive_action": "Замок башни щёлкает и не пускает проверку — пустой лист вместо галочек",
+          "animation_techniques": [
+            "anticipation",
+            "squash-and-stretch"
+          ]
+        }
+      ],
+      "evidence_refs": [
+        "ANIM-ARK-V1"
+      ]
+    },
+    {
+      "variant_id": "V2",
+      "verdict": "PASS",
+      "scene_candidates": [
+        {
+          "scene_ref": "ARK-V2-S1",
+          "expressive_action": "Двойник сверкает, но швы происхождения остаются пустыми при подсветке",
+          "animation_techniques": [
+            "contrast staging",
+            "light pass"
+          ]
+        },
+        {
+          "scene_ref": "ARK-V2-S2",
+          "expressive_action": "Соседи-зеркала тянут световые нити и собирают настоящую печать",
+          "animation_techniques": [
+            "line animation",
+            "rhythm"
+          ]
+        }
+      ],
+      "evidence_refs": [
+        "ANIM-ARK-V2"
+      ]
+    },
+    {
+      "variant_id": "V3",
+      "verdict": "PASS",
+      "scene_candidates": [
+        {
+          "scene_ref": "ARK-V3-S1",
+          "expressive_action": "Хранитель переписывает свиток: глина → папирус, проверки повторяются припевом",
+          "animation_techniques": [
+            "match-cut",
+            "repetition rhythm"
+          ]
+        },
+        {
+          "scene_ref": "ARK-V3-S2",
+          "expressive_action": "Последний узел мигает и дрожит до прихода нового звена",
+          "animation_techniques": [
+            "tension hold",
+            "micro-motion"
+          ]
+        }
+      ],
+      "evidence_refs": [
+        "ANIM-ARK-V3"
+      ]
+    },
+    {
+      "variant_id": "V4",
+      "verdict": "PASS",
+      "scene_candidates": [
+        {
+          "scene_ref": "ARK-V4-S1",
+          "expressive_action": "Ледяные оковы растут на копии, переводы разбиваются о приказ",
+          "animation_techniques": [
+            "ice growth",
+            "impact frames"
+          ]
+        },
+        {
+          "scene_ref": "ARK-V4-S2",
+          "expressive_action": "Линейка целостности измеряет обновление: полоса связей загорается зелёным",
+          "animation_techniques": [
+            "meter UI animation",
+            "color signaling"
+          ]
+        }
+      ],
+      "evidence_refs": [
+        "ANIM-ARK-V4"
+      ]
+    }
+  ],
+  "per_variant": {
+    "V1": "PASS",
+    "V2": "PASS",
+    "V3": "PASS",
+    "V4": "PASS"
+  },
+  "gate_status": "PASS",
+  "guardrails": [
+    "Mandatory gate: WAIVED is not an allowed verdict for animation expressiveness.",
+    "PASS requires at least two concrete scene candidates with named animation techniques.",
+    "The checker must be independent of the package author.",
+    "The module validates recorded evidence; it does not storyboard or invent scenes."
+  ],
+  "gate_sha256": "7da23c37355be0ec5bc78d50afb5b15362f8aa3e81e8001f82a65776998283ee"
+}
