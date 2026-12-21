@@ -1,0 +1,55 @@
+{
+  "item_id": "GEN-PROD-069",
+  "source_title": "Утверждение концепции.",
+  "algorithm_version": "1.1.0",
+  "concept_id": "P-ARK-001-CONCEPT-V1",
+  "project_id": "P-ARK-001",
+  "concept_package_sha256": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+  "concept_package_ref": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+  "decision": "APPROVED",
+  "answers": {
+    "q_audience_fit": true,
+    "q_dramatic_causality": true,
+    "q_visual_feasibility": true,
+    "q_gate_evidence_complete": true,
+    "q_rights_and_safety_clear": true
+  },
+  "question_text": {
+    "q_audience_fit": "Концепция соответствует объявленной аудитории и творческой цели.",
+    "q_dramatic_causality": "Центральный конфликт обоснован необходимостью или вероятностью.",
+    "q_visual_feasibility": "Визуальное обещание реализуемо в заявленном визуальном архетипе.",
+    "q_gate_evidence_complete": "Все врата GEN-PROD-062..066 имеют подписанные доказательства.",
+    "q_rights_and_safety_clear": "Правовые и безопасностные риски концепции отсутствуют или разрешены."
+  },
+  "approver": {
+    "name": "Polymath Agent — приёмка по достигнутому (РШ-029)",
+    "authority_role": "polymath_agent_mandate_rsh029",
+    "signature_ref": "SIG-069-ARK001",
+    "approved_on": "2026-12-22"
+  },
+  "mandate": {
+    "mandate_ref": "РШ-028/РШ-029 от 2026-12-21: приёмка по критерию достигнутого (AS-RV-7); сценарий остаётся у пользователя (РШ-027, AS-LC-7)",
+    "criteria_evidence_refs": [
+      "GEN-PROD-061: Pareto front {V1,V3,V4}, V2 доминирован, вето не сработало (пороги объявлены до сравнения)",
+      "GEN-PROD-062 gate PASS (Audience Reviewer)",
+      "GEN-PROD-063 gate PASS (Dramaturg)",
+      "GEN-PROD-064 gate PASS (Art Director)",
+      "GEN-PROD-065 gate PASS (Animation Lead)",
+      "GEN-PROD-066 gate PASS (Development Producer, series_planned=true)",
+      "GEN-PROD-067: selection record с authority_role=polymath_agent_mandate_rsh029",
+      "DISC-ARK-001: 64 гипотезы, 56 eligible, врата must_not_say (памятник, вечный сервер, культ автора)"
+    ],
+    "signoff": "мандат владельца: полимат-агент; критерии выполнены: q_audience_fit, q_dramatic_causality, q_visual_feasibility, q_gate_evidence_complete, q_rights_and_safety_clear"
+  },
+  "rejection_reason": null,
+  "guardrails": [
+    "APPROVED requires all five acceptance questions answered true; any false forces REJECTED.",
+    "The decision is cryptographically bound to the exact package hash.",
+    "An already approved package cannot be approved again; changes require a new package version.",
+    "The approver must differ from the packager; the module never approves by itself.",
+    "APPROVED unlocks GEN-PROD-070 (story structure); REJECTED returns the concept to rework.",
+    "Mandate decisions (polymath_agent_mandate_rsh029) require mandate_ref + per-question evidence and embed the AS-RV-7 signoff string; child-safety and science criteria are never weakened (AS-RV-7).",
+    "Screenplay approval downstream remains with the user (РШ-027, AS-LC-7); this record does not lift the project pause."
+  ],
+  "approval_sha256": "3c4927a9ae68de1c3164e82e84aa63130653d54cb06d0e86759ebefc0f44c499"
+}

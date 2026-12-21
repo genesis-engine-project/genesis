@@ -1,0 +1,116 @@
+{
+  "concept_package": {
+    "item_id": "GEN-PROD-068",
+    "source_title": "Формирование Concept Package.",
+    "algorithm_version": "1.0.0",
+    "concept_id": "P-ARK-001-CONCEPT-V1",
+    "project_id": "P-ARK-001",
+    "concept": {
+      "variant_id": "V1",
+      "working_title": "Паспорт ветхой книги",
+      "core_premise": "В Доме Знаний объявляют переезд: всё знание переносится в единственную Башню-Хранительницу. Почемучка замечает, что у ветхой книги есть «паспорт целостности» — лист проверяемых отношений (происхождение, доступность, проверка), который переживёт любую башню.",
+      "central_idea": "Хранилище может быть одним и хрупким, но сохраняющийся заряд знания — паспорт проверяемых отношений, переезжающий с носителя на носитель.",
+      "theme_expression": "Менять можно всё — носитель, форму, язык, — пока живы проверяемые отношения, благодаря которым знание остаётся знанием.",
+      "protagonist": "Почемучка",
+      "protagonist_goal": "Переписать ветхую книгу на новый носитель, не потеряв ни одной проверяемой связи.",
+      "opposing_force": "Башня-Хранительница: удобная единственная точка, где все проверки под замком смотрителя и не запускаются без него.",
+      "central_conflict": "Удобство единственной точки против проверяемости отношений.",
+      "world_and_setting": "Дом Знаний и зал переезда; голографические карточки Ипсилона; хроно-лайнер «Ньютон-1» Профессора Вектора на фоне.",
+      "distinctive_mechanism": "Паспорт целостности как игровой предмет: ребёнок сам ставит галочки проверок и переносит их с носителя на носитель.",
+      "emotional_promise": "Тревога «потеряем знание при переезде» → радость «проверка всё поймала».",
+      "visual_promise": "Страницы ветхой книги рассыпаются, а их связи улетают светлячками-инвариантами на новый носитель.",
+      "logline": "Когда Дом Знаний переезжает в единственную Башню-Хранительницу, Почемучка спасает ветхую книгу не башней, а паспортом проверяемых отношений, который переживает любой носитель.",
+      "story_direction": "Башня сначала кажется ответом на все беды; первая поломка в одной точке меняет доверие героев.",
+      "ending_direction": "Паспорт живёт и переезжает дальше; башня остаётся удобной, но не единственной хранительницей.",
+      "tradeoffs": "Ясный игровой механизм и сильный сериальный двигатель; грозная башня может напугать самых маленьких — смягчается комичным смотрителем.",
+      "departure_from_source": "Вместо отдельной теоремы — сам механизм сохранения знания через века (от Багдадского Дома Мудрости, эп. 16, до современных носителей)."
+    },
+    "lineage": {
+      "GEN-PROD-059_synopsis_sha256": "64221844760f71306a031e30256474a76e58e2757794a9c58db92425870d9b81",
+      "GEN-PROD-060_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+      "GEN-PROD-061_comparison_sha256": "456ece63b41ed9dd5e2c01d74b5520147ba9f9c2cd13785c47c7eb3e464ba574",
+      "gates": {
+        "GEN-PROD-062": "d90fa34a3f028f635a06ddb432a73b099ef51c44f557855552e0e8d2893d9ef0",
+        "GEN-PROD-063": "ffb44a3be5febc80f75c1418815cd6d9b3291d9f95be6f9b5246ba2805c3a7cd",
+        "GEN-PROD-064": "f0f355eb37cd9614d83c124fbb851975c120ea3b2c7d382f48d819b47db2c3d1",
+        "GEN-PROD-065": "7da23c37355be0ec5bc78d50afb5b15362f8aa3e81e8001f82a65776998283ee",
+        "GEN-PROD-066": {
+          "gate_sha256": "ddfa42d67d7e8800e2707e0b461b8d94255fc2084be5291d146b944d9e086a19",
+          "disposition": "PASSED"
+        }
+      },
+      "GEN-PROD-067_selection_sha256": "a348703deef143456552aff22faa8b481bc00ae2f7163607a9cebb1c50fabb27"
+    },
+    "frozen_acceptance_contract": {
+      "contract_id": "ACCEPTANCE_CONTRACT_V1",
+      "frozen_before_production": true,
+      "frozen_at_item": "GEN-PROD-068",
+      "hard_constraints": {
+        "duration_range_seconds": [
+          60.0,
+          120.0
+        ],
+        "resolution": "3840x2160",
+        "rights_clean": true,
+        "max_retry_budget_per_shot": 3
+      },
+      "gates": {
+        "L0_technical": {
+          "decodability": 1.0,
+          "zero_corrupt_frames": true
+        },
+        "L1_structural": {
+          "otio_coverage": 1.0,
+          "scene_adherence": true
+        },
+        "L2_artistic": {
+          "narrative_causality_verified": true,
+          "human_signoff": true
+        },
+        "L3_audience": {
+          "t1_child_comprehension_passed": true
+        }
+      },
+      "judge_ensemble": {
+        "min_distinct_model_families": 3,
+        "self_preference_bias_elimination": true
+      }
+    },
+    "packaged_by": "Polymath Agent — сборка пакета (РШ-028)",
+    "packaged_on": "2026-12-22",
+    "package_status": "ASSEMBLED_PENDING_APPROVAL",
+    "approval_status": "NOT_APPROVED",
+    "guardrails": [
+      "The acceptance contract is frozen here and cannot be relaxed after production starts.",
+      "A waived conditional gate is recorded with its reason and authority, never silently.",
+      "The Concept Package is not an approval; approval is a separate human gate (GEN-PROD-069).",
+      "After approval the package hash becomes the concept_package_ref consumed by GEN-PROD-070."
+    ],
+    "concept_package_sha256": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4"
+  },
+  "concept_package_sha256": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+  "decision": "APPROVED",
+  "approver": "Polymath Agent — приёмка по достигнутому (РШ-029)",
+  "authority_role": "polymath_agent_mandate_rsh029",
+  "mandate_ref": "РШ-028/РШ-029 от 2026-12-21: приёмка по критерию достигнутого (AS-RV-7); сценарий остаётся у пользователя (РШ-027, AS-LC-7)",
+  "criteria_evidence_refs": [
+    "GEN-PROD-061: Pareto front {V1,V3,V4}, V2 доминирован, вето не сработало (пороги объявлены до сравнения)",
+    "GEN-PROD-062 gate PASS (Audience Reviewer)",
+    "GEN-PROD-063 gate PASS (Dramaturg)",
+    "GEN-PROD-064 gate PASS (Art Director)",
+    "GEN-PROD-065 gate PASS (Animation Lead)",
+    "GEN-PROD-066 gate PASS (Development Producer, series_planned=true)",
+    "GEN-PROD-067: selection record с authority_role=polymath_agent_mandate_rsh029",
+    "DISC-ARK-001: 64 гипотезы, 56 eligible, врата must_not_say (памятник, вечный сервер, культ автора)"
+  ],
+  "answers": {
+    "q_audience_fit": true,
+    "q_dramatic_causality": true,
+    "q_visual_feasibility": true,
+    "q_gate_evidence_complete": true,
+    "q_rights_and_safety_clear": true
+  },
+  "signature_ref": "SIG-069-ARK001",
+  "approved_on": "2026-12-22",
+  "rejection_reason": null
+}
