@@ -1,0 +1,66 @@
+{
+  "item_id": "GEN-PROD-067",
+  "source_title": "Выбор основной концепции.",
+  "algorithm_version": "1.1.0",
+  "project_id": "P-ARK-001",
+  "upstream_synopsis_sha256": "64221844760f71306a031e30256474a76e58e2757794a9c58db92425870d9b81",
+  "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+  "comparison_sha256": "456ece63b41ed9dd5e2c01d74b5520147ba9f9c2cd13785c47c7eb3e464ba574",
+  "pareto_front": [
+    "V1",
+    "V3",
+    "V4"
+  ],
+  "selected_variant_id": "V1",
+  "selected_variant": {
+    "variant_id": "V1",
+    "working_title": "Паспорт ветхой книги",
+    "core_premise": "В Доме Знаний объявляют переезд: всё знание переносится в единственную Башню-Хранительницу. Почемучка замечает, что у ветхой книги есть «паспорт целостности» — лист проверяемых отношений (происхождение, доступность, проверка), который переживёт любую башню.",
+    "central_idea": "Хранилище может быть одним и хрупким, но сохраняющийся заряд знания — паспорт проверяемых отношений, переезжающий с носителя на носитель.",
+    "theme_expression": "Менять можно всё — носитель, форму, язык, — пока живы проверяемые отношения, благодаря которым знание остаётся знанием.",
+    "protagonist": "Почемучка",
+    "protagonist_goal": "Переписать ветхую книгу на новый носитель, не потеряв ни одной проверяемой связи.",
+    "opposing_force": "Башня-Хранительница: удобная единственная точка, где все проверки под замком смотрителя и не запускаются без него.",
+    "central_conflict": "Удобство единственной точки против проверяемости отношений.",
+    "world_and_setting": "Дом Знаний и зал переезда; голографические карточки Ипсилона; хроно-лайнер «Ньютон-1» Профессора Вектора на фоне.",
+    "distinctive_mechanism": "Паспорт целостности как игровой предмет: ребёнок сам ставит галочки проверок и переносит их с носителя на носитель.",
+    "emotional_promise": "Тревога «потеряем знание при переезде» → радость «проверка всё поймала».",
+    "visual_promise": "Страницы ветхой книги рассыпаются, а их связи улетают светлячками-инвариантами на новый носитель.",
+    "logline": "Когда Дом Знаний переезжает в единственную Башню-Хранительницу, Почемучка спасает ветхую книгу не башней, а паспортом проверяемых отношений, который переживает любой носитель.",
+    "story_direction": "Башня сначала кажется ответом на все беды; первая поломка в одной точке меняет доверие героев.",
+    "ending_direction": "Паспорт живёт и переезжает дальше; башня остаётся удобной, но не единственной хранительницей.",
+    "tradeoffs": "Ясный игровой механизм и сильный сериальный двигатель; грозная башня может напугать самых маленьких — смягчается комичным смотрителем.",
+    "departure_from_source": "Вместо отдельной теоремы — сам механизм сохранения знания через века (от Багдадского Дома Мудрости, эп. 16, до современных носителей)."
+  },
+  "not_selected_front_candidates": [
+    "V3",
+    "V4"
+  ],
+  "gate_binding": {
+    "GEN-PROD-062": "d90fa34a3f028f635a06ddb432a73b099ef51c44f557855552e0e8d2893d9ef0",
+    "GEN-PROD-063": "ffb44a3be5febc80f75c1418815cd6d9b3291d9f95be6f9b5246ba2805c3a7cd",
+    "GEN-PROD-064": "f0f355eb37cd9614d83c124fbb851975c120ea3b2c7d382f48d819b47db2c3d1",
+    "GEN-PROD-065": "7da23c37355be0ec5bc78d50afb5b15362f8aa3e81e8001f82a65776998283ee",
+    "GEN-PROD-066": {
+      "gate_sha256": "ddfa42d67d7e8800e2707e0b461b8d94255fc2084be5291d146b944d9e086a19",
+      "disposition": "PASSED"
+    }
+  },
+  "decision": {
+    "decided_by": "Polymath Agent (мандат владельца РШ-028/РШ-029)",
+    "authority_role": "polymath_agent_mandate_rsh029",
+    "decided_on": "2026-12-22",
+    "decision_rationale": "Выбор из недоминируемого фронта {V1, V3, V4} (V2 доминируется V1) по критериям, объявленным до сравнения: (1) максимальный потенциал (5/5) и сериальный двигатель — паспорт целостности переигрывается на каждом носителе; (2) реализуемость 4/5 против 3/5 у V4 при достаточной выразительности; (3) прямой носитель темы мандата — «менять можно всё, пока живы проверяемые отношения». Разнообразие пакета подтверждено: 4 протагониста, 4 конфликта, логлайны не совпадают (Jaccard < 0.8)."
+  },
+  "selection_status": "SELECTED_PENDING_APPROVAL",
+  "approval_status": "NOT_APPROVED",
+  "guardrails": [
+    "The module never chooses between non-dominated alternatives; the named authority decides under the owner mandate (РШ-028/РШ-029).",
+    "A dominated or vetoed variant can never be selected, even by an authority.",
+    "Mandatory gates 062-065 must be PASS; 066 must be PASS or consciously WAIVED.",
+    "All upstream SHA-256 bindings are verified before the record is issued.",
+    "The diversity guard rejects near-duplicate variants (Doshi & Hauser 2024): distinct dramatic engines and protagonists are required; logline similarity above 0.8 blocks selection.",
+    "Approval of the selection is a separate gate (GEN-PROD-069); screenplay approval remains with the user (РШ-027, AS-LC-7)."
+  ],
+  "selection_sha256": "a348703deef143456552aff22faa8b481bc00ae2f7163607a9cebb1c50fabb27"
+}

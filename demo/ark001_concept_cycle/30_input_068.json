@@ -1,0 +1,457 @@
+{
+  "selection_record": {
+    "item_id": "GEN-PROD-067",
+    "source_title": "Выбор основной концепции.",
+    "algorithm_version": "1.1.0",
+    "project_id": "P-ARK-001",
+    "upstream_synopsis_sha256": "64221844760f71306a031e30256474a76e58e2757794a9c58db92425870d9b81",
+    "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+    "comparison_sha256": "456ece63b41ed9dd5e2c01d74b5520147ba9f9c2cd13785c47c7eb3e464ba574",
+    "pareto_front": [
+      "V1",
+      "V3",
+      "V4"
+    ],
+    "selected_variant_id": "V1",
+    "selected_variant": {
+      "variant_id": "V1",
+      "working_title": "Паспорт ветхой книги",
+      "core_premise": "В Доме Знаний объявляют переезд: всё знание переносится в единственную Башню-Хранительницу. Почемучка замечает, что у ветхой книги есть «паспорт целостности» — лист проверяемых отношений (происхождение, доступность, проверка), который переживёт любую башню.",
+      "central_idea": "Хранилище может быть одним и хрупким, но сохраняющийся заряд знания — паспорт проверяемых отношений, переезжающий с носителя на носитель.",
+      "theme_expression": "Менять можно всё — носитель, форму, язык, — пока живы проверяемые отношения, благодаря которым знание остаётся знанием.",
+      "protagonist": "Почемучка",
+      "protagonist_goal": "Переписать ветхую книгу на новый носитель, не потеряв ни одной проверяемой связи.",
+      "opposing_force": "Башня-Хранительница: удобная единственная точка, где все проверки под замком смотрителя и не запускаются без него.",
+      "central_conflict": "Удобство единственной точки против проверяемости отношений.",
+      "world_and_setting": "Дом Знаний и зал переезда; голографические карточки Ипсилона; хроно-лайнер «Ньютон-1» Профессора Вектора на фоне.",
+      "distinctive_mechanism": "Паспорт целостности как игровой предмет: ребёнок сам ставит галочки проверок и переносит их с носителя на носитель.",
+      "emotional_promise": "Тревога «потеряем знание при переезде» → радость «проверка всё поймала».",
+      "visual_promise": "Страницы ветхой книги рассыпаются, а их связи улетают светлячками-инвариантами на новый носитель.",
+      "logline": "Когда Дом Знаний переезжает в единственную Башню-Хранительницу, Почемучка спасает ветхую книгу не башней, а паспортом проверяемых отношений, который переживает любой носитель.",
+      "story_direction": "Башня сначала кажется ответом на все беды; первая поломка в одной точке меняет доверие героев.",
+      "ending_direction": "Паспорт живёт и переезжает дальше; башня остаётся удобной, но не единственной хранительницей.",
+      "tradeoffs": "Ясный игровой механизм и сильный сериальный двигатель; грозная башня может напугать самых маленьких — смягчается комичным смотрителем.",
+      "departure_from_source": "Вместо отдельной теоремы — сам механизм сохранения знания через века (от Багдадского Дома Мудрости, эп. 16, до современных носителей)."
+    },
+    "not_selected_front_candidates": [
+      "V3",
+      "V4"
+    ],
+    "gate_binding": {
+      "GEN-PROD-062": "d90fa34a3f028f635a06ddb432a73b099ef51c44f557855552e0e8d2893d9ef0",
+      "GEN-PROD-063": "ffb44a3be5febc80f75c1418815cd6d9b3291d9f95be6f9b5246ba2805c3a7cd",
+      "GEN-PROD-064": "f0f355eb37cd9614d83c124fbb851975c120ea3b2c7d382f48d819b47db2c3d1",
+      "GEN-PROD-065": "7da23c37355be0ec5bc78d50afb5b15362f8aa3e81e8001f82a65776998283ee",
+      "GEN-PROD-066": {
+        "gate_sha256": "ddfa42d67d7e8800e2707e0b461b8d94255fc2084be5291d146b944d9e086a19",
+        "disposition": "PASSED"
+      }
+    },
+    "decision": {
+      "decided_by": "Polymath Agent (мандат владельца РШ-028/РШ-029)",
+      "authority_role": "polymath_agent_mandate_rsh029",
+      "decided_on": "2026-12-22",
+      "decision_rationale": "Выбор из недоминируемого фронта {V1, V3, V4} (V2 доминируется V1) по критериям, объявленным до сравнения: (1) максимальный потенциал (5/5) и сериальный двигатель — паспорт целостности переигрывается на каждом носителе; (2) реализуемость 4/5 против 3/5 у V4 при достаточной выразительности; (3) прямой носитель темы мандата — «менять можно всё, пока живы проверяемые отношения». Разнообразие пакета подтверждено: 4 протагониста, 4 конфликта, логлайны не совпадают (Jaccard < 0.8)."
+    },
+    "selection_status": "SELECTED_PENDING_APPROVAL",
+    "approval_status": "NOT_APPROVED",
+    "guardrails": [
+      "The module never chooses between non-dominated alternatives; the named authority decides under the owner mandate (РШ-028/РШ-029).",
+      "A dominated or vetoed variant can never be selected, even by an authority.",
+      "Mandatory gates 062-065 must be PASS; 066 must be PASS or consciously WAIVED.",
+      "All upstream SHA-256 bindings are verified before the record is issued.",
+      "The diversity guard rejects near-duplicate variants (Doshi & Hauser 2024): distinct dramatic engines and protagonists are required; logline similarity above 0.8 blocks selection.",
+      "Approval of the selection is a separate gate (GEN-PROD-069); screenplay approval remains with the user (РШ-027, AS-LC-7)."
+    ],
+    "selection_sha256": "a348703deef143456552aff22faa8b481bc00ae2f7163607a9cebb1c50fabb27"
+  },
+  "selection_sha256": "a348703deef143456552aff22faa8b481bc00ae2f7163607a9cebb1c50fabb27",
+  "gate_results": {
+    "GEN-PROD-062": {
+      "item_id": "GEN-PROD-062",
+      "source_title": "Проверка соответствия аудитории.",
+      "algorithm_version": "1.0.0",
+      "gate_type": "AUDIENCE_FIT",
+      "applicable": true,
+      "project_id": "P-ARK-001",
+      "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+      "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+      "checked_by": "Audience Reviewer — «А ПОЧЕМУ?»",
+      "checks": [
+        {
+          "variant_id": "V1",
+          "verdict": "PASS",
+          "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+          "evidence_refs": [
+            "AUD-ARK-V1"
+          ],
+          "audience_alignment_notes": "Переезд и спасаемая книга — опыт ребёнка; запугивание смягчено комичным смотрителем"
+        },
+        {
+          "variant_id": "V2",
+          "verdict": "PASS",
+          "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+          "evidence_refs": [
+            "AUD-ARK-V2"
+          ],
+          "audience_alignment_notes": "Детектив о двойнике читается детьми как «найди отличия»"
+        },
+        {
+          "variant_id": "V3",
+          "verdict": "PASS",
+          "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+          "evidence_refs": [
+            "AUD-ARK-V3"
+          ],
+          "audience_alignment_notes": "Эстафета и припев проверок доступны самым маленьким"
+        },
+        {
+          "variant_id": "V4",
+          "verdict": "PASS",
+          "declared_audience": "Дети 6–10 и семьи (формат «А ПОЧЕМУ?»)",
+          "evidence_refs": [
+            "AUD-ARK-V4"
+          ],
+          "audience_alignment_notes": "Спор зеркал — игра «кто прав?»; ледяные оковы стилизованы, не пугают"
+        }
+      ],
+      "per_variant": {
+        "V1": "PASS",
+        "V2": "PASS",
+        "V3": "PASS",
+        "V4": "PASS"
+      },
+      "gate_status": "PASS",
+      "guardrails": [
+        "Mandatory gate: WAIVED is not an allowed verdict for audience fit.",
+        "The checker must be independent of the package author; producer self-judgment is forbidden.",
+        "The declared audience is restated verbatim in every check for traceability.",
+        "PASS records alignment notes; FAIL records concrete findings; neither invents audience research."
+      ],
+      "gate_sha256": "d90fa34a3f028f635a06ddb432a73b099ef51c44f557855552e0e8d2893d9ef0"
+    },
+    "GEN-PROD-063": {
+      "item_id": "GEN-PROD-063",
+      "source_title": "Проверка драматургического потенциала.",
+      "algorithm_version": "1.0.0",
+      "gate_type": "DRAMATIC_POTENTIAL",
+      "applicable": true,
+      "project_id": "P-ARK-001",
+      "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+      "checked_by": "Dramaturg",
+      "checks": [
+        {
+          "variant_id": "V1",
+          "verdict": "PASS",
+          "conflict_grounding": "necessity",
+          "stakes": "Знание книги потеряется при переезде без проверяемого паспорта",
+          "evidence_refs": [
+            "DRAMA-ARK-V1"
+          ]
+        },
+        {
+          "variant_id": "V2",
+          "verdict": "PASS",
+          "conflict_grounding": "necessity",
+          "stakes": "Настоящая печать навсегда уступит место двойнику",
+          "evidence_refs": [
+            "DRAMA-ARK-V2"
+          ]
+        },
+        {
+          "variant_id": "V3",
+          "verdict": "PASS",
+          "conflict_grounding": "necessity",
+          "stakes": "Последний узел отношений рассыплется до следующего звена",
+          "evidence_refs": [
+            "DRAMA-ARK-V3"
+          ]
+        },
+        {
+          "variant_id": "V4",
+          "verdict": "PASS",
+          "conflict_grounding": "necessity",
+          "stakes": "Живая копия останется в ледяных оковах, знание замирёт",
+          "evidence_refs": [
+            "DRAMA-ARK-V4"
+          ]
+        }
+      ],
+      "per_variant": {
+        "V1": "PASS",
+        "V2": "PASS",
+        "V3": "PASS",
+        "V4": "PASS"
+      },
+      "gate_status": "PASS",
+      "guardrails": [
+        "Mandatory gate: WAIVED is not an allowed verdict for dramatic potential.",
+        "PASS must declare the causal grounding: necessity or probability; unsupported conflict cannot pass.",
+        "The checker must be independent of the package author.",
+        "The module validates recorded review evidence; it does not grade drama or rewrite concepts."
+      ],
+      "gate_sha256": "ffb44a3be5febc80f75c1418815cd6d9b3291d9f95be6f9b5246ba2805c3a7cd"
+    },
+    "GEN-PROD-064": {
+      "item_id": "GEN-PROD-064",
+      "source_title": "Проверка визуального потенциала.",
+      "algorithm_version": "1.0.0",
+      "gate_type": "VISUAL_POTENTIAL",
+      "applicable": true,
+      "project_id": "P-ARK-001",
+      "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+      "checked_by": "Art Director",
+      "checks": [
+        {
+          "variant_id": "V1",
+          "verdict": "PASS",
+          "visual_promise_addressed": true,
+          "distinctive_mechanism_addressed": true,
+          "visual_notes": "Светлячки-инварианты читаются на светлом фоне Дома Знаний; паспорт — физический предмет",
+          "evidence_refs": [
+            "VIS-ARK-V1"
+          ]
+        },
+        {
+          "variant_id": "V2",
+          "verdict": "PASS",
+          "visual_promise_addressed": true,
+          "distinctive_mechanism_addressed": true,
+          "visual_notes": "Пустые «швы» двойника — контраст блеска и пустоты; сверка соседей — световые нити",
+          "evidence_refs": [
+            "VIS-ARK-V2"
+          ]
+        },
+        {
+          "variant_id": "V3",
+          "verdict": "PASS",
+          "visual_promise_addressed": true,
+          "distinctive_mechanism_addressed": true,
+          "visual_notes": "Коридор эпох: глина → папирус → бумага → свет; повтор припева-проверки",
+          "evidence_refs": [
+            "VIS-ARK-V3"
+          ]
+        },
+        {
+          "variant_id": "V4",
+          "verdict": "PASS",
+          "visual_promise_addressed": true,
+          "distinctive_mechanism_addressed": true,
+          "visual_notes": "Зеркальный зал: ледяное совершенство против полёта переводов; линейка — светящаяся мерная лента",
+          "evidence_refs": [
+            "VIS-ARK-V4"
+          ]
+        }
+      ],
+      "per_variant": {
+        "V1": "PASS",
+        "V2": "PASS",
+        "V3": "PASS",
+        "V4": "PASS"
+      },
+      "gate_status": "PASS",
+      "guardrails": [
+        "Mandatory gate: WAIVED is not an allowed verdict for visual potential.",
+        "PASS requires explicit confirmation that the visual promise and the distinctive mechanism were addressed.",
+        "The checker must be independent of the package author.",
+        "The module validates recorded review evidence; it does not judge taste or draw designs."
+      ],
+      "gate_sha256": "f0f355eb37cd9614d83c124fbb851975c120ea3b2c7d382f48d819b47db2c3d1"
+    },
+    "GEN-PROD-065": {
+      "item_id": "GEN-PROD-065",
+      "source_title": "Проверка возможности создания выразительных анимационных сцен.",
+      "algorithm_version": "1.0.0",
+      "gate_type": "ANIMATIC_SCENE_EXPRESSIVENESS",
+      "applicable": true,
+      "project_id": "P-ARK-001",
+      "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+      "checked_by": "Animation Lead",
+      "checks": [
+        {
+          "variant_id": "V1",
+          "verdict": "PASS",
+          "scene_candidates": [
+            {
+              "scene_ref": "ARK-V1-S1",
+              "expressive_action": "Страница рассыпается, связи улетают светлячками в новый носитель",
+              "animation_techniques": [
+                "particle migration",
+                "secondary motion"
+              ]
+            },
+            {
+              "scene_ref": "ARK-V1-S2",
+              "expressive_action": "Замок башни щёлкает и не пускает проверку — пустой лист вместо галочек",
+              "animation_techniques": [
+                "anticipation",
+                "squash-and-stretch"
+              ]
+            }
+          ],
+          "evidence_refs": [
+            "ANIM-ARK-V1"
+          ]
+        },
+        {
+          "variant_id": "V2",
+          "verdict": "PASS",
+          "scene_candidates": [
+            {
+              "scene_ref": "ARK-V2-S1",
+              "expressive_action": "Двойник сверкает, но швы происхождения остаются пустыми при подсветке",
+              "animation_techniques": [
+                "contrast staging",
+                "light pass"
+              ]
+            },
+            {
+              "scene_ref": "ARK-V2-S2",
+              "expressive_action": "Соседи-зеркала тянут световые нити и собирают настоящую печать",
+              "animation_techniques": [
+                "line animation",
+                "rhythm"
+              ]
+            }
+          ],
+          "evidence_refs": [
+            "ANIM-ARK-V2"
+          ]
+        },
+        {
+          "variant_id": "V3",
+          "verdict": "PASS",
+          "scene_candidates": [
+            {
+              "scene_ref": "ARK-V3-S1",
+              "expressive_action": "Хранитель переписывает свиток: глина → папирус, проверки повторяются припевом",
+              "animation_techniques": [
+                "match-cut",
+                "repetition rhythm"
+              ]
+            },
+            {
+              "scene_ref": "ARK-V3-S2",
+              "expressive_action": "Последний узел мигает и дрожит до прихода нового звена",
+              "animation_techniques": [
+                "tension hold",
+                "micro-motion"
+              ]
+            }
+          ],
+          "evidence_refs": [
+            "ANIM-ARK-V3"
+          ]
+        },
+        {
+          "variant_id": "V4",
+          "verdict": "PASS",
+          "scene_candidates": [
+            {
+              "scene_ref": "ARK-V4-S1",
+              "expressive_action": "Ледяные оковы растут на копии, переводы разбиваются о приказ",
+              "animation_techniques": [
+                "ice growth",
+                "impact frames"
+              ]
+            },
+            {
+              "scene_ref": "ARK-V4-S2",
+              "expressive_action": "Линейка целостности измеряет обновление: полоса связей загорается зелёным",
+              "animation_techniques": [
+                "meter UI animation",
+                "color signaling"
+              ]
+            }
+          ],
+          "evidence_refs": [
+            "ANIM-ARK-V4"
+          ]
+        }
+      ],
+      "per_variant": {
+        "V1": "PASS",
+        "V2": "PASS",
+        "V3": "PASS",
+        "V4": "PASS"
+      },
+      "gate_status": "PASS",
+      "guardrails": [
+        "Mandatory gate: WAIVED is not an allowed verdict for animation expressiveness.",
+        "PASS requires at least two concrete scene candidates with named animation techniques.",
+        "The checker must be independent of the package author.",
+        "The module validates recorded evidence; it does not storyboard or invent scenes."
+      ],
+      "gate_sha256": "7da23c37355be0ec5bc78d50afb5b15362f8aa3e81e8001f82a65776998283ee"
+    },
+    "GEN-PROD-066": {
+      "item_id": "GEN-PROD-066",
+      "source_title": "Проверка возможности развития идеи в серию или франшизу, если это предусмотрено.",
+      "algorithm_version": "1.0.0",
+      "gate_type": "SERIES_FRANCHISE_POTENTIAL",
+      "applicable": true,
+      "series_planned": true,
+      "project_id": "P-ARK-001",
+      "upstream_variants_sha256": "7c580071d04982cb2315adbe2ae33d667963b4e5b6b03e2268f901c91be9077b",
+      "checked_by": "Development Producer",
+      "checks": [
+        {
+          "variant_id": "V1",
+          "verdict": "PASS",
+          "serial_engine": "Каждый эпизод — новый носитель и новая проверка паспорта: глина, папирус, печать, свет, сеть",
+          "evidence_refs": [
+            "SERIES-ARK-V1"
+          ]
+        },
+        {
+          "variant_id": "V2",
+          "verdict": "PASS",
+          "serial_engine": "Витрина подмен время от времени подбрасывает новых двойников — соседи каждый раз сверяют заново",
+          "evidence_refs": [
+            "SERIES-ARK-V2"
+          ]
+        },
+        {
+          "variant_id": "V3",
+          "verdict": "PASS",
+          "serial_engine": "Эстафета продолжается: новое звено — новая эпоха и новый носитель с тем же ритуалом",
+          "evidence_refs": [
+            "SERIES-ARK-V3"
+          ]
+        },
+        {
+          "variant_id": "V4",
+          "verdict": "PASS",
+          "serial_engine": "В зал приходят новые «заморозки» и новые «переводы» — линейка измеряет каждый раз",
+          "evidence_refs": [
+            "SERIES-ARK-V4"
+          ]
+        }
+      ],
+      "per_variant": {
+        "V1": "PASS",
+        "V2": "PASS",
+        "V3": "PASS",
+        "V4": "PASS"
+      },
+      "gate_status": "PASS",
+      "guardrails": [
+        "When a series is planned, every variant needs a recorded verdict.",
+        "PASS requires an explicitly described serial dramatic engine.",
+        "The checker must be independent of the package author."
+      ],
+      "gate_sha256": "ddfa42d67d7e8800e2707e0b461b8d94255fc2084be5291d146b944d9e086a19"
+    }
+  },
+  "packaged_by": "Polymath Agent — сборка пакета (РШ-028)",
+  "packaged_on": "2026-12-22",
+  "acceptance_contract": {
+    "duration_range_seconds": [
+      60.0,
+      120.0
+    ],
+    "resolution": "3840x2160",
+    "rights_clean": true,
+    "max_retry_budget_per_shot": 3
+  }
+}
