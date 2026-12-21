@@ -1,0 +1,168 @@
+{
+  "schema_version": "genesis.discovery.v1",
+  "discovery_id": "DISC-ARK-001",
+  "intent": {
+    "intent_id": "APO-ARK-001",
+    "objective": "Раскрыть тему «Протокол сохраняемой целостности: как знание остаётся знанием, когда меняется носитель» для детской серии «А ПОЧЕМУ?» в каноне «Дом Знаний», через опыт ребёнка и без слов-терминов",
+    "subject": "как знание остаётся знанием при смене носителя",
+    "required_outputs": ["story_reel_plan"],
+    "duration_budget_s": {"min": 150, "max": 300},
+    "must_not_say": ["памятник", "вечный сервер", "культ автора"],
+    "required_expressions": ["носитель", "отношения", "проверка"],
+    "required_beats": ["setup", "stimulus", "turn", "resolution"]
+  },
+  "criteria": [
+    {"id": "distinct", "kind": "pairwise_distinctiveness", "weight": 0.4},
+    {"id": "balance", "kind": "beat_balance", "weight": 0.3},
+    {"id": "margin", "kind": "duration_margin", "weight": 0.2},
+    {"id": "depth", "kind": "expression_depth", "weight": 0.1}
+  ],
+  "axes": [
+    {
+      "id": "carrier",
+      "title": "Носитель встречи с темой",
+      "variants": [
+        {
+          "id": "migrating_book",
+          "pitch": "Тема «{subject}» раскрывается через ветхую книгу из Дома Знаний, которая переезжает на новый носитель, пока Почемучка сверяет её отношения",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель"], "seconds": 22},
+            {"beat": "stimulus", "tags": ["отношения"], "seconds": 18},
+            {"beat": "turn", "tags": ["проверка", "отношения"], "seconds": 20},
+            {"beat": "resolution", "tags": ["носитель", "отношения", "проверка"], "seconds": 16}
+          ]
+        },
+        {
+          "id": "broken_stamp",
+          "pitch": "Знак-печать с витрины Дома Знаний перестаёт совпадать со своей копией, и Почемучка ловит подмену проверкой отношений",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель", "проверка"], "seconds": 20},
+            {"beat": "stimulus", "tags": ["носитель"], "seconds": 17},
+            {"beat": "turn", "tags": ["отношения"], "seconds": 20},
+            {"beat": "resolution", "tags": ["проверка", "отношения"], "seconds": 15}
+          ]
+        },
+        {
+          "id": "keeper_chain",
+          "pitch": "Вереница хранителей Дома Знаний передаёт артефакт по кругу: каждый новый хранитель меняет форму носителя, но не отношения",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель"], "seconds": 21},
+            {"beat": "stimulus", "tags": ["отношения", "носитель"], "seconds": 18},
+            {"beat": "turn", "tags": ["проверка"], "seconds": 19},
+            {"beat": "resolution", "tags": ["отношения", "проверка"], "seconds": 16}
+          ]
+        },
+        {
+          "id": "mirror_dispute",
+          "pitch": "Два зеркала-хранилища Дома Знаний спорят, чья копия настоящего знака, и Почемучка судит их по проверяемым отношениям",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель", "отношения"], "seconds": 22},
+            {"beat": "stimulus", "tags": ["проверка"], "seconds": 19},
+            {"beat": "turn", "tags": ["отношения", "носитель"], "seconds": 21},
+            {"beat": "resolution", "tags": ["проверка", "носитель"], "seconds": 16}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opposing_force",
+      "title": "Противодействие знанию",
+      "variants": [
+        {
+          "id": "forgetting",
+          "pitch": "Форма стареет сама: краски бледнеют, страницы крошатся — забывание идёт без злого умысла, пока живы отношения",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель"], "seconds": 19},
+            {"beat": "stimulus", "tags": ["отношения", "носитель"], "seconds": 17},
+            {"beat": "turn", "tags": ["проверка"], "seconds": 21},
+            {"beat": "resolution", "tags": ["отношения", "проверка"], "seconds": 17}
+          ]
+        },
+        {
+          "id": "false_substitute",
+          "pitch": "Красивая подмена: у нового знака нет происхождения и его нельзя проверить, хотя форма выглядит лучше оригинала",
+          "beats": [
+            {"beat": "setup", "tags": ["проверка"], "seconds": 18},
+            {"beat": "stimulus", "tags": ["носитель"], "seconds": 17},
+            {"beat": "turn", "tags": ["отношения", "проверка"], "seconds": 19},
+            {"beat": "resolution", "tags": ["носитель", "отношения"], "seconds": 16}
+          ]
+        },
+        {
+          "id": "single_point",
+          "pitch": "Хранитель-башня собирает всё знание в одну точку носителя — кажется надёжным, но одна точка хрупка и отношения в ней не проверяются",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель", "отношения"], "seconds": 20},
+            {"beat": "stimulus", "tags": ["проверка"], "seconds": 18},
+            {"beat": "turn", "tags": ["носитель", "отношения"], "seconds": 21},
+            {"beat": "resolution", "tags": ["проверка", "отношения"], "seconds": 17}
+          ]
+        },
+        {
+          "id": "frozen_form",
+          "pitch": "Страх изменений: форму объявляют незыблемой, переводить и проверять запрещено — и знание замирает вместе с формой",
+          "beats": [
+            {"beat": "setup", "tags": ["отношения"], "seconds": 18},
+            {"beat": "stimulus", "tags": ["носитель", "отношения"], "seconds": 18},
+            {"beat": "turn", "tags": ["проверка", "носитель"], "seconds": 19},
+            {"beat": "resolution", "tags": ["проверка"], "seconds": 17}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conserved_charge",
+      "title": "Сохраняющийся заряд (разрешающий механизм)",
+      "variants": [
+        {
+          "id": "invariant_checklist",
+          "pitch": "Почемучка выводит «паспорт целостности»: список проверяемых отношений — происхождение, доступность, проверка — и носитель меняется, а паспорт живёт",
+          "beats": [
+            {"beat": "setup", "tags": ["проверка", "носитель"], "seconds": 19},
+            {"beat": "stimulus", "tags": ["отношения"], "seconds": 18},
+            {"beat": "turn", "tags": ["проверка", "отношения"], "seconds": 19},
+            {"beat": "resolution", "tags": ["носитель", "отношения", "проверка"], "seconds": 16}
+          ]
+        },
+        {
+          "id": "passing_ritual",
+          "pitch": "Ритуал передачи хранителей: менять можно всё, кроме определяющих отношений, — и каждый новый носитель проходит одну и ту же проверку",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель"], "seconds": 20},
+            {"beat": "stimulus", "tags": ["проверка", "носитель"], "seconds": 19},
+            {"beat": "turn", "tags": ["отношения"], "seconds": 20},
+            {"beat": "resolution", "tags": ["отношения", "проверка"], "seconds": 17}
+          ]
+        },
+        {
+          "id": "mirror_repair",
+          "pitch": "Ремонт по соседям: копии сверяются друг с другом по отношениям и восстанавливают утраченное, пока живы сами отношения",
+          "beats": [
+            {"beat": "setup", "tags": ["отношения"], "seconds": 18},
+            {"beat": "stimulus", "tags": ["носитель", "проверка"], "seconds": 17},
+            {"beat": "turn", "tags": ["проверка", "отношения"], "seconds": 19},
+            {"beat": "resolution", "tags": ["носитель", "отношения"], "seconds": 16}
+          ]
+        },
+        {
+          "id": "barrier_measure",
+          "pitch": "Линейка целостности Почемучки: обновление разрешено, пока не сломаны отношения, — и каждое обновление носителя измеряется проверкой",
+          "beats": [
+            {"beat": "setup", "tags": ["носитель", "проверка"], "seconds": 19},
+            {"beat": "stimulus", "tags": ["отношения", "носитель"], "seconds": 18},
+            {"beat": "turn", "tags": ["проверка"], "seconds": 20},
+            {"beat": "resolution", "tags": ["отношения", "проверка", "носитель"], "seconds": 17}
+          ]
+        }
+      ]
+    }
+  ],
+  "incompatibilities": [
+    ["opposing_force:single_point", "conserved_charge:mirror_repair"],
+    ["opposing_force:frozen_form", "conserved_charge:invariant_checklist"]
+  ],
+  "selection": {
+    "max_candidates": 64,
+    "min_pairwise_distance": 2
+  }
+}
