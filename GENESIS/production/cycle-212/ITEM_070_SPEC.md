@@ -26,3 +26,40 @@ Malformed input => BLOCKED_WITH_EVIDENCE with field-specific errors. Correct sou
 
 ## Status boundary
 This implementation can validate and compile a candidate outline. It cannot mark item ACCEPTED; independent QA and evidence tied to exact source/output hashes are required.
+
+## Волна 3 (2026-12-22) — аддитивные проверки мировых практик
+
+Все новые поля опциональны; входы прежнего контракта остаются валидными
+(старые тесты `test_item_070_story_structure.py` проходят без изменений).
+
+### 1. Привязка к утверждению концепции
+- `approval_record` (опционально): при наличии — обязана быть записью
+  GEN-PROD-069 с decision=APPROVED и совпадающим `concept_package_ref`;
+  ошибка иначе. При отсутствии — предупреждение (честная незакреплённость).
+
+### 2. Семейства структур (волна 2: S5-S8, AS-RV-9)
+- `structure_families.declared` — не менее двух семейств
+  `{id, phases[], requires_causal_chain}`; дубликаты id запрещены.
+- `structure_families.selected_family_id` — обязано быть среди объявленных.
+- Биты могут нести `family_phase`: все фазы выбранного семейства должны быть
+  покрыты, первые вхождения следуют каноническому порядку фаз.
+- Если все объявленные семейства причинные — предупреждение о разнообразии
+  (кишотэнку как семейство без конфликта, S8; противовес гомогенизации S2).
+
+### 3. Причинные звенья (GOAP, Orkin 2005)
+- `causal_links[].{from_beat_id, to_beat_id, causal_explanation}`: биты
+  существуют, причина предшествует следствию по `order`, без self-loop и
+  дублей.
+- Для семейств с `requires_causal_chain=true` у каждого бита после первого
+  обязателен производитель (входящее звено) — автоматическая канарейка
+  «потеря предмета».
+
+### 4. Поворотные точки и арки
+- `turning_points` — не менее двух существующих битов, в не менее чем двух
+  фазах из REQUIRED_PHASES.
+- `character_arcs[].beat_refs` — ссылки на существующие биты; предупреждение,
+  если ни одна арка не проходит через поворотную точку.
+
+Аддитивные поля при наличии попадают в `result.structure`; hash записи
+остаётся детерминированным. Статусы прежние: BLOCKED_WITH_EVIDENCE /
+HUMAN_APPROVAL_REQUIRED / IMPLEMENTED.
