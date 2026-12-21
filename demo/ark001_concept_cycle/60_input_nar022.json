@@ -1,0 +1,326 @@
+{
+  "project_id": "P-ARK-001",
+  "version": "1.0",
+  "compiled_by": "Narrative Editor",
+  "compiled_on": "2026-12-22",
+  "concept_ref": {
+    "concept_id": "P-ARK-001-CONCEPT-V1",
+    "concept_package_ref": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+    "structure_ref": "941ea77435267fae9cd18143c104a4d8e91791c8ac86ae20e3e2a8e4a54abe6b"
+  },
+  "entities": [
+    {
+      "entity_id": "POCH",
+      "entity_type": "character",
+      "name": "Почемучка"
+    },
+    {
+      "entity_id": "IPSILON",
+      "entity_type": "character",
+      "name": "Ипсилон (ε)"
+    },
+    {
+      "entity_id": "TOWER",
+      "entity_type": "character",
+      "name": "Смотритель Башни-Хранительницы"
+    },
+    {
+      "entity_id": "BOOK",
+      "entity_type": "object",
+      "name": "Ветхая книга"
+    },
+    {
+      "entity_id": "PASSPORT",
+      "entity_type": "object",
+      "name": "Паспорт целостности"
+    },
+    {
+      "entity_id": "HOUSE",
+      "entity_type": "place",
+      "name": "Дом Знаний"
+    },
+    {
+      "entity_id": "NEW_CARRIER",
+      "entity_type": "object",
+      "name": "Новый носитель"
+    }
+  ],
+  "initial_states": [
+    "HOUSE:переезд объявлен",
+    "BOOK:целая, но ветхая",
+    "PASSPORT:три галочки стоят",
+    "TOWER:контролирует проверки",
+    "POCH:доверяет удобству"
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "event_type": "event",
+      "description": "Дом Знаний объявляет переезд всего знания в единственную Башню-Хранительницу; Почемучка находит ветхую книгу",
+      "precondition_states": [
+        "HOUSE:переезд объявлен",
+        "BOOK:целая, но ветхая"
+      ],
+      "action": "POCH находит BOOK в Доме Знаний",
+      "postcondition_states": [
+        "BOOK:найдена Почемучкой"
+      ],
+      "participants": [
+        "POCH",
+        "BOOK",
+        "HOUSE"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B1",
+        "50_input_070.json#B1"
+      ]
+    },
+    {
+      "event_id": "E2",
+      "event_type": "state_change",
+      "description": "Книга рассказывает свои отношения: происхождение, доступность, проверка; галочки паспорта",
+      "precondition_states": [
+        "BOOK:найдена Почемучкой",
+        "PASSPORT:три галочки стоят"
+      ],
+      "action": "POCH изучает PASSPORT вместе с BOOK",
+      "postcondition_states": [
+        "POCH:знает три отношения паспорта"
+      ],
+      "participants": [
+        "POCH",
+        "PASSPORT",
+        "IPSILON"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B2",
+        "50_input_070.json#B2"
+      ]
+    },
+    {
+      "event_id": "E3",
+      "event_type": "decision",
+      "description": "Смотритель Башни объявляет: все проверки теперь только через него; паспорт объявлен «старой бумажкой»",
+      "precondition_states": [
+        "TOWER:контролирует проверки",
+        "POCH:знает три отношения паспорта"
+      ],
+      "action": "TOWER запирает проверки в Башне",
+      "postcondition_states": [
+        "PASSPORT:объявлен недействительным",
+        "TOWER:единственный путь проверок"
+      ],
+      "participants": [
+        "TOWER",
+        "PASSPORT"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B3",
+        "50_input_070.json#B3"
+      ]
+    },
+    {
+      "event_id": "E4",
+      "event_type": "event",
+      "description": "Первая проверка через Башню — очередь и отказ: «смотритель занят»",
+      "precondition_states": [
+        "TOWER:единственный путь проверок"
+      ],
+      "action": "POCH ждёт у Башни и получает отказ",
+      "postcondition_states": [
+        "TOWER:проверки не идут",
+        "POCH:сомневается в Башне"
+      ],
+      "participants": [
+        "POCH",
+        "TOWER"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B4",
+        "50_input_070.json#B4"
+      ]
+    },
+    {
+      "event_id": "E5",
+      "event_type": "action",
+      "description": "Ипсилон предлагает сверить книгу с соседними копиями по паспорту; связи сходятся",
+      "precondition_states": [
+        "POCH:сомневается в Башне",
+        "BOOK:найдена Почемучкой"
+      ],
+      "action": "POCH и IPSILON сверяют BOOK по отношениям PASSPORT",
+      "postcondition_states": [
+        "BOOK:подтверждена соседями"
+      ],
+      "participants": [
+        "POCH",
+        "IPSILON",
+        "BOOK",
+        "PASSPORT"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B5",
+        "50_input_070.json#B5"
+      ]
+    },
+    {
+      "event_id": "E6",
+      "event_type": "state_change",
+      "description": "Башня ломается в единственной точке при переезде; книга почти рассыпается",
+      "precondition_states": [
+        "TOWER:единственный путь проверок",
+        "HOUSE:переезд объявлен"
+      ],
+      "action": "Поломка Башни при переезде HOME",
+      "postcondition_states": [
+        "TOWER:сломана",
+        "BOOK:рассыпается",
+        "PASSPORT:галочки тускнеют"
+      ],
+      "participants": [
+        "TOWER",
+        "BOOK",
+        "HOUSE"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B6",
+        "50_input_070.json#B6"
+      ]
+    },
+    {
+      "event_id": "E7",
+      "event_type": "action",
+      "description": "Почемучка восстанавливает паспорт: происхождение, доступность, проверка — три галочки заново",
+      "precondition_states": [
+        "PASSPORT:галочки тускнеют",
+        "BOOK:рассыпается"
+      ],
+      "action": "POCH восстанавливает PASSPORT и связи BOOK",
+      "postcondition_states": [
+        "PASSPORT:три галочки стоят",
+        "BOOK:целая, но ветхая"
+      ],
+      "participants": [
+        "POCH",
+        "PASSPORT",
+        "BOOK"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B7",
+        "50_input_070.json#B7"
+      ]
+    },
+    {
+      "event_id": "E8",
+      "event_type": "consequence",
+      "description": "Переезд продолжается: паспорт переезжает на новый носитель вместе со знанием; башня остаётся удобной, но не единственной",
+      "precondition_states": [
+        "PASSPORT:три галочки стоят",
+        "BOOK:целая, но ветхая"
+      ],
+      "action": "PASSPORT и BOOK переезжают на NEW_CARRIER",
+      "postcondition_states": [
+        "NEW_CARRIER:знание с паспортом",
+        "TOWER:удобная, но не единственная",
+        "POCH:доверяет проверкам"
+      ],
+      "participants": [
+        "POCH",
+        "PASSPORT",
+        "BOOK",
+        "NEW_CARRIER",
+        "TOWER"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B8",
+        "50_input_070.json#B8"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "link_id": "L1",
+      "source": "E1",
+      "target": "E2",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B1->B2"
+      ]
+    },
+    {
+      "link_id": "L2",
+      "source": "E2",
+      "target": "E3",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B2->B3: привычка проверок делает приказ ощутимой потерей"
+      ]
+    },
+    {
+      "link_id": "L3",
+      "source": "E3",
+      "target": "E4",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B3->B4"
+      ]
+    },
+    {
+      "link_id": "L4",
+      "source": "E4",
+      "target": "E5",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B4->B5: отказ Башни вынуждает сверку по соседям"
+      ]
+    },
+    {
+      "link_id": "L5",
+      "source": "E1",
+      "target": "E5",
+      "relation": "enables",
+      "evidence_refs": [
+        "50_input_070.json#B1->B5: найденная книга делает сверку возможной"
+      ]
+    },
+    {
+      "link_id": "L6",
+      "source": "E3",
+      "target": "E6",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B3->B6: единая точка из приказа становится точкой общего отказа"
+      ]
+    },
+    {
+      "link_id": "L7",
+      "source": "E5",
+      "target": "E6",
+      "relation": "precedes",
+      "evidence_refs": [
+        "50_input_070.json#B5->B6: сверка предшествует поломке (временная связь)"
+      ]
+    },
+    {
+      "link_id": "L8",
+      "source": "E6",
+      "target": "E7",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B6->B7"
+      ]
+    },
+    {
+      "link_id": "L9",
+      "source": "E7",
+      "target": "E8",
+      "relation": "causes",
+      "evidence_refs": [
+        "50_input_070.json#B7->B8"
+      ]
+    }
+  ],
+  "human_review": {
+    "status": "not_reviewed"
+  }
+}

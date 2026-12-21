@@ -1,0 +1,384 @@
+{
+  "project_id": "P-ARK-001",
+  "concept_id": "P-ARK-001-CONCEPT-V1",
+  "concept_package_ref": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+  "version": "1.0.0",
+  "prepared_by": "Story Lead",
+  "prepared_on": "2026-12-22",
+  "target_duration_seconds": 235,
+  "phases": {
+    "beginning": {
+      "summary": "Дом Знаний готовится к переезду; книга и её паспорт; приказ смотрителя",
+      "dramatic_function": "Установить мир, механику проверок и перелом правил",
+      "entry_state": "HOUSE:порядок со свободными проверками",
+      "exit_state": "PASSPORT:объявлен недействительным",
+      "evidence_refs": [
+        "ARK-V1-B1",
+        "ARK-V1-B2",
+        "ARK-V1-B3"
+      ]
+    },
+    "development": {
+      "summary": "Единственная точка отказывает детям; сверка по соседям работает; поломка Башни",
+      "dramatic_function": "Эскалация: удобство против проверяемости",
+      "entry_state": "TOWER:единственный путь проверок",
+      "exit_state": "TOWER:сломана; PASSPORT:галочки тускнеют",
+      "evidence_refs": [
+        "ARK-V1-B4",
+        "ARK-V1-B5",
+        "ARK-V1-B6"
+      ]
+    },
+    "climax": {
+      "summary": "Почемучка восстанавливает три галочки паспорта; связи загораются заново",
+      "dramatic_function": "Кульминация: ребёнок сам восстанавливает отношения",
+      "entry_state": "PASSPORT:галочки тускнеют",
+      "exit_state": "PASSPORT:три галочки стоят",
+      "evidence_refs": [
+        "ARK-V1-B7"
+      ]
+    },
+    "resolution": {
+      "summary": "Переезд продолжается: паспорт и знание переезжают на новый носитель",
+      "dramatic_function": "Новый порядок: менять можно всё, кроме отношений",
+      "entry_state": "PASSPORT:три галочки стоят",
+      "exit_state": "NEW_CARRIER:знание с паспортом; POCH:доверяет проверкам",
+      "evidence_refs": [
+        "ARK-V1-B8"
+      ]
+    }
+  },
+  "beats": [
+    {
+      "beat_id": "B1",
+      "phase": "beginning",
+      "order": 1,
+      "title": "Объявление о переезде",
+      "description": "Дом Знаний объявляет переезд всего знания в единственную Башню-Хранительницу; Почемучка находит ветхую книгу на нижней полке.",
+      "dramatic_function": "Introduce premise and world",
+      "owner_id": "Story Lead",
+      "duration_seconds": 30,
+      "character_ids": [
+        "POCH",
+        "TOWER",
+        "BOOK"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B1",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "once"
+    },
+    {
+      "beat_id": "B2",
+      "phase": "beginning",
+      "order": 2,
+      "title": "Каждый день — книга и её паспорт",
+      "description": "Книга рассказывает свои отношения: откуда пришла (происхождение), кто может её читать (доступность), как проверить, что она настоящая (проверка); галочки паспорта.",
+      "dramatic_function": "Establish the everyday mechanic (passport checks)",
+      "owner_id": "Story Lead",
+      "duration_seconds": 35,
+      "character_ids": [
+        "POCH",
+        "BOOK"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B2",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "everyday"
+    },
+    {
+      "beat_id": "B3",
+      "phase": "beginning",
+      "order": 3,
+      "title": "Приказ смотрителя",
+      "description": "Смотритель Башни объявляет: все проверки теперь только через него; паспорт объявлен «старой бумажкой».",
+      "dramatic_function": "Turning point 1: rules change",
+      "owner_id": "Story Lead",
+      "duration_seconds": 25,
+      "character_ids": [
+        "TOWER",
+        "POCH"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B3",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "one_day"
+    },
+    {
+      "beat_id": "B4",
+      "phase": "development",
+      "order": 4,
+      "title": "Очередь в Башню",
+      "description": "Первая проверка через Башню — длинная очередь и отказ: «смотритель занят»; Ипсилон предлагает сверить книгу самим, по паспорту.",
+      "dramatic_function": "Escalation: single point fails the children",
+      "owner_id": "Story Lead",
+      "duration_seconds": 30,
+      "character_ids": [
+        "POCH",
+        "TOWER",
+        "IPSILON"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B4",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "because"
+    },
+    {
+      "beat_id": "B5",
+      "phase": "development",
+      "order": 5,
+      "title": "Сверка по соседям",
+      "description": "Почемучка и Ипсилон сверяют книгу с соседними копиями по отношениям паспорта: связи сходятся.",
+      "dramatic_function": "Midpoint: the mechanism works without the tower",
+      "owner_id": "Story Lead",
+      "duration_seconds": 30,
+      "character_ids": [
+        "POCH",
+        "IPSILON",
+        "BOOK"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B5",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "because"
+    },
+    {
+      "beat_id": "B6",
+      "phase": "development",
+      "order": 6,
+      "title": "Поломка единственной точки",
+      "description": "Башня ломается в одной точке при переезде; книга почти рассыпается: страницы крошатся, связи тускнеют.",
+      "dramatic_function": "Turning point 2 (crisis): the tower betrays",
+      "owner_id": "Story Lead",
+      "duration_seconds": 30,
+      "character_ids": [
+        "TOWER",
+        "BOOK",
+        "POCH"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B6",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "because"
+    },
+    {
+      "beat_id": "B7",
+      "phase": "climax",
+      "order": 7,
+      "title": "Три галочки заново",
+      "description": "Почемучка восстанавливает паспорт: происхождение, доступность, проверка — три галочки ставятся заново; связи снова загораются светлячками-инвариантами.",
+      "dramatic_function": "Payoff: relations restored by children",
+      "owner_id": "Story Lead",
+      "duration_seconds": 30,
+      "character_ids": [
+        "POCH",
+        "BOOK"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B7",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "finally"
+    },
+    {
+      "beat_id": "B8",
+      "phase": "resolution",
+      "order": 8,
+      "title": "Переезд продолжается",
+      "description": "Переезд продолжается: паспорт переезжает на новый носитель вместе со знанием; башня остаётся удобной, но не единственной.",
+      "dramatic_function": "New order: change anything, keep the relations",
+      "owner_id": "Story Lead",
+      "duration_seconds": 25,
+      "character_ids": [
+        "POCH",
+        "BOOK",
+        "TOWER"
+      ],
+      "evidence_refs": [
+        "ARK-V1-B8",
+        "DISC-ARK-001/He57aeb941e"
+      ],
+      "family_phase": "finally"
+    }
+  ],
+  "structure_families": {
+    "declared": [
+      {
+        "id": "story_spine",
+        "phases": [
+          "once",
+          "everyday",
+          "one_day",
+          "because",
+          "finally"
+        ],
+        "requires_causal_chain": true
+      },
+      {
+        "id": "harmon_circle",
+        "phases": [
+          "you",
+          "need",
+          "go",
+          "search",
+          "find",
+          "take",
+          "return",
+          "change"
+        ],
+        "requires_causal_chain": true
+      },
+      {
+        "id": "kishotenketsu",
+        "phases": [
+          "ki",
+          "sho",
+          "ten",
+          "ketsu"
+        ],
+        "requires_causal_chain": false
+      }
+    ],
+    "selected_family_id": "story_spine"
+  },
+  "causal_links": [
+    {
+      "from_beat_id": "B1",
+      "to_beat_id": "B2",
+      "causal_explanation": "Переезд делает ценность книги и её паспорта личной для Почемучки"
+    },
+    {
+      "from_beat_id": "B2",
+      "to_beat_id": "B3",
+      "causal_explanation": "Привычка проверок делает приказ смотрителя ощутимой потерей"
+    },
+    {
+      "from_beat_id": "B3",
+      "to_beat_id": "B4",
+      "causal_explanation": "Замыкание проверок на Башню создаёт очередь и отказ"
+    },
+    {
+      "from_beat_id": "B4",
+      "to_beat_id": "B5",
+      "causal_explanation": "Отказ Башни вынуждает искать путь проверки без Башни"
+    },
+    {
+      "from_beat_id": "B5",
+      "to_beat_id": "B6",
+      "causal_explanation": "Работающая сверка по соседям совпадает с хрупкостью единственной точки при поломке"
+    },
+    {
+      "from_beat_id": "B6",
+      "to_beat_id": "B7",
+      "causal_explanation": "Кризис поломки заставляет восстановить паспорт самим"
+    },
+    {
+      "from_beat_id": "B7",
+      "to_beat_id": "B8",
+      "causal_explanation": "Восстановленный паспорт делает возможным переезд без потери знания"
+    }
+  ],
+  "turning_points": [
+    "B3",
+    "B6"
+  ],
+  "character_arcs": [
+    {
+      "character_id": "POCH",
+      "starting_state": "Доверяет удобству: раз всё в Башне — значит надёжно",
+      "ending_state": "Доверяет проверкам: надёжно то, что можно проверить самому",
+      "change_description": "От удобства к проверяемости: ребёнок становится хранителем паспорта",
+      "beat_refs": [
+        "B1",
+        "B3",
+        "B5",
+        "B6",
+        "B8"
+      ]
+    },
+    {
+      "character_id": "TOWER",
+      "starting_state": "Порядок = контроль в одной точке",
+      "ending_state": "Порядок = проверяемость, которую нельзя замкнуть на одного смотрителя",
+      "change_description": "Смотритель учится: башня удобна, но не единственная",
+      "beat_refs": [
+        "B3",
+        "B4",
+        "B6",
+        "B8"
+      ]
+    }
+  ],
+  "approval_record": {
+    "item_id": "GEN-PROD-069",
+    "source_title": "Утверждение концепции.",
+    "algorithm_version": "1.1.0",
+    "concept_id": "P-ARK-001-CONCEPT-V1",
+    "project_id": "P-ARK-001",
+    "concept_package_sha256": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+    "concept_package_ref": "0f98c33c9c0779baa96f861e620e7889faafa665c31bd0b76e6b00519ff984c4",
+    "decision": "APPROVED",
+    "answers": {
+      "q_audience_fit": true,
+      "q_dramatic_causality": true,
+      "q_visual_feasibility": true,
+      "q_gate_evidence_complete": true,
+      "q_rights_and_safety_clear": true
+    },
+    "question_text": {
+      "q_audience_fit": "Концепция соответствует объявленной аудитории и творческой цели.",
+      "q_dramatic_causality": "Центральный конфликт обоснован необходимостью или вероятностью.",
+      "q_visual_feasibility": "Визуальное обещание реализуемо в заявленном визуальном архетипе.",
+      "q_gate_evidence_complete": "Все врата GEN-PROD-062..066 имеют подписанные доказательства.",
+      "q_rights_and_safety_clear": "Правовые и безопасностные риски концепции отсутствуют или разрешены."
+    },
+    "approver": {
+      "name": "Polymath Agent — приёмка по достигнутому (РШ-029)",
+      "authority_role": "polymath_agent_mandate_rsh029",
+      "signature_ref": "SIG-069-ARK001",
+      "approved_on": "2026-12-22"
+    },
+    "mandate": {
+      "mandate_ref": "РШ-028/РШ-029 от 2026-12-21: приёмка по критерию достигнутого (AS-RV-7); сценарий остаётся у пользователя (РШ-027, AS-LC-7)",
+      "criteria_evidence_refs": [
+        "GEN-PROD-061: Pareto front {V1,V3,V4}, V2 доминирован, вето не сработало (пороги объявлены до сравнения)",
+        "GEN-PROD-062 gate PASS (Audience Reviewer)",
+        "GEN-PROD-063 gate PASS (Dramaturg)",
+        "GEN-PROD-064 gate PASS (Art Director)",
+        "GEN-PROD-065 gate PASS (Animation Lead)",
+        "GEN-PROD-066 gate PASS (Development Producer, series_planned=true)",
+        "GEN-PROD-067: selection record с authority_role=polymath_agent_mandate_rsh029",
+        "DISC-ARK-001: 64 гипотезы, 56 eligible, врата must_not_say (памятник, вечный сервер, культ автора)"
+      ],
+      "signoff": "мандат владельца: полимат-агент; критерии выполнены: q_audience_fit, q_dramatic_causality, q_visual_feasibility, q_gate_evidence_complete, q_rights_and_safety_clear"
+    },
+    "rejection_reason": null,
+    "guardrails": [
+      "APPROVED requires all five acceptance questions answered true; any false forces REJECTED.",
+      "The decision is cryptographically bound to the exact package hash.",
+      "An already approved package cannot be approved again; changes require a new package version.",
+      "The approver must differ from the packager; the module never approves by itself.",
+      "APPROVED unlocks GEN-PROD-070 (story structure); REJECTED returns the concept to rework.",
+      "Mandate decisions (polymath_agent_mandate_rsh029) require mandate_ref + per-question evidence and embed the AS-RV-7 signoff string; child-safety and science criteria are never weakened (AS-RV-7).",
+      "Screenplay approval downstream remains with the user (РШ-027, AS-LC-7); this record does not lift the project pause."
+    ],
+    "approval_sha256": "3c4927a9ae68de1c3164e82e84aa63130653d54cb06d0e86759ebefc0f44c499"
+  },
+  "human_review": {
+    "status": "approved",
+    "reviewer_id": "Narrative Editor (РШ-028/РШ-029)",
+    "decision_ref": "DEC-070-ARK001",
+    "reviewed_at": "2026-12-22"
+  },
+  "source_refs": [
+    "demo/creative_discovery_ark001/discovery_report.json",
+    "demo/ark001_concept_cycle/41_approval_069.json",
+    "RESEARCH_BEST_PRACTICES_2026-12-22.md S11-S15"
+  ]
+}
