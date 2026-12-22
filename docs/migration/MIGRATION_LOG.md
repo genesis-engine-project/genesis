@@ -102,3 +102,5 @@
 | 2026-12-22 | Production audio path symlink escape prevention | target-native | `real_video_engine.py`, `test_real_video_engine_contract.py`; production-contract workflow discovers the full test module family | Implemented on PR #7 branch; exact-head CI pending |
 
 | 2026-12-22 | Wire media Witness and isolated-worker adapter regression suites into PR-triggered production validation | target-native | `.github/workflows/apo-chemu-production-validation.yml` runs `test_independent_witness_v01` and `test_sandbox_worker_adapter_v01` | Implemented on PR #7 branch; exact-head CI pending |
+
+| 2026-12-22 | Add exact PR CI coverage for GENESIS recovery replay and evidence-bundle symlink boundary | target-native | `test_genesis_recovery_v01.py`, `.github/workflows/apo-chemu-production-validation.yml` | Implemented on PR #7 branch; exact-head CI pending |
