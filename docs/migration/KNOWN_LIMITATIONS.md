@@ -18,3 +18,5 @@
 | L-14 | Semantic-core equality proposition remains a research hypothesis | UNKNOWN | Operational definition, counterexamples and independent validation |
 
 No limitation is closed by changing this table alone. Closure requires a new evidence record and an append-only migration log entry.
+
+| L-15 | Source baseline does not yet include Git LFS object verification or branch-protection/ruleset inventory across all 92 repositories | NOT_RUN | Audit LFS objects and branch/ruleset configuration where API permissions permit |
