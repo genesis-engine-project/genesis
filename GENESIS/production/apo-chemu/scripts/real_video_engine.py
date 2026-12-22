@@ -616,11 +616,27 @@ def stage_package(cfg: dict) -> dict:
              "full": (0, cfg["duration_s"])}
     for name, (frm, dur) in crops.items():
         out = rel / f"{episode_prefix(cfg)}_shorts_9x16_{name}_v1.mp4"
+        staged = out.with_name(f".{out.stem}.packaging{out.suffix}")
+        staged.unlink(missing_ok=True)
         run_ok(ff("-ss", f"{frm:.2f}", "-t", f"{dur:.2f}", "-i", str(master),
                   "-vf", "crop=608:1080:656:0,scale=1080:1920:flags=lanczos",
                   "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-pix_fmt", "yuv420p",
                   "-c:a", "aac", "-b:a", "96k", "-ar", "48000", "-movflags", "+faststart",
-                  str(out)), f"short {name}")
+                  str(staged)), f"short {name}")
+        if not staged.is_file() or staged.stat().st_size <= 50000:
+            raise RuntimeError(f"short {name} produced an invalid artifact")
+        short_info = ffprobe_json(staged)
+        short_streams = short_info.get("streams", [])
+        if not any(stream.get("codec_type") == "video" for stream in short_streams):
+            raise RuntimeError(f"short {name} has no video stream")
+        if not any(stream.get("codec_type") == "audio" for stream in short_streams):
+            raise RuntimeError(f"short {name} has no audio stream")
+        short_duration = float(short_info.get("format", {}).get("duration", 0) or 0)
+        if not np.isfinite(short_duration) or abs(short_duration - dur) > 1.0:
+            raise RuntimeError(
+                f"short {name} duration mismatch: expected about {dur:.2f}s, got {short_duration:.2f}s"
+            )
+        staged.replace(out)
         made[f"short_{name}"] = out
 
     made["thumb"] = make_thumb(cfg, APO / "assets/video" / cfg["episode_dir"] / "art")
