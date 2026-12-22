@@ -55,7 +55,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             workspace, output, docker, log = self.fixture(root)
             result = run_isolated_worker(
                 ["python", "-c", "print('ok')"], image=IMAGE,
-                workspace=workspace, output_dir=output, docker_bin=str(docker),
+                workspace=workspace, output_dir=output, docker_bin=str(docker), approved_images=[IMAGE],
             )
             calls = [json.loads(line) for line in log.read_text().splitlines()]
         self.assertEqual(result["status"], "PASS")
@@ -65,6 +65,9 @@ class SandboxExecutionV01Tests(unittest.TestCase):
                      "--security-opt", "no-new-privileges:true", "--pull", "never",
                      "--pids-limit", "--memory", "--cpus", "--mount"]:
             self.assertIn(flag, run)
+        self.assertIn("--entrypoint", run)
+        self.assertIn("python", run[run.index("--entrypoint") + 1])
+        self.assertIn("--init", run)
         self.assertIn("--user", run)
         self.assertIn("65532:65532", run)
 
@@ -85,7 +88,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             workspace, output, docker, log = self.fixture(root)
             result = run_isolated_worker(
                 ["true"], image="python:3.12", workspace=workspace,
-                output_dir=output, docker_bin=str(docker),
+                output_dir=output, docker_bin=str(docker), approved_images=[IMAGE],
             )
         self.assertEqual(result["status"], "BLOCKED")
         self.assertIn("digest", result["reason"])
@@ -108,7 +111,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             workspace, output, docker, _ = self.fixture(root)
             root_user = run_isolated_worker(
                 ["true"], image=IMAGE, workspace=workspace, output_dir=output,
-                docker_bin=str(docker), uid=0,
+                docker_bin=str(docker), uid=0, approved_images=[IMAGE],
             )
             nested = run_isolated_worker(
                 ["true"], image=IMAGE, workspace=workspace, output_dir=workspace / "out",
@@ -123,7 +126,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             workspace, output, docker, log = self.fixture(root, run_sleep=0.2)
             result = run_isolated_worker(
                 ["sleep", "10"], image=IMAGE, workspace=workspace,
-                output_dir=output, docker_bin=str(docker), timeout_seconds=0.02,
+                output_dir=output, docker_bin=str(docker), timeout_seconds=0.02, approved_images=[IMAGE],
             )
             calls = [json.loads(line) for line in log.read_text().splitlines()]
         self.assertEqual(result["status"], "UNKNOWN")

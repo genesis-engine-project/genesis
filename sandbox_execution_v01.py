@@ -48,6 +48,12 @@ def _validate_request(
         raise ValueError("command arguments must be non-empty strings without NUL")
     if not isinstance(image, str) or not _DIGEST_IMAGE.fullmatch(image):
         raise ValueError("image must be pinned by an immutable sha256 digest")
+    if not isinstance(approved_images, (list, tuple)) or not approved_images:
+        raise ValueError("approved_images policy must be explicitly supplied")
+    if any(not isinstance(item, str) or not _DIGEST_IMAGE.fullmatch(item) for item in approved_images):
+        raise ValueError("every approved image must use an immutable sha256 digest")
+    if image not in approved_images:
+        raise ValueError("image is not in the approved digest allowlist")
     if not isinstance(uid, int) or isinstance(uid, bool) or uid <= 0:
         raise ValueError("container uid must be a non-root positive integer")
     if not isinstance(gid, int) or isinstance(gid, bool) or gid <= 0:
@@ -65,6 +71,8 @@ def _validate_request(
     target = _safe_directory(output_dir, "output_dir")
     if source == target or source in target.parents or target in source.parents:
         raise ValueError("workspace and output_dir must be disjoint directories")
+    if "," in str(source) or "," in str(target):
+        raise ValueError("workspace/output paths cannot contain commas in Docker --mount syntax")
     return source, target
 
 
@@ -82,6 +90,7 @@ def run_isolated_worker(
     pids_limit: int = 128,
     timeout_seconds: float = 300,
     stdout_limit: int = 8000,
+    approved_images: Sequence[str] | None = None,
 ) -> dict:
     """Run a worker in a pinned, no-network, read-only-root Docker container.
 
@@ -155,9 +164,11 @@ def run_isolated_worker(
             "--env", "HOME=/tmp",
             "--env", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "--env", "LANG=C.UTF-8",
+            "--init",
             "--log-driver", "none",
+            "--entrypoint", command[0],
             image,
-            *command,
+            *command[1:],
         ]
         execution_started = True
         timed_out = False
