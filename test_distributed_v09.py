@@ -360,8 +360,7 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             self.assertEqual(store.run_state()["final"], "BLOCKED")
 
 
-@unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
-
+    @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
     def test_release_requires_explicit_qa_for_named_critical_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
