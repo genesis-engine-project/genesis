@@ -133,6 +133,11 @@ def evaluate(
         source = _snapshot(transition.source)
         target = _snapshot(transition.target)
         environment = _snapshot(transition.environment)
+        # A trace is a sequence, not a bag of individually plausible edges.
+        # Reject gaps, forks and a caller-supplied initial state that does not
+        # match the first observed source.
+        if source != states[-1]:
+            failed.append(f"{index}:transition_chain_discontinuity")
         for condition in criteria.conditions:
             if condition.kind in (ConditionKind.OPTIONAL, ConditionKind.CONTINUITY_ONLY):
                 continue
@@ -154,6 +159,8 @@ def evaluate(
             unknown.append(f"transition[{index}]:conditions_may_be_unobserved")
         states.append(target)
 
+    if trace and _snapshot(final_state) != states[-1]:
+        failed.append("final_state_does_not_match_trace")
     if not trace:
         unknown.append("no_transitions_observed")
     if failed:
