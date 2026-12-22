@@ -99,7 +99,7 @@ class StateReconstructionTests(unittest.TestCase):
         imported = build_source_event_import_payload(
             envelope, source_repository="rtynbirf/commons",
             source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
-            source_path="blood/journal.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+            source_path="blood/journal.py", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
         )
         events = chain([("RUN_STARTED", {}), ("SOURCE_EVENT_IMPORTED", imported)])
         result = reconstruct_state(events)
@@ -113,7 +113,7 @@ class StateReconstructionTests(unittest.TestCase):
         imported = build_source_event_import_payload(
             envelope, source_repository="rtynbirf/commons",
             source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
-            source_path="blood/journal.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+            source_path="blood/journal.py", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
         )
         imported["source_envelope_sha256"] = "0" * 64
         result = reconstruct_state(chain([("RUN_STARTED", {}), ("SOURCE_EVENT_IMPORTED", imported)]))
@@ -125,7 +125,7 @@ class StateReconstructionTests(unittest.TestCase):
         imported = build_source_event_import_payload(
             envelope, source_repository="rtynbirf/commons",
             source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
-            source_path="blood/journal.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+            source_path="blood/journal.py", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
         )
         result = reconstruct_state(chain([
             ("RUN_STARTED", {}), ("SOURCE_EVENT_IMPORTED", imported),
