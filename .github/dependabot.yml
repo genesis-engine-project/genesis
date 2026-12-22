@@ -1,7 +1,19 @@
 # В3/В6: зависмонтёвка (генерация внешнего аудита, 2026-12-05) · REVE=РЕВО
+# 2026-12-22, дом genesis-engine-project/genesis: репозиторий в формате SHA-256.
+# Major-бампы actions/checkout и actions/upload-artifact запрещены до
+# независимой верификации SHA-256-совместимости: пин checkout v7
+# (11d5960a…) фетчит по SHA-хексу и ломает CI («couldn't find remote ref»).
+# Текущие пины верифицированы зелёными прогонами genesis/pentad в этом доме.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      - dependency-name: "actions/checkout"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "actions/upload-artifact"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "actions/setup-python"
+        update-types: ["version-update:semver-major"]
