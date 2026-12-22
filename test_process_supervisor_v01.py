@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import json
 import os
 import sys
@@ -49,13 +50,25 @@ class OSProcessSupervisorTests(unittest.TestCase):
             "schema": "genesis.os-process-supervisor", "version": "0.1.0",
             "execution_id": "run-uncertain", "argv": [sys.executable, "-c", "pass"],
             "cwd": str(self.root), "pid": 2**30, "process_start_token": "unknown",
-            "started_at_unix": 1.0, "status": "RUNNING", "record_sha256": "0" * 64,
-            "terminal_receipt": None,
+            "started_at_unix": 1.0, "status": "RUNNING", "terminal_receipt": None,
         }
+        canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        record["record_sha256"] = hashlib.sha256(canonical).hexdigest()
         self.record.write_text(json.dumps(record), encoding="utf-8")
         result = recover(record_path=self.record)
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertEqual(result["decision"], "NO_RETRY")
+
+    def test_tampered_invocation_record_is_held(self):
+        launch([sys.executable, "-c", "import time; time.sleep(1)"],
+               record_path=self.record, execution_id="run-invocation-tamper", cwd=self.root)
+        record = json.loads(self.record.read_text(encoding="utf-8"))
+        record["argv"] = [sys.executable, "-c", "pass"]
+        self.record.write_text(json.dumps(record), encoding="utf-8")
+        result = recover(record_path=self.record)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["decision"], "HOLD")
+        # Child is intentionally allowed to finish; recovery never kills it.
 
     def test_tampered_terminal_receipt_is_held(self):
         launch([sys.executable, "-c", "pass"],
