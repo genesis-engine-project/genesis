@@ -148,3 +148,12 @@
 - Exact-head CI run `51186266440` failed only at the review-package digest validator after the distributed QA correction commits; the runtime, planner, worker admission, source import, sandbox and other preceding steps completed successfully.
 - Re-fetched the exact current branch blobs for `distributed_v09.py` and `test_distributed_v09.py`; updated the corresponding manifest SHA-256 values and `repo-file:` commit references to the inspected branch revision `f256d859cffa360d5937dd73cc389e103cb9932b40e83c2515cf5a045a8430de`.
 - This repairs stale provenance metadata only. It does not claim that the full workflow passed; a new exact-head CI result is still required.
+
+
+## 2026-12-23 — distributed QA regression-test identity and manifest digest
+
+- Exact-head push workflow run `51187021875` completed all preceding checks successfully and failed at `test_review_package_manifest`.
+- The diagnostic identified one precise mismatch: `test_distributed_v09.py` had changed after the previous manifest refresh; actual SHA-256 was `19a5f89f127098adeee47b59c3049f46aab4563908da403e850226fcacd9978e`, while the manifest still recorded the earlier value.
+- Updated the test artifact's digest and bound its `repo-file:` URI to inspected commit `8293782aa75563a24e4e542b83afb22ea5e6ace913f2af67829bbdb82a952748`.
+- The test now separately asserts the outer GENESIS record ID and the inner binary-media descriptor ID in the release manifest.
+- Status: both corrections are committed; exact-head rerun is required. No PASS is claimed from the failed run.
