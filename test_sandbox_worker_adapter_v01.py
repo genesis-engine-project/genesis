@@ -3,6 +3,7 @@
 """Runtime integration tests for the GENESIS isolated worker adapter."""
 import hashlib
 import json
+import os
 import tempfile
 import textwrap
 import unittest
@@ -163,6 +164,46 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
                     command_builder=lambda inputs, src, dst: ["python", "-c", "pass"],
                     output_root=output_root, output_name="result", docker_bin=str(docker),
                 )
+
+
+    def test_default_container_identity_matches_non_root_host_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"; workspace.mkdir()
+            output_root = root / "outputs"; output_root.mkdir()
+            docker, log = fake_docker(root)
+            registry = WorkerRegistry()
+            register_isolated_worker(
+                registry, "isolated-cap", image=IMAGE, approved_images=[IMAGE],
+                workspace_builder=lambda inputs: workspace,
+                command_builder=lambda inputs, src, dst: ["python", "-c", "pass"],
+                output_root=output_root, output_name="result", docker_bin=str(docker),
+            )
+            registry.get("isolated-cap")({"request": "run"})
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+        run = next(call for call in calls if call[:1] == ["run"])
+        uid = os.getuid() if os.getuid() > 0 else 65532
+        gid = os.getgid() if os.getgid() > 0 else 65532
+        self.assertEqual(run[run.index("--user") + 1], f"{uid}:{gid}")
+
+    def test_explicit_sandbox_identity_overrides_host_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"; workspace.mkdir()
+            output_root = root / "outputs"; output_root.mkdir()
+            docker, log = fake_docker(root)
+            registry = WorkerRegistry()
+            register_isolated_worker(
+                registry, "isolated-cap", image=IMAGE, approved_images=[IMAGE],
+                workspace_builder=lambda inputs: workspace,
+                command_builder=lambda inputs, src, dst: ["python", "-c", "pass"],
+                output_root=output_root, output_name="result", docker_bin=str(docker),
+                limits={"uid": 12345, "gid": 23456},
+            )
+            registry.get("isolated-cap")({"request": "run"})
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+        run = next(call for call in calls if call[:1] == ["run"])
+        self.assertEqual(run[run.index("--user") + 1], "12345:23456")
 
 
 if __name__ == "__main__":
