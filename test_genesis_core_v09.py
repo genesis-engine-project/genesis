@@ -27,7 +27,7 @@ DECREE = {
     "decree_id": "decree-core-001", "intent_id": "intent-core-001",
     "action": "execute", "decision": "ALLOW", "issuer_id": "policy-engine",
     "policy_version": "policy-v1",
-    "scope": ["intent:intent-core-001", "action:execute", "artifact:master"],
+    "scope": ["intent:intent-core-001", "action:execute", "action:release", "artifact:master"],
     "issued_at": "2026-12-22T11:00:00Z", "expires_at": "2026-12-22T13:00:00Z",
     "signature": {"algorithm": "test-only", "key_id": "key-1", "value": "signed"},
 }
@@ -40,13 +40,13 @@ AUTHORITY = {
     "decision_id": "authority-core-001", "intent_id": "intent-core-001",
     "authority": {"principal_id": "owner-1", "role": "owner"},
     "decision": "APPROVED",
-    "scope": ["execute", "intent:intent-core-001"],
+    "scope": ["execute", "release", "intent:intent-core-001"],
     "issued_at": "2026-12-22T11:00:00Z", "expires_at": "2026-12-22T13:00:00Z",
     "signature": {"algorithm": "test-only", "key_id": "key-1", "value": "signed"},
 }
 AUTHORITY_POLICY = {
     "version": "authority-v1",
-    "principals": {"owner-1": {"roles": ["owner"], "actions": ["execute"]}},
+    "principals": {"owner-1": {"roles": ["owner"], "actions": ["execute", "release"]}},
 }
 
 
@@ -106,6 +106,12 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["manifest"]["status"], "PASS")
         self.assertEqual(result["state"]["external_checkpoint"], "PASS")
         self.assertEqual(len(result["evidence"]), 1)
+        bundle = Path(result["evidence_bundle_path"])
+        self.assertTrue((bundle / "evidence_bundle.json").is_file())
+        self.assertTrue((bundle / "run_manifest.json").is_file())
+        self.assertTrue((bundle / "release.json").is_file())
+        self.assertTrue((bundle / "state.json").is_file())
+        self.assertEqual(len(list((bundle / "evidence").glob("*.json"))), 1)
         self.assertNotEqual(
             result["evidence"][0]["producer_id"],
             result["evidence"][0]["verifier_id"],
@@ -116,7 +122,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.execute(tmp, decree=None)
         self.assertEqual(result["status"], "BLOCKED")
-        self.assertEqual(result["decree"]["status"] if "decree" in result else result["witness"]["status"], "BLOCKED")
+        self.assertEqual(result["decree"]["status"], "ABSENT")
         self.assertIsNone(result["run"])
         self.assertEqual(result["release"]["decision"], "HOLD")
         self.assertEqual(result["state"]["state"]["decree_status"], "ABSENT")
@@ -155,6 +161,48 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["run"]["status"], "FAILED")
         self.assertEqual(result["release"]["decision"], "HOLD")
         self.assertEqual(result["evidence"], [])
+
+
+    def test_automatic_retries_are_blocked_without_NOT_EXECUTED_supervisor_proof(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog, workers = self.system()
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda _: True,
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda _: True,
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                max_retries=1, now=NOW,
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("NOT_EXECUTED", result["reason"])
+        self.assertIsNone(result["run"])
+
+    def test_execution_without_release_scope_is_held(self):
+        authority = dict(AUTHORITY, scope=["execute", "intent:intent-core-001"])
+        policy = {
+            "version": "authority-v1",
+            "principals": {"owner-1": {"roles": ["owner"], "actions": ["execute"]}},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog, workers = self.system()
+            writer, verifier = test_checkpoint_adapter()
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda _: True,
+                authority_decision=authority, authority_policy=policy,
+                authority_signature_verifier=lambda _: True,
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=writer, checkpoint_verifier=verifier,
+                now=NOW,
+            )
+        self.assertEqual(result["run"]["status"], "ACCEPTED")
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["release"]["decision"], "HOLD")
 
     def test_journal_is_exclusive_create_and_chain_detects_mutation(self):
         with tempfile.TemporaryDirectory() as tmp:
