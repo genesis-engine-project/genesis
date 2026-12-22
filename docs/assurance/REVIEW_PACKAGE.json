@@ -106,8 +106,8 @@
     },
     {
       "id": "test_genesis_core_v09.py",
-      "uri": "repo-file:test_genesis_core_v09.py@c1ca97fe5b6660f2943915fdd97f81859a9821655abdc16a072acf81b85b06fd",
-      "sha256": "dca9ed7555dc2d983bfe8d8090e725298810e4c416c679d5bdabaebd62043e8b"
+      "uri": "repo-file:test_genesis_core_v09.py@a228de26ad7c3c15a87692459bf99e76b13f1d3a456c04b3bbeb6f0790432b57",
+      "sha256": "7eb463e44af67896684a35cfb9f2dea521877fcf8dea4f2977d6a40b4e1d4b66"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md",
@@ -133,6 +133,11 @@
       "id": "full-cycle-1585-validation.yml",
       "uri": "repo-file:.github/workflows/full-cycle-1585-validation.yml@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
       "sha256": "553a8e7dbc6ad246545753dc44f624fa09455b9fc3df7cd1f370f72a15b03eb4"
+    },
+    {
+      "id": "genesis_core_v09.py",
+      "uri": "repo-file:genesis_core_v09.py@a228de26ad7c3c15a87692459bf99e76b13f1d3a456c04b3bbeb6f0790432b57",
+      "sha256": "fc02fe9d0ae50de2e9a1398c4acc17d6ff74a7f98bfe23644bbd632b50e81bd2"
     }
   ],
   "registers": [
