@@ -24,7 +24,7 @@ from genesis_contracts_v01 import (
     validate_intent, validate_release, validate_run_manifest,
 )
 from independent_witness_v01 import (
-    VERIFIER_ID, inspect_run, verify_final_release,
+    VERIFIER_ID, inspect_run, verify_final_release, verify_media_file,
 )
 from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
@@ -320,6 +320,7 @@ def execute_genesis(
     max_retries: int = 0,
     checkpoint_writer: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
     checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None = None,
+    artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
     now: datetime | None = None,
 ) -> dict:
     """Run one intent through Decree, Authority, Runtime, Witness and Release.
@@ -424,7 +425,8 @@ def execute_genesis(
 
     snapshot = artifacts.snapshot()
     preliminary = inspect_run(
-        journal.events, snapshot, list(canonical_intent["required_outputs"])
+        journal.events, snapshot, list(canonical_intent["required_outputs"]),
+        artifact_verifier=artifact_verifier,
     )
     evidence = preliminary.get("evidence", []) if preliminary.get("status") == "PASS" else []
     for item in evidence:
@@ -561,6 +563,7 @@ def execute_genesis(
             journal.events, snapshot, evidence, manifest, release,
             checkpoint_receipt, checkpoint_verifier,
             state_sha256=state["state_sha256"],
+            artifact_verifier=artifact_verifier,
         )
         if witness.get("status") != "PASS":
             journal.append(
@@ -625,3 +628,176 @@ def execute_genesis(
         "authority": authority_result,
         "evidence_bundle_path": bundle_path,
     }
+
+
+
+def execute_genesis_media(
+    pipeline_manifest: Mapping[str, Any],
+    *,
+    decree: Mapping[str, Any] | None,
+    decree_policy: Mapping[str, Any] | None,
+    decree_signature_verifier: Callable[[Mapping[str, Any]], bool] | None,
+    authority_decision: Mapping[str, Any] | None,
+    authority_policy: Mapping[str, Any] | None,
+    authority_signature_verifier: Callable[[Mapping[str, Any]], bool] | None,
+    sandbox_root: str | Path,
+    journal_path: str | Path,
+    artifact_store_path: str | Path,
+    ffprobe: str = "ffprobe",
+    mode: str = "sandbox",
+    now: datetime | None = None,
+) -> dict:
+    """Connect the real media pipeline to CORE while keeping production paused.
+
+    Only sandbox mode is executable. All persistent media/runtime/release paths
+    must remain under sandbox_root. The media pipeline's own RELEASE_CANDIDATE
+    is independently re-hashed and ffprobed by this module's Witness; the
+    canonical GENESIS release remains HOLD because this adapter deliberately
+    supplies no production checkpoint or production-release authority.
+    """
+    raw_intent = pipeline_manifest.get("intent") if isinstance(pipeline_manifest, Mapping) else None
+    if not isinstance(raw_intent, Mapping):
+        return {"schema": "genesis.core-media-run.v0.9", "status": "FAIL",
+                "reason": "pipeline_intent_missing"}
+    intent_id = raw_intent.get("intent_id")
+    if not isinstance(intent_id, str) or not intent_id.strip():
+        return {"schema": "genesis.core-media-run.v0.9", "status": "FAIL",
+                "reason": "pipeline_intent_id_missing"}
+
+    if mode != "sandbox":
+        return _blocked_run(
+            intent_id=intent_id, journal_path=journal_path,
+            decree_status="NOT_RUN", authority_status="NOT_RUN",
+            reason="production_pause_active; only sandbox media execution is enabled",
+            authority_refs=[],
+        )
+
+    try:
+        root = Path(sandbox_root).resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        paths = pipeline_manifest.get("paths")
+        required_paths = ("binary_store", "runtime_state", "journal", "release_dir")
+        if not isinstance(paths, Mapping) or any(key not in paths for key in required_paths):
+            raise ValueError("pipeline paths are incomplete")
+        for key in required_paths:
+            candidate = Path(paths[key]).resolve()
+            if not candidate.is_relative_to(root):
+                raise ValueError(f"pipeline path escapes sandbox_root: {key}")
+        if Path(paths["journal"]).resolve() == Path(journal_path).resolve():
+            raise ValueError("media pipeline journal and canonical GENESIS journal must be separate")
+        providers = pipeline_manifest.get("providers", {})
+        if not isinstance(providers, Mapping):
+            raise ValueError("pipeline providers must be an object")
+        if not providers.get("video_command"):
+            raise ValueError("sandbox media run requires an explicit video_command")
+    except (OSError, TypeError, ValueError) as exc:
+        return _blocked_run(
+            intent_id=intent_id, journal_path=journal_path,
+            decree_status="NOT_RUN", authority_status="NOT_RUN",
+            reason=f"sandbox_boundary_rejected: {exc}",
+            authority_refs=[],
+        )
+
+    from genesis_pipeline_v07 import run_pipeline
+
+    canonical_intent = {
+        "schema": "genesis.intent",
+        "schema_version": SCHEMA_VERSION,
+        "intent_id": intent_id,
+        "objective": str(raw_intent.get("objective", "Create a verified media master")),
+        "required_outputs": ["final_master"],
+        "constraints": {},
+        "acceptance_criteria": {
+            "final_master": {
+                "type": "object",
+                "required_keys": ["video_path", "sha256", "pipeline_status"],
+                "field_equals": {"pipeline_status": "RELEASE_CANDIDATE"},
+            }
+        },
+        "preferences": {"execution_mode": "sandbox", "production_release": "HOLD"},
+    }
+
+    catalog = ProcessCatalog()
+    catalog.upsert(
+        __import__("planner_v06").ProcessSpec(
+            "media-production-pipeline", ("pipeline_manifest",), ("final_master",),
+            "media.pipeline", cost=1.0, risk=0.1,
+        ),
+        reason="GENESIS media pipeline adapter v0.9",
+    )
+    workers = WorkerRegistry()
+
+    def media_pipeline_worker(inputs: dict) -> dict:
+        manifest = inputs.get("pipeline_manifest")
+        if not isinstance(manifest, Mapping):
+            raise ValueError("pipeline_manifest artifact is unavailable")
+        result = run_pipeline(dict(manifest))
+        if result.get("status") != "RELEASE_CANDIDATE":
+            raise RuntimeError(
+                f"media pipeline did not produce a release candidate: "
+                f"{result.get('status')} at {result.get('stage')}"
+            )
+        release = result.get("release", {})
+        video = release.get("video", {}) if isinstance(release, Mapping) else {}
+        video_path = result.get("video_path")
+        digest = video.get("sha256") if isinstance(video, Mapping) else None
+        if not isinstance(video_path, str) or not isinstance(digest, str):
+            raise ValueError("media pipeline omitted final master path or SHA-256")
+        return {
+            "final_master": {
+                "video_path": str(Path(video_path).resolve()),
+                "sha256": digest,
+                "pipeline_status": result["status"],
+                "pipeline_run_manifest_path": result.get("run_manifest_path"),
+                "pipeline_release_path": result.get("release_path"),
+                "duration_seconds": video.get("duration_seconds", video.get("duration")),
+            }
+        }
+
+    workers.register(
+        "media.pipeline", media_pipeline_worker,
+        version="genesis-pipeline-v07-core-adapter-0.1",
+    )
+
+    def independent_media_check(value: Mapping[str, Any]) -> Mapping[str, Any]:
+        if not isinstance(value, Mapping):
+            return {"status": "FAIL", "reason": "final_master_descriptor_invalid"}
+        return verify_media_file(
+            value.get("video_path", ""),
+            value.get("sha256", ""),
+            ffprobe=ffprobe,
+            require_audio=bool(providers.get("require_audio", False)),
+            min_duration=float(providers.get("min_duration", 0.1)),
+            allowed_root=root,
+        )
+
+    result = execute_genesis(
+        canonical_intent, catalog, workers,
+        decree=decree, decree_policy=decree_policy,
+        decree_signature_verifier=decree_signature_verifier,
+        authority_decision=authority_decision, authority_policy=authority_policy,
+        authority_signature_verifier=authority_signature_verifier,
+        journal_path=journal_path, artifact_store_path=artifact_store_path,
+        initial_artifacts={"pipeline_manifest": dict(pipeline_manifest)},
+        artifact_verifier=independent_media_check,
+        now=now,
+    )
+    result["schema"] = "genesis.core-media-run.v0.9"
+    result["mode"] = "sandbox"
+    result["production_pause"] = "ACTIVE"
+    result["production_release"] = "HOLD"
+    result["sandbox_root"] = str(root)
+    result["media_verification"] = result.get("evidence", [])
+    run = result.get("run")
+    if isinstance(run, Mapping) and isinstance(run.get("artifacts"), Mapping):
+        latest = run["artifacts"].get("latest", {})
+        records = run["artifacts"].get("artifacts", [])
+        artifact_id = latest.get("final_master") if isinstance(latest, Mapping) else None
+        record = next(
+            (item for item in records if isinstance(item, Mapping)
+             and item.get("artifact_id") == artifact_id),
+            None,
+        )
+        if record:
+            result["final_master"] = record.get("value")
+    return result
