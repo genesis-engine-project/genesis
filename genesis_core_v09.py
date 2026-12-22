@@ -504,6 +504,10 @@ def execute_genesis(
         artifact_verifier=artifact_verifier,
     )
     evidence = preliminary.get("evidence", []) if preliminary.get("status") == "PASS" else []
+    # Keep artifact-integrity attestations separate from semantic claim evidence.
+    # The independent release Witness accepts only its own exact-artifact attestation;
+    # semantic evidence is verified by Semantic Core and bound through its journal event.
+    release_evidence = list(evidence)
     for item in evidence:
         validate_evidence(item)
         journal.append(
@@ -638,7 +642,7 @@ def execute_genesis(
     artifact_by_id = {item["artifact_id"]: item for item in snapshot["artifacts"]}
     evidence_hash_by_artifact = {
         item.get("artifact_id"): item.get("subject_sha256")
-        for item in evidence if isinstance(item, Mapping)
+        for item in release_evidence if isinstance(item, Mapping)
     }
     artifact_refs = []
     for name in canonical_intent["required_outputs"]:
@@ -653,7 +657,7 @@ def execute_genesis(
         "evidence_id": item["evidence_id"],
         "subject_sha256": item["subject_sha256"],
         "status": item["status"],
-    } for item in evidence]
+    } for item in release_evidence]
     plan_id = str(plan.get("goal_id") or plan.get("plan_id") or "plan")
     manifest_status = "PASS" if can_attempt_release else (
         "BLOCKED" if semantic_required and not semantic_pass
@@ -732,7 +736,7 @@ def execute_genesis(
             authority_refs=authority_refs,
         )
         witness = verify_final_release(
-            journal.events, snapshot, evidence, manifest, release,
+            journal.events, snapshot, release_evidence, manifest, release,
             checkpoint_receipt, checkpoint_verifier,
             state_sha256=state["state_sha256"],
             artifact_verifier=artifact_verifier,

@@ -221,6 +221,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["release"]["decision"], "RELEASE")
         self.assertEqual(result["state"]["state"]["semantic_assessment"]["status"], "PASS")
         self.assertEqual(len(result["evidence"]), 2)
+        self.assertEqual(len(result["manifest"]["evidence_refs"]), 1)
         self.assertEqual(verify_event_chain(result["events"])["status"], "PASS")
 
     def test_semantic_compliance_counterexample_blocks_technically_valid_artifact(self):
