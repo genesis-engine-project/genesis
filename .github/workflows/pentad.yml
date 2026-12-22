@@ -24,7 +24,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 pentad/pentad.py --tick dm/ledger.jsonl --observe "https://api.github.com/repos/rtynbirf/genesis-v05" --emit dm/state.json || echo "наблюдение не состоялось (сеть/лимиты) — автомат переждал"
+          # 2026-12-22: дом перенесён в genesis-engine-project/genesis (SHA-256) —
+          # автомат наблюдает СВОЙ дом; GITHUB_TOKEN читает приватный /repos/ API
+          # (поля pushed_at/default_branch/archived/size). Первый тик по новому src
+          # даст в журнале переходную запись наблюдения (src сменился — дедупликация
+          # по src не подавит её).
+          python3 pentad/pentad.py --tick dm/ledger.jsonl --observe "https://api.github.com/repos/genesis-engine-project/genesis" --emit dm/state.json || echo "наблюдение не состоялось (сеть/лимиты) — автомат переждал"
       - name: запись (ЗАПИСАТЬ)
         run: |
           if [ -n "$(git status --porcelain dm/)" ]; then

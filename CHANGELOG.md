@@ -93,6 +93,13 @@
   RESEARCH_BEST_PRACTICES_2026-12-22.md, раздел «Волна 3»).
 
 ### Changed
+- pentad — наблюдение переведено на СВОЙ дом: `--observe` в
+  `.github/workflows/pentad.yml` теперь `genesis-engine-project/genesis`
+  (приватный /repos/ API читается встроенным GITHUB_TOKEN; поля
+  pushed_at/default_branch/archived/size). Верифицировано локально: selftest
+  ВСЕ ИСПЫТАНИЯ ПРОЙДЕНЫ; пробный тик на копии журнала дал корректную
+  переходную запись наблюдения (src сменился, hash-chain ok, state РАЗЛИЧИТЬ).
+  До этого автомат нового дома наблюдал дом-источник rtynbirf/genesis-v05.
 - CI `production-cycle-212`: py_compile всего каталога glob-ом вместо ручного
   списка (устранён дублирующийся item_041 и класс дрейфа списка); добавлен
   integrity-check реестра — 69 числовых позиций 001-069, целостность
