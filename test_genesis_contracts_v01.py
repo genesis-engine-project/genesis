@@ -109,6 +109,18 @@ class GenesisContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertIn("invalid_authority_decision", result["reason"])
 
+    def test_authority_verifier_cannot_mutate_record_to_non_finite_json(self):
+        def mutating_verifier(record):
+            record["unexpected"] = float("nan")
+            return True
+
+        result = authorize_intent(
+            INTENT, AUTHORITY, policy=POLICY,
+            signature_verifier=mutating_verifier, now=NOW,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "signature_verifier_mutated_authority")
+
     def test_authority_expiry_and_intent_binding(self):
         expired = dict(AUTHORITY, expires_at="2026-12-22T11:59:59Z")
         self.assertEqual(authorize_intent(INTENT, expired, policy=POLICY,
