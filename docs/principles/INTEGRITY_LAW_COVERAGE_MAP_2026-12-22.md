@@ -50,3 +50,24 @@ Do **not** emit a single aggregate PASS that hides a LOST identity or NOT_ESTABL
 | PR #7 governance package | PARTIAL/UNKNOWN until human review + green required checks on final head | same repo identity intended | ESTABLISHED to plan v1.0 text | Not production release authority |
 | Merge of audit PR #8 to main | PRESERVED (docs-only) | PRESERVED | ESTABLISHED | Explicit non-claims retained |
 
+
+
+## Implementation update — 2026-12-23
+
+| Law requirement | Target implementation / evidence | Status after this increment |
+|---|---|---|
+| Identity loss is not the same status as integrity violation | `integrity_model_v01.py`: `Finding.IDENTITY_LOST`; identity is evaluated over ordered history | IMPLEMENTED in finite-trace evaluator |
+| Continuity failure is independent of identity | `Finding.CONTINUITY_NOT_ESTABLISHED`; regression tests allow identity PRESERVED while continuity is NOT_ESTABLISHED | IMPLEMENTED in finite-trace evaluator |
+| All three dimensions must be regression-tested independently | `test_integrity_model_v01.py`: integrity violation with identity/continuity retained; identity loss with integrity retained; continuity failure with identity retained | IMPLEMENTED |
+| Normative law, constitution and coverage map must trigger the same CI gate as executable checks | `.github/workflows/integrity-contracts.yml` now watches the law, coverage map, Constitution and document test; executes `test_integrity_law_document` | IMPLEMENTED; exact-head Actions result required |
+
+### Remaining boundaries — explicitly not claimed complete
+
+- The finite-trace evaluator does not prove unobserved trajectories, infinite-horizon invariance, or every possible environment disturbance.
+- GENESIS's system-level identity criterion is not yet a complete operational specification. The evaluator's callback is a mechanism, not proof that the chosen GENESIS identity rule is correct.
+- Continuity is evaluated by a separate endpoint relation; lineage evidence still needs complete source→target mapping and an independently reviewable criterion.
+- Open-system boundary accounting, hybrid continuous/discrete proof coverage, external Witness custody and independent trust-domain separation remain PARTIAL / UNKNOWN as appropriate.
+- The current implementation does not instantiate a general barrier-certificate solver. Such methods remain optional and model-dependent.
+- No single aggregate PASS may override a failed or unknown dimension. This increment grants no production/release authority.
+
+This update is additive. Earlier assessments and their criteria timelines are not rewritten.
