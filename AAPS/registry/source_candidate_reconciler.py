@@ -2,6 +2,7 @@
 """Compare source-backed cycle candidates with the reconstruction; never mutate it."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -12,7 +13,17 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 ALLOWED_FIELDS = {"name", "version", "status", "responsibility", "inputs", "outputs"}
 
 
-def reconcile(registry: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
+def git_blob_sha(content: bytes) -> str:
+    """Return Git's SHA-1 object ID for a blob, including its canonical header."""
+    header = f"blob {len(content)}\\0".encode("ascii")
+    return hashlib.sha1(header + content).hexdigest()
+
+
+def reconcile(
+    registry: dict[str, Any],
+    candidate: dict[str, Any],
+    source_content: bytes | None = None,
+) -> dict[str, Any]:
     if not isinstance(registry, dict) or not isinstance(candidate, dict):
         raise ValueError("registry and candidate must be JSON objects")
     if registry.get("authority") != "non_canonical_reconstruction":
@@ -25,6 +36,28 @@ def reconcile(registry: dict[str, Any], candidate: dict[str, Any]) -> dict[str, 
             raise ValueError(f"candidate.source.{key} is required")
     if not isinstance(source.get("blob_sha"), str) or not SHA_RE.fullmatch(source["blob_sha"]):
         raise ValueError("candidate.source.blob_sha must be a 40-character Git SHA")
+    if source_content is None:
+        source_verification = {
+            "status": "NOT_PROVIDED",
+            "expected_blob_sha": source["blob_sha"],
+            "observed_blob_sha": None,
+            "verified": False,
+        }
+    else:
+        observed_blob_sha = git_blob_sha(source_content)
+        verified = observed_blob_sha == source["blob_sha"]
+        source_verification = {
+            "status": "VERIFIED" if verified else "MISMATCH",
+            "expected_blob_sha": source["blob_sha"],
+            "observed_blob_sha": observed_blob_sha,
+            "verified": verified,
+        }
+        if not verified:
+            raise ValueError(
+                "source content does not match candidate.source.blob_sha "
+                f"(expected {source['blob_sha']}, observed {observed_blob_sha})"
+            )
+
     cycle_id = candidate.get("cycle_id")
     if not isinstance(cycle_id, str) or not re.fullmatch(r"[A-Z][0-9]{2}", cycle_id):
         raise ValueError("candidate.cycle_id is invalid")
@@ -58,6 +91,7 @@ def reconcile(registry: dict[str, Any], candidate: dict[str, Any]) -> dict[str, 
         "baseline_registry_id": registry.get("registry_id"),
         "baseline_authority": "non_canonical_reconstruction",
         "candidate_source": dict(source),
+        "source_content_verification": source_verification,
         "comparisons": comparisons,
         "summary": {
             "match": sum(x["result"] == "MATCH" for x in comparisons),
@@ -79,11 +113,16 @@ def main() -> int:
     parser.add_argument("--registry", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--source-file", type=Path,
+        help="optional checkout of candidate.source.path; its Git blob SHA is verified before reconciliation",
+    )
     args = parser.parse_args()
     try:
         registry = json.loads(args.registry.read_text(encoding="utf-8"))
         candidate = json.loads(args.candidate.read_text(encoding="utf-8"))
-        result = reconcile(registry, candidate)
+        source_content = args.source_file.read_bytes() if args.source_file else None
+        result = reconcile(registry, candidate, source_content=source_content)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"INVALID: {exc}", file=sys.stderr)
         return 2
