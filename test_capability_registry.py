@@ -14,8 +14,9 @@ class CapabilityRegistryTests(unittest.TestCase):
         data = json.loads((ROOT / "docs/architecture/CAPABILITY_REGISTRY.json").read_text(encoding="utf-8"))
         result = validate_registry(data, ROOT)
         self.assertEqual(result["structural_status"], "PASS", result["errors"])
-        self.assertEqual(result["capability_count"], 10)
-        self.assertEqual(result["unique_ids"], 10)
+        self.assertEqual(result["capability_count"], 11)
+        self.assertEqual(result["unique_ids"], 11)
+        self.assertIn("CAP-CORE-001", {item["id"] for item in data["capabilities"]})
         self.assertEqual(result["scope_status"], "PARTIAL")
 
     def test_duplicate_capability_ids_fail(self):
