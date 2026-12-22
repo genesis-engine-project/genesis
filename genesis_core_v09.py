@@ -218,6 +218,52 @@ def _release(
     })
 
 
+def _write_json_exclusive(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def _persist_evidence_bundle(
+    journal_path: str | Path, *, run_id: str, events: list[dict],
+    evidence: list[dict], manifest: Mapping[str, Any], release: Mapping[str, Any],
+    state: Mapping[str, Any], witness: Mapping[str, Any], status: str,
+    blockers: list[dict],
+) -> str:
+    journal = Path(journal_path)
+    bundle_dir = journal.with_name(journal.stem + ".bundle")
+    evidence_dir = bundle_dir / "evidence"
+    evidence_dir.mkdir(parents=True, exist_ok=False)
+    for item in evidence:
+        _write_json_exclusive(evidence_dir / (item["evidence_id"] + ".json"), item)
+    bundle = {
+        "schema": "genesis.evidence-bundle",
+        "schema_version": SCHEMA_VERSION,
+        "run_id": run_id,
+        "evidence_refs": [
+            {"evidence_id": item["evidence_id"],
+             "subject_sha256": item["subject_sha256"],
+             "status": item["status"]}
+            for item in evidence
+        ],
+    }
+    _write_json_exclusive(bundle_dir / "evidence_bundle.json", bundle)
+    _write_json_exclusive(bundle_dir / "run_manifest.json", manifest)
+    _write_json_exclusive(bundle_dir / "release.json", release)
+    _write_json_exclusive(bundle_dir / "state.json", state)
+    _write_json_exclusive(bundle_dir / "witness.json", witness)
+    _write_json_exclusive(bundle_dir / "run_summary.json", {
+        "schema": "genesis.run-summary", "schema_version": SCHEMA_VERSION,
+        "run_id": run_id, "status": status, "event_count": len(events),
+        "event_head_sha256": events[-1]["event_hash"] if events else None,
+        "journal_path": str(journal), "evidence_bundle_path": str(bundle_dir / "evidence_bundle.json"),
+        "blockers": blockers,
+    })
+    return str(bundle_dir)
+
+
 def _blocked_run(
     *, intent_id: str, journal_path: str | Path, decree_status: str,
     authority_status: str, reason: str, authority_refs: list[str],
@@ -239,13 +285,20 @@ def _blocked_run(
         manifest=manifest, artifacts=[], evidence=[], authority_refs=authority_refs,
     )
     state = reconstruct_state(journal.events)
+    witness = {"status": "BLOCKED", "reason": reason}
+    blockers = [{"kind": "preflight", "reason": reason}]
+    bundle_path = _persist_evidence_bundle(
+        journal_path, run_id=run_id, events=journal.events, evidence=[],
+        manifest=manifest, release=release, state=state, witness=witness,
+        status="BLOCKED", blockers=blockers,
+    )
     return {
         "schema": "genesis.core-run.v0.9", "status": "BLOCKED",
         "run_id": run_id, "reason": reason, "run": None,
         "events": journal.events, "manifest": manifest, "release": release,
         "evidence": [], "state": state,
-        "witness": {"status": "BLOCKED", "reason": reason},
-        "blockers": [{"kind": "preflight", "reason": reason}],
+        "witness": witness, "blockers": blockers,
+        "evidence_bundle_path": bundle_path,
     }
 
 
@@ -264,7 +317,7 @@ def execute_genesis(
     artifact_store_path: str | Path | None = None,
     initial_artifacts: dict[str, Any] | None = None,
     approval_evidence: set[str] | None = None,
-    max_retries: int = 1,
+    max_retries: int = 0,
     checkpoint_writer: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
     checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None = None,
     now: datetime | None = None,
@@ -286,7 +339,9 @@ def execute_genesis(
         decree,
         intent_id=canonical_intent["intent_id"],
         action="execute",
-        required_scope=[f"artifact:{name}" for name in canonical_intent["required_outputs"]],
+        required_scope=["action:release"] + [
+            f"artifact:{name}" for name in canonical_intent["required_outputs"]
+        ],
         policy=decree_policy,
         signature_verifier=decree_signature_verifier,
         now=now,
@@ -314,6 +369,14 @@ def execute_genesis(
         blocked["authority"] = authority_result
         return blocked
 
+    if max_retries != 0:
+        return _blocked_run(
+            intent_id=canonical_intent["intent_id"], journal_path=journal_path,
+            decree_status="PASS", authority_status="PASS",
+            reason="automatic_retry_disabled_until_NOT_EXECUTED_supervisor_evidence_is_integrated",
+            authority_refs=authority_refs,
+        )
+
     planner = DAGPlanner(catalog)
     plan = planner.plan_intent(spec, workers.capabilities)
     if plan.get("status") != "READY":
@@ -331,6 +394,14 @@ def execute_genesis(
             intent_id=canonical_intent["intent_id"], journal_path=journal_path,
             decree_status="PASS", authority_status="PASS",
             reason="required_approval_evidence_missing: " + ", ".join(sorted(missing_approvals)),
+            authority_refs=authority_refs, plan_id=str(plan.get("goal_id") or "plan"),
+        )
+
+    if artifact_store_path is None:
+        return _blocked_run(
+            intent_id=canonical_intent["intent_id"], journal_path=journal_path,
+            decree_status="PASS", authority_status="PASS",
+            reason="durable_artifact_store_path_required",
             authority_refs=authority_refs, plan_id=str(plan.get("goal_id") or "plan"),
         )
 
@@ -371,14 +442,26 @@ def execute_genesis(
         )
 
     has_checkpoint = callable(checkpoint_writer) and callable(checkpoint_verifier)
-    can_attempt_release = preliminary.get("status") == "PASS" and has_checkpoint
+    authority_scopes = authority_decision.get("scope", []) if isinstance(authority_decision, Mapping) else []
+    authority_record = authority_decision.get("authority", {}) if isinstance(authority_decision, Mapping) else {}
+    principals = authority_policy.get("principals", {}) if isinstance(authority_policy, Mapping) else {}
+    principal_policy = principals.get(authority_record.get("principal_id"), {}) if isinstance(principals, Mapping) else {}
+    principal_actions = principal_policy.get("actions", []) if isinstance(principal_policy, Mapping) else []
+    release_authorized = "release" in authority_scopes and "release" in principal_actions
+    can_attempt_release = (
+        preliminary.get("status") == "PASS" and has_checkpoint and release_authorized
+    )
     decision = "RELEASE" if can_attempt_release else "HOLD"
     journal.append(
         "RELEASE_DECIDED",
         {
             "decision": decision,
             "reason": "independent_checks_passed" if can_attempt_release else (
-                preliminary.get("reason") or "external_checkpoint_unavailable"
+                preliminary.get("reason") or (
+                "external_checkpoint_unavailable" if not has_checkpoint
+                else "release_authority_scope_missing" if not release_authorized
+                else "release_gate_blocked"
+            )
             ),
         },
         "release-gate",
@@ -517,6 +600,11 @@ def execute_genesis(
         "kind": "release_gate",
         "reason": witness.get("reason", "release_not_authorized"),
     }]
+    bundle_path = _persist_evidence_bundle(
+        journal_path, run_id=run["run_id"], events=journal.events,
+        evidence=evidence, manifest=manifest, release=release,
+        state=state, witness=witness, status=final_status, blockers=blockers,
+    )
     return {
         "schema": "genesis.core-run.v0.9",
         "status": final_status,
@@ -532,4 +620,5 @@ def execute_genesis(
         "blockers": blockers,
         "decree": decree_result,
         "authority": authority_result,
+        "evidence_bundle_path": bundle_path,
     }
