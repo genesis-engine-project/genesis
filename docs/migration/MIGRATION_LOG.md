@@ -110,3 +110,26 @@
 | 2026-12-22 | Stabilize long-running GENESIS watch verification under parallel commits | target-native | `.github/workflows/genesis-v05-watch.yml` uses `cancel-in-progress: false`; active exact-SHA audit completes while pending work may be superseded | Implemented; exact-head workflow run pending |
 
 | 2026-12-22 | Strengthen adversarial criteria-ledger downgrade coverage | target-native | `integrity_criteria_registry_v01.py` checks monotonicity before duplicate revision; `test_integrity_criteria_registry_v01.py` covers an unseen downgrade | Implemented; exact-head CI pending |
+## 2026-12-22 — provenance-preserving source journal import adapter
+
+- Source candidate: `rtynbirf/commons@d3d5793de44cd19c13b1137465239102b4b814b8`.
+- Inspected source journal blob: `blood/journal.py` @ `37f7b11077cd88dd102c4760b21f6289222121e6`; source envelope implementation: `blood/envelope.py` @ `bd0410a21a53188bc81664508767b8f0c987fc00`.
+- Target implementation: `source_event_import_v01.py`; replay integration: `state_reconstruction_v01.py` (`SOURCE_EVENT_IMPORTED`).
+- Behavior: preserve the original envelope as opaque data, bind it to repository/commit/path/blob identity and a canonical SHA-256 digest, and include only provenance metadata in reconstructed state.
+- Explicit non-claims: source JSON Schema validity, source event truth, idempotency equivalence, runtime equivalence and migration acceptance are not established by this adapter.
+- Tests: exact provenance preservation, no semantic promotion, digest mismatch, duplicate identity and unsafe path.
+- Status: implemented in the source-event provenance branch; exact-head CI remains the acceptance gate.
+
+## 2026-12-22 — review-package digest reconciliation
+
+- CI run `51184654745` exposed six stale Git-blob digests in `docs/assurance/REVIEW_PACKAGE.json`.
+- Recomputed the current Git-blob SHA-256 values for `sandbox_worker_adapter_v01.py`, `runtime_v06.py`, `test_sandbox_worker_adapter_v01.py`, `docs/architecture/CAPABILITY_REGISTRY.json`, `independent_witness_v01.py` and `test_independent_witness_v01.py`.
+- Updated those six manifest digests and bound their `repo-file:` URIs to the exact inspected commit in this branch.
+- This is a manifest consistency repair, not a new verification claim about the mechanisms.
+
+## 2026-12-22 — planner initial-artifact preservation
+
+- Exact-head CI run `51184984540` exposed that `plan_intent` passed initial artifacts into the planner, but the returned READY/BLOCKED plan omitted them.
+- Updated `planner_v06.py` to preserve the normalized `initial_artifacts` list in both READY and BLOCKED results.
+- Extended `test_planner_v06.py` to assert that a blocked plan retains the supplied `project_brief` artifact.
+- Status: implementation and regression test committed; exact-head CI rerun required.
