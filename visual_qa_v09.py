@@ -157,7 +157,6 @@ def verify_visual(path: str | Path, *, ffprobe: str = "ffprobe",
         snapshot = Path(snapshot_dir) / "artifact.media"
         shutil.copyfile(media, snapshot)
         artifact_sha256 = sha256_file(snapshot)
-        artifact_sha256 = sha256_file(media)
         failures: list[str] = []
     
         try:
@@ -181,7 +180,7 @@ def verify_visual(path: str | Path, *, ffprobe: str = "ffprobe",
         try:
             with tempfile.TemporaryDirectory(prefix="genesis-visual-qa-") as tmp:
                 frames, _ = extract_frames(
-                    media, tmp, ffmpeg=ffmpeg, sample_fps=sample_fps,
+                    snapshot, tmp, ffmpeg=ffmpeg, sample_fps=sample_fps,
                     max_frames=max_frames,
                 )
                 sizes = set()
