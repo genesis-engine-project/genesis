@@ -31,3 +31,12 @@
 - Automatic retries are intentionally disabled in Core until `execution_supervisor_v01` provides independently verified `NOT_EXECUTED` evidence bound to the exact worker/execution/attempt.
 - Generic and real-media sandbox integration tests pass in CI run [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858).
 - Status: PARTIAL. Process-kill resume, idempotent external side effects, OS sandbox and multi-host recovery are not proven.
+
+
+## Recovery assessment v0.1
+
+- `genesis_recovery_v01.py` independently replays the hash-chained journal, reconstructs the state projection, validates the externally supplied checkpoint, checks Artifact Registry content, rebinds Evidence to exact artifacts, and verifies Run Manifest/Release references.
+- For nonterminal workers it calls `execution_supervisor_v01.evaluate_failover`; only exact worker/execution/attempt binding, an expired lease, and independently verified `NOT_EXECUTED` evidence can produce `RETRY_ALLOWED`.
+- The recovery function never launches a retry. Runtime retry remains disabled; a returned authorization is evidence for a separately controlled continuation, not proof of exactly-once side effects.
+- Tests: `test_genesis_recovery_v01.py` — 5 passed in CI run [51167619104](https://github.com/genesis-engine-project/genesis/actions/runs/51167619104).
+- Limitation: this is deterministic replay and authorization assessment, not OS-level process recovery or a deployed external checkpoint service.

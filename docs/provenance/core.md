@@ -3,7 +3,7 @@
 ## Identity and lineage
 
 - Target: `genesis-engine-project/genesis`.
-- Code revision: `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`.
+- Code revision: `4be3a6eb488b49526499ddf57cd6982543f3604576728cf4a9fe78a50d3a4c3a`.
 - Implementation: `genesis_core_v09.py`.
 - Independent verifier: `independent_witness_v01.py`.
 - Integrated target-native mechanisms: canonical contracts, Decree verifier, Authority decision validator, planner/DAG, Runtime/Artifact Registry, State reconstruction, existing media pipeline and binary media adapters.
@@ -15,7 +15,7 @@
 - Release requires explicit release scope, independent Evidence and an externally verified checkpoint.
 - Events are canonical hash-chained JSONL and append-only at the run journal path.
 - Evidence, Run Manifest, Release and reconstructed State are persisted in a per-run bundle.
-- Retry budget is forced to zero until NOT_EXECUTED proof is integrated.
+- Runtime retry budget remains zero. `genesis_recovery_v01.py` can issue a non-executing retry authorization only after an exact worker/execution/attempt match, expired lease, and independently verified `NOT_EXECUTED` evidence.
 - Media execution is sandbox-mode only; production mode is blocked by the current pause.
 
 ## Independent verification
@@ -26,8 +26,10 @@
 
 ## Evidence
 
-- Tests: `test_genesis_core_v09.py`, `test_genesis_core_media_v09.py`, `test_one_run_real_media_v07.py`.
-- CI: [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS at `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`.
+- Tests: `test_genesis_core_v09.py`, `test_genesis_recovery_v01.py`, `test_genesis_core_media_v09.py`, `test_one_run_real_media_v07.py`, `test_real_video_runtime_v08.py`.
+- CI: [51167619104](https://github.com/genesis-engine-project/genesis/actions/runs/51167619104) — SUCCESS at `4be3a6eb488b49526499ddf57cd6982543f3604576728cf4a9fe78a50d3a4c3a`.
+- Recovery tests: 5 passed, including completed replay, verified `NOT_EXECUTED` retry authorization (authorization only; no retry executed), missing-proof blocking and journal tamper detection.
+- Media tests: real ffmpeg generated synthetic H.264/AAC test media; the independent final-master Witness verified the final file and ffprobe stream/duration observations. The same workflow's Core media, v0.7 one-run and v0.8 production-adapter QA steps all passed.
 - Test media is synthetic. No real project production material was processed or released.
 
 ## Known limitations
@@ -36,6 +38,6 @@
 - No external checkpoint custody backend.
 - No OS-level process/network/credential isolation.
 - Automatic retries disabled pending NOT_EXECUTED supervisor integration.
-- No controlled interruption/resume proof for the complete media path.
+- Recovery replay is tested against completed and synthetic interrupted journals; controlled OS-process kill/restart and continuation of a real media run remain unproven.
 - Semantic, editorial, rights and aesthetic QA are not implemented by the technical Witness.
 - Production release remains HOLD while the project pause is active.

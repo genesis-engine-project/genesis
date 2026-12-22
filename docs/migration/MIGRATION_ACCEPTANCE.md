@@ -54,11 +54,11 @@ Current production pause is a hard blocker. No synthetic test, PR, or technical 
 | A | Full account inventory: repositories, refs, releases, trees, workflows, licenses, checksums | PARTIAL / RUNNING | Complete live audit artifact, then close dependency, secret and license-file dimensions |
 | B | Functional capability passports for all mechanisms and alternatives | PARTIAL | Inspect code, calls, tests, CI and runtime evidence for all 92 repositories |
 | C | Canonical contracts v0.1 with property/negative tests and compatibility mappings | PARTIAL | Exact-head CI pass, cross-module integration and differential tests |
-| D | Minimal Core: Intent, Authority, Decree, Journal, State, Runtime, Registry, Supervisor, Witness, Evidence | PARTIAL | Core v0.9 runs generic and real-ffmpeg sandbox paths through Decree/Authority/Runtime/Journal/Artifact/Witness/Release. Still required: external checkpoint custody, production signer/key lifecycle, OS process isolation, interruption/resume and process-level fault recovery |
+| D | Minimal Core: Intent, Authority, Decree, Journal, State, Runtime, Registry, Supervisor, Witness, Evidence | PARTIAL | Core v0.9 generic and real-ffmpeg sandbox paths pass; recovery replay/authorization tests pass. Still required: deployed external checkpoint custody, production signer/key lifecycle, OS process isolation, controlled process-kill/restart and continuation of interrupted media runs |
 | E | Resolve duplicates, harden sandbox/fail-closed, external journal checkpoints | NOT_RUN / PARTIAL | Comparative tests, independent checker and trusted external checkpoint |
 | F | Real production artifact with Run Manifest and independent technical/semantic/artistic QA | BLOCKED | Current production pause remains; require the explicit production gate and human sign-offs |
 | G | Self-discovered capability gap → build → sandbox → independent tests → admission | PARTIAL | Admission contract exists; full discovery/build/sandbox/activation/revocation cycle remains |
-| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | NOT_RUN | One real end-to-end run with controlled fault injection and restored state |
+| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | NOT_RUN | Controlled OS-process fault injection and restored continuation of a real media run; current recovery replay/authorization tests alone do not close this gate |
 | I | Target GitHub home protected, reproducible and independent of source account | PARTIAL | Organization/repository exist; root and `.github/CODEOWNERS` both assign `@rtynbirf`; agent PR gate exists. Branch protection/rulesets, environments, backups and isolated operation are not yet verified |
 | J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
 
@@ -100,3 +100,15 @@ The detailed implementation requirements are defined in [ENGINEERING_PLAYBOOK_v1
 - Negative paths: absent Decree, invalid Authority signature, missing release scope, missing checkpoint, worker failure, event mutation and unsafe retry request.
 - Media path: actual ffmpeg creates a synthetic H.264/AAC master; a separate Witness re-hashes the final file and independently runs ffprobe. The canonical production release remains HOLD.
 - Tests use test-only signers and a test checkpoint adapter. They do not prove production key custody, independent infrastructure, OS sandboxing, interruption recovery or a real project film.
+
+
+## Core v0.9 and recovery verification — 22 December 2026
+
+- Exact tested revision: `4be3a6eb488b49526499ddf57cd6982543f3604576728cf4a9fe78a50d3a4c3a`.
+- Full workflow [51167619104](https://github.com/genesis-engine-project/genesis/actions/runs/51167619104) — **SUCCESS**.
+- Core integration tests: 8 passed.
+- Recovery tests: 5 passed.
+- Core real-media sandbox Witness: passed with synthetic H.264/AAC output and independent ffprobe/final-file hash verification.
+- Existing one-run real-ffmpeg and production-engine Runtime adapter / Final Master QA steps: passed.
+- PR gate, read-only integration and reconstructed cycle registry checks for the same revision: all SUCCESS.
+- This does not lift the production pause, prove OS-level recovery, deploy production checkpoint custody or authorize a production release. Gate D remains PARTIAL; Gate F remains BLOCKED; Gate H remains NOT_RUN for controlled process-kill/restore continuation.
