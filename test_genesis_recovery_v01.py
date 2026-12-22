@@ -186,8 +186,7 @@ class GenesisRecoveryV01Tests(unittest.TestCase):
     def test_symlink_evidence_bundle_directory_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            journal = root / "events.jsonl"
-            journal.write_text("", encoding="utf-8")
+            self.interrupted_journal(root)
             actual = root / "actual.bundle"
             actual.mkdir()
             (actual / "run_manifest.json").write_text("{}", encoding="utf-8")
