@@ -164,3 +164,7 @@
 - Added regression tests and wired them into the main CI workflow.
 - Clarified that the episode-specific GEN-PROD sequence is local to that production domain, not a universal GENESIS chronology.
 - Clarified that technical autonomy does not replace human sign-off, rights or publication authority.
+
+- Added structural validators for the 92-repository source baseline and capability registry.
+- Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
+- CI now keeps only the latest run per branch to avoid redundant queued runs.
