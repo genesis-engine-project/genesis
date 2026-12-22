@@ -4,6 +4,7 @@
 import copy
 import hashlib
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -74,6 +75,22 @@ class AdmittedWorkerRegistryTests(unittest.TestCase):
         self.ledger.write_text("\n".join(records) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             read_ledger(self.ledger)
+
+    def test_concurrent_admissions_cannot_overwrite_same_capability(self):
+        workers = [lambda inputs, n=n: {"worker": n} for n in range(2)]
+        def attempt(worker):
+            return admit_and_register_worker(
+                self.candidate, SOURCE, worker, self.registry, policy=POLICY,
+                signature_verifier=lambda record: record["authority"]["signature"]["value"] == "signed",
+                ledger_path=self.ledger, now=NOW,
+            )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(attempt, workers))
+        self.assertEqual(sorted(x["status"] for x in results), ["BLOCKED", "PASS"])
+        active = self.registry.get("media.image.generate")
+        self.assertIn(active, workers)
+        records = read_ledger(self.ledger)
+        self.assertEqual(sum(r["event"] == "WORKER_REGISTERED" for r in records), 1)
 
     def test_registration_receipt_is_hash_chained(self):
         self.assertEqual(self.admit()["status"], "PASS")
