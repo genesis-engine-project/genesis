@@ -380,6 +380,16 @@ def _stream_duration_check(stream: dict | None, target_s: float, tolerance_s: fl
     }
 
 
+def _artifact_stability_check(initial_sha256: str, final_sha256: str) -> dict:
+    """Ensure the file verified is the same byte sequence hashed at the end."""
+    valid = bool(initial_sha256 and final_sha256 and initial_sha256 == final_sha256)
+    return {
+        "initial_sha256": initial_sha256,
+        "final_sha256": final_sha256,
+        "ok": valid,
+    }
+
+
 # ================================================================ СТАДИЯ ART (ключевые кадры по канону)
 
 def stage_art(cfg: dict, force: bool = False) -> Path:
@@ -917,6 +927,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
     # produce a partial report that can later be mistaken for usable evidence.
     if not vid.is_file() or vid.stat().st_size <= 0:
         raise RuntimeError(f"VERIFY input is missing or empty: {vid}")
+    initial_master_sha256 = sha256(vid)
     # 1) продолжительность — проверенная, не заявленная
     info = ffprobe_json(vid)
     video_stream = next((s for s in info.get("streams", [])
@@ -988,9 +999,13 @@ def stage_verify(cfg: dict, mode: str) -> dict:
             "status": "UNKNOWN", "error": f"{type(exc).__name__}: {exc}",
         }
 
-    # Bind the verdict to the exact master bytes, not merely its pathname.
-    report["master_sha256"] = sha256(vid)
+    # Bind the verdict to exact bytes and reject a file changed during QC.
+    final_master_sha256 = sha256(vid)
+    report["master_sha256"] = final_master_sha256
     report["master_size_bytes"] = vid.stat().st_size
+    report["checks"]["artifact_stability"] = _artifact_stability_check(
+        initial_master_sha256, final_master_sha256
+    )
     required_checks = (
         report["checks"].get("duration", {}).get("ok") is True
         and report["checks"].get("frames", {}).get("sampled", 0) > 0
@@ -998,6 +1013,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
         and report["checks"].get("frames", {}).get("ok_flash") is True
         and report["checks"].get("audio_stream") is True
         and report["checks"].get("audio_duration", {}).get("ok") is True
+        and report["checks"].get("artifact_stability", {}).get("ok") is True
         and report["checks"].get("loudness", {}).get("ok") is True
     )
     report["status"] = "PASS" if required_checks else "FAIL"
