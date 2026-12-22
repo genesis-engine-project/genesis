@@ -38,5 +38,7 @@ jobs:
           python-version: "3.11"
       - name: Compile integrity modules
         run: python -m py_compile integrity_model_v01.py integrity_criteria_registry_v01.py execution_claim_ledger_v01.py
-      - name: Run integrity and criteria registry tests
+      - name: Run executable integrity and criteria registry tests
         run: python -m unittest -v test_integrity_model_v01 test_integrity_criteria_registry_v01 test_execution_claim_ledger_v01
+      - name: Run normative law and constitution contract tests
+        run: python -m unittest -v test_integrity_law_document
