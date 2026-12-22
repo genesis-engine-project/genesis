@@ -45,3 +45,21 @@ A release requires:
 - no unresolved blocker or hidden UNKNOWN.
 
 Current production pause is a hard blocker. No synthetic test, PR, or technical PASS overrides it.
+
+
+## Detailed gates A–J
+
+| Gate | Required outcome | Current status | Closure condition |
+|---|---|---|---|
+| A | Full account inventory: repositories, refs, releases, trees, workflows, licenses, checksums | PARTIAL / RUNNING | Complete live audit artifact, then close dependency, secret and license-file dimensions |
+| B | Functional capability passports for all mechanisms and alternatives | PARTIAL | Inspect code, calls, tests, CI and runtime evidence for all 92 repositories |
+| C | Canonical contracts v0.1 with property/negative tests and compatibility mappings | PARTIAL | Exact-head CI pass, cross-module integration and differential tests |
+| D | Minimal Core: Intent, Authority, Decree, Journal, State, Runtime, Registry, Supervisor, Witness, Evidence | PARTIAL | Implement and verify missing authority, decree, state reconstruction and supervisor mechanisms |
+| E | Resolve duplicates, harden sandbox/fail-closed, external journal checkpoints | NOT_RUN / PARTIAL | Comparative tests, independent checker and trusted external checkpoint |
+| F | Real production artifact with Run Manifest and independent technical/semantic/artistic QA | BLOCKED | Current production pause remains; require the explicit production gate and human sign-offs |
+| G | Self-discovered capability gap → build → sandbox → independent tests → admission | PARTIAL | Admission contract exists; full discovery/build/sandbox/activation/revocation cycle remains |
+| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | NOT_RUN | One real end-to-end run with controlled fault injection and restored state |
+| I | Target GitHub home protected, reproducible and independent of source account | PARTIAL | Organization/repository exist; verify branch protection, CODEOWNERS, environments, backups and isolated operation |
+| J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
+
+The compact stages 0–7 in the earlier matrix map to these detailed gates: A–B → 0–1, C → 2, D → 3, E → 4, F → 5, G → 6, H–J → 7. The detailed Gate A–J sequence is retained because it distinguishes full autonomous operation, target-home hardening and final switching.
