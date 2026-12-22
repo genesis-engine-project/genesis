@@ -63,6 +63,32 @@ class BinaryArtifactStoreTests(unittest.TestCase):
             self.assertEqual(set(registry.items), {"media.image.generate", "media.qa.structural"})
             self.assertEqual(registry.items["media.image.generate"][1], "z-ai-cli-v2")
 
+    def test_rejects_symlink_at_content_addressed_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "clip.bin"
+            source.write_bytes(b"immutable")
+            store = BinaryArtifactStore(root / "store")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            target = store.root / digest[:2] / f"{digest}.bin"
+            target.parent.mkdir(parents=True)
+            outside = root / "outside.bin"
+            outside.write_bytes(source.read_bytes())
+            target.symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, "must not be a symlink"):
+                store.put_file(source, artifact_type="test", producer="unit-test")
+
+    def test_sidecar_publication_leaves_no_temporary_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "clip.bin"
+            source.write_bytes(b"payload")
+            store = BinaryArtifactStore(root / "store")
+            descriptor = store.put_file(source, artifact_type="test", producer="unit-test")
+            sidecar = store.root / (descriptor["uri"] + ".json")
+            self.assertTrue(sidecar.is_file())
+            self.assertEqual(list(sidecar.parent.glob(".metadata-*")), [])
+
     def test_detects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "clip.bin"
