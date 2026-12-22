@@ -108,7 +108,13 @@ class CriteriaRegistry:
         }
         entry = {**body, "entry_hash": digest(body)}
         self._entries.append(entry)
-        self._persist()
+        try:
+            self._persist()
+        except Exception:
+            # A failed durable write must not leave the live registry ahead
+            # of its persisted ledger.
+            self._entries.pop()
+            raise
         return deepcopy(entry)
 
     def verify(self, *, expected_head_sha256: str | None = None) -> dict:
@@ -171,8 +177,10 @@ class CriteriaRegistry:
 
     def _load(self) -> None:
         payload = json.loads(self.path.read_text(encoding="utf-8"))
-        if payload.get("schema") != "genesis.integrity-criteria-ledger":
-            raise ValueError("unsupported criteria ledger")
+        if (not isinstance(payload, Mapping)
+                or payload.get("schema") != "genesis.integrity-criteria-ledger"
+                or payload.get("schema_version") != "1.0.0"):
+            raise ValueError("unsupported criteria ledger schema/version")
         if not isinstance(payload.get("entries"), list):
             raise ValueError("criteria ledger entries must be a list")
         self._entries = payload["entries"]
