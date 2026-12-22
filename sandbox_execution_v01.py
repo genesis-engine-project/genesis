@@ -10,6 +10,7 @@ the container was removed; it is not artifact or semantic acceptance.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -65,8 +66,9 @@ def _validate_request(
         raise ValueError("cpus must be a positive numeric limit")
     if not isinstance(pids_limit, int) or isinstance(pids_limit, bool) or pids_limit < 1:
         raise ValueError("pids_limit must be a positive integer")
-    if not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool) or timeout_seconds <= 0:
-        raise ValueError("timeout_seconds must be positive")
+    if (not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool)
+            or not math.isfinite(timeout_seconds) or timeout_seconds <= 0):
+        raise ValueError("timeout_seconds must be finite and positive")
 
     source = _safe_directory(workspace, "workspace")
     target = _safe_directory(output_dir, "output_dir")
@@ -99,6 +101,8 @@ def run_isolated_worker(
     The container gets no host environment, credentials, devices or Docker
     socket. If Docker isolation cannot be established, the task is not run.
     """
+    if not isinstance(stdout_limit, int) or isinstance(stdout_limit, bool) or stdout_limit < 1:
+        return _blocked("request_rejected:stdout_limit must be a positive integer")
     try:
         source, target = _validate_request(
             command, image, workspace, output_dir, uid=uid, gid=gid,
@@ -218,20 +222,26 @@ def run_isolated_worker(
             termination_verified = False
             termination_status = "UNKNOWN"
 
-        cleanup = subprocess.run(
-            [executable, "rm", "-f", name],
-            capture_output=True, text=True, timeout=15, env=env, check=False,
-        )
+        try:
+            cleanup = subprocess.run(
+                [executable, "rm", "-f", name],
+                capture_output=True, text=True, timeout=15, env=env, check=False,
+            )
+            cleanup_status = "PASS" if cleanup.returncode == 0 else "FAIL"
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            cleanup = None
+            cleanup_status = "UNKNOWN"
+            cleanup_error = type(exc).__name__
         duration = round(time.monotonic() - started, 6)
         result = {
             "schema": "genesis.isolated-worker-result.v0.1",
             "status": "UNKNOWN" if timed_out or exit_code is None or not termination_verified else (
-                "PASS" if exit_code == 0 and cleanup.returncode == 0 else "FAIL"
+                "PASS" if exit_code == 0 and cleanup_status == "PASS" else "FAIL"
             ),
             "reason": (
                 "container_termination_unverified" if not termination_verified else
                 "worker_timeout_outcome_unknown" if timed_out else
-                "worker_exit_zero" if exit_code == 0 and cleanup.returncode == 0 else
+                "worker_exit_zero" if exit_code == 0 and cleanup_status == "PASS" else
                 "worker_or_cleanup_failed"
             ),
             "execution_started": execution_started,
@@ -244,7 +254,7 @@ def run_isolated_worker(
             "termination_status": termination_status,
             "termination_verified": termination_verified,
             "kill_status": kill_status if timed_out else "NOT_REQUIRED",
-            "cleanup_status": "PASS" if cleanup.returncode == 0 else "FAIL",
+            "cleanup_status": cleanup_status,
             "stdout_tail": stdout,
             "stderr_tail": stderr,
             "isolation": {
@@ -256,6 +266,8 @@ def run_isolated_worker(
             },
             "limitation": "container exit is not artifact, semantic, or release acceptance",
         }
-        if timed_out or exit_code is None or not termination_verified:
+        if cleanup_status != "PASS":
+            result["cleanup_error"] = cleanup_error if "cleanup_error" in locals() else "docker_rm_failed"
+        if timed_out or exit_code is None or not termination_verified or cleanup_status != "PASS":
             result["retry_authorized"] = False
         return result
