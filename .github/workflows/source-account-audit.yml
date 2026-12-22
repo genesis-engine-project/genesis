@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/source-account-audit.yml
       - tools/source_account_audit.py
+      - tools/source_capability_discovery.py
 
 permissions:
   contents: write
@@ -30,6 +31,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/source_account_audit.py --owner rtynbirf --output-dir source-audit-output --workers 6
+      - name: Build path-signal capability discovery map
+        run: python3 tools/source_capability_discovery.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output
       - name: Preserve compressed source snapshot in target repository
         continue-on-error: true
         env:
@@ -42,6 +45,8 @@ jobs:
           mkdir -p "$DEST"
           cp source-audit-output/source_account_manifest.json "$DEST/"
           cp source-audit-output/source_audit_summary.md "$DEST/"
+          cp source-audit-output/source_capability_candidates.json "$DEST/"
+          cp source-audit-output/source_capability_discovery.md "$DEST/"
           gzip -n -9 -c source-audit-output/source_repository_ledger.jsonl > "$DEST/source_repository_ledger.jsonl.gz"
           gzip -n -9 -c source-audit-output/source_tree_manifest.jsonl > "$DEST/source_tree_manifest.jsonl.gz"
           cat > "$DEST/README.md" <<EOF
@@ -55,9 +60,9 @@ jobs:
           - Source account mutation: none; audit uses GET requests only.
           - Overall status remains PARTIAL because dependency graph resolution, secret scanning, file/dependency-level license audit, complete Actions history and historical trees are not captured.
 
-          See source_audit_summary.md and source_account_manifest.json. Full repository and tree records are stored in the compressed JSONL files.
+          See source_audit_summary.md, source_account_manifest.json and source_capability_discovery.md. The capability map is based on path signals only; it is not a functional assessment. Full repository and tree records are stored in the compressed JSONL files.
           EOF
-          (cd "$DEST" && sha256sum README.md source_account_manifest.json source_audit_summary.md source_repository_ledger.jsonl.gz source_tree_manifest.jsonl.gz > SHA256SUMS)
+          (cd "$DEST" && sha256sum README.md source_account_manifest.json source_audit_summary.md source_capability_candidates.json source_capability_discovery.md source_repository_ledger.jsonl.gz source_tree_manifest.jsonl.gz > SHA256SUMS)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$DEST"
