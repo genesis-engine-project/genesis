@@ -1,0 +1,310 @@
+{
+  "schema": "genesis.source-capability-evidence",
+  "schema_version": "0.1.0",
+  "captured_at": "2026-12-22",
+  "target_repository": "genesis-engine-project/genesis",
+  "target_review_head": "8b482176d1050ec8c353bfb552947c37aaab87f00330a393c5837cb1d0f2d30b",
+  "source_policy": "read-only; no source repository was modified; observations are discovery evidence, not donor admission",
+  "status_vocabulary": [
+    "OBSERVED",
+    "INFERRED",
+    "UNKNOWN",
+    "PARTIAL",
+    "BLOCKED",
+    "NOT_RUN"
+  ],
+  "records": [
+    {
+      "id": "SRC-DECREE-RUNTIME-001",
+      "capability": "Authority / Decree / Intent runtime",
+      "source_repository": "rtynbirf/polymath-os",
+      "source_ref": "main",
+      "source_commit": "19d9530faf1f89b2eeb0136f479d9845c3d5e7f8",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "ae8a1a3ad283001bed28abc9682f0ede30bf8577",
+        "review": "repository-level license observed; file-level notices and third-party dependencies still require audit"
+      },
+      "evidence": [
+        {
+          "path": "runtime/src/decree_log.py",
+          "blob_sha": "a509466e1189590df91c77bd023e11d7d750c622",
+          "role": "append-only, timestamped, hash-chained decree log; lexical prohibition parsing"
+        },
+        {
+          "path": "runtime/src/singulyar_runtime.py",
+          "blob_sha": "d367f627fb7021f5d5c82d9198af28528559796d",
+          "role": "Intent state machine, UNKNOWN recovery, postcondition verification, adapter failover semantics; Decree gate is conditional on attached log"
+        },
+        {
+          "path": "runtime/tests/test_decree_runtime_integration.py",
+          "blob_sha": "43a993101c55bd052e0f50343f8717bdbf4ba32d",
+          "role": "integration tests for prohibition/permission; explicitly tests that no attached decree log allows execution"
+        }
+      ],
+      "observed_properties": [
+        "Runtime distinguishes UNKNOWN from ABSENT/UNAVAILABLE and requires postcondition PASS before CONFIRMED.",
+        "Adapter failover is limited to NotExecuted semantics.",
+        "DecreeLog is checked before policy only when a DecreeLog is attached."
+      ],
+      "critical_counterexample": "set_decree_log(None) is explicitly supported; _advance skips the Decree gate when decree_log is None; test_no_decree_log_allows_all expects CONFIRMED. This is incompatible with a target contract requiring mandatory Decree verification before every protected execution.",
+      "target_mapping": "Compare against genesis_contracts_v01.py, decree_verification_v01.py and runtime_v06.py; do not copy this optional-gate behavior.",
+      "admission": "BLOCKED_FOR_DIRECT_ADOPTION",
+      "next_tests": [
+        "mandatory-decree absence must fail closed",
+        "decree revocation and signature lifecycle",
+        "differential state-machine tests",
+        "independent negative and mutation tests"
+      ]
+    },
+    {
+      "id": "SRC-ORGANISM-COMMONS-001",
+      "capability": "Event journal / memory / replay / task graph",
+      "source_repository": "rtynbirf/commons",
+      "source_ref": "main",
+      "source_commit": "d3d5793de44cd19c13b1137465239102b4b814b8",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "review": "repository-level license observed; file-level REUSE and dependency notices remain to be checked"
+      },
+      "source_constraints": [
+        "AGENTS.md requires spec-first changes and prohibits forking organs; integration is expected through its declared synapse/MCP boundary. Target discovery remains read-only."
+      ],
+      "evidence": [
+        {
+          "path": "blood/envelope.py",
+          "blob_sha": "bd0410a21a53188bc81664508767b8f0c987fc00",
+          "role": "canonical event envelope, required Cost, canonical SHA-256 serialization; imports jsonschema"
+        },
+        {
+          "path": "blood/journal.py",
+          "blob_sha": "37f7b11077cd88dd102c4760b21f6289222121e6",
+          "role": "append-only journal, id/idempotency dedupe, prev_id ordering chain, prev_sha256 content chain, optional external seal anchor verification"
+        },
+        {
+          "path": "blood/resume.py",
+          "blob_sha": "21bfc6d35123cfb5a780b3356034ffca1c93aa4f",
+          "role": "trace reconstruction from journal; completeness fails on chain gaps"
+        },
+        {
+          "path": "tests/test_blood_resume.py",
+          "blob_sha": "1a4f7668ad6d2e72e7b770c4723762e234e45f8b",
+          "role": "journal chain and resume regression tests"
+        },
+        {
+          "path": "brainstem/sandbox.py",
+          "blob_sha": "38d6ecbe1d9dbb16f1d1daf9e1ca046437b9b354",
+          "role": "records unverified creative hypotheses in journal; does not create an OS/process sandbox"
+        }
+      ],
+      "observed_properties": [
+        "Journal rejects conflicting duplicate IDs and supports idempotent replay.",
+        "Current envelopes chain both event order and content when prev_sha256 is present.",
+        "A separately retained seal/anchor is needed to detect tail truncation or full history replacement.",
+        "Resume reconstructs only recorded facts and reports gaps instead of inventing missing events."
+      ],
+      "limitations": [
+        "Older unchained/unhashed records remain accepted under explicit legacy compatibility rules.",
+        "External anchor custody is outside the journal file.",
+        "Envelope validation imports jsonschema; stdlib-only target core cannot adopt it without an adapter or dependency decision.",
+        "The named Sandbox class is a hypothesis ledger, not OS isolation."
+      ],
+      "target_mapping": "Compare with state_reconstruction_v01.py, genesis_contracts_v01.py, runtime_v06.py and distributed_v09.py; current commons_taskgraph_adapter.py is read-only.",
+      "admission": "CANDIDATE_REQUIRES_DIFFERENTIAL_TESTS",
+      "next_tests": [
+        "legacy and current event-chain compatibility",
+        "tail truncation with and without trusted external anchor",
+        "idempotency under process interruption",
+        "schema compatibility and dependency boundary",
+        "resume equivalence against target replay"
+      ]
+    },
+    {
+      "id": "SRC-PRODUCTION-GENESIS-001",
+      "capability": "Intent-to-production pipeline and artifact release",
+      "source_repository": "rtynbirf/genesis-v05",
+      "source_ref": "main",
+      "source_commit": "3e8b99b89b499916337eedcd8e88d0e4cbcffb37",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "6cd73253dc45b0f05c0ce096cf8e9dac9d5f8968",
+        "review": "repository-level license observed; file-level notices and third-party media/model terms remain separate"
+      },
+      "evidence": [
+        {
+          "path": "intent_runtime_v08.py",
+          "blob_sha": "d0f7a0992bdad182a9ef1a0c9dc834ba5ceff67d",
+          "role": "validates intent, builds DAG, executes through runtime and checks requested artifact outputs"
+        },
+        {
+          "path": "runtime_v06.py",
+          "blob_sha": "524be9fee1f4787c6e825228967e06af04ef12a6",
+          "role": "execution engine, artifact registry, worker registry and event journal"
+        },
+        {
+          "path": "genesis_pipeline_v07.py",
+          "blob_sha": "cd97f8034fe109d0c26b6ce7e75473ea5919c240",
+          "role": "manifest-driven intent-to-media release pipeline with explicit providers and final QA"
+        }
+      ],
+      "observed_properties": [
+        "Pipeline requires explicit worker/provider registration and does not silently substitute media providers.",
+        "Release is gated on accepted execution and content-addressed requested outputs.",
+        "Target repository history import is separately documented in docs/migration/HOME_ESTABLISHMENT.md."
+      ],
+      "limitations": [
+        "Current target source relationship is a history import, not proof that every historical mechanism is accepted.",
+        "Synthetic media CI is not a real finished film.",
+        "The project-wide production pause and human sign-offs remain binding."
+      ],
+      "target_mapping": "Existing target runtime and production bridge; retain current implementation while source-to-target property mapping is completed.",
+      "admission": "IMPORTED_HISTORY_PROPERTY_ACCEPTANCE_PARTIAL",
+      "next_tests": [
+        "per-capability history-to-target mapping",
+        "real provider and media QA acceptance after production pause is explicitly lifted",
+        "runtime fault/recovery and release evidence bundle"
+      ]
+    },
+    {
+      "id": "SRC-WITNESS-NEMOY-001",
+      "capability": "Witness ledger / detached findings / dossier checking",
+      "source_repository": "rtynbirf/nemoy-svidetel",
+      "source_ref": "main",
+      "source_commit": "8d2283dcf71080242ae218830e52b0260a3ac621",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "2caec112b92a45362a36c036073bfe5c34c18758",
+        "review": "repository-level license observed; file-level notices and API dependency terms remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "nemoy_witness.py",
+          "blob_sha": "ac0ab7d8cd088e79e5b58a59345b0d2bca734925",
+          "role": "reads three GitHub-published organ states, creates findings, appends witness ledger and exports dossier"
+        },
+        {
+          "path": "branch_reconciliation.py",
+          "blob_sha": "3f5cd6f7f6de488eb3ee72363743581a2ec5c5c1",
+          "role": "DGF-NCG engine and IndependentChecker"
+        },
+        {
+          "path": "tests/test_branch_reconciliation.py",
+          "blob_sha": "f35d2b6221c685d9d91b05ab616b5de6eff41914",
+          "role": "checker and reconciliation test suite"
+        }
+      ],
+      "observed_properties": [
+        "Witness ledger links records with SHA-256-derived prev_hash and a fixed in-code anchor.",
+        "IndependentChecker.verify_dossier checks statement hashes, receipt presence and dossier structure.",
+        "verify_dossier explicitly does not re-decide the truth of findings; verify_statement can optionally recompute when original branches are supplied."
+      ],
+      "limitations": [
+        "Witness producer and IndependentChecker are imported from the same source module and trust boundary.",
+        "Ledger prev_hash is truncated to 12 hexadecimal characters (48 bits).",
+        "The anchor is a fixed string in code, not an independently retained signed checkpoint.",
+        "A receipt is explicitly not truth."
+      ],
+      "target_mapping": "Compare against witness_v05.py and genesis_contracts_v01.py; useful as a witness workflow pattern, not as sole independent release authority.",
+      "admission": "CANDIDATE_WITH_INDEPENDENCE_GAP",
+      "next_tests": [
+        "separate implementation and trust domain",
+        "full-length digest and externally retained signed checkpoint",
+        "recompute findings from raw inputs",
+        "common-mode and mutation analysis"
+      ]
+    },
+    {
+      "id": "SRC-INTEGRITY-CELL-RS-001",
+      "capability": "Independent Rust hash-chain and tolerance checker",
+      "source_repository": "rtynbirf/cell-rs",
+      "source_ref": "main",
+      "source_commit": "57021171eb406181be66ccaaad157d0dfbc32bd1",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "review": "repository-level license observed; file-level REUSE and dependency notices remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "src/lib.rs",
+          "blob_sha": "f127c9a89677b48f3512c3bdc02e182b3e4d058d",
+          "role": "Rust implementation of tolerance reconciliation, SHA-256 and tamper-evident byte-chain verification"
+        },
+        {
+          "path": "tests/chain_atlas_probes.rs",
+          "blob_sha": "14d32ba3879feb640bb485306295db4600107cc0",
+          "role": "chain-focused test probes"
+        }
+      ],
+      "observed_properties": [
+        "Independent Rust implementation provides a second-language implementation of SHA-256 and chain checks.",
+        "README explicitly states JSON blood-envelope canonical serialization is not implemented."
+      ],
+      "limitations": [
+        "It does not currently verify the complete GENESIS event envelope or semantic correctness.",
+        "Shared test vectors/semantics must be retained while avoiding shared implementation primitives."
+      ],
+      "target_mapping": "Candidate for independent verification of byte-chain primitives and golden vectors, not a replacement for the full Witness or event contract.",
+      "admission": "CANDIDATE_FOR_DIFFERENTIAL_CRYPTO_TESTS",
+      "next_tests": [
+        "NIST SHA-256 vectors",
+        "cross-language golden vectors",
+        "mutation and truncation tests",
+        "verify envelope canonicalization separately"
+      ]
+    },
+    {
+      "id": "SRC-SUPERVISOR-AGRYP-001",
+      "capability": "OS process supervision / budgets / namespaces",
+      "source_repository": "rtynbirf/agryp",
+      "source_ref": "main",
+      "source_commit": "0a3bf9e1d6242dd7e325d909c353bb746ca39862",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "747ea2b370a6fad848cb46586eebea948f100b99",
+        "review": "repository-level license observed; file-level notices and binary release terms remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "src/agryp.c",
+          "blob_sha": "7a4eed48f65b1f37c4a5cc88542450375aab2db8",
+          "role": "C PID-1-style agent process supervisor with restart policies, attempt budgets, cgroups and namespace jail options"
+        },
+        {
+          "path": "demo/audit_jail_host.py",
+          "blob_sha": "50566c2410abf6dd442c31339eaddeca55f37d12",
+          "role": "host jail audit helper"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "blob_sha": "d8357a41dbebc9f5ecf33010054db398365c52d2",
+          "role": "build and regression workflow"
+        }
+      ],
+      "observed_properties": [
+        "Source implements real process spawn, process-group termination, PDEATHSIG, restart/backoff and resource budget fields.",
+        "When requested namespace clone fails, code logs jail-skip, clears jail flags and retries with fork; execution can continue without the requested namespace isolation."
+      ],
+      "limitations": [
+        "The namespace fallback is not fail-closed for a caller requiring isolation.",
+        "The source's operational tests and host-specific cgroup behavior still need controlled reproduction.",
+        "A process supervisor is not itself a complete GENESIS worker admission or authority mechanism."
+      ],
+      "target_mapping": "Compare with execution_supervisor_v01.py and distributed_v09.py; do not connect as a security boundary until isolation failure becomes a hard BLOCKED outcome.",
+      "admission": "CANDIDATE_WITH_FAIL_OPEN_ISOLATION_FALLBACK",
+      "next_tests": [
+        "force namespace creation failure and assert no worker starts",
+        "force cgroup setup failure and assert policy outcome",
+        "process kill/restart with durable lease and fencing",
+        "privilege and filesystem/network sandbox review"
+      ]
+    }
+  ]
+}
