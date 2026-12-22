@@ -28,6 +28,8 @@ jobs:
         run: python3 -m unittest -v test_capability_registry
       - name: Контракт безопасного допуска workers
         run: python3 -m unittest -v test_worker_admission_v01
+      - name: Проверка source-pinned capability evidence
+        run: python3 -m unittest -v test_source_capability_evidence
       - name: Fail-closed проверка Decree v0.1
         run: python3 -m unittest -v test_decree_verification_v01
       - name: Детерминированное восстановление состояния v0.1
