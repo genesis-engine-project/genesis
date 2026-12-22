@@ -40,6 +40,88 @@ class EpisodeContractPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "timeline"):
             ENGINE.validate_contract(payload)
 
+    def test_shot_gap_is_rejected_before_rendering(self):
+        payload = json.loads(json.dumps(self.valid))
+        payload["scenes"][0]["shots"][1]["from_s"] += 0.5
+        with self.assertRaisesRegex(ValueError, "shot timeline"):
+            ENGINE.validate_contract(payload)
+
+    def test_shot_overlap_is_rejected_before_rendering(self):
+        payload = json.loads(json.dumps(self.valid))
+        payload["scenes"][0]["shots"][1]["from_s"] -= 0.5
+        with self.assertRaisesRegex(ValueError, "shot timeline"):
+            ENGINE.validate_contract(payload)
+
+    def test_shot_timeline_must_end_at_brand_start(self):
+        payload = json.loads(json.dumps(self.valid))
+        payload["brand_start_s"] -= 1.0
+        with self.assertRaisesRegex(ValueError, "brand_start_s"):
+            ENGINE.validate_contract(payload)
+
+    def test_scene_bounds_must_match_its_shots(self):
+        payload = json.loads(json.dumps(self.valid))
+        payload["scenes"][0]["to_s"] -= 1.0
+        with self.assertRaisesRegex(ValueError, "bounds do not match"):
+            ENGINE.validate_contract(payload)
+
+    def test_art_cache_regenerates_when_prompt_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = json.loads(json.dumps(self.valid))
+            cfg["art"] = cfg["art"][:1]
+            art_dir = root / "assets" / "video" / cfg["episode_dir"] / "art"
+            art_dir.mkdir(parents=True)
+            out = art_dir / "s1_a.png"
+            big = art_dir / "s1_a_3840.png"
+            out.write_bytes(b"old-image")
+            big.write_bytes(b"old-upscale")
+            cast = " ".join(ENGINE.CHAR_PROMPTS[x] for x in cfg["art"][0]["spec"].get("cast", []))
+            old_prompt = "old prompt"
+            manifest = {
+                "schema": "genesis-art-cache",
+                "images": [{"file": out.name, "prompt": old_prompt,
+                            "sha256": ENGINE.sha256(out), "upscaled": big.name,
+                            "upscaled_sha256": ENGINE.sha256(big)}],
+            }
+            (art_dir / "art_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            def generate(prompt, destination, *args, **kwargs):
+                destination.write_bytes(b"new-image")
+            with patch.object(ENGINE, "APO", root), \
+                 patch.object(ENGINE, "z_ai_image", side_effect=generate) as generator, \
+                 patch.object(ENGINE, "ff"), patch.object(ENGINE, "run_ok"):
+                ENGINE.stage_art(cfg)
+            generator.assert_called_once()
+            updated = json.loads((art_dir / "art_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(updated["images"][0]["status"], "generated")
+            self.assertEqual(updated["images"][0]["sha256"], ENGINE.sha256(out))
+
+    def test_art_cache_hit_requires_matching_prompt_and_both_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = json.loads(json.dumps(self.valid))
+            cfg["art"] = cfg["art"][:1]
+            art_dir = root / "assets" / "video" / cfg["episode_dir"] / "art"
+            art_dir.mkdir(parents=True)
+            out = art_dir / "s1_a.png"
+            big = art_dir / "s1_a_3840.png"
+            out.write_bytes(b"cached-image")
+            big.write_bytes(b"cached-upscale")
+            cast = " ".join(ENGINE.CHAR_PROMPTS[x] for x in cfg["art"][0]["spec"].get("cast", []))
+            prompt = f"{ENGINE.STYLE_PREFIX} {cfg['art'][0]['spec']['composition']} {cast}.{ENGINE.SAFETY_SUFFIX}"
+            manifest = {
+                "schema": "genesis-art-cache",
+                "images": [{"file": out.name, "prompt": prompt,
+                            "sha256": ENGINE.sha256(out), "upscaled": big.name,
+                            "upscaled_sha256": ENGINE.sha256(big)}],
+            }
+            (art_dir / "art_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(ENGINE, "APO", root), \
+                 patch.object(ENGINE, "z_ai_image", side_effect=AssertionError("cache should be reused")), \
+                 patch.object(ENGINE, "ff", side_effect=AssertionError("upscale cache should be reused")):
+                ENGINE.stage_art(cfg)
+            updated = json.loads((art_dir / "art_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(updated["images"][0]["status"], "cache")
+
     def test_audio_path_traversal_is_rejected(self):
         payload = json.loads(json.dumps(self.valid))
         payload["dubs"][0]["file"] = "../../outside.wav"
