@@ -22,6 +22,8 @@ jobs:
         run: python3 test_v05.py
       - name: Канонические контракты GENESIS v0.1
         run: python3 -m unittest -v test_genesis_contracts_v01
+      - name: Semantic Core — Intent-to-artifact meaning trace
+        run: python3 -m unittest -v test_semantic_core_v01
       - name: Проверка инвентаризации 92 исходных репозиториев
         run: python3 -m unittest -v test_source_baseline_validator
       - name: Проверка реестра способностей и provenance

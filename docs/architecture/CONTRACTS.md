@@ -78,3 +78,15 @@ The media adapter is path-confined to a sandbox root but is not an OS process/ne
 ## Compatibility and migration
 
 Worker admission v0.1 evaluates candidate evidence and fails closed without an external policy and signature verifier; it does not create workers or run their sandbox. Existing v0.5–v0.9 runtime records are not silently re-labelled as v0.1. Adapters must preserve source schema/version and map every source state to a canonical state. Unknown or unmappable states remain UNKNOWN/PARTIAL. Property-based and differential tests are required before contract freeze.
+
+
+## Semantic Core v0.1
+
+**Implementation:** `semantic_core_v01.py`  
+**Tests:** `test_semantic_core_v01.py`
+
+The Semantic Core preserves a trace from the exact canonical Intent through interpretation, assumptions, preserved constraints, claims, transformations and per-output artifact reviews. Claim provenance supports branching and merging; it is not forced into a universal production sequence. Provenance edges must still be causally ordered.
+
+A semantic PASS requires an independent reviewer, evidence bound to the exact artifact digest, every required output reviewed, an Intent-rooted claim path, all mandatory constraints represented, and no unresolved contradictions or ambiguities. Changed artifact bytes invalidate the review. Missing assessment returns BLOCKED. The module checks the evidence and trace contract; it does not claim that meaning or truth can be certified by the producer or by this validator alone.
+
+Core v0.9 release-gate integration is a separate step; until then the module is an independently tested capability, not a universal release gate.

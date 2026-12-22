@@ -22,7 +22,7 @@
 | ID | Agreement | Current status | Evidence / gap |
 |---|---|---|---|
 | C-01 | One intent produces one real independently verified result | PARTIAL | `genesis_core_v09.py` now connects Decree/Authority/DAG/Runtime/Events/Artifacts/Witness/Release; sandbox adapter creates and independently checks a real synthetic H.264/AAC master. Production pause remains active; no real project film released |
-| C-02 | Meaning/semantic core is central, but claims are evidence-tested | PARTIAL | Creative Discovery and narrative/event contracts exist; unified claim/meaning/evidence contract is not integrated |
+| C-02 | Meaning/semantic core is central, but claims are evidence-tested | PARTIAL | `semantic_core_v01.py` now validates Intent-rooted meaning traces, assumptions, constraints, claims, transformations, independent per-artifact reviews and exact-digest evidence; integration into Core v0.9 release decisions remains open |
 | C-03 | No universal fixed production chronology; branch/loop/revise/merge/revert | PARTIAL | `planner_v06.py` builds intent-specific DAGs; creative revision/branch merge model is not yet unified. Existing episode-specific order remains local |
 | C-04 | World practices are orientation, not authority | PARTIAL | Research documents cite practices; constitution now records the boundary; systematic source-to-decision provenance remains incomplete |
 | C-05 | Integrity survives transformation; changed bytes invalidate evidence | PARTIAL | Core Witness independently hashes the exact final media file and binds Evidence/Manifest to that digest; external checkpoints and cross-system invalidation remain open |
