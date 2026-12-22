@@ -235,3 +235,59 @@ def robustly_invariant(
             if not successors or any(not admissible(successor) for successor in successors):
                 return False
     return True
+
+
+def controlled_invariant(
+    states: Iterable[Mapping[str, Any]],
+    allowed_environment: Callable[[Mapping[str, Any]], Iterable[Mapping[str, Any]]],
+    admissible_controls: Callable[[Mapping[str, Any]], Iterable[Mapping[str, Any]]],
+    post: Callable[[Mapping[str, Any], Mapping[str, Any], Mapping[str, Any]], Iterable[Mapping[str, Any]]],
+    admissible: Callable[[Mapping[str, Any]], bool],
+    *,
+    horizon: int,
+) -> bool:
+    """Finite-horizon controlled invariance with causal control-before-disturbance.
+
+    At each step a control is selected from the current state before the
+    environment disturbance is observed. A control is winning only when every
+    allowed disturbance and every resulting successor remains in the
+    recursively computed winning set. This is a finite, explicit-state check;
+    it is not an infinite-horizon proof or a claim about unenumerated inputs.
+    """
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 0:
+        raise ValueError("horizon must be a non-negative integer")
+
+    def key(state: Mapping[str, Any]) -> str:
+        return json.dumps(_snapshot(state), sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+    universe = {_key: _state for _key, _state in ((key(s), _snapshot(s)) for s in states)}
+    if not universe:
+        return False
+    if any(not admissible(state) for state in universe.values()):
+        return False
+
+    winning = set(universe)
+    for _ in range(horizon):
+        next_winning: set[str] = set()
+        for state_key, state in universe.items():
+            controls = list(admissible_controls(state))
+            disturbances = list(allowed_environment(state))
+            if not controls or not disturbances:
+                continue
+            for control in controls:
+                control_wins = True
+                for disturbance in disturbances:
+                    successors = list(post(state, control, disturbance))
+                    if not successors or any(
+                        not admissible(successor) or key(successor) not in winning
+                        for successor in successors
+                    ):
+                        control_wins = False
+                        break
+                if control_wins:
+                    next_winning.add(state_key)
+                    break
+        winning = next_winning
+        if not winning:
+            return False
+    return all(state_key in winning for state_key in universe)
