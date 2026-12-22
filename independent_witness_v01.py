@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Independent verification of GENESIS run evidence and release bindings.
+
+This module intentionally does not import the runtime, planner, event builder,
+or producer-side event-chain verifier. It recomputes hashes from serialized
+observations and treats missing external trust anchors as PARTIAL, never PASS.
+stdlib only.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import hashlib
+import json
+from typing import Any, Callable, Mapping
+
+
+SCHEMA_VERSION = "0.1.0"
+VERIFIER_ID = "genesis-independent-witness-v1"
+VALID_STATUSES = {
+    "PASS", "FAIL", "UNKNOWN", "ABSENT", "UNAVAILABLE",
+    "NOT_RUN", "INCONCLUSIVE", "BLOCKED", "PARTIAL",
+}
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True,
+        separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
+    """Independent event-chain verifier; does not call producer code."""
+    if not isinstance(events, list) or not events:
+        return {"status": "ABSENT", "reason": "event_chain_empty"}
+    previous = None
+    run_id = None
+    for index, event in enumerate(events):
+        if not isinstance(event, Mapping):
+            return {"status": "FAIL", "index": index, "reason": "event_not_object"}
+        if event.get("sequence") != index or isinstance(event.get("sequence"), bool):
+            return {"status": "FAIL", "index": index, "reason": "sequence_gap"}
+        if event.get("schema") != "genesis.event" or event.get("schema_version") != SCHEMA_VERSION:
+            return {"status": "FAIL", "index": index, "reason": "event_schema_mismatch"}
+        if not isinstance(event.get("run_id"), str) or not event["run_id"].strip():
+            return {"status": "FAIL", "index": index, "reason": "run_id_missing"}
+        if run_id is None:
+            run_id = event["run_id"]
+        elif event["run_id"] != run_id:
+            return {"status": "FAIL", "index": index, "reason": "mixed_run_ids"}
+        if event.get("event_id") != f"{run_id}:{index}":
+            return {"status": "FAIL", "index": index, "reason": "event_id_mismatch"}
+        if event.get("previous_event_hash") != previous:
+            return {"status": "FAIL", "index": index, "reason": "previous_hash_mismatch"}
+        body = {key: event.get(key) for key in (
+            "schema", "schema_version", "event_id", "run_id", "sequence",
+            "kind", "actor", "occurred_at", "payload", "previous_event_hash",
+        )}
+        try:
+            calculated = _digest(body)
+        except (TypeError, ValueError):
+            return {"status": "FAIL", "index": index, "reason": "event_payload_not_canonical"}
+        if event.get("event_hash") != calculated:
+            return {"status": "FAIL", "index": index, "reason": "event_hash_mismatch"}
+        if not isinstance(event.get("payload"), Mapping):
+            return {"status": "FAIL", "index": index, "reason": "event_payload_invalid"}
+        previous = calculated
+    if events[0].get("kind") != "RUN_STARTED":
+        return {"status": "FAIL", "reason": "run_start_not_first"}
+    return {
+        "status": "PASS", "run_id": run_id, "event_count": len(events),
+        "event_head_sha256": previous,
+        "external_checkpoint": "ABSENT",
+        "limitation": "hash chain alone cannot detect complete history rewrite",
+    }
+
+
+def _artifact_integrity(record: Mapping[str, Any]) -> dict:
+    if not isinstance(record, Mapping):
+        return {"status": "FAIL", "reason": "artifact_record_not_object"}
+    value_hash = _digest(record.get("value"))
+    if record.get("content_sha256") != value_hash:
+        return {"status": "FAIL", "reason": "artifact_content_hash_mismatch"}
+    expected_id = _digest({
+        "name": record.get("name"),
+        "content_sha256": value_hash,
+    })
+    if record.get("artifact_id") != expected_id:
+        return {"status": "FAIL", "reason": "artifact_id_mismatch"}
+    body = {key: value for key, value in record.items() if key != "record_sha256"}
+    if record.get("record_sha256") != _digest(body):
+        return {"status": "FAIL", "reason": "artifact_record_hash_mismatch"}
+    return {"status": "PASS", "sha256": value_hash}
+
+
+def inspect_run(
+    events: list[Mapping[str, Any]],
+    artifact_snapshot: Mapping[str, Any],
+    required_outputs: list[str],
+    *,
+    observed_at: str | None = None,
+) -> dict:
+    """Check execution prerequisites and mint artifact-bound evidence records."""
+    chain = verify_event_chain(events)
+    if chain["status"] != "PASS":
+        return {"status": chain["status"], "reason": chain.get("reason"), "evidence": []}
+
+    kinds = [event.get("kind") for event in events]
+    payloads = [event.get("payload", {}) for event in events]
+    decree = [p.get("status") for k, p in zip(kinds, payloads) if k == "DECREE_STATUS_CHANGED"]
+    authority = [p.get("status") for k, p in zip(kinds, payloads) if k == "AUTHORITY_STATUS_CHANGED"]
+    run_status = [p.get("status") for k, p in zip(kinds, payloads) if k == "RUN_STATUS_CHANGED"]
+    if not decree or decree[-1] != "PASS":
+        return {"status": "BLOCKED", "reason": "decree_not_verified", "evidence": []}
+    if not authority or authority[-1] != "PASS":
+        return {"status": "BLOCKED", "reason": "authority_not_verified", "evidence": []}
+    if not run_status or run_status[-1] != "PASS":
+        return {"status": "BLOCKED", "reason": "runtime_not_accepted", "evidence": []}
+
+    workers = [p for k, p in zip(kinds, payloads) if k == "WORKER_STATUS_CHANGED"]
+    if not workers or any(p.get("status") != "PASS" for p in workers):
+        return {"status": "FAIL", "reason": "worker_state_not_all_pass", "evidence": []}
+
+    artifacts = artifact_snapshot.get("artifacts")
+    latest = artifact_snapshot.get("latest")
+    if not isinstance(artifacts, list) or not isinstance(latest, Mapping):
+        return {"status": "FAIL", "reason": "artifact_snapshot_invalid", "evidence": []}
+    by_id = {
+        item.get("artifact_id"): item for item in artifacts
+        if isinstance(item, Mapping) and isinstance(item.get("artifact_id"), str)
+    }
+    artifact_events = {
+        p.get("artifact_id"): p.get("sha256")
+        for k, p in zip(kinds, payloads) if k == "ARTIFACT_REGISTERED"
+    }
+    timestamp = observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    evidence = []
+    missing = []
+    for output_name in required_outputs:
+        artifact_id = latest.get(output_name)
+        record = by_id.get(artifact_id)
+        if not isinstance(artifact_id, str) or record is None:
+            missing.append(output_name)
+            continue
+        integrity = _artifact_integrity(record)
+        if integrity["status"] != "PASS":
+            return {"status": "FAIL", "reason": integrity["reason"], "evidence": []}
+        digest = integrity["sha256"]
+        if artifact_events.get(artifact_id) != digest:
+            return {"status": "FAIL", "reason": "artifact_event_binding_mismatch", "evidence": []}
+        producer = record.get("producer")
+        if not isinstance(producer, str) or not producer.strip():
+            return {"status": "FAIL", "reason": "artifact_producer_missing", "evidence": []}
+        evidence_id = _digest({
+            "run_id": chain["run_id"], "artifact_id": artifact_id,
+            "subject_sha256": digest, "verifier_id": VERIFIER_ID,
+        })
+        evidence.append({
+            "schema": "genesis.evidence", "schema_version": SCHEMA_VERSION,
+            "evidence_id": evidence_id,
+            "claim_id": f"artifact-integrity:{artifact_id}",
+            "subject_ref": f"artifact://{artifact_id}",
+            "subject_sha256": digest,
+            "producer_id": producer,
+            "verifier_id": VERIFIER_ID,
+            "method": "independent-json-content-hash-and-event-binding-v1",
+            "observed_at": timestamp,
+            "status": "PASS",
+            "raw_evidence_refs": [
+                f"artifact://{artifact_id}",
+                f"event-chain://{chain['run_id']}/{chain['event_count'] - 1}",
+            ],
+        })
+    if missing:
+        return {"status": "BLOCKED", "reason": "required_artifacts_missing",
+                "missing_outputs": missing, "evidence": evidence}
+    return {
+        "status": "PASS", "run_id": chain["run_id"],
+        "event_head_sha256": chain["event_head_sha256"],
+        "evidence": evidence,
+        "artifact_ids": [latest[name] for name in required_outputs],
+    }
+
+
+def verify_final_release(
+    events: list[Mapping[str, Any]],
+    artifact_snapshot: Mapping[str, Any],
+    evidence_records: list[Mapping[str, Any]],
+    manifest: Mapping[str, Any],
+    release: Mapping[str, Any],
+    checkpoint_receipt: Mapping[str, Any] | None,
+    checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None,
+) -> dict:
+    """Verify final release bindings and independently held checkpoint receipt."""
+    chain = verify_event_chain(events)
+    if chain["status"] != "PASS":
+        return {"status": chain["status"], "reason": chain.get("reason")}
+    if manifest.get("event_head_sha256") != chain["event_head_sha256"]:
+        return {"status": "FAIL", "reason": "manifest_event_head_mismatch"}
+    manifest_hash = _digest(manifest)
+    if release.get("manifest_sha256") != manifest_hash:
+        return {"status": "FAIL", "reason": "release_manifest_hash_mismatch"}
+    if release.get("decision") != "RELEASE" or release.get("status") != "PASS":
+        return {"status": "BLOCKED", "reason": "release_not_authorized"}
+    if not callable(checkpoint_verifier) or not isinstance(checkpoint_receipt, Mapping):
+        return {"status": "PARTIAL", "reason": "external_checkpoint_unavailable"}
+    checkpoint_payload = {
+        "run_id": chain["run_id"],
+        "sequence": chain["event_count"] - 1,
+        "event_head_sha256": chain["event_head_sha256"],
+        "manifest_sha256": manifest_hash,
+    }
+    try:
+        anchored = checkpoint_verifier(checkpoint_receipt, checkpoint_payload)
+    except Exception:
+        return {"status": "UNKNOWN", "reason": "checkpoint_verifier_error"}
+    if anchored is not True:
+        return {"status": "FAIL", "reason": "external_checkpoint_invalid"}
+
+    expected = {
+        (item.get("artifact_id"), item.get("sha256"))
+        for item in manifest.get("artifact_refs", []) if isinstance(item, Mapping)
+    }
+    observed = {
+        (item.get("artifact_id"), item.get("sha256"))
+        for item in release.get("artifact_refs", []) if isinstance(item, Mapping)
+    }
+    if expected != observed or not expected:
+        return {"status": "FAIL", "reason": "release_artifact_set_mismatch"}
+    evidence_by_hash = {}
+    for item in evidence_records:
+        if not isinstance(item, Mapping):
+            return {"status": "FAIL", "reason": "evidence_record_invalid"}
+        if item.get("schema") != "genesis.evidence" or item.get("schema_version") != SCHEMA_VERSION:
+            return {"status": "FAIL", "reason": "evidence_schema_invalid"}
+        if item.get("status") not in VALID_STATUSES:
+            return {"status": "FAIL", "reason": "evidence_status_invalid"}
+        if item.get("status") == "PASS":
+            if item.get("verifier_id") == item.get("producer_id"):
+                return {"status": "FAIL", "reason": "self_verified_evidence"}
+            evidence_by_hash[item.get("subject_sha256")] = item
+    for _, digest in expected:
+        item = evidence_by_hash.get(digest)
+        if item is None:
+            return {"status": "FAIL", "reason": "current_pass_evidence_missing"}
+    return {
+        "status": "PASS", "run_id": chain["run_id"],
+        "event_head_sha256": chain["event_head_sha256"],
+        "manifest_sha256": manifest_hash,
+        "checkpoint_status": "PASS",
+        "verifier_id": VERIFIER_ID,
+    }
