@@ -9,7 +9,7 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from independent_witness_v01 import (SCHEMA_VERSION, VERIFIER_ID, _digest,\n                                     _evidence_binds_artifact, verify_event_chain)
+from independent_witness_v01 import (SCHEMA_VERSION, VERIFIER_ID, _digest,\n                                     _evidence_binds_artifact, verify_event_chain, verify_final_release)
 
 
 class EventChainSchemaBoundaryTests(unittest.TestCase):
@@ -61,6 +61,42 @@ class EventChainSchemaBoundaryTests(unittest.TestCase):
         result = verify_event_chain([event])
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["reason"], "event_required_field_invalid")
+
+
+class ExternalCheckpointFailClosedTests(unittest.TestCase):
+    def make_release_envelope(self):
+        event = {
+            "schema": "genesis.event", "schema_version": SCHEMA_VERSION,
+            "event_id": "run-1:0", "run_id": "run-1", "sequence": 0,
+            "kind": "RUN_STARTED", "actor": "runtime",
+            "occurred_at": "2026-12-22T12:00:00Z", "payload": {},
+            "previous_event_hash": None,
+        }
+        events = [{**event, "event_hash": _digest(event)}]
+        chain = verify_event_chain(events)
+        manifest = {"event_head_sha256": chain["event_head_sha256"]}
+        release = {
+            "manifest_sha256": _digest(manifest),
+            "decision": "RELEASE", "status": "PASS",
+        }
+        return events, manifest, release
+
+    def test_missing_external_checkpoint_never_passes_release(self):
+        events, manifest, release = self.make_release_envelope()
+        result = verify_final_release(
+            events, {}, [], manifest, release, None, None,
+        )
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["reason"], "external_checkpoint_unavailable")
+
+    def test_invalid_external_checkpoint_blocks_release(self):
+        events, manifest, release = self.make_release_envelope()
+        result = verify_final_release(
+            events, {}, [], manifest, release, {"receipt": "untrusted"},
+            lambda receipt, payload: False,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "external_checkpoint_invalid")
 
 
 class ExactArtifactWitnessBindingTests(unittest.TestCase):
