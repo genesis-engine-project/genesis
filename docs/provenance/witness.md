@@ -53,3 +53,5 @@ Regression coverage: `test_independent_witness_v01.py` exercises artifact substi
 
 
 - The visual QA verifier hashes a private byte-for-byte snapshot and runs ffprobe/ffmpeg against that same snapshot. A source path replaced during verification cannot make the report hash one file while decoding another. A regression test mutates the original path between structural inspection and frame extraction and confirms the snapshot remains stable.
+
+- Exact artifact-ID indexing applies specifically to `artifact-integrity:<artifact_id>` PASS attestations. Independent semantic-review evidence remains a separate claim class and is validated through its own intent/artifact binding; it is not incorrectly required to carry the artifact-integrity record shape.
