@@ -22,6 +22,7 @@ class Finding(str, Enum):
     VIOLATED = "НАРУШЕНО"
     NOT_ESTABLISHED = "НЕ УСТАНОВЛЕНО"
     OUTSIDE_MODEL = "ВНЕ ОБЛАСТИ МОДЕЛИ"
+    IDENTITY_LOST = "ИДЕНТИЧНОСТЬ УТРАЧЕНА"
     IDENTITY_NOT_ESTABLISHED = "ИДЕНТИЧНОСТЬ НЕ УСТАНОВЛЕНА"
     CONTINUITY_NOT_ESTABLISHED = "ПРЕЕМСТВЕННОСТЬ НЕ УСТАНОВЛЕНА"
 
@@ -176,7 +177,7 @@ def evaluate(
     try:
         identity_ok = criteria.identity_rule(states)
         identity = (Finding.CONFIRMED_WITHIN_BOUNDS if identity_ok is True
-                    else Finding.VIOLATED if identity_ok is False
+                    else Finding.IDENTITY_LOST if identity_ok is False
                     else Finding.IDENTITY_NOT_ESTABLISHED)
     except Exception:
         identity = Finding.IDENTITY_NOT_ESTABLISHED
