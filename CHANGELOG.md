@@ -182,3 +182,5 @@
 
 - Hardened independent media verification: reject non-finite/negative duration policy and non-finite probe durations; stream SHA-256 over large master files. Added exact-binding and numeric-boundary tests to `genesis-v05-watch`.
 - Fixed isolated-worker bind-mount identity defaults: non-root host runner UID/GID are used unless explicitly overridden, avoiding owner-only temp workspace/output permission failures; added default/override tests.
+
+- Hardened episode contract preflight against audio/jingle symlinks resolving outside the production root; added regression coverage. Existing production-validation workflow discovers the full `test_real_video_engine_*.py` suite.
