@@ -79,3 +79,10 @@
 | Per-mechanism provenance | `docs/provenance/` | PARTIAL |
 
 **No stage is declared complete solely because its document exists.** Each row must be closed by code, exact source/target revisions, tests, raw evidence and independent review.
+
+
+## Additional executable governance checks in this wave
+
+- `validate_source_baseline.py` validates the 92-row source inventory structure and deliberately reports scope `PARTIAL` because non-default refs, tags, releases, workflows and full source audits remain open.
+- `validate_capability_registry.py` validates unique capability IDs and resolves every target/test/provenance reference.
+- `worker_admission_v01.py` defines a fail-closed admission contract requiring pinned source, contract, positive/negative/failure-injection tests, sandbox profile, independent verifier, scoped authority and external signature verification. It does not create workers or execute the sandbox.
