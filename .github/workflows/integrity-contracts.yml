@@ -16,6 +16,8 @@ on:
       - "test_integrity_model_v01.py"
       - "integrity_criteria_registry_v01.py"
       - "test_integrity_criteria_registry_v01.py"
+      - "execution_claim_ledger_v01.py"
+      - "test_execution_claim_ledger_v01.py"
       - "test_integrity_law_document.py"
       - "docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md"
       - "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md"
