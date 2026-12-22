@@ -19,8 +19,8 @@ class SourceCapabilityDiscoveryTests(unittest.TestCase):
                     "dependency_manifests": ["pyproject.toml"], "submodules": [],
                     "entries": [
                         {"path": "README.md"}, {"path": "AGENTS.md"},
-                        {"path": "src/runtime_executor.py"},
-                        {"path": "schemas/intent.schema.json"},
+                        {"path": "src/runtime_executor.py", "type": "blob", "sha": "1" * 40},
+                        {"path": "schemas/intent.schema.json", "type": "blob", "sha": "2" * 40},
                     ]},
                 "capture_status": "PASS",
             },
@@ -33,9 +33,18 @@ class SourceCapabilityDiscoveryTests(unittest.TestCase):
                     "entries": [{"path": "docs/runtime-overview.md"}]},
                 "capture_status": "PASS",
             },
+            {
+                "repository": {"full_name": "rtynbirf/runtime-b", "default_branch": "main",
+                    "license_spdx": "MIT"},
+                "default_branch_head": {"sha": "e" * 40},
+                "tree": {"tree_sha": "f" * 40, "entry_count": 1, "truncated": False,
+                    "dependency_manifests": [], "submodules": [],
+                    "entries": [{"path": "src/runtime.py", "type": "blob", "sha": "1" * 40}]},
+                "capture_status": "PASS",
+            },
         ]
         result = build_discovery(records)
-        self.assertEqual(result["source_repository_count"], 2)
+        self.assertEqual(result["source_repository_count"], 3)
         self.assertEqual(result["status"], "PARTIAL")
         repo_index = {item["repository"]: item for item in result["repositories"]}
         self.assertFalse(repo_index["rtynbirf/docs-only"]["root_readme_present"])
@@ -43,6 +52,9 @@ class SourceCapabilityDiscoveryTests(unittest.TestCase):
         runtime_candidates = result["domain_candidates"]["runtime"]
         self.assertEqual(runtime_candidates[0]["repository"], "rtynbirf/runtime-a")
         self.assertEqual(result["domain_candidates"]["intent"][0]["repository"], "rtynbirf/runtime-a")
+        runtime_signal = repo_index["rtynbirf/runtime-a"]["path_signals"]["runtime"]
+        self.assertEqual(runtime_signal["shared_blob_count"], 1)
+        self.assertEqual(runtime_signal["unique_blob_count"], 0)
         self.assertIn("path matches do not prove code behavior or executable entry points", result["not_proven"])
 
     def test_discovery_outputs_are_machine_readable(self):
