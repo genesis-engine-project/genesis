@@ -622,7 +622,9 @@ def stage_package(cfg: dict) -> dict:
         parts = [txt[:44], txt[44:]] if len(txt) > 44 else [txt]
         lines.append(f"{len(lines) + 1}\n{srt_ts(d['at_s'])} --> {srt_ts(d['at_s'] + d['dur_s'])}\n" + "\n".join(parts))
     srt = sub / f"{episode_prefix(cfg)}_captions_ru_v1.srt"
-    srt.write_text("\n\n".join(lines) + "\n", encoding="utf-8")
+    staged_srt = srt.with_name(f".{srt.stem}.packaging{srt.suffix}")
+    staged_srt.write_text("\n\n".join(lines) + "\n", encoding="utf-8")
+    staged_srt.replace(srt)
     made["srt"] = srt
 
     crops = {"hook": (0, cfg["shorts"]["hook_s"]),
