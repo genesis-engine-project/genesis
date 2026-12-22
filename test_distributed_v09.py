@@ -208,6 +208,43 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             self.assertTrue(store.complete("solo", "w1", {"x1": {"kind": "x"}}, claim_token=task["claim_token"]))
             self.assertEqual(store.run_state()["final"], "ACCEPTED")
 
+
+    def test_same_owner_stale_process_cannot_publish_after_reclaim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "fencing",
+            ))
+            old_claim = store.claim("reused-worker-id", ttl_seconds=0.2)
+            self.assertIsNotNone(old_claim)
+            import time as time_module
+            time_module.sleep(0.3)
+            observed_at = datetime.now(timezone.utc)
+            observation = {
+                "execution_id": "solo:1", "worker_id": "reused-worker-id", "attempt": 1,
+                "outcome": "NOT_EXECUTED", "observer_id": "independent-witness",
+                "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+                "evidence_sha256": "c" * 64,
+            }
+            decision = store.authorize_failover(
+                "solo", observation, policy={"allow_retry": True},
+                evidence_verifier=lambda _: True, now=observed_at,
+            )
+            self.assertEqual(decision["decision"], "RETRY_ALLOWED", decision)
+            new_claim = store.claim("reused-worker-id", ttl_seconds=30)
+            self.assertIsNotNone(new_claim)
+            self.assertNotEqual(old_claim["claim_token"], new_claim["claim_token"])
+            stale_publish = store.complete(
+                "solo", "reused-worker-id", {"x1": {"kind": "stale"}},
+                claim_token=old_claim["claim_token"],
+            )
+            self.assertFalse(stale_publish)
+            self.assertTrue(store.complete(
+                "solo", "reused-worker-id", {"x1": {"kind": "fresh"}},
+                claim_token=new_claim["claim_token"],
+            ))
+            self.assertEqual(store.get_value("x1")["value"], {"kind": "fresh"})
+
     def test_bounded_failure_blocks_dependents_and_is_recorded(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
