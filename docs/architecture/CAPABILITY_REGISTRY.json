@@ -83,8 +83,7 @@
       ],
       "source_candidates": [
         "rtynbirf/polymath-os",
-        "rtynbirf/singulyar",
-        "rtynbirf/runtime-protocol"
+        "rtynbirf/singulyar"
       ],
       "implementation_status": "PARTIAL",
       "runtime_use": "OBSERVED",
@@ -101,6 +100,9 @@
         "SRC-PRODUCTION-GENESIS-001",
         "SRC-RUNTIME-SINGULAR-001",
         "SRC-RUNTIME-PROTOCOL-MODEL-001"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/runtime-protocol — mathematical phase-transition model; not a production execution runtime"
       ]
     },
     {
