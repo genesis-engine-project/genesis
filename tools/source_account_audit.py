@@ -9,6 +9,7 @@ releases, workflow definitions and a bounded recent Actions history.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 import os
@@ -302,11 +303,14 @@ def write_outputs(records: list[dict], output_dir: Path, owner: str) -> dict:
     return summary
 
 
-def run_audit(owner: str, token: str, output_dir: Path, *, get=api_get) -> dict:
+def run_audit(owner: str, token: str, output_dir: Path, *, get=api_get, workers: int = 6) -> dict:
     if not token:
         raise ValueError("GITHUB_TOKEN is required for a complete read-only inventory")
+    if not isinstance(workers, int) or isinstance(workers, bool) or not 1 <= workers <= 16:
+        raise ValueError("workers must be an integer between 1 and 16")
     repositories = pages(f"/users/{owner}/repos?type=owner&sort=full_name", token, get=get)
-    records = [audit_repository(item, token, get=get) for item in repositories]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        records = list(pool.map(lambda item: audit_repository(item, token, get=get), repositories))
     return write_outputs(records, output_dir, owner)
 
 
@@ -314,10 +318,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", default="rtynbirf")
     parser.add_argument("--output-dir", type=Path, default=Path("source-audit-output"))
+    parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_SOURCE_READ_TOKEN")
     try:
-        summary = run_audit(args.owner, token or "", args.output_dir)
+        summary = run_audit(args.owner, token or "", args.output_dir, workers=args.workers)
     except (AuditError, OSError, ValueError) as exc:
         print(f"SOURCE AUDIT FAILED: {exc}", file=sys.stderr)
         return 2
