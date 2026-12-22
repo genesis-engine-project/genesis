@@ -40,3 +40,7 @@
 - The recovery function never launches a retry. Runtime retry remains disabled; a returned authorization is evidence for a separately controlled continuation, not proof of exactly-once side effects.
 - Tests: `test_genesis_recovery_v01.py` — 5 passed in CI run [51167619104](https://github.com/genesis-engine-project/genesis/actions/runs/51167619104).
 - Limitation: this is deterministic replay and authorization assessment, not OS-level process recovery or a deployed external checkpoint service.
+
+## Isolated worker execution integration
+
+`sandbox_worker_adapter_v01.py` registers a worker into the existing `WorkerRegistry`; it does not create a parallel registry or execution engine. The adapter runs through `sandbox_execution_v01.py`, hashes every regular output file, rejects symlinks/special files and emits a manifest artifact. `NonRetryableWorkerError` stops runtime retry loops after one attempt when the container outcome is BLOCKED, FAIL or UNKNOWN. This prevents a timeout/unknown side effect from being replayed automatically.

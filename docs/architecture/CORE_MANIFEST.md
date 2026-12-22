@@ -33,3 +33,5 @@
 - Tests use a fake Docker CLI to verify command policy and fail-closed behavior. They do not prove actual kernel/container isolation. Real-daemon smoke, escape, resource exhaustion and process-tree cleanup acceptance remain required before worker admission.
 
 The allowlist is an explicit caller-supplied policy; no image is implicitly trusted because it is digest-pinned. The configured command replaces the image ENTRYPOINT so an image cannot silently wrap or intercept the worker command.
+
+The runtime-native adapter is `sandbox_worker_adapter_v01.py`: it registers a Docker-only worker in the existing `runtime_v06.WorkerRegistry`, produces a content-hashed output manifest and raises `NonRetryableWorkerError` on BLOCKED/FAIL/UNKNOWN. Runtime v0.6 stops automatic retries for this exception after one attempt. This does not admit a worker until its image digest is approved and real-daemon isolation acceptance passes.

@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Bind the fail-closed container runner into GENESIS WorkerRegistry v0.6."""
+from __future__ import annotations
+
+import hashlib
+import os
+import stat
+import tempfile
+from pathlib import Path
+from typing import Callable, Mapping, Sequence
+
+from runtime_v06 import NonRetryableWorkerError
+from sandbox_execution_v01 import run_isolated_worker
+
+
+def _output_manifest(root: Path) -> list[dict]:
+    files = []
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise NonRetryableWorkerError(f"worker produced a symlink: {path.relative_to(root)}")
+        if path.is_dir():
+            continue
+        if not path.is_file() or not stat.S_ISREG(path.stat().st_mode):
+            raise NonRetryableWorkerError(f"worker produced a non-regular output: {path.relative_to(root)}")
+        relative = path.relative_to(root).as_posix()
+        if relative.startswith("../") or relative.startswith("/"):
+            raise NonRetryableWorkerError("worker output path escaped output directory")
+        digest = hashlib.sha256()
+        size = 0
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+                size += len(chunk)
+        files.append({"path": relative, "size_bytes": size, "sha256": digest.hexdigest()})
+    return files
+
+
+def register_isolated_worker(
+    registry,
+    capability: str,
+    *,
+    image: str,
+    approved_images: Sequence[str],
+    workspace_builder: Callable[[dict], str | Path],
+    command_builder: Callable[[dict, Path, Path], Sequence[str]],
+    output_root: str | Path,
+    output_name: str,
+    version: str = "1",
+    docker_bin: str = "docker",
+    limits: Mapping | None = None,
+    require_outputs: bool = True,
+) -> None:
+    """Register a worker whose side effects can occur only inside the Docker boundary.
+
+    The builders are trusted host-side adapters. The worker's declared output is
+    a content-hashed manifest of files written into a fresh output directory.
+    UNKNOWN/FAIL/BLOCKED execution raises NonRetryableWorkerError so runtime_v06
+    stops retrying after one attempt.
+    """
+    if not callable(getattr(registry, "register", None)) or not callable(getattr(registry, "get", None)):
+        raise TypeError("registry must implement WorkerRegistry.register/get")
+    if registry.get(capability) is not None:
+        raise ValueError(f"refusing to overwrite existing worker capability: {capability}")
+    if not callable(workspace_builder) or not callable(command_builder):
+        raise ValueError("trusted workspace_builder and command_builder are required")
+    if not isinstance(output_name, str) or not output_name.strip():
+        raise ValueError("output_name is required")
+    if not isinstance(approved_images, (list, tuple)) or not approved_images:
+        raise ValueError("an explicit approved image digest allowlist is required")
+    if not isinstance(limits or {}, Mapping):
+        raise TypeError("limits must be a mapping")
+    allowed_limits = {"uid", "gid", "memory", "cpus", "pids_limit", "timeout_seconds", "stdout_limit"}
+    unknown = set(limits or {}) - allowed_limits
+    if unknown:
+        raise ValueError("unsupported sandbox limits: " + ", ".join(sorted(unknown)))
+
+    root = Path(output_root).expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    fixed_limits = dict(limits or {})
+
+    def worker(inputs: dict) -> dict:
+        if not isinstance(inputs, dict):
+            raise TypeError("isolated worker inputs must be an object")
+        workspace = Path(workspace_builder(dict(inputs))).expanduser().resolve(strict=True)
+        if not workspace.is_dir():
+            raise NonRetryableWorkerError("workspace_builder did not return a directory")
+        output_dir = Path(tempfile.mkdtemp(prefix="genesis-worker-", dir=root)).resolve(strict=True)
+        command = command_builder(dict(inputs), workspace, output_dir)
+        result = run_isolated_worker(
+            command, image=image, approved_images=approved_images,
+            workspace=workspace, output_dir=output_dir, docker_bin=docker_bin,
+            **fixed_limits,
+        )
+        if result.get("status") != "PASS":
+            raise NonRetryableWorkerError(
+                f"isolated execution {result.get('status')}: {result.get('reason')}; "
+                f"retry_authorized={result.get('retry_authorized', False)}; output_dir={output_dir}"
+            )
+        try:
+            files = _output_manifest(output_dir)
+        except NonRetryableWorkerError:
+            raise
+        if require_outputs and not files:
+            raise NonRetryableWorkerError(f"isolated worker produced no output files: {output_dir}")
+        return {
+            output_name: {
+                "schema": "genesis.isolated-worker-output.v0.1",
+                "status": "PASS",
+                "output_dir": str(output_dir),
+                "execution": result,
+                "files": files,
+            }
+        }
+
+    registry.register(capability, worker, version=version)

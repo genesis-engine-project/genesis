@@ -26,6 +26,10 @@ from operator_space_v06 import GoalSpec
 from planner_v06 import DAGPlanner, ProcessCatalog, ProcessSpec
 
 
+class NonRetryableWorkerError(RuntimeError):
+    """A worker outcome is unsafe to retry automatically (e.g. side-effect status UNKNOWN)."""
+
+
 class WorkerRegistry:
     def __init__(self):
         self._workers: dict[str, Callable[[dict], dict]] = {}
@@ -388,7 +392,9 @@ class ExecutionEngine:
 
         errors = []
         started = time()
+        attempts_used = 0
         for attempt in range(1, max_retries + 2):
+            attempts_used = attempt
             try:
                 # Durable STARTED event is emitted before the worker can create side effects.
                 if callable(on_attempt_start):
@@ -412,10 +418,13 @@ class ExecutionEngine:
                     "fingerprint": fingerprint, "cache_hit": False,
                     "errors": errors, "duration_seconds": round(time() - started, 6),
                 }
+            except NonRetryableWorkerError as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                break
             except Exception as exc:
                 errors.append(f"{type(exc).__name__}: {exc}")
         return {
-            "status": "FAILED", "attempts": max_retries + 1, "outputs": {},
+            "status": "FAILED", "attempts": attempts_used, "outputs": {},
             "fingerprint": fingerprint, "cache_hit": False,
             "errors": errors, "duration_seconds": round(time() - started, 6),
         }
