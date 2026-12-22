@@ -96,8 +96,8 @@
     },
     {
       "id": "independent_witness_v01.py",
-      "uri": "repo-file:independent_witness_v01.py@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
-      "sha256": "d8cb8c95eea508c9748dd591f604b2c8cddc4944fe2b08d9533b5b29c93d8e66"
+      "uri": "repo-file:independent_witness_v01.py@c9d4e7d890e4d660dff72fc03b094f4dfd998a13ca4583e95d30b66128a0a516",
+      "sha256": "38cad5e2ad7ebd58299d2f473c943b60d1f1356fca23a8c20a64439f82df0546"
     },
     {
       "id": "test_independent_witness_v01.py",
