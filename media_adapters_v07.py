@@ -59,8 +59,10 @@ class BinaryArtifactStore:
         relative = Path(checksum[:2]) / f"{checksum}{suffix}"
         target = self.root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
+        if target.is_symlink():
+            raise ValueError("content-addressed artifact target must not be a symlink")
         if target.exists():
-            if sha256_file(target) != checksum:
+            if not target.is_file() or sha256_file(target) != checksum:
                 raise ValueError("content-address collision or corrupted stored artifact")
         else:
             fd, temp_name = tempfile.mkstemp(prefix=".artifact-", dir=str(target.parent))
@@ -95,13 +97,28 @@ class BinaryArtifactStore:
             "media_type": media,
         }
         encoded = json.dumps(stable_metadata, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+        if sidecar.is_symlink():
+            raise ValueError("immutable artifact metadata sidecar must not be a symlink")
         if sidecar.exists():
-            if sidecar.read_text(encoding="utf-8") != encoded:
+            if not sidecar.is_file() or sidecar.read_text(encoding="utf-8") != encoded:
                 raise ValueError("immutable artifact metadata conflict")
         else:
-            temp_sidecar = sidecar.with_suffix(sidecar.suffix + ".tmp")
-            temp_sidecar.write_text(encoded, encoding="utf-8")
-            os.replace(temp_sidecar, sidecar)
+            fd, temp_name = tempfile.mkstemp(prefix=".metadata-", dir=str(sidecar.parent))
+            temp_sidecar = Path(temp_name)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                # A concurrent publisher may win this race. Re-read its
+                # immutable metadata rather than overwriting a conflict.
+                try:
+                    os.link(temp_sidecar, sidecar)
+                except FileExistsError:
+                    if sidecar.is_symlink() or sidecar.read_text(encoding="utf-8") != encoded:
+                        raise ValueError("immutable artifact metadata conflict")
+            finally:
+                temp_sidecar.unlink(missing_ok=True)
         return descriptor
 
     def resolve(self, descriptor: dict) -> Path:
