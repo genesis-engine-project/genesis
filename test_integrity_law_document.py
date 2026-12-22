@@ -22,7 +22,7 @@ class IntegrityLawDocumentTests(unittest.TestCase):
             "UNKNOWN",
             "ESTABLISHED",
             "NOT_ESTABLISHED",
-            "не означает сохранения целостности",
+            "означает сохранения целостности прежней системы",
         ):
             self.assertIn(marker, text)
 
