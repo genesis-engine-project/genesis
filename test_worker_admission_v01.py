@@ -97,6 +97,20 @@ class WorkerAdmissionTests(unittest.TestCase):
         self.assertEqual(CANDIDATE["capability"], "media.image.generate")
         self.assertEqual(CANDIDATE["authority"]["scope"], ["admit-worker:candidate-001"])
 
+    def test_verifier_cannot_mutate_candidate_to_non_finite_json(self):
+        def mutating_verifier(record):
+            record["unexpected"] = float("nan")
+            return True
+
+        result = evaluate_worker_admission(
+            CANDIDATE, policy=POLICY,
+            signature_verifier=mutating_verifier, now=NOW,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(
+            result["reason"], "admission_signature_verifier_mutated_candidate",
+        )
+
     def test_duplicate_dependency_and_non_json_candidate_are_rejected(self):
         duplicate = dict(CANDIDATE)
         duplicate["dependencies"] = [
