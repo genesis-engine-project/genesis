@@ -79,6 +79,39 @@ class WorkerAdmissionTests(unittest.TestCase):
         self.assertEqual(evaluate_worker_admission(self_verifying, policy=POLICY,
             signature_verifier=lambda _: True, now=NOW)["status"], "BLOCKED")
 
+
+    def test_signature_verifier_cannot_mutate_the_admitted_candidate(self):
+        def mutating_verifier(record):
+            record["capability"] = "system.shell.unrestricted"
+            record["authority"]["scope"].append("admin")
+            return True
+
+        result = evaluate_worker_admission(
+            CANDIDATE, policy=POLICY,
+            signature_verifier=mutating_verifier, now=NOW,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(
+            result["reason"], "admission_signature_verifier_mutated_candidate",
+        )
+        self.assertEqual(CANDIDATE["capability"], "media.image.generate")
+        self.assertEqual(CANDIDATE["authority"]["scope"], ["admit-worker:candidate-001"])
+
+    def test_duplicate_dependency_and_non_json_candidate_are_rejected(self):
+        duplicate = dict(CANDIDATE)
+        duplicate["dependencies"] = [
+            {"name": "stdlib", "version": "python-3.12"},
+            {"name": "stdlib", "version": "python-3.12"},
+        ]
+        self.assertEqual(evaluate_worker_admission(
+            duplicate, policy=POLICY, signature_verifier=lambda _: True, now=NOW,
+        )["status"], "BLOCKED")
+        malformed = dict(CANDIDATE)
+        malformed["limitations"] = [object()]
+        self.assertEqual(evaluate_worker_admission(
+            malformed, policy=POLICY, signature_verifier=lambda _: True, now=NOW,
+        )["status"], "BLOCKED")
+
     def test_unrestricted_network_is_rejected(self):
         unsafe = dict(CANDIDATE)
         unsafe["sandbox"] = dict(CANDIDATE["sandbox"], network_access="ALLOWLIST", network_allowlist=[])
