@@ -111,3 +111,11 @@
 - Explicit non-claims: source JSON Schema validity, source event truth, idempotency equivalence, runtime equivalence and migration acceptance are not established by this adapter.
 - Tests: `test_state_reconstruction_v01.py` — exact provenance preservation, no semantic promotion, digest mismatch, duplicate identity and unsafe path.
 - Status: IMPLEMENTED IN PR #12; exact-head CI pending.
+
+
+## 2026-12-22 — review-package digest reconciliation
+
+- CI run `51184654745` exposed six stale Git-blob digests in `docs/assurance/REVIEW_PACKAGE.json`.
+- The read-only diagnostic recomputed the current Git-blob SHA-256 values for `sandbox_worker_adapter_v01.py`, `runtime_v06.py`, `test_sandbox_worker_adapter_v01.py`, `docs/architecture/CAPABILITY_REGISTRY.json`, `independent_witness_v01.py` and `test_independent_witness_v01.py`.
+- Updated those six manifest digests and bound their `repo-file:` URIs to the exact inspected commit `7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f`.
+- This is a manifest consistency repair, not a new verification claim about the mechanisms. The manifest validation must be rerun on the resulting exact head.
