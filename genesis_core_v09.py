@@ -470,13 +470,18 @@ def execute_genesis(
     )
 
     artifact_by_id = {item["artifact_id"]: item for item in snapshot["artifacts"]}
+    evidence_hash_by_artifact = {
+        item.get("artifact_id"): item.get("subject_sha256")
+        for item in evidence if isinstance(item, Mapping)
+    }
     artifact_refs = []
     for name in canonical_intent["required_outputs"]:
         artifact_id = snapshot["latest"].get(name)
         record = artifact_by_id.get(artifact_id)
         if record:
             artifact_refs.append({
-                "artifact_id": artifact_id, "sha256": record["content_sha256"],
+                "artifact_id": artifact_id,
+                "sha256": evidence_hash_by_artifact.get(artifact_id, record["content_sha256"]),
             })
     evidence_refs = [{
         "evidence_id": item["evidence_id"],
@@ -706,7 +711,7 @@ def execute_genesis_media(
         "intent_id": intent_id,
         "objective": str(raw_intent.get("objective", "Create a verified media master")),
         "required_outputs": ["final_master"],
-        "constraints": {},
+        "constraints": {"initial_artifacts": ["pipeline_manifest"]},
         "acceptance_criteria": {
             "final_master": {
                 "type": "object",
@@ -719,7 +724,7 @@ def execute_genesis_media(
 
     catalog = ProcessCatalog()
     catalog.upsert(
-        __import__("planner_v06").ProcessSpec(
+        ProcessSpec(
             "media-production-pipeline", ("pipeline_manifest",), ("final_master",),
             "media.pipeline", cost=1.0, risk=0.1,
         ),
