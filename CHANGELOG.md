@@ -105,6 +105,11 @@
   фетчит по SHA-хексу и несовместим с SHA-256-приёмником («couldn't find
   remote ref», прогон pentad @3577ddf8/ec13bed0). Совместимость пина
   верифицирована зелёным прогоном genesis-v05-watch в новом доме.
+- `AAPS/integrations/test_singulyar_intent_adapter.py` — унаследованный дефект
+  (красный и в доме-источнике: 3 последних push-прогона failure): импорт
+  адаптера приведён к каноническому пакетному виду
+  `from AAPS.integrations.singulyar_intent_adapter import …` (как в проходящем
+  commons-тесте); локально 7 тестов OK.
 
 <!--
 Шаблон записи:

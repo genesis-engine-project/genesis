@@ -1,6 +1,6 @@
 import unittest
 
-from singulyar_intent_adapter import SingulyarAdapterError, build_review_intent, record_review_decision
+from AAPS.integrations.singulyar_intent_adapter import SingulyarAdapterError, build_review_intent, record_review_decision
 
 
 def request():
