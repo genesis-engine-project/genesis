@@ -131,3 +131,15 @@ Canonical Intent
 Media path: `GENESIS Core → genesis_pipeline_v07 → media_adapters_v07 → BinaryArtifactStore → final master → independent_witness_v01.verify_media_file (SHA-256 + ffprobe)`.
 
 External checkpoint and signature/key services are interfaces only; production implementations remain ABSENT. Media path is test-only while production pause is active.
+
+### Fourth source comparison batch (2026-12-22)
+
+| Source | Observed code-level result | Consequence |
+|---|---|---|
+| `polymath-multiagent` | Parallel orchestrator uses `asyncio.gather`; PID1 supervises coroutines with bounded restart/backoff/quarantine; optional Docker runner has strong isolation flags but defaults off and falls back to local RLIMIT when Docker is unavailable. USE strict evidence is opt-in. | Candidate for orchestration, event/evidence and sandbox design only after fail-closed Docker, pinned image and mandatory strict-evidence changes. |
+| `factum` | Scheduled external GitHub repository-health witness; 12-hex truncated chain. | Monitoring candidate only, not a release Witness. |
+| `lex-domus` | Full SHA-256 chain over data payload, but event metadata (sequence/time/type/note/source) is outside the hash. | Claim FSM candidate only after hashing the complete canonical record and metadata mutation tests. |
+| `cell65-host` | Network proxy/Codespaces node and tunnel management. | Reclassified out of generic worker-supervisor capability. |
+| `os-forge` | Reproducible OS image/ISO builder. | Reclassified out of process sandbox/worker-supervisor capability. |
+
+Exact source commits, license blobs, code/test/workflow blobs and limitations are pinned in `SOURCE_CAPABILITY_EVIDENCE.json`. These remain discovery records, not donor admission.

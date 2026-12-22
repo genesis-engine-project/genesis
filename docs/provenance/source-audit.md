@@ -20,3 +20,11 @@
 - Final snapshot-folder head after README scope clarification and matching SHA256SUMS update: `c3f764e46c55666f1dee1a5e9d6a4445e80c66f8a68f49cbe1b69c848901ad41`.
 - The committed compressed ledger/tree checksums were independently recomputed from the downloaded artifact and match `SHA256SUMS`.
 - Residual gaps include dependency graph resolution, secret scanning, file/dependency-level license audit, complete Actions/commit history, historical trees, Git LFS object verification and source branch rulesets.
+
+## Fourth source comparison batch (2026-12-22)
+
+- Added `polymath-multiagent`: parallel orchestration, coroutine PID1, optional Docker runner, USE event/evidence store, and semantic-preservation tests. Docker fallback to local RLIMIT, mutable image tag, and opt-in strict evidence prevent direct admission.
+- Added `factum`: scheduled external repository-health monitor; 12-hex chain; not a media/release Witness.
+- Added `lex-domus`: claim FSM and SHA-256 ledger; event metadata is not included in the hash; requires full-record hashing and metadata mutation tests.
+- Reclassified `cell65-host` (network/Codespaces node) and `os-forge` (OS image builder) out of generic worker-supervisor/sandbox candidates.
+- The source capability register now contains 19 pinned records across four batches. The 92-repository inventory is not yet a full functional audit; no donor has been admitted.

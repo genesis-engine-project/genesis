@@ -371,3 +371,7 @@ GENESIS не завершён, пока:
 Срез текущего исполнения ведётся в [матрице реализации](AGREEMENT_IMPLEMENTATION_MATRIX.md), а конкретные статусы и доказательства — в [реестре способностей](../architecture/CAPABILITY_REGISTRY.json), [журнале миграции](MIGRATION_LOG.md) и per-mechanism provenance.
 
 **Первое правило реализации:** сохранять, понимать, согласовывать контракты, переносить по одному механизму и переключать только после независимой приёмки.
+
+## Supplemental engineering standard
+
+Implementation and acceptance controls are additionally detailed in `docs/engineering/ENGINEERING_PLAYBOOK_v1.1.md`. It supplements the source requirements and gate order in this migration plan; it does not replace `РЕПО.txt`, authorize production execution, or change any gate to PASS. The current gate mapping is recorded in `MIGRATION_ACCEPTANCE.md`.

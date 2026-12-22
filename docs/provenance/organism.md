@@ -23,3 +23,10 @@
 - `rtynbirf/nous@9bc2144d262ca291e53c082365397af53ae8f2b7` ledger blob `3b46af835d29981b89d79ccfc1a3080095e7455c`, tests blob `840ab87432ed3a67339bba51652f9d38b97d9cb6`: shell/Python canonical JSON SHA-256 chain with tamper/deletion tests. Its stated external anchor is Git history; signing is deferred.
 - Decision: preserve both as differential candidates. Neither supplies independently trusted checkpoint custody by itself.
 - Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-RUNTIME-SINGULAR-001` and `#SRC-LEDGER-NOUS-001`.
+
+## Fourth source comparison batch (2026-12-22)
+
+- `polymath-multiagent/projects/USE/prototype/use/core.py` blob `2b8691cb1dcb66a77a080f770082e0bb1a2e1ba6` contains a durable evidence/event store and content-addressed records; the associated promotion gate rejects caller-supplied evidence references.
+- Boundary: strict evidence is opt-in by default, so the stronger promotion path can be bypassed unless the system configuration forces it.
+- `polymath/pid1.py` supervises coroutine workers with bounded restarts and quarantine, but it does not create OS process boundaries.
+- Full pin: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORCH-POLYMATH-MULTIAGENT-001`.

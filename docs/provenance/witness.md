@@ -30,3 +30,11 @@
 - Media verification independently reads the exact final file, computes SHA-256 and invokes ffprobe to verify video/audio stream presence and duration. It does not reuse the producer's QA verdict.
 - Tests: `test_genesis_core_v09.py`, `test_genesis_core_media_v09.py`; CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS.
 - Status: PARTIAL. The verifier is a separate implementation but executes in the same process and trust domain. External checkpoint custody is an injected interface, not a deployed service. It verifies technical structure, not semantics, aesthetics, rights or editorial truth.
+
+## Fourth source comparison batch (2026-12-22)
+
+- `rtynbirf/factum@5c32ee69bdf30a92348491143008161dd9f9a91b`: `witness.py` blob `4c48f68d564ad76d2bf290941167df4c3ed84fe5`; tests blob `5419a81041bc617dcfe15575ae8aa30a98abe279`; scheduled workflow blob `26303f3378146d46814ed1112e125b34c815858b`. It observes repository/account health through GitHub APIs, but its chain is explicitly 12 hex characters and it does not verify media artifacts.
+- `polymath-multiagent` USE witness ledger blob `1b09a727d108f1ded2b5c6a2ac1173d557029b16` mirrors the 12-hex Nemoy chain; it is not an independent release Witness.
+- `lex-domus` ledger blob `a9a106f7e168f91257ca6f2dab790155159f8aaa` uses SHA-256 over data only; sequence/time/type/note/source metadata are not hashed, so metadata mutation is not detected by the chain.
+- Decision: Factum is monitoring only; Lex-Domus is a claim-FSM candidate after full-record hashing; neither is admitted as release Witness.
+- Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-WITNESS-FACTUM-001`, `#SRC-ORCH-POLYMATH-MULTIAGENT-001`, `#SRC-EVIDENCE-LEX-DOMUS-001`.

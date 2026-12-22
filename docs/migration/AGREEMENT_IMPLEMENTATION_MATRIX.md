@@ -142,3 +142,19 @@ The compact stages 0–7 in the earlier matrix map to these detailed gates: A–
 - Tests: `test_genesis_core_v09.py`, `test_genesis_core_media_v09.py`, `test_one_run_real_media_v07.py`, existing distributed/Witness suite.
 - Exact code revision: `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`; CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS. Media is synthetic test media; production release remains HOLD.
 - Gate D remains PARTIAL: production key lifecycle, external checkpoint backend, OS-level worker sandbox and controlled process-interruption restore proof remain open.
+
+## Source capability evidence — fourth comparison batch (2026-12-22)
+
+- Added five source-pinned records: polymath-multiagent, factum, lex-domus, cell65-host and os-forge. The register now contains 19 unique source records across four bounded batches.
+- Polymath-Multiagent contributes useful parallel orchestration, coroutine restart/quarantine, Docker policy and a durable USE evidence store. Direct admission is blocked by Docker-unavailable fallback, mutable image tag, fake-Docker tests and opt-in strict evidence.
+- Factum is a scheduled repository-health monitor, not an artifact/release Witness; its chain is 48-bit.
+- Lex-Domus has a claim FSM and SHA-256 data chain, but metadata fields are not hashed; complete-record hashing and mutation tests are required.
+- cell65-host and os-forge were reclassified out of generic worker supervision/sandboxing.
+
+## Core media integration — contract-level status
+
+- GENESIS Core media adapter now runs a synthetic ffmpeg pipeline in sandbox mode, verifies the produced file with an independent implementation and ffprobe, persists an evidence bundle, and returns HOLD while release authority is absent.
+- Exact-head CI for the synchronized tree is recorded in MIGRATION_LOG.md. This is a mechanism test, not a production episode run.
+- The canonical apo-chemu project remains governed by PRODUCTION_PIPELINE.json and G0–G7. Its operational freeze is ACTIVE; project_status PAUSED, production_status BLOCKED, release_authorization SUSPENDED.
+- The generic adapter is not yet wired to the canonical `scripts/real_video_engine.py` episode contract; its path confinement is not OS-level process isolation and its generic media QA does not yet enforce the full episode acceptance record.
+- No production episode, master, package or release was generated or modified.

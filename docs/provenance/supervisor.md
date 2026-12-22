@@ -15,3 +15,12 @@
 - Finding: actual process lifecycle, restart/backoff and resource budget mechanisms exist. However, if namespace clone fails, code logs `jail-skip`, disables jail flags and retries with ordinary `fork()`.
 - Decision: remains a process-supervisor candidate, not an accepted isolation boundary. Target integration must block start when required isolation cannot be established.
 - Full pin and evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-SUPERVISOR-AGRYP-001`.
+
+## Fourth source comparison batch (2026-12-22)
+
+- `polymath-multiagent/universal/brain.py` blob `12446c0d39cde948e3e3e909d02202a1dba00724` can run Docker with network disabled, read-only root, dropped capabilities, no-new-privileges, non-root UID and CPU/RAM/PID limits.
+- Critical boundary: Docker mode is opt-in and defaults off; when Docker is unavailable the code falls back to local RLIMIT execution. The default image is a mutable tag, not a digest. The Docker tests use a fake CLI, not a real daemon.
+- `polymath/pid1.py` is a coroutine supervisor, not an OS process supervisor. `polymath/supervisor.py` is an in-process invariant audit.
+- Reclassification: `cell65-host` is a network/Codespaces node; `os-forge` builds OS images. Neither is a generic worker sandbox or supervisor.
+- Decision: Polymath Docker runner is a strong candidate only after required-isolation failure blocks execution, image digest is pinned, and real Docker negative tests pass. Agryp remains separately blocked by its namespace-to-fork fallback.
+- Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORCH-POLYMATH-MULTIAGENT-001`, `#SRC-RECLASSIFIED-CELL65-HOST-001`, `#SRC-RECLASSIFIED-OS-FORGE-001`.

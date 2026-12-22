@@ -71,3 +71,28 @@
 - Full workflow [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) completed SUCCESS, including real ffmpeg synthetic-media tests.
 - No production material was processed or released. No source-account repository was modified. No donor was admitted.
 - Status: Gate D advanced to PARTIAL integrated execution; Gate F remains BLOCKED; Gate H remains NOT_RUN.
+
+## 2026-12-22 — Verification of source capability batch 003 and main synchronization
+
+- Exact target HEAD: `a1d556c1ca13c16e8498af85513fe9583508830783eaa81e764b7a9ef7aab26a`.
+- `genesis-v05-watch`: SUCCESS, run `51165110534`.
+- `agent-pr-gate`: SUCCESS, run `51165122128`.
+- `selftest`: SUCCESS, run `51165122128`.
+- `genesis-read-only-contract`: SUCCESS, run `51165122160`.
+- The migration branch was synchronized with current `main` by merge commit `a1d556c1...`; main-only `dm/ledger.jsonl` and `dm/state.json` were preserved. The advanced Core/Witness files on the migration branch were retained. PR #7 became mergeable; it remains open and was not merged.
+
+## 2026-12-22 — Verification of source capability batch 004
+
+- Exact target HEAD: `b9030fb5c0968ea655f1f164f8cfc8fec416f2678b7c32f93cd9a1c22e40ec40`.
+- `genesis-v05-watch`: SUCCESS, run `51165838928`.
+- `agent-pr-gate`: SUCCESS, run `51165852428`.
+- `selftest`: SUCCESS, run `51165852428`.
+- `genesis-read-only-contract`: SUCCESS, run `51165852603`.
+- The 19-record source-evidence validator and exact source-code overlap audit passed at this SHA. This validates local structure and recorded SHA formats; it does not remotely fetch every source Git object.
+- The synthetic media integration test passed; it did not run EP001/EP002 production or release.
+
+## 2026-12-22 — Source capability evidence batch 004
+
+- Added Polymath-Multiagent, Factum, Lex-Domus, cell65-host and os-forge source records; updated capability cross-references.
+- Findings: Docker sandbox fallback is fail-open and mutable image tags are not pinned; USE strict evidence is opt-in; Lex-Domus hashes data but not event metadata; Factum is repository-health monitoring with a 48-bit chain; cell65-host and os-forge are not generic worker supervisors.
+- Source repositories remained read-only; no donor code was copied; no donor was admitted.
