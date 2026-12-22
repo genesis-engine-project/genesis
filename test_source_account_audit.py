@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from tools.source_account_audit import (
@@ -20,7 +21,8 @@ class SourceAccountAuditTests(unittest.TestCase):
             if "page=1" in path:
                 return [{"name": "one"}, {"name": "two"}]
             return [{"name": "three"}]
-        result = pages("/repos", "fake", get=fake_get)
+        with patch("tools.source_account_audit.PER_PAGE", 2):
+            result = pages("/repos", "fake", get=fake_get)
         self.assertEqual([x["name"] for x in result], ["one", "two", "three"])
 
     def test_tree_summary_records_manifests_submodules_and_lfs_marker(self):
