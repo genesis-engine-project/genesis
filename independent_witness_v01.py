@@ -43,6 +43,7 @@ def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
         return {"status": "ABSENT", "reason": "event_chain_empty"}
     previous = None
     run_id = None
+    previous_occurred_at = None
     for index, event in enumerate(events):
         if not isinstance(event, Mapping):
             return {"status": "FAIL", "index": index, "reason": "event_not_object"}
@@ -58,6 +59,16 @@ def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
                 or not isinstance(event.get("occurred_at"), str) or not event["occurred_at"].strip()
                 or not isinstance(event.get("payload"), Mapping)):
             return {"status": "FAIL", "index": index, "reason": "event_required_field_invalid"}
+        try:
+            occurred_at = datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00"))
+            if occurred_at.tzinfo is None or occurred_at.utcoffset() is None:
+                raise ValueError("timezone required")
+            occurred_at = occurred_at.astimezone(timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+            return {"status": "FAIL", "index": index, "reason": "event_timestamp_invalid"}
+        if previous_occurred_at is not None and occurred_at < previous_occurred_at:
+            return {"status": "FAIL", "index": index, "reason": "event_timestamp_regression"}
+        previous_occurred_at = occurred_at
         if event.get("sequence") != index or isinstance(event.get("sequence"), bool):
             return {"status": "FAIL", "index": index, "reason": "sequence_gap"}
         if event.get("schema") != "genesis.event" or event.get("schema_version") != SCHEMA_VERSION:
