@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+from threading import Lock
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
@@ -42,6 +43,7 @@ class HashChainedJournal:
         self.path = Path(path)
         self.run_id = run_id
         self.events: list[dict] = []
+        self._lock = Lock()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise FileExistsError(f"refusing to overwrite an existing run journal: {self.path}")
@@ -51,22 +53,23 @@ class HashChainedJournal:
         return self.events[-1]["event_hash"] if self.events else ""
 
     def append(self, kind: str, payload: Mapping[str, Any], actor: str) -> dict:
-        event = build_event(
-            run_id=self.run_id,
-            sequence=len(self.events),
-            kind=kind,
-            actor=actor,
-            occurred_at=_utc_now(),
-            payload=payload,
-            previous_event_hash=self.head_sha256 or None,
-        )
-        mode = "x" if not self.path.exists() else "a"
-        with self.path.open(mode, encoding="utf-8") as stream:
-            stream.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        self.events.append(event)
-        return event
+        with self._lock:
+            event = build_event(
+                run_id=self.run_id,
+                sequence=len(self.events),
+                kind=kind,
+                actor=actor,
+                occurred_at=_utc_now(),
+                payload=payload,
+                previous_event_hash=self.head_sha256 or None,
+            )
+            mode = "x" if not self.path.exists() else "a"
+            with self.path.open(mode, encoding="utf-8") as stream:
+                stream.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            self.events.append(event)
+            return event
 
 
 class _JournaledExecutionEngine(ExecutionEngine):
@@ -116,14 +119,14 @@ class _JournaledExecutionEngine(ExecutionEngine):
                 "CANCELLED": "BLOCKED",
             }
             status = status_map.get(status_token, "UNKNOWN")
-            attempts = fields.get("attempts", 1)
+            attempts = fields.get("attempts", fields.get("attempt", 1))
             if not isinstance(attempts, int) or isinstance(attempts, bool) or attempts < 1:
                 attempts = 1
             journal.append(
                 "WORKER_STATUS_CHANGED",
                 {
                     "worker_id": task_id, "execution_id": run_id,
-                    "attempt": attempts, "status": status,
+                    "attempt": attempts, "status": status, "phase": status_token,
                 },
                 "runtime",
             )

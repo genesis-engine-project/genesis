@@ -294,8 +294,13 @@ class ExecutionEngine:
                 continue
             with ThreadPoolExecutor(max_workers=len(runnable)) as pool:
                 futures = {
-                    pid: pool.submit(self._run_task, pid, process, worker, inputs,
-                                     input_ids, output_rules, max_retries)
+                    pid: pool.submit(
+                        self._run_task, pid, process, worker, inputs,
+                        input_ids, output_rules, max_retries,
+                        lambda attempt, task_id=pid: self._event(
+                            run_id, "TASK_STARTED", task_id=task_id, attempt=attempt
+                        ),
+                    )
                     for pid, process, worker, inputs, input_ids, output_rules in runnable
                 }
                 for pid, future in futures.items():
@@ -367,7 +372,7 @@ class ExecutionEngine:
 
     def _run_task(self, task_id: str, process: ProcessSpec, worker,
                   inputs: dict, input_ids: dict, acceptance_criteria: dict,
-                  max_retries: int) -> dict:
+                  max_retries: int, on_attempt_start=None) -> dict:
         fingerprint = digest({
             "process": asdict(process),
             "worker_version": self.workers.version(process.capability),
@@ -385,6 +390,9 @@ class ExecutionEngine:
         started = time()
         for attempt in range(1, max_retries + 2):
             try:
+                # Durable STARTED event is emitted before the worker can create side effects.
+                if callable(on_attempt_start):
+                    on_attempt_start(attempt)
                 result = worker(dict(inputs))
                 if not isinstance(result, dict):
                     raise TypeError("worker must return a dict of named outputs")

@@ -122,6 +122,12 @@ class GenesisCoreV09Tests(unittest.TestCase):
             result["evidence"][0]["verifier_id"],
         )
         self.assertEqual(verify_event_chain(result["events"])["status"], "PASS")
+        worker_phases = [
+            event["payload"].get("phase")
+            for event in result["events"]
+            if event["kind"] == "WORKER_STATUS_CHANGED"
+        ]
+        self.assertEqual(worker_phases, ["QUEUED", "STARTED", "ACCEPTED"])
 
     def test_missing_decree_blocks_before_any_worker_execution(self):
         with tempfile.TemporaryDirectory() as tmp:

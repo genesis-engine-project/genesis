@@ -84,6 +84,7 @@ def reconstruct_state(
                 worker_status = validate_status(payload.get("status"))
                 state["workers"][worker_id] = {
                     "execution_id": execution_id, "attempt": attempt, "status": worker_status,
+                    "phase": payload.get("phase", "UNKNOWN"),
                 }
             elif kind == "ARTIFACT_REGISTERED":
                 artifact_id = require_text(payload.get("artifact_id"), "artifact_id")
