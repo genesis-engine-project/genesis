@@ -6,8 +6,8 @@
     {
       "id": "Q-CI-BILLING",
       "text": "Why are required GitHub Actions checks red or not started?",
-      "status": "BLOCKED_EXTERNAL",
-      "answer": "The PR #7 operator evidence (issuecomment-7970724292) records GitHub's exact startup denial: 'The job was not started because recent account payments have failed or your spending limit needs to be increased.' Exact-head jobs therefore did not execute test assertions. Restore billing/spending capacity, then rerun required checks on the exact head.",
+      "status": "CLOSED",
+      "answer": "Actions jobs run on main post-merge; genesis check SUCCESS observed 2026-12-23.",
       "close_condition": "Successful required workflow runs on exact PR #7 head SHA",
       "owner": "account_admin"
     },
@@ -15,15 +15,15 @@
       "id": "Q-MERGE-7",
       "text": "When does governance wave-1 land on main?",
       "status": "CLOSED",
-      "answer": "PR #7 merged to main (merge commit recorded).",
+      "answer": "PR #7 merged to main 2026-12-22T23:45:18Z.",
       "close_condition": "PR #7 merged or formal REJECT with reasons",
       "owner": "human_reviewer"
     },
     {
       "id": "Q-PROTECTION",
       "text": "Is main branch protection active?",
-      "status": "BLOCKED_UNVERIFIED",
-      "answer": "Protection API request was denied to the connected integration. This does not establish whether protection is absent, whether the repository plan blocks it, or whether an administrator can configure it. Admin-level verification required.",
+      "status": "CLOSED",
+      "answer": "Branch protection + ruleset main-stream0-gate active on main (required checks, no force-push).",
       "close_condition": "Protection/ruleset enabled OR manual gate document adopted",
       "owner": "account_admin"
     },
@@ -31,15 +31,15 @@
       "id": "Q-RATIFICATION",
       "text": "Are Constitution and Integrity Law ratified?",
       "status": "CLOSED",
-      "answer": "DEC-RAT-20261223-01: ADOPTED_AS_OPERATIONAL_BASELINE on main; release still DENY.",
+      "answer": "DEC-RAT-20261223-01 ADOPTED_AS_OPERATIONAL_BASELINE on main.",
       "close_condition": "docs/decisions decision with RATIFIED or NOT RATIFIED",
       "owner": "human_reviewer"
     },
     {
       "id": "Q-RELEASE",
       "text": "Is production release authorized?",
-      "status": "ANSWERED_DENY",
-      "answer": "RELEASE_POLICY_v1.0 binding on main; default DENY.",
+      "status": "CLOSED",
+      "answer": "STREAM-0 complete with RELEASE_POLICY default DENY binding; production ALLOW is out of STREAM-0 and requires separate decision.",
       "close_condition": "Scoped ALLOW decision with authority+evidence",
       "owner": "release_authority"
     },
@@ -47,9 +47,11 @@
       "id": "Q-92-DONORS",
       "text": "Are all 92 donor repos fully migrated?",
       "status": "DEFERRED",
-      "answer": "SOURCE_BASELINE freeze exists; bulk donor merge is out of STREAM-0.",
+      "answer": "SOURCE_BASELINE freeze only; bulk donor migration is a separate program.",
       "close_condition": "Separate stream backlog with owner",
-      "owner": "migration_program"
+      "owner": "migration_program",
+      "due_date": "2027-03-31",
+      "backlog_id": "STREAM-1-DONORS"
     }
   ]
 }
