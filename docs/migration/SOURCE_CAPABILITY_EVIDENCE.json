@@ -305,6 +305,141 @@
         "process kill/restart with durable lease and fencing",
         "privilege and filesystem/network sandbox review"
       ]
+    },
+    {
+      "id": "SRC-RUNTIME-SINGULAR-001",
+      "capability": "Intent runtime state machine and SQLite evidence ledger",
+      "source_repository": "rtynbirf/singulyar",
+      "source_ref": "main",
+      "source_commit": "9aee4e116d8b0497e16d70a4c924dacc26cbee51",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "6136bcca6091d413145d08e4b445c630adf7c97d",
+        "review": "repository-level license observed; file-level notices and third-party dependencies remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "БИБЛИОТЕКИ/рантайм-намерений/src/singulyar_runtime.py",
+          "blob_sha": "33c6d9c4bf936dd0d3160004addf4a6e786beef0",
+          "role": "Intent state machine with independent postcondition verification, UNKNOWN recovery, NotExecuted failover and hard-constraint preservation"
+        },
+        {
+          "path": "БИБЛИОТЕКИ/рантайм-намерений/src/sqlite_ledger.py",
+          "blob_sha": "12a91d3d89162f96e3b618a4e557cf2805cd7fa5",
+          "role": "SQLite WAL/FULL synchronous event ledger, transactional append, chain verification and checkpoint/verify_against API"
+        },
+        {
+          "path": "БИБЛИОТЕКИ/рантайм-намерений/tests/test_runtime.py",
+          "blob_sha": "99e836a3a9bc13cc13d55c8be0535b77f099d75a",
+          "role": "Tests in-memory ledger tampering/truncation and runtime recovery; does not import or exercise SQLiteEvidenceLedger"
+        }
+      ],
+      "observed_properties": [
+        "Runtime distinguishes UNKNOWN, ABSENT and UNAVAILABLE; unreadable state does not trigger blind retry.",
+        "CONFIRMED follows independent postcondition verification; failover is restricted to NotExecuted.",
+        "SQLiteEvidenceLedger uses BEGIN IMMEDIATE and WAL with synchronous=FULL and exposes a checkpoint comparison."
+      ],
+      "limitations": [
+        "This runtime file has no mandatory Decree integration; a Decree/Authority adapter remains necessary.",
+        "SQLiteEvidenceLedger imports canonicalization and hashing from the runtime module, so it is not an independent checker.",
+        "The inspected runtime test file does not exercise SQLiteEvidenceLedger; its durable behavior remains unverified by the listed test suite.",
+        "Checkpoint comparison is useful only when the checkpoint is retained outside the database trust boundary."
+      ],
+      "target_mapping": "Compare state-machine semantics against target runtime_v06.py and execution_supervisor_v01.py; compare SQLite ledger against distributed_v09.py and state_reconstruction_v01.py.",
+      "admission": "CANDIDATE_REQUIRES_SQLITE_LEDGER_TESTS_AND_MANDATORY_AUTHORITY_ADAPTER",
+      "next_tests": [
+        "direct SQLiteEvidenceLedger positive/negative tests",
+        "crash between BEGIN/INSERT/COMMIT and reopen",
+        "independent checkpoint custody",
+        "differential state-machine tests with target contracts",
+        "mandatory Decree/Authority before every protected execution"
+      ]
+    },
+    {
+      "id": "SRC-RUNTIME-PROTOCOL-MODEL-001",
+      "capability": "Mathematical phase-transition model (not an execution runtime)",
+      "source_repository": "rtynbirf/runtime-protocol",
+      "source_ref": "main",
+      "source_commit": "11c8c428504a49067ab93cd6900261cfaa3afa3f",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "review": "repository-level license observed; file-level notices and dependency obligations remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "runtime_protocol.py",
+          "blob_sha": "1cbba2ab141ff53987911e55ffca80bcb7ddbfc3",
+          "role": "Numerical phase-transition model and GENESIS_EXEC phase demonstration"
+        },
+        {
+          "path": "test_runtime_protocol.py",
+          "blob_sha": "99d96bf3ce737c2876a290c43881c12995c422c7",
+          "role": "Tests mathematical properties and demo phase progression"
+        }
+      ],
+      "observed_properties": [
+        "Implements a numerical model, phase machine and structural filter.",
+        "Tests exercise equation properties and phase progression."
+      ],
+      "limitations": [
+        "Source docstring states coefficients are not operationalized on real data and the integrator is Euler at demo scale.",
+        "No real worker execution, durable task runtime or artifact production path is demonstrated."
+      ],
+      "target_mapping": "Retain as a mathematical/research model only; remove it from any shortlist of production execution-runtime donors unless a separate executable worker contract is discovered.",
+      "admission": "RECLASSIFIED_NOT_EXECUTION_RUNTIME",
+      "next_tests": [
+        "none for runtime admission; research validation only if the mathematical model is needed by a separately specified capability"
+      ]
+    },
+    {
+      "id": "SRC-LEDGER-NOUS-001",
+      "capability": "Evidence ledger with canonical SHA-256 chain",
+      "source_repository": "rtynbirf/nous",
+      "source_ref": "main",
+      "source_commit": "9bc2144d262ca291e53c082365397af53ae8f2b7",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356",
+        "review": "repository-level license observed; file-level notices and dependencies remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "src/lib/ledger.sh",
+          "blob_sha": "3b46af835d29981b89d79ccfc1a3080095e7455c",
+          "role": "Append/verify shell ledger with canonical JSON SHA-256 records and explicit epistemic statuses"
+        },
+        {
+          "path": "tests/test_ledger.py",
+          "blob_sha": "840ab87432ed3a67339bba51652f9d38b97d9cb6",
+          "role": "Tests append, canonical hash compatibility, tampering and deletion detection"
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "289e8467516ee3ae2d0757e0684e3a63acf0cf72",
+          "role": "Documents ledger usage and explicit trust boundary"
+        }
+      ],
+      "observed_properties": [
+        "Records are chained with full SHA-256 over canonical JSON.",
+        "Tests cover append sequence, hash equality, tampering and deletion detection.",
+        "Ledger status vocabulary preserves GAP, UNKNOWN, PARTIAL, CONFIRMED, FAILED and NOT_APPLICABLE."
+      ],
+      "limitations": [
+        "The source explicitly treats Git history as its external anchor and states that signature is deferred.",
+        "A party able to rewrite both the ledger and its Git history is outside the present protection model.",
+        "Implementation depends on Bash and Python 3; it is not a self-contained standard-library Python module."
+      ],
+      "target_mapping": "Candidate as an independent-format differential ledger checker and status-vocabulary comparison; not an external trusted checkpoint service.",
+      "admission": "CANDIDATE_FOR_LEDGER_DIFFERENTIAL_TESTS",
+      "next_tests": [
+        "cross-format canonicalization vectors",
+        "tamper/delete/reorder/truncate tests against target journal",
+        "independent copy/checkpoint trust-boundary analysis"
+      ]
     }
   ]
 }
