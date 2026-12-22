@@ -2,8 +2,8 @@
 
 | ID | Limitation | Status | Consequence / closure evidence |
 |---|---|---|---|
-| L-01 | Account atlas covers 92 repos, but all 92 have not received complete code/runtime/license/CI audit | PARTIAL | Complete source discovery before final disposition |
-| L-02 | Source baseline captures default-branch HEADs; branches/tags/releases/workflows and CI histories are not fully inventoried | PARTIAL | Enumerate refs and metadata per repo |
+| L-01 | All 92 repositories have metadata/ref/workflow/tree snapshots, but not a full code/runtime/license/CI semantic audit | PARTIAL | Complete code/runtime/license/dependency and secret audit before final disposition |
+| L-02 | Branches, tags, releases, workflow definitions and a recent Actions sample are captured; complete Actions history and historical trees across commits are not | PARTIAL | Capture full history where required and preserve historical tree states |
 | L-03 | Canonical contracts v0.1 are not yet integrated into all legacy modules | PARTIAL | Adapters and differential tests |
 | L-04 | Authority approval strings are not cryptographically authenticated decisions | PARTIAL | Key policy, signature verification, expiry/revocation and negative tests |
 | L-05 | Runtime distributed store is shared-filesystem/multi-process, not proven multi-host | PARTIAL | Real multi-host deployment and failure tests |
