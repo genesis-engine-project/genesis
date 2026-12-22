@@ -15,7 +15,10 @@ import os
 from pathlib import Path
 import re
 
-from tools.source_account_audit import api_get, AuditError
+if __package__:
+    from .source_account_audit import api_get, AuditError
+else:  # direct script execution from tools/ by the read-only workflow
+    from source_account_audit import api_get, AuditError
 
 
 CODE_EXTENSIONS = {

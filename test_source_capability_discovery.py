@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -95,6 +97,15 @@ class SourceCapabilityDiscoveryTests(unittest.TestCase):
             parsed = json.loads((Path(tmp) / "source_capability_candidates.json").read_text())
             self.assertEqual(parsed["source_repository_count"], 1)
             self.assertTrue((Path(tmp) / "source_capability_discovery.md").is_file())
+
+    def test_direct_script_mode_imports_sibling_audit_module(self):
+        script = Path(__file__).parent / "tools/source_capability_discovery.py"
+        completed = subprocess.run(
+            [sys.executable, str(script), "--help"],
+            capture_output=True, text=True, timeout=15, check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("usage:", completed.stdout.lower())
 
 
 if __name__ == "__main__":
