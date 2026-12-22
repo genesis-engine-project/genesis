@@ -2,6 +2,7 @@
 
 | Date (UTC) | Event | Source / target | Evidence | Status |
 |---|---|---|---|---|
+| 2026-12-22 | Canonical attached plan v1.0 preserved in target | `РЕПО(1).txt` SHA-256 `ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6` → `docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md` | Exact source size 1,032,566 bytes; normalized plan sections I–XII and gates A–J | RECORDED |
 | 2026-12-22 | Source inventory snapshot recorded | `rtynbirf` → baseline document | `docs/migration/SOURCE_BASELINE.md`, 92 repositories | PARTIAL: default-branch heads only |
 | 2026-12-22 | GENESIS production/operator history imported | `rtynbirf/genesis-v05` → `genesis-engine-project/genesis` | `docs/migration/HOME_ESTABLISHMENT.md`; target history conversion and tree evidence | IMPORTED; acceptance is not equivalent to full ecosystem migration |
 | 2026-12-22 | AAPS read-only integration adapters included | COMMONS / SINGULYAR / GENESIS manifests → target adapters | `AAPS/integrations/`; MI-007 and MI-008 | PARTIAL; adapters do not grant execution authority |
