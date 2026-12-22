@@ -16,6 +16,8 @@ jobs:
           python-version: "3.12"
       - name: Тесты v0.5
         run: python3 test_v05.py
+      - name: Проверка реестра способностей и provenance contracts
+        run: python3 -m unittest -v test_capability_registry
       - name: Тесты адаптивного пространства операций v0.6
         run: python3 test_v06.py
       - name: Тесты процессной онтологии и DAG v0.6
