@@ -23,6 +23,12 @@ AUTHORITY_SCHEMA = "genesis.authority-decision"
 EVIDENCE_SCHEMA = "genesis.evidence"
 ARTIFACT_SCHEMA = "genesis.artifact"
 EVENT_SCHEMA = "genesis.event"
+PLAN_SCHEMA = "genesis.plan"
+EXECUTION_SCHEMA = "genesis.execution"
+STATE_SCHEMA = "genesis.state"
+CAPABILITY_SCHEMA = "genesis.capability"
+RUN_MANIFEST_SCHEMA = "genesis.run-manifest"
+RELEASE_SCHEMA = "genesis.release"
 
 class Status(str, Enum):
     PASS = "PASS"
@@ -210,6 +216,197 @@ def authorize_intent(
         "policy_version": policy.get("version"),
         "signature_verified": True,
     }
+
+
+
+
+def _string_list(value: Any, field: str, *, non_empty: bool = False) -> list[str]:
+    if not isinstance(value, list) or (non_empty and not value):
+        raise ValueError(f"{field} must be a {'non-empty ' if non_empty else ''}list")
+    if any(not isinstance(item, str) or not item.strip() for item in value):
+        raise ValueError(f"{field} must contain non-empty strings")
+    return list(value)
+
+
+def validate_plan(record: Mapping[str, Any]) -> dict:
+    """Validate an execution DAG; creative discovery/revision is not constrained to a DAG."""
+    if not isinstance(record, Mapping) or record.get("schema") != PLAN_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported plan schema/version")
+    for field in ("plan_id", "intent_id"):
+        require_text(record.get(field), field)
+    require_timestamp(record.get("created_at"), "created_at")
+    status = validate_status(record.get("status"))
+    nodes = record.get("nodes")
+    edges = record.get("edges", [])
+    if not isinstance(nodes, list) or not nodes:
+        raise ValueError("plan.nodes must be a non-empty list")
+    if not isinstance(edges, list):
+        raise ValueError("plan.edges must be a list")
+    ids = []
+    for index, node in enumerate(nodes):
+        if not isinstance(node, Mapping):
+            raise ValueError(f"plan.nodes[{index}] must be an object")
+        for field in ("process_id", "capability", "worker_version"):
+            require_text(node.get(field), f"plan.nodes[{index}].{field}")
+        _string_list(node.get("requires", []), f"plan.nodes[{index}].requires")
+        _string_list(node.get("produces", []), f"plan.nodes[{index}].produces")
+        ids.append(node["process_id"])
+    if len(set(ids)) != len(ids):
+        raise ValueError("plan process IDs must be unique")
+    known = set(ids)
+    adjacency = {node_id: [] for node_id in ids}
+    indegree = {node_id: 0 for node_id in ids}
+    seen = set()
+    for index, edge in enumerate(edges):
+        if not isinstance(edge, Mapping):
+            raise ValueError(f"plan.edges[{index}] must be an object")
+        source = require_text(edge.get("from"), f"plan.edges[{index}].from")
+        target = require_text(edge.get("to"), f"plan.edges[{index}].to")
+        if source not in known or target not in known or source == target:
+            raise ValueError(f"plan.edges[{index}] has invalid endpoints")
+        if (source, target) in seen:
+            raise ValueError(f"plan.edges[{index}] is duplicated")
+        seen.add((source, target))
+        adjacency[source].append(target)
+        indegree[target] += 1
+    ready = [node_id for node_id, degree in indegree.items() if degree == 0]
+    visited = 0
+    while ready:
+        current = ready.pop()
+        visited += 1
+        for target in adjacency[current]:
+            indegree[target] -= 1
+            if indegree[target] == 0:
+                ready.append(target)
+    if visited != len(ids):
+        raise ValueError("execution plan contains a dependency cycle")
+    if status == Status.PASS.value and not record.get("selected_capabilities", ids):
+        raise ValueError("PASS plan requires selected capabilities")
+    _string_list(record.get("selected_capabilities", ids), "selected_capabilities", non_empty=True)
+    return dict(record)
+
+
+def validate_execution(record: Mapping[str, Any]) -> dict:
+    if not isinstance(record, Mapping) or record.get("schema") != EXECUTION_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported execution schema/version")
+    for field in ("execution_id", "run_id", "intent_id", "plan_id"):
+        require_text(record.get(field), field)
+    validate_status(record.get("status"))
+    started = require_timestamp(record.get("started_at"), "started_at")
+    finished_value = record.get("finished_at")
+    if finished_value is not None:
+        finished = require_timestamp(finished_value, "finished_at")
+        if finished < started:
+            raise ValueError("finished_at cannot precede started_at")
+    attempt = record.get("attempt", 1)
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
+        raise ValueError("attempt must be a positive integer")
+    _string_list(record.get("event_ids", []), "event_ids")
+    invocations = record.get("worker_invocations", [])
+    if not isinstance(invocations, list) or any(not isinstance(x, Mapping) for x in invocations):
+        raise ValueError("worker_invocations must be a list of objects")
+    return dict(record)
+
+
+def validate_state(record: Mapping[str, Any]) -> dict:
+    if not isinstance(record, Mapping) or record.get("schema") != STATE_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported state schema/version")
+    for field in ("state_id", "run_id", "snapshot_ref"):
+        require_text(record.get(field), field)
+    validate_status(record.get("status"))
+    sequence = record.get("sequence")
+    if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 0:
+        raise ValueError("state.sequence must be a non-negative integer")
+    require_sha256(record.get("state_sha256"), "state_sha256")
+    require_sha256(record.get("event_head_sha256"), "event_head_sha256")
+    require_timestamp(record.get("created_at"), "created_at")
+    return dict(record)
+
+
+def validate_capability(record: Mapping[str, Any]) -> dict:
+    if not isinstance(record, Mapping) or record.get("schema") != CAPABILITY_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported capability schema/version")
+    for field in ("capability_id", "version", "producer_id", "contract_ref", "source_ref"):
+        require_text(record.get(field), field)
+    status = validate_status(record.get("admission_status"))
+    tests = _string_list(record.get("test_evidence_refs", []), "test_evidence_refs")
+    verifier = record.get("independent_verifier_id")
+    if verifier is not None:
+        require_text(verifier, "independent_verifier_id")
+    if status == Status.PASS.value:
+        if not tests or not verifier or verifier == record["producer_id"]:
+            raise ValueError("PASS capability admission requires tests and a distinct independent verifier")
+        require_text(record.get("admission_decision_ref"), "admission_decision_ref")
+    return dict(record)
+
+
+def validate_run_manifest(record: Mapping[str, Any]) -> dict:
+    if not isinstance(record, Mapping) or record.get("schema") != RUN_MANIFEST_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported run manifest schema/version")
+    for field in ("run_id", "intent_id", "plan_id", "execution_id"):
+        require_text(record.get(field), field)
+    status = validate_status(record.get("status"))
+    require_sha256(record.get("event_head_sha256"), "event_head_sha256")
+    require_timestamp(record.get("created_at"), "created_at")
+    artifacts = record.get("artifact_refs")
+    evidence = record.get("evidence_refs")
+    authorities = _string_list(record.get("authority_decision_refs", []), "authority_decision_refs")
+    if not isinstance(artifacts, list) or not isinstance(evidence, list):
+        raise ValueError("artifact_refs and evidence_refs must be lists")
+    for item in artifacts:
+        if not isinstance(item, Mapping):
+            raise ValueError("artifact_refs entries must be objects")
+        require_text(item.get("artifact_id"), "artifact_refs.artifact_id")
+        require_sha256(item.get("sha256"), "artifact_refs.sha256")
+    for item in evidence:
+        if not isinstance(item, Mapping):
+            raise ValueError("evidence_refs entries must be objects")
+        require_text(item.get("evidence_id"), "evidence_refs.evidence_id")
+        require_sha256(item.get("subject_sha256"), "evidence_refs.subject_sha256")
+        validate_status(item.get("status"))
+    if status == Status.PASS.value:
+        if not artifacts or not evidence or not authorities:
+            raise ValueError("PASS run manifest requires artifacts, evidence and authority references")
+        artifact_hashes = {item["sha256"] for item in artifacts}
+        if any(item["status"] != Status.PASS.value or item["subject_sha256"] not in artifact_hashes for item in evidence):
+            raise ValueError("PASS run manifest requires current PASS evidence bound to its artifacts")
+    return dict(record)
+
+
+def validate_release(record: Mapping[str, Any]) -> dict:
+    if not isinstance(record, Mapping) or record.get("schema") != RELEASE_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("unsupported release schema/version")
+    for field in ("release_id", "run_id", "intent_id"):
+        require_text(record.get(field), field)
+    status = validate_status(record.get("status"))
+    decision = record.get("decision")
+    if decision not in {"RELEASE", "REJECT", "HOLD"}:
+        raise ValueError("release decision must be RELEASE, REJECT or HOLD")
+    require_sha256(record.get("manifest_sha256"), "manifest_sha256")
+    require_timestamp(record.get("created_at"), "created_at")
+    artifacts = record.get("artifact_refs")
+    evidence = record.get("evidence_refs")
+    authorities = _string_list(record.get("authority_decision_refs", []), "authority_decision_refs")
+    if not isinstance(artifacts, list) or not isinstance(evidence, list):
+        raise ValueError("release artifact_refs and evidence_refs must be lists")
+    for item in artifacts:
+        if not isinstance(item, Mapping):
+            raise ValueError("release artifact refs must be objects")
+        require_text(item.get("artifact_id"), "release artifact_id")
+        require_sha256(item.get("sha256"), "release artifact sha256")
+    for item in evidence:
+        if not isinstance(item, Mapping):
+            raise ValueError("release evidence refs must be objects")
+        require_text(item.get("evidence_id"), "release evidence_id")
+        require_sha256(item.get("subject_sha256"), "release evidence subject_sha256")
+        validate_status(item.get("status"))
+    if status == Status.PASS.value and decision == "RELEASE":
+        if not artifacts or not authorities or not evidence:
+            raise ValueError("PASS release requires artifacts, authority and evidence")
+        hashes = {item["sha256"] for item in artifacts}
+        if any(item["status"] != Status.PASS.value or item["subject_sha256"] not in hashes for item in evidence):
+            raise ValueError("PASS release requires current independent PASS evidence for its artifacts")
+    return dict(record)
 
 
 def validate_evidence(record: Mapping[str, Any]) -> dict:
