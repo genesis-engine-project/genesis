@@ -296,6 +296,39 @@ class DistributedQueueLeaseTests(unittest.TestCase):
 
 
 @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
+
+    def test_release_requires_explicit_qa_for_named_critical_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"video": {"uri": "file:///video.mp4"}})
+            missing = store.build_release_manifest(
+                "qa-missing", ["video"], required_qa_outputs=["video"],
+            )
+            self.assertEqual(missing["status"], "REJECTED")
+            self.assertTrue(any("required qa verdict" in item and "MISSING" in item
+                                for item in missing["failures"]))
+
+            store.seed_artifacts({"video": {"status": "FAIL", "reason": "black frames"}})
+            failed = store.build_release_manifest(
+                "qa-failed", ["video"], required_qa_outputs=["video"],
+            )
+            self.assertEqual(failed["status"], "REJECTED")
+
+            store.seed_artifacts({"video": {"status": "PASS", "checks": ["decode", "duration"]}})
+            passed = store.build_release_manifest(
+                "qa-passed", ["video"], required_qa_outputs=["video"],
+            )
+            self.assertEqual(passed["status"], "RELEASED", passed)
+
+    def test_release_qa_requirements_must_reference_required_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            with self.assertRaisesRegex(ValueError, "included in required_outputs"):
+                store.build_release_manifest(
+                    "bad-qa-contract", ["video"], required_qa_outputs=["audio"],
+                )
+
+
 class VisualQAAndMediaPipelineTests(unittest.TestCase):
     def _render(self, tmp: Path, source: str) -> Path:
         target = tmp / f"{source.replace('=', '_').replace(':', '_')}.mp4"
