@@ -20,12 +20,22 @@ from genesis_contracts_v01 import (
 )
 from independent_witness_v01 import verify_event_chain
 from runtime_v06 import ArtifactRegistry
+
+
+MAX_JOURNAL_BYTES = 64 * 1024 * 1024
+MAX_EVENT_LINE_BYTES = 2 * 1024 * 1024
+MAX_JOURNAL_EVENTS = 250_000
+MAX_BUNDLE_JSON_BYTES = 4 * 1024 * 1024
 from state_reconstruction_v01 import reconstruct_state
 
 
 def _read_json(path: Path) -> dict | None:
+    if path.is_symlink():
+        raise ValueError(f"{path.name} must not be a symlink")
     if not path.is_file():
         return None
+    if path.stat().st_size > MAX_BUNDLE_JSON_BYTES:
+        raise ValueError(f"{path.name} exceeds the {MAX_BUNDLE_JSON_BYTES}-byte recovery limit")
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"{path.name} must contain a JSON object")
@@ -33,8 +43,16 @@ def _read_json(path: Path) -> dict | None:
 
 
 def _read_events(path: Path) -> list[dict]:
+    if path.is_symlink():
+        raise ValueError("journal must not be a symlink")
+    if path.stat().st_size > MAX_JOURNAL_BYTES:
+        raise ValueError(f"journal exceeds the {MAX_JOURNAL_BYTES}-byte recovery limit")
     events = []
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if len(line.encode("utf-8")) > MAX_EVENT_LINE_BYTES:
+            raise ValueError(f"journal event at line {line_no} exceeds the line-size limit")
+        if len(events) >= MAX_JOURNAL_EVENTS:
+            raise ValueError(f"journal exceeds the {MAX_JOURNAL_EVENTS}-event recovery limit")
         if not line.strip():
             continue
         try:
