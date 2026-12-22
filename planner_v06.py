@@ -10,7 +10,7 @@ stdlib only.
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
-from math import inf, isnan
+from math import inf, isfinite, isnan
 from typing import Iterable
 
 from engine_v0_2 import digest
@@ -28,6 +28,123 @@ class ProcessSpec:
     resources: tuple[str, ...] = ()
 
 
+
+def _json_compatible(value: Any) -> bool:
+    if value is None or isinstance(value, (str, bool, int)):
+        return True
+    if isinstance(value, float):
+        return isfinite(value)
+    if isinstance(value, list):
+        return all(_json_compatible(item) for item in value)
+    if isinstance(value, dict):
+        return all(isinstance(key, str) and _json_compatible(item) for key, item in value.items())
+    return False
+
+
+@dataclass(frozen=True)
+class ProjectBrief:
+    """Optional project brief for the first 30 production setup requirements."""
+    work_type: str | None = None
+    primary_goal: str | None = None
+    target_audience: str | None = None
+    age_group: str | None = None
+    viewing_platform: str | None = None
+    distribution_format: str | None = None
+    genre: str | None = None
+    subgenre: str | None = None
+    artistic_concept: str | None = None
+    emotional_impact: str | None = None
+    content_purpose: str | None = None
+    duration_seconds: float | None = None
+    episode_count: int | None = None
+    season_count: int | None = None
+    technical_specs: dict | None = None
+    production_method: str | None = None
+    scale: str | None = None
+    production_constraints: tuple[str, ...] = ()
+    budget: dict | None = None
+    schedule: dict | None = None
+    team_model: str | None = None
+    team: tuple[str, ...] = ()
+    decision_owners: tuple[str, ...] = ()
+    production_regulations: tuple[str, ...] = ()
+    project_structure: dict | None = None
+    task_management: dict | None = None
+    versioning_policy: dict | None = None
+    storage_policy: dict | None = None
+    approval_policy: dict | None = None
+    quality_policy: dict | None = None
+    change_control_policy: dict | None = None
+    acceptance_policy: dict | None = None
+
+    @classmethod
+    def from_mapping(cls, raw: dict) -> "ProjectBrief":
+        if not isinstance(raw, dict):
+            raise ValueError("project_brief must be an object")
+        unknown = set(raw) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError("unknown project_brief fields: " + ", ".join(sorted(str(x) for x in unknown)))
+        values = dict(raw)
+        for field in ("production_constraints", "team", "decision_owners", "production_regulations"):
+            if field in values:
+                if not isinstance(values[field], list):
+                    raise ValueError(f"project_brief {field} must be a list of strings")
+                values[field] = tuple(values[field])
+        brief = cls(**values)
+        brief.validate()
+        return brief
+
+    def validate(self) -> None:
+        string_fields = (
+            "work_type", "primary_goal", "target_audience", "age_group",
+            "viewing_platform", "distribution_format", "genre", "subgenre",
+            "artistic_concept", "emotional_impact", "content_purpose",
+            "production_method", "scale", "team_model",
+        )
+        for field in string_fields:
+            value = getattr(self, field)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"project_brief {field} must be a non-empty string")
+        if self.duration_seconds is not None and (
+            not isinstance(self.duration_seconds, (int, float))
+            or isinstance(self.duration_seconds, bool)
+            or not isfinite(self.duration_seconds)
+            or self.duration_seconds <= 0
+        ):
+            raise ValueError("project_brief duration_seconds must be finite and positive")
+        for field in ("episode_count", "season_count"):
+            value = getattr(self, field)
+            if value is not None and (
+                not isinstance(value, int) or isinstance(value, bool) or value < 1
+            ):
+                raise ValueError(f"project_brief {field} must be a positive integer")
+        for field in ("production_constraints", "team", "decision_owners", "production_regulations"):
+            values = getattr(self, field)
+            if (not isinstance(values, (tuple, list))
+                    or any(not isinstance(item, str) or not item.strip() for item in values)
+                    or len(values) != len(set(values))):
+                raise ValueError(f"project_brief {field} must contain unique non-empty strings")
+        mapping_fields = (
+            "technical_specs", "budget", "schedule", "project_structure",
+            "task_management", "versioning_policy", "storage_policy",
+            "approval_policy", "quality_policy", "change_control_policy",
+            "acceptance_policy",
+        )
+        for field in mapping_fields:
+            value = getattr(self, field)
+            if value is not None and (not isinstance(value, dict) or not _json_compatible(value)):
+                raise ValueError(f"project_brief {field} must be a JSON-compatible object")
+        populated = any(
+            getattr(self, field) not in (None, (), {})
+            for field in (*string_fields, "duration_seconds", "episode_count",
+                          "season_count", *mapping_fields, "production_constraints",
+                          "team", "decision_owners", "production_regulations")
+        )
+        if not populated:
+            raise ValueError("project_brief must contain at least one populated field")
+
+
+
 @dataclass(frozen=True)
 class IntentSpec:
     """Machine-readable desired result; constraints shape planning, not a fixed pipeline."""
@@ -41,6 +158,7 @@ class IntentSpec:
     required_approvals: tuple[str, ...] = ()
     acceptance_criteria: dict | None = None
     preferences: dict | None = None
+    project_brief: ProjectBrief | None = None
 
     def validate(self) -> None:
         if not self.intent_id.strip() or not self.objective.strip():
@@ -56,6 +174,12 @@ class IntentSpec:
             raise ValueError("intent max_cost must be non-negative")
         if not isinstance(self.max_parallel, int) or isinstance(self.max_parallel, bool) or self.max_parallel < 1:
             raise ValueError("intent max_parallel must be a positive integer")
+        if not isinstance(self.acceptance_criteria, (dict, type(None))) or not isinstance(self.preferences, (dict, type(None))):
+            raise ValueError("acceptance_criteria and preferences must be objects")
+        if self.project_brief is not None:
+            if not isinstance(self.project_brief, ProjectBrief):
+                raise ValueError("project_brief must be a ProjectBrief")
+            self.project_brief.validate()
         for group in (self.initial_artifacts, self.excluded_processes, self.required_approvals):
             if not isinstance(group, (tuple, list)) or any(
                 not isinstance(item, str) or not item.strip() for item in group
@@ -68,7 +192,7 @@ class IntentSpec:
             raise ValueError("intent must be an object")
         allowed = {
             "intent_id", "objective", "required_outputs", "constraints",
-            "required_approvals", "acceptance_criteria", "preferences",
+            "required_approvals", "acceptance_criteria", "preferences", "project_brief",
         }
         unknown = set(raw) - allowed
         if unknown:
@@ -102,6 +226,8 @@ class IntentSpec:
         preferences = raw.get("preferences", {})
         if not isinstance(acceptance, dict) or not isinstance(preferences, dict):
             raise ValueError("acceptance_criteria and preferences must be objects")
+        project_brief_raw = raw.get("project_brief")
+        project_brief = None if project_brief_raw is None else ProjectBrief.from_mapping(project_brief_raw)
         intent = cls(
             intent_id=str(raw.get("intent_id", "")),
             objective=str(raw.get("objective", "")),
@@ -113,6 +239,7 @@ class IntentSpec:
             required_approvals=tuple(approvals),
             acceptance_criteria=acceptance,
             preferences=preferences,
+            project_brief=project_brief,
         )
         intent.validate()
         return intent
@@ -299,10 +426,13 @@ class DAGPlanner:
             intent = IntentSpec.from_mapping(intent)
         intent.validate()
         goal = GoalSpec(intent.intent_id, intent.required_outputs)
+        initial_artifacts = list(intent.initial_artifacts)
+        if intent.project_brief is not None and "project_brief" not in initial_artifacts:
+            initial_artifacts.append("project_brief")
         plan = self.plan(
             goal,
             available_capabilities,
-            initial_artifacts=intent.initial_artifacts,
+            initial_artifacts=initial_artifacts,
             max_cost=intent.max_cost,
             max_parallel=intent.max_parallel,
             excluded_processes=intent.excluded_processes,
@@ -312,6 +442,7 @@ class DAGPlanner:
         plan["required_approvals"] = list(intent.required_approvals)
         plan["acceptance_criteria"] = dict(intent.acceptance_criteria or {})
         plan["preferences"] = dict(intent.preferences or {})
+        plan["project_brief"] = asdict(intent.project_brief) if intent.project_brief is not None else None
         return plan
 
     def replan(self, goal: GoalSpec, available_capabilities: Iterable[str],
