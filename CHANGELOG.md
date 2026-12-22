@@ -191,3 +191,5 @@
 
 - Hardened Planner v0.6 plan serialization: READY and BLOCKED DAG results now retain the exact sorted initial-artifact set, including the project brief.
 - Hardened distributed release binding: binary QA attestations bind to the media descriptor's content identity while the release manifest separately records the enclosing registry record ID. Fixed heartbeat regression fixture and expanded PR CI to run the distributed media QA/release suite.
+
+- Prevented the long-running GENESIS watch audit from being cancelled by every new same-branch commit; active exact-SHA verification now finishes while only pending work is superseded.
