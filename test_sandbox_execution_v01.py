@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Fail-closed policy tests for the GENESIS OS/container sandbox boundary."""
+import json
+import os
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+from sandbox_execution_v01 import run_isolated_worker
+
+
+IMAGE = "registry.example.invalid/genesis/worker@sha256:" + "a" * 64
+
+
+class SandboxExecutionV01Tests(unittest.TestCase):
+    def fixture(self, root: Path, *, run_exit=0, daemon_exit=0, inspect_digests=None, run_sleep=0):
+        workspace = root / "workspace"
+        output = root / "output"
+        workspace.mkdir()
+        output.mkdir()
+        log = root / "docker-args.jsonl"
+        script = root / "docker"
+        digests = inspect_digests if inspect_digests is not None else [IMAGE]
+        script.write_text(textwrap.dedent(f"""\
+            #!/usr/bin/env python3
+            import json, os, sys, time
+            args = sys.argv[1:]
+            with open({str(log)!r}, "a", encoding="utf-8") as f:
+                f.write(json.dumps(args) + "\\n")
+            if args[:1] == ["info"]:
+                print("fake-daemon" if {daemon_exit} == 0 else "")
+                raise SystemExit({daemon_exit})
+            if args[:2] == ["image", "inspect"]:
+                print(json.dumps({digests!r}))
+                raise SystemExit(0)
+            if args[:1] == ["run"]:
+                cidfile = args[args.index("--cidfile") + 1]
+                with open(cidfile, "w", encoding="utf-8") as f:
+                    f.write("f" * 64)
+                time.sleep({run_sleep})
+                print("worker-output")
+                raise SystemExit({run_exit})
+            if args[:1] in (["kill"], ["rm"]):
+                raise SystemExit(0)
+            raise SystemExit(2)
+        """), encoding="utf-8")
+        script.chmod(0o755)
+        return workspace, output, script, log
+
+    def test_runs_only_with_pinned_image_and_restrictive_container_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, log = self.fixture(root)
+            result = run_isolated_worker(
+                ["python", "-c", "print('ok')"], image=IMAGE,
+                workspace=workspace, output_dir=output, docker_bin=str(docker),
+            )
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["container_id"], "f" * 64)
+        run = calls[-2] if calls[-1][:2] == ["rm", "-f"] else calls[-1]
+        for flag in ["--network", "none", "--read-only", "--cap-drop", "ALL",
+                     "--security-opt", "no-new-privileges:true", "--pull", "never",
+                     "--pids-limit", "--memory", "--cpus", "--mount"]:
+            self.assertIn(flag, run)
+        self.assertIn("--user", run)
+        self.assertIn("65532:65532", run)
+
+    def test_missing_docker_blocks_without_local_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, _, _ = self.fixture(root)
+            result = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace, output_dir=output,
+                docker_bin=str(root / "missing-docker"),
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["execution_started"])
+
+    def test_unpinned_image_is_rejected_before_daemon_use(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, log = self.fixture(root)
+            result = run_isolated_worker(
+                ["true"], image="python:3.12", workspace=workspace,
+                output_dir=output, docker_bin=str(docker),
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("digest", result["reason"])
+        self.assertFalse(log.exists())
+
+    def test_wrong_local_digest_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, _ = self.fixture(root, inspect_digests=["registry.example.invalid/other@sha256:" + "b" * 64])
+            result = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace,
+                output_dir=output, docker_bin=str(docker),
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["reason"], "pinned_image_digest_not_verified")
+
+    def test_non_root_and_disjoint_workspace_are_mandatory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, _ = self.fixture(root)
+            root_user = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace, output_dir=output,
+                docker_bin=str(docker), uid=0,
+            )
+            nested = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace, output_dir=workspace / "out",
+                docker_bin=str(docker),
+            )
+        self.assertEqual(root_user["status"], "BLOCKED")
+        self.assertEqual(nested["status"], "BLOCKED")
+
+    def test_timeout_is_unknown_and_never_authorizes_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, log = self.fixture(root, run_sleep=0.2)
+            result = run_isolated_worker(
+                ["sleep", "10"], image=IMAGE, workspace=workspace,
+                output_dir=output, docker_bin=str(docker), timeout_seconds=0.02,
+            )
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertFalse(result["retry_authorized"])
+        self.assertIn(["kill", result["container_name"]], calls)
+
+    def test_nonzero_worker_exit_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, _ = self.fixture(root, run_exit=7)
+            result = run_isolated_worker(
+                ["false"], image=IMAGE, workspace=workspace,
+                output_dir=output, docker_bin=str(docker),
+            )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["exit_code"], 7)
+
+
+if __name__ == "__main__":
+    unittest.main()
