@@ -92,7 +92,7 @@
 
 | Gate | Required outcome | Current status | Closure condition |
 |---|---|---|---|
-| A | Full account inventory: repositories, refs, releases, trees, workflows, licenses, checksums | PARTIAL / RUNNING | Complete live audit artifact, then close dependency, secret and license-file dimensions |
+| A | Full account inventory: repositories, refs, releases, trees, workflows, licenses, checksums | PARTIAL | 92/92 repositories captured: 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent runs, 22,957 tree entries, 0 truncated. Durable JSONL snapshots and SHA256SUMS committed. Dependency graph, secret scanning, file/dependency license audit, full Actions history and historical trees remain open |
 | B | Functional capability passports for all mechanisms and alternatives | PARTIAL | Inspect code, calls, tests, CI and runtime evidence for all 92 repositories |
 | C | Canonical contracts v0.1 with property/negative tests and compatibility mappings | PARTIAL | Exact-head CI pass, cross-module integration and differential tests |
 | D | Minimal Core: Intent, Authority, Decree, Journal, State, Runtime, Registry, Supervisor, Witness, Evidence | PARTIAL | Implement and verify missing authority, decree, state reconstruction and supervisor mechanisms |
