@@ -73,8 +73,16 @@ def evolve_worker(gap: Mapping, *, run_id: str,
         source_sha = hashlib.sha256(source_bytes).hexdigest()
         if source.get("sha256") != source_sha:
             raise ValueError("candidate source digest does not match built bytes")
+        # The callable activated in Runtime must be explicitly bound by the
+        # trusted builder adapter to the exact source bytes independently tested
+        # below. Without this binding, tests could approve source A while the
+        # registry activates callable B.
+        worker_source_sha = built.get("worker_source_sha256")
+        if worker_source_sha != source_sha:
+            raise ValueError("runtime worker is not bound to the exact tested source bytes")
         _emit(journal, "WORKER_CANDIDATE_BUILT", run_id, {
             "candidate_id": candidate.get("candidate_id"), "source_sha256": source_sha,
+            "worker_source_sha256": worker_source_sha,
             "candidate_sha256": _digest(candidate)})
         test = independent_test(deepcopy(candidate), source_bytes)
         if not isinstance(test, Mapping):
