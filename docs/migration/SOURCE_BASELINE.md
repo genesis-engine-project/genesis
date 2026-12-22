@@ -143,7 +143,7 @@ A fresh GitHub Actions audit queried all 92 repositories and persisted the exact
 - 56 dependency-manifest paths detected; 0 submodule entries.
 - Source operations were read-only GET requests; no source repository was modified.
 
-The overall Gate A status remains `PARTIAL`: full dependency resolution, secret scanning, file/dependency-level license obligations, full Actions history and historical trees across all commits remain uncollected.
+The overall Gate A status remains `PARTIAL`: full dependency resolution, secret scanning, file/dependency-level license obligations, full Actions history and historical trees across all commits, Git LFS object inventory, and branch protection/rulesets across source repositories remain uncollected.
 
 Durable snapshot:
 - [Snapshot README](source-audit/2026-12-22/README.md)
@@ -152,4 +152,4 @@ Durable snapshot:
 - [SHA-256 checksums](source-audit/2026-12-22/SHA256SUMS)
 - Compressed full records: `source_repository_ledger.jsonl.gz` and `source_tree_manifest.jsonl.gz`.
 
-The SHA-256 values in `SHA256SUMS` were recomputed from the downloaded workflow artifact and match the committed compressed files.
+The SHA-256 values in `SHA256SUMS` were recomputed from the downloaded workflow artifact and match the committed compressed files. The final refresh run is `51151928255`; artifact `17587220869` has ZIP SHA-256 `a527a092f6f6f81e6578f477d5f2420dd5bec2c8077a2766de6fe6e585f042b5`; its snapshot commit is `0eb7e9090d910da8d46cbf452153d3ca5327c304416f3a6153a6359f6294687e`.
