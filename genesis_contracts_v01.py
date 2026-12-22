@@ -167,20 +167,31 @@ def authorize_intent(
         return {"status": Status.BLOCKED.value, "reason": "decision_not_approved"}
     if "execute" not in auth["scope"] or f"intent:{spec['intent_id']}" not in auth["scope"]:
         return {"status": Status.BLOCKED.value, "reason": "execution_scope_missing"}
-    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None or current.utcoffset() is None:
+        return {"status": Status.FAIL.value, "reason": "authorization_clock_must_be_timezone_aware"}
+    current = current.astimezone(timezone.utc)
     issued = require_timestamp(auth["issued_at"], "issued_at")
     expires = require_timestamp(auth["expires_at"], "expires_at")
     if current < issued or current >= expires:
         return {"status": Status.BLOCKED.value, "reason": "decision_not_current"}
     if not isinstance(policy, Mapping):
         return {"status": Status.BLOCKED.value, "reason": "authority_policy_unavailable"}
+    try:
+        require_text(policy.get("version"), "policy.version")
+    except ValueError:
+        return {"status": Status.FAIL.value, "reason": "authority_policy_invalid"}
     principals = policy.get("principals")
     principal = principals.get(auth["authority"]["principal_id"]) if isinstance(principals, Mapping) else None
     if not isinstance(principal, Mapping):
         return {"status": Status.BLOCKED.value, "reason": "principal_not_trusted"}
-    if auth["authority"]["role"] not in principal.get("roles", []):
+    roles = principal.get("roles")
+    allowed = principal.get("actions")
+    if (not isinstance(roles, list) or not all(isinstance(x, str) for x in roles)
+            or not isinstance(allowed, list) or not all(isinstance(x, str) for x in allowed)):
+        return {"status": Status.FAIL.value, "reason": "principal_policy_invalid"}
+    if auth["authority"]["role"] not in roles:
         return {"status": Status.BLOCKED.value, "reason": "role_not_authorized"}
-    allowed = principal.get("actions", [])
     if "execute" not in allowed:
         return {"status": Status.BLOCKED.value, "reason": "action_not_authorized"}
     if not callable(signature_verifier):
@@ -215,10 +226,12 @@ def validate_evidence(record: Mapping[str, Any]) -> dict:
     if not isinstance(refs, list) or any(not isinstance(x, str) or not x.strip() for x in refs):
         raise ValueError("raw_evidence_refs must be a list of non-empty strings")
     producer = record.get("producer_id")
-    if producer is not None:
+    if status == Status.PASS.value:
         require_text(producer, "producer_id")
-        if status == Status.PASS.value and producer == record["verifier_id"]:
+        if producer == record["verifier_id"]:
             raise ValueError("PASS evidence requires a verifier distinct from the producer")
+    elif producer is not None:
+        require_text(producer, "producer_id")
     if status == Status.PASS.value and not refs:
         raise ValueError("PASS evidence requires raw evidence references")
     return dict(record)
@@ -276,7 +289,10 @@ def build_event(*, run_id: str, sequence: int, kind: str, actor: str,
 
 def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
     """Verify order and hashes; a hash chain alone is not an external trust anchor."""
+    if not events:
+        return {"status": Status.ABSENT.value, "events": 0, "reason": "event_chain_empty"}
     previous = None
+    run_id = None
     for index, event in enumerate(events):
         if not isinstance(event, Mapping):
             return {"status": Status.FAIL.value, "index": index, "reason": "event_not_object"}
@@ -288,6 +304,12 @@ def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
             return {"status": Status.FAIL.value, "index": index, "reason": "schema_mismatch"}
         if event.get("sequence") != index:
             return {"status": Status.FAIL.value, "index": index, "reason": "sequence_gap"}
+        if not isinstance(event.get("run_id"), str) or not event.get("run_id").strip():
+            return {"status": Status.FAIL.value, "index": index, "reason": "run_id_missing"}
+        if run_id is None:
+            run_id = event["run_id"]
+        elif event["run_id"] != run_id:
+            return {"status": Status.FAIL.value, "index": index, "reason": "run_id_mismatch"}
         if event.get("previous_event_hash") != previous:
             return {"status": Status.FAIL.value, "index": index, "reason": "chain_link_mismatch"}
         if event.get("event_hash") != sha256_value(body):
