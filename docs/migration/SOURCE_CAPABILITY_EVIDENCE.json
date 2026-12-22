@@ -403,7 +403,7 @@
       "license": {
         "spdx": "MIT",
         "path": "LICENSE",
-        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
         "review": "repository-level license observed; file-level notices and dependencies remain to be checked"
       },
       "evidence": [
