@@ -149,11 +149,14 @@ class CriteriaRegistry:
             if entry.get("criteria_id") != criteria_id or entry.get("version") != version:
                 return {"status": "FAIL", "index": index, "reason": "ledger_criteria_metadata_mismatch"}
             revision = (criteria_id, version)
-            if revision in seen_revisions:
-                return {"status": "FAIL", "index": index, "reason": "criteria_revision_duplicate"}
             current = tuple(int(part) for part in version.split("."))
+            # Monotonicity is the stronger history invariant: a repeated or
+            # downgraded version is rejected as a non-increasing revision
+            # before the more specific duplicate diagnostic is considered.
             if criteria_id in latest_versions and current <= latest_versions[criteria_id]:
                 return {"status": "FAIL", "index": index, "reason": "criteria_version_not_monotonic"}
+            if revision in seen_revisions:
+                return {"status": "FAIL", "index": index, "reason": "criteria_revision_duplicate"}
             seen_revisions.add(revision)
             latest_versions[criteria_id] = current
             previous = entry["entry_hash"]
