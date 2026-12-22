@@ -99,6 +99,12 @@
   next_item-цепочки 60→70, регистрация NAR-022.
 
 ### Fixed
+- CI нового дома `genesis-engine-project/genesis` (SHA-256 репозиторий):
+  7 workflow-файлов переведены с пина `actions/checkout@11d5960a…` на
+  `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` — прежний пин
+  фетчит по SHA-хексу и несовместим с SHA-256-приёмником («couldn't find
+  remote ref», прогон pentad @3577ddf8/ec13bed0). Совместимость пина
+  верифицирована зелёным прогоном genesis-v05-watch в новом доме.
 
 <!--
 Шаблон записи:
