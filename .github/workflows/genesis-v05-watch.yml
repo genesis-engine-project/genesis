@@ -60,6 +60,8 @@ jobs:
         run: python3 -m unittest -v test_mcr_v030
       - name: Сквозной GENESIS CORE v0.9 — Decree → Authority → Runtime → Witness → Release
         run: python3 -m unittest -v test_genesis_core_v09
+      - name: Independent Witness media numeric-boundary and exact-binding tests
+        run: python3 -m unittest -v test_independent_witness_v01
       - name: GENESIS Core checkpointed replay and safe recovery
         run: python3 -m unittest -v test_genesis_recovery_v01
       - name: Read-only аудит исходного GitHub-аккаунта (unit tests)
