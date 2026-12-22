@@ -1,0 +1,99 @@
+import unittest
+
+from integrity_model_v01 import (
+    Condition, ConditionKind, Criteria, Finding, Transition,
+    evaluate, robustly_invariant,
+)
+
+
+def make_criteria():
+    return Criteria(
+        criteria_id="GENESIS-CORE-INTEGRITY",
+        version="1.0.0",
+        boundary="Intent + authority + decree + journal + state + execution + evidence",
+        model_scope="finite observed transition trace",
+        allowed_environment="environment mappings explicitly supplied per transition",
+        conditions=(
+            Condition(
+                "authority_preserved", ConditionKind.MANDATORY,
+                lambda source, ctx: ctx["target"].get("authority_id") == source.get("authority_id"),
+                "authority identity cannot silently change",
+            ),
+            Condition(
+                "journal_monotonic", ConditionKind.MANDATORY,
+                lambda source, ctx: ctx["target"].get("journal_seq", -1) > source.get("journal_seq", -1),
+                "journal sequence must advance",
+            ),
+            Condition(
+                "resource_budget", ConditionKind.CHANGE_WITHIN_LIMITS,
+                lambda source, ctx: 0 <= ctx["target"].get("resource_used", -1) <= ctx["environment"].get("resource_limit", -1),
+                "resource usage stays within declared bound",
+            ),
+        ),
+        identity_rule=lambda history: all(
+            item.get("system_id") == history[0].get("system_id") for item in history
+        ),
+        continuity_rule=lambda before, after: before.get("lineage_id") == after.get("lineage_id"),
+    )
+
+
+class IntegrityModelTests(unittest.TestCase):
+    def setUp(self):
+        self.criteria = make_criteria()
+        self.start = {"system_id": "g-1", "authority_id": "a-1", "journal_seq": 1,
+                      "resource_used": 1, "lineage_id": "lineage-1"}
+
+    def test_valid_adaptation_preserves_integrity_identity_and_continuity(self):
+        end = {**self.start, "journal_seq": 2, "resource_used": 3, "layout": "reorganized"}
+        result = evaluate(self.criteria, [Transition(
+            self.start, end, {"resource_limit": 5}, transition_id="t-1"
+        )], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.identity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.continuity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(len(result.evidence_sha256), 64)
+
+    def test_mandatory_violation_is_not_hidden_by_continuity(self):
+        end = {**self.start, "authority_id": "a-2", "journal_seq": 2}
+        result = evaluate(self.criteria, [Transition(
+            self.start, end, {"resource_limit": 5}
+        )], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.VIOLATED)
+        self.assertEqual(result.identity, Finding.VIOLATED)
+        self.assertEqual(result.continuity, Finding.CONFIRMED_WITHIN_BOUNDS)
+
+    def test_incomplete_observation_is_not_accepted(self):
+        end = {**self.start, "journal_seq": 2}
+        result = evaluate(self.criteria, [Transition(
+            self.start, end, {"resource_limit": 5}, observation_complete=False
+        )], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
+
+    def test_outside_model_is_not_reported_as_confirmed(self):
+        end = {**self.start, "journal_seq": 2}
+        result = evaluate(self.criteria, [Transition(
+            self.start, end, {"resource_limit": 5}, in_model=False
+        )], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.OUTSIDE_MODEL)
+
+    def test_empty_trace_cannot_confirm_integrity(self):
+        result = evaluate(self.criteria, [], initial_state=self.start, final_state=self.start)
+        self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
+
+    def test_robust_invariance_checks_every_successor(self):
+        ok = robustly_invariant(
+            [{"x": 0}], lambda s: [{"d": -1}, {"d": 1}],
+            lambda s, d: [{"x": s["x"] + d["d"]}],
+            lambda s: -1 <= s["x"] <= 1,
+        )
+        self.assertTrue(ok)
+        bad = robustly_invariant(
+            [{"x": 0}], lambda s: [{"d": -1}, {"d": 1}],
+            lambda s, d: [{"x": s["x"] + 2 * d["d"]}],
+            lambda s: -1 <= s["x"] <= 1,
+        )
+        self.assertFalse(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
