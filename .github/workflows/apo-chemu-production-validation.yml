@@ -29,6 +29,8 @@ jobs:
         run: python -m unittest -v test_independent_witness_v01 test_sandbox_worker_adapter_v01
       - name: Test GENESIS recovery replay, checkpoint and symlink boundaries
         run: python -m unittest -v test_genesis_recovery_v01
+      - name: Test distributed leases, artifact-bound visual QA and release gate
+        run: python -m unittest -v test_distributed_v09
       - name: Test fail-closed real-video verification
         run: python -m unittest discover -s GENESIS/production/apo-chemu/tests -p 'test_real_video_engine_*.py' -v
       - name: Validate production artifacts and roadmap metrics
