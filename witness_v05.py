@@ -112,10 +112,63 @@ class WitnessV05:
     # ---- сведение: происхождение сохранено?
     def verify_reconciliation(self, merged: dict, carrier: dict, account: dict,
                               provenance: dict) -> dict:
-        from reconcile import verify_reconciliation
-        r = verify_reconciliation(merged, carrier, account, provenance)
-        verdict = CONFIRMED if r["all_pass"] else INVALID
-        return {"verdict": verdict, "checks": r}
+        """Проверяет результат слияния собственной реализацией; код reconcile не импортируется."""
+        def canonical_bytes(value):
+            return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                              separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+        def sha256(value):
+            import hashlib
+            return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+        try:
+            carrier_history = carrier["history"]
+            account_history = account["history"]
+            merged_history = merged["history"]
+            account_hash = sha256(account_history)
+            recorded_relations = provenance.get("R_ij")
+            if not isinstance(recorded_relations, list):
+                recorded_relations = []
+
+            expected_conflicts = []
+            for key, account_value in account["data"].items():
+                if key in carrier["data"] and canonical_bytes(carrier["data"][key]) != canonical_bytes(account_value):
+                    expected_conflicts.append({
+                        "kind": "data-conflict", "key": key,
+                        "carrier_value": carrier["data"][key],
+                        "account_value": account_value, "resolved": False,
+                        "note": "противоречие зафиксировано, не разрешено молча",
+                    })
+            actual_conflicts = [
+                item for item in recorded_relations
+                if isinstance(item, dict) and item.get("kind") == "data-conflict"
+            ]
+            conflicts_match = (
+                sorted(canonical_bytes(x) for x in actual_conflicts)
+                == sorted(canonical_bytes(x) for x in expected_conflicts)
+            )
+            expected_data = json.loads(canonical_bytes(carrier["data"]))
+            for key, value in account["data"].items():
+                if key not in expected_data:
+                    expected_data[key] = json.loads(canonical_bytes(value))
+
+            checks = {
+                "A_carrier_prefix": merged_history[:len(carrier_history)] == carrier_history,
+                "B_account_hash": provenance.get("branch_account_journal_sha256") == account_hash,
+                "B_account_journal_kept": provenance.get("branch_account_journal") == account_history,
+                "B_carrier_length": provenance.get("branch_carrier_journal_len") == len(carrier_history),
+                "C_conflicts_exactly_recorded": conflicts_match,
+                "C_conflicts_unresolved": all(item.get("resolved") is False for item in actual_conflicts),
+                "data_union_preserves_carrier_and_adds_account_only": merged.get("data") == expected_data,
+                "capabilities_union": set(merged["capabilities"]) == set(carrier["capabilities"]) | set(account["capabilities"]),
+                "identity_same": merged.get("identity") == carrier.get("identity") == account.get("identity"),
+                "account_provenance_marker": f"provenance:{account_hash[:16]}" in merged.get("origin", []),
+            }
+        except (KeyError, TypeError, ValueError):
+            checks = {"input_structure_valid": False}
+        return {"schema": "GENESIS-RECONCILE-WITNESS-0.1",
+                "independent_method": "witness-local-canonical-json-sha256-and-merge-recomputation",
+                **checks, "all_pass": bool(checks) and all(checks.values())}
 
     # ---- сводный вердикт одного такта 𝔊
     def witness_round(self, compiler, delta_O: dict, delta_C: dict, cases: list,
