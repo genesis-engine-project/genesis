@@ -59,7 +59,10 @@ def discover_capability_gaps(
         if cid in visited:
             return
         visiting.add(cid)
-        for dependency in graph.get(cid, []):
+        dependencies = graph.get(cid, [])
+        if not isinstance(dependencies, list):
+            raise ValueError(f"dependencies for {cid} must be a list")
+        for dependency in dependencies:
             if not isinstance(dependency, str) or not dependency.strip():
                 raise ValueError(f"invalid dependency for {cid}")
             visit(dependency)
@@ -95,8 +98,10 @@ def discover_capability_gaps(
             finding_status = "UNAVAILABLE"
         elif status == "FAIL":
             finding_status = "FAIL"
+        elif status == "PASS":
+            finding_status = "PARTIAL"
         else:
-            finding_status = "PARTIAL" if status == "PARTIAL" else status
+            finding_status = status
         findings.append({
             "capability_id": cid, "status": finding_status,
             "implementation_status": status, "runtime_use": runtime,
