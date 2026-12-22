@@ -13,7 +13,9 @@ processes that share one storage root:
   is verified by the execution supervisor and explicitly authorizes requeue.
 - Exactly-once completion: only the live lease owner can complete a task;
   stale or foreign completions are rejected and journalled.
-- Failures are bounded: requeue up to max_attempts, then FAILED.
+- Worker-reported exceptions never auto-retry: they expire the current lease and
+  leave the run BLOCKED until independent supervisor evidence is supplied. The
+  persisted max_attempts budget applies to explicitly authorized requeues.
 - Content-addressed JSON artifacts (same id formula as runtime_v06) and an
   append-only event journal live in the same store.
 - A fail-closed release gate re-verifies record integrity and QA verdicts
@@ -502,45 +504,41 @@ class DistributedStore:
         return True
 
     def fail(self, task_id: str, owner: str, error: str) -> bool:
-        """Record a failure: requeue within the attempt budget, else FAILED."""
+        """Record a worker exception without assuming its side effects did not occur.
+
+        The lease is expired immediately so the run becomes BLOCKED and can be
+        considered by the independent supervisor. No automatic retry is safe
+        without an exact-attempt NOT_EXECUTED observation.
+        """
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
-                    "SELECT status, claim_owner, claim_expires, attempt,"
-                    " max_attempts FROM tasks WHERE process_id=?", (task_id,)
+                    "SELECT status, claim_owner, claim_expires, attempt"
+                    " FROM tasks WHERE process_id=?", (task_id,)
                 ).fetchone()
                 if row is None:
                     conn.rollback()
                     return False
-                status, lease_owner, claim_expires, attempt, max_attempts = row
+                status, lease_owner, claim_expires, attempt = row
                 if (status != "RUNNING" or lease_owner != owner
                         or claim_expires is None or float(claim_expires) < now):
                     self._event(conn, "TASK_FAILURE_REJECTED", task_id=task_id,
                                 owner=owner, reason="stale_or_foreign_lease")
                     conn.commit()
                     return False
-                if attempt >= max_attempts:
-                    conn.execute(
-                        "UPDATE tasks SET status='FAILED', claim_owner=NULL,"
-                        " claim_expires=NULL, last_error=?, updated_at=?"
-                        " WHERE process_id=?",
-                        (str(error)[:2000], now, task_id),
-                    )
-                    self._event(conn, "TASK_FAILED_FINAL", task_id=task_id,
-                                owner=owner, attempt=attempt,
-                                error=str(error)[:2000])
-                else:
-                    conn.execute(
-                        "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
-                        " claim_expires=NULL, last_error=?, updated_at=?"
-                        " WHERE process_id=?",
-                        (str(error)[:2000], now, task_id),
-                    )
-                    self._event(conn, "TASK_REQUEUED", task_id=task_id,
-                                owner=owner, attempt=attempt,
-                                error=str(error)[:2000])
+                conn.execute(
+                    "UPDATE tasks SET claim_expires=?, last_error=?, updated_at=?"
+                    " WHERE process_id=? AND status='RUNNING' AND claim_owner=?"
+                    " AND attempt=?",
+                    (now, str(error)[:2000], now, task_id, owner, attempt),
+                )
+                self._event(
+                    conn, "TASK_FAILURE_REPORTED", task_id=task_id,
+                    owner=owner, attempt=attempt, error=str(error)[:2000],
+                    retry_requires="independent_NOT_EXECUTED_evidence",
+                )
                 conn.commit()
             except Exception:
                 conn.rollback()
