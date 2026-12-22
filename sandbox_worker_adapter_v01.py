@@ -139,4 +139,5 @@ def register_isolated_worker(
             }
         }
 
+    worker.cacheable = False  # output_dir is external file state; do not cache a stale path manifest
     registry.register(capability, worker, version=effective_version)

@@ -382,7 +382,8 @@ class ExecutionEngine:
             "worker_version": self.workers.version(process.capability),
             "inputs": input_ids,
         })
-        cached = self.artifacts.cache_get(fingerprint)
+        cacheable = getattr(worker, "cacheable", True) is not False
+        cached = self.artifacts.cache_get(fingerprint) if cacheable else None
         if cached is not None:
             self.artifacts.activate_cached(cached)
             return {
@@ -412,7 +413,8 @@ class ExecutionEngine:
                     result, producer=process.process_id,
                     task_id=task_id, parent_artifacts=input_ids,
                 )
-                self.artifacts.cache_put(fingerprint, output_ids)
+                if cacheable:
+                    self.artifacts.cache_put(fingerprint, output_ids)
                 return {
                     "status": "ACCEPTED", "attempts": attempt, "outputs": output_ids,
                     "fingerprint": fingerprint, "cache_hit": False,

@@ -65,6 +65,7 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
         self.assertEqual(payload["files"][0]["path"], "artifact.bin")
         self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"approved").hexdigest())
         self.assertTrue(registry.version("isolated-cap").startswith("sandbox-1+sha256:"))
+        self.assertFalse(registry.get("isolated-cap").cacheable)
 
     def test_nonretryable_unknown_stops_runtime_retries_after_one_attempt(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -89,6 +90,34 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
         self.assertEqual(outcome["status"], "FAILED")
         self.assertEqual(outcome["attempts"], 1)
         self.assertIn("NonRetryableWorkerError", outcome["errors"][0])
+
+    def test_external_output_worker_is_not_reused_from_artifact_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"; workspace.mkdir()
+            output_root = root / "outputs"; output_root.mkdir()
+            docker, _ = fake_docker(root)
+            registry = WorkerRegistry()
+            register_isolated_worker(
+                registry, "isolated-cap", image=IMAGE, approved_images=[IMAGE],
+                workspace_builder=lambda inputs: workspace,
+                command_builder=lambda inputs, src, dst: ["python", "-c", "pass"],
+                output_root=output_root, output_name="result",
+                docker_bin=str(docker), version="v1",
+            )
+            process = ProcessSpec("p", (), ("result",), "isolated-cap")
+            engine = ExecutionEngine(None, registry, ArtifactRegistry())
+            first = engine._run_task("task-1", process, registry.get("isolated-cap"),
+                                     {}, {}, {"result": {"type": "object"}}, max_retries=0)
+            first_value = engine.artifacts.get("result")["value"]
+            second = engine._run_task("task-1", process, registry.get("isolated-cap"),
+                                      {}, {}, {"result": {"type": "object"}}, max_retries=0)
+            second_value = engine.artifacts.get("result")["value"]
+        self.assertEqual(first["status"], "ACCEPTED")
+        self.assertEqual(second["status"], "ACCEPTED")
+        self.assertFalse(first["cache_hit"])
+        self.assertFalse(second["cache_hit"])
+        self.assertNotEqual(first_value["output_dir"], second_value["output_dir"])
 
     def test_worker_version_fingerprint_changes_with_sandbox_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
