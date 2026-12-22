@@ -148,6 +148,16 @@
       "id": "test_visual_qa_v09.py",
       "uri": "repo-file:test_visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
       "sha256": "eab315d96e694464af3835ad7011fbabf90c6dc1104553c584240860e8bc7926"
+    },
+    {
+      "id": "capability_gap_v01.py",
+      "uri": "repo-file:capability_gap_v01.py@288870b6296ad317bdddf11a3d9def2a5b574e9fc2ee9896d4a05f42506a7c17",
+      "sha256": "b003f0f2b8b39083baac91affc8a61e1d4108aad944538b3ba61c341b013b1fa"
+    },
+    {
+      "id": "test_capability_gap_v01.py",
+      "uri": "repo-file:test_capability_gap_v01.py@288870b6296ad317bdddf11a3d9def2a5b574e9fc2ee9896d4a05f42506a7c17",
+      "sha256": "01b64ab387148165b7bf8e05de51d7789af81ba81f977eedf2dbf6f4be2f5952"
     }
   ],
   "registers": [
@@ -274,6 +284,11 @@
       "status": "PASS",
       "subject_sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
       "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51179462302"
+    },
+    {
+      "test_id": "INTENT-DRIVEN-CAPABILITY-GAP-DISCOVERY",
+      "status": "NOT_RUN",
+      "subject_sha256": "288870b6296ad317bdddf11a3d9def2a5b574e9fc2ee9896d4a05f42506a7c17"
     }
   ],
   "evidence": [
