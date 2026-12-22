@@ -106,6 +106,11 @@ def run_ok(p: subprocess.CompletedProcess, what: str) -> None:
         sys.exit(f"[engine] FAIL: {what}\n{p.stderr[-2000:]}")
 
 
+def serialize_json_document(payload: dict) -> str:
+    """Serialize machine-readable evidence as strict JSON with a real final newline."""
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -918,8 +923,7 @@ def stage_package(cfg: dict) -> dict:
     }
     manifest_path = rel / "release_manifest.json"
     staged_manifest = manifest_path.with_suffix(".json.tmp")
-    staged_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
-                               encoding="utf-8")
+    staged_manifest.write_text(serialize_json_document(manifest), encoding="utf-8")
     staged_manifest.replace(manifest_path)
     made["manifest"] = manifest_path
     print("[package] " + json.dumps({k: str(v) for k, v in made.items()}, ensure_ascii=False))
