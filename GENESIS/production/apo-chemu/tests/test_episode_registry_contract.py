@@ -2,7 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from episode_registry_contract import validate_episode_registry
 
 
