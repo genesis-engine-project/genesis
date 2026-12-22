@@ -36,6 +36,28 @@ class FullCycleRegistryTests(unittest.TestCase):
     def test_cross_cutting_owner_is_mandatory(self):
         d=copy.deepcopy(self.data); d["work_packages"]=[p for p in d["work_packages"] if p["id"]!="WP17"]; self.write(d)
         with self.assertRaisesRegex(CatalogueError,"WP17"): validate(self.source,self.registry)
+    def test_source_stage_ids_must_be_contiguous(self):
+        text=self.source.read_text(encoding="utf-8").replace("### Этап 71.","### Этап 72.",1)
+        self.source.write_text(text,encoding="utf-8"); self.write()
+        with self.assertRaisesRegex(CatalogueError,"stage IDs must be exactly 1..71"): validate(self.source,self.registry)
+
+    def test_item_must_fall_inside_declared_source_stage_range(self):
+        text=self.source.read_text(encoding="utf-8").replace("пункты 1–30)","пункты 1–29)",1)
+        self.source.write_text(text,encoding="utf-8"); self.write()
+        with self.assertRaisesRegex(CatalogueError,"falls outside declared stage"): validate(self.source,self.registry)
+
+    def test_work_package_stage_list_must_match_its_ranges(self):
+        d=copy.deepcopy(self.data); d["work_packages"][0]["stages"].append(7); self.write(d)
+        with self.assertRaisesRegex(CatalogueError,"stage list and range ownership differ"): validate(self.source,self.registry)
+
+    def test_unhashable_status_is_a_catalogue_error_not_a_type_error(self):
+        d=copy.deepcopy(self.data); d["item_registry"][0][4]=["PASS"]; self.write(d)
+        with self.assertRaises(CatalogueError): validate(self.source,self.registry)
+
+    def test_registry_root_must_be_an_object(self):
+        self.registry.write_text("[]",encoding="utf-8")
+        with self.assertRaisesRegex(CatalogueError,"root must be an object"): validate(self.source,self.registry)
+
     def test_registry_item_omission_fails(self):
         d=copy.deepcopy(self.data); d["item_registry"].pop(); self.write(d)
         with self.assertRaises(CatalogueError): validate(self.source,self.registry)

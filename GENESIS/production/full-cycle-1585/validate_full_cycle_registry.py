@@ -37,22 +37,39 @@ def parse_source(path: Path):
         titles[item_id] = (title, current)
     missing = sorted(set(range(1,TOTAL_ITEMS+1))-titles.keys())
     if missing: raise CatalogueError(f"source missing IDs: {missing[:30]}")
-    if len(stages) != TOTAL_STAGES: raise CatalogueError(f"expected 71 stages, found {len(stages)}")
+    if set(stages) != set(range(1,TOTAL_STAGES+1)):
+        raise CatalogueError("source stage IDs must be exactly 1..71")
+    for item_id, (_, stage_id) in titles.items():
+        if item_id <= STAGE_ITEMS:
+            _, first, last = stages[stage_id]
+            if not first <= item_id <= last:
+                raise CatalogueError(f"source item {item_id} falls outside declared stage {stage_id} range {first}..{last}")
     return titles, stages
 
 def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
     titles, source_stages = parse_source(source_path)
-    reg = json.loads(registry_path.read_text(encoding="utf-8")); errors=[]
+    reg = json.loads(registry_path.read_text(encoding="utf-8"))
+    if not isinstance(reg, dict):
+        raise CatalogueError("registry root must be an object")
+    errors=[]
     if reg.get("source_total") != TOTAL_ITEMS: errors.append("source_total must be 1585")
     if reg.get("stage_count") != TOTAL_STAGES: errors.append("stage_count must be 71")
     if reg.get("cross_cutting_range") != list(CROSS_CUTTING): errors.append("cross_cutting_range must be [1561, 1585]")
     declared=reg.get("stage_ranges",[])
+    if not isinstance(declared, list):
+        raise CatalogueError("stage_ranges must be a list")
     if len(declared)!=TOTAL_STAGES: errors.append("registry must declare 71 stage ranges")
     previous=0
     for expected, stage in enumerate(declared,1):
-        if stage.get("stage")!=expected: errors.append(f"stage order/ID mismatch at {expected}")
+        if not isinstance(stage, dict):
+            errors.append(f"stage {expected} must be an object"); continue
+        stage_id=stage.get("stage")
+        if not isinstance(stage_id,int) or isinstance(stage_id,bool) or stage_id!=expected:
+            errors.append(f"stage order/ID mismatch at {expected}")
         first,last=stage.get("first"),stage.get("last")
-        if not isinstance(first,int) or not isinstance(last,int) or first!=previous+1 or last<first:
+        if (not isinstance(first,int) or isinstance(first,bool)
+                or not isinstance(last,int) or isinstance(last,bool)
+                or first!=previous+1 or last<first):
             errors.append(f"stage {expected} has invalid/non-contiguous range"); continue
         if stage.get("count")!=last-first+1: errors.append(f"stage {expected} count mismatch")
         src=source_stages.get(expected)
@@ -61,12 +78,14 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
         previous=last
     if previous!=STAGE_ITEMS: errors.append("stage ranges must cover exactly 1..1560")
     rows=reg.get("item_registry",[])
+    if not isinstance(rows, list):
+        raise CatalogueError("item_registry must be a list")
     if len(rows)!=TOTAL_ITEMS: errors.append(f"item_registry must contain 1585 rows, found {len(rows)}")
     seen=set()
     for row in rows:
         if not isinstance(row,list) or len(row)!=5: errors.append(f"invalid item row {row!r}"); continue
         item_id,title,stage_id,stage_title,status=row
-        if not isinstance(item_id,int) or item_id in seen: errors.append(f"duplicate/invalid item ID {item_id!r}"); continue
+        if not isinstance(item_id,int) or isinstance(item_id,bool) or item_id in seen: errors.append(f"duplicate/invalid item ID {item_id!r}"); continue
         seen.add(item_id)
         source=titles.get(item_id)
         if source is None: errors.append(f"unknown registry item {item_id}"); continue
@@ -76,17 +95,36 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
             if (stage_id,stage_title)!=(expected_stage,expected_title): errors.append(f"item {item_id} stage assignment differs from source")
         elif (stage_id,stage_title)!=("X","Cross-cutting production systems"):
             errors.append(f"cross-cutting item {item_id} must use stage X")
-        if status not in VALID_STATUSES: errors.append(f"item {item_id} unknown status {status!r}")
+        if not isinstance(status,str) or status not in VALID_STATUSES: errors.append(f"item {item_id} unknown status {status!r}")
     if seen!=set(range(1,TOTAL_ITEMS+1)): errors.append("registry IDs are not exactly 1..1585")
-    packages=reg.get("work_packages",[]); package_ids=[p.get("id") for p in packages]
+    packages=reg.get("work_packages",[])
+    if not isinstance(packages, list):
+        raise CatalogueError("work_packages must be a list")
+    package_ids=[p.get("id") for p in packages if isinstance(p,dict)]
+    if len(package_ids)!=len(packages) or any(not isinstance(pid,str) or not pid.strip() for pid in package_ids):
+        errors.append("every work package requires a non-empty string ID")
     if len(package_ids)!=len(set(package_ids)): errors.append("work package IDs are not unique")
     owners={}
     for p in packages:
+        if not isinstance(p, dict):
+            errors.append("work package entries must be objects"); continue
         pid=p.get("id","<missing>")
-        for s in p.get("stages",[]):
+        stage_list=p.get("stages",[])
+        ranges=p.get("ranges",[])
+        if (not isinstance(stage_list,list) or any(not isinstance(s,int) or isinstance(s,bool) for s in stage_list)
+                or len(stage_list)!=len(set(stage_list))):
+            errors.append(f"{pid} stages must be unique integer IDs")
+            stage_list=[]
+        if not isinstance(ranges,list):
+            errors.append(f"{pid} ranges must be a list"); ranges=[]
+        range_stage_ids=[x.get("stage") for x in ranges if isinstance(x,dict)]
+        if len(range_stage_ids)!=len(ranges) or len(range_stage_ids)!=len(set(range_stage_ids)) or set(range_stage_ids)!=set(stage_list):
+            errors.append(f"{pid} stage list and range ownership differ")
+        for s in stage_list:
             if s in owners: errors.append(f"stage {s} assigned to both {owners[s]} and {pid}")
             owners[s]=pid
-        for scope in p.get("ranges",[]):
+        for scope in ranges:
+            if not isinstance(scope,dict): continue
             s=scope.get("stage"); src=source_stages.get(s)
             if not src or (scope.get("first"),scope.get("last"),scope.get("title"))!=(src[1],src[2],src[0]):
                 errors.append(f"{pid} range does not match source stage {s}")
@@ -94,7 +132,15 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
     wp17=[p for p in packages if p.get("id")=="WP17"]
     if len(wp17)!=1 or wp17[0].get("cross_cutting_range")!=list(CROSS_CUTTING):
         errors.append("WP17 must explicitly own cross-cutting items 1561..1585")
-    global_owners={x.get("id") for x in reg.get("global_owners",[])}
+    owner_rows=reg.get("global_owners",[])
+    if not isinstance(owner_rows,list) or any(not isinstance(x,dict) for x in owner_rows):
+        raise CatalogueError("global_owners must be a list of objects")
+    owner_ids=[x.get("id") for x in owner_rows]
+    if any(not isinstance(x,str) or not x.strip() for x in owner_ids) or len(owner_ids)!=len(set(owner_ids)):
+        errors.append("global owner IDs must be unique non-empty strings")
+    if any(not isinstance(x.get("role"),str) or not x.get("role").strip() for x in owner_rows):
+        errors.append("every global owner requires a role")
+    global_owners=set(owner_ids)
     if not {"INT","QA"}.issubset(global_owners): errors.append("global INT and QA owners are required")
     if errors: raise CatalogueError("\n".join(errors))
     return {"status":"PASS","source_items":len(titles),"stage_items":STAGE_ITEMS,"stages":len(source_stages),"cross_cutting_systems":25,"work_packages":len(packages),"global_owners":sorted(global_owners),"registry_statuses":{s:sum(1 for r in rows if r[4]==s) for s in sorted({r[4] for r in rows})}}
