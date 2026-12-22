@@ -20,8 +20,8 @@ from uuid import uuid4
 from decree_verification_v01 import verify_decree
 from genesis_contracts_v01 import (
     RELEASE_SCHEMA, RUN_MANIFEST_SCHEMA, SCHEMA_VERSION, Status,
-    authorize_intent, build_event, sha256_value, validate_intent,
-    validate_release, validate_run_manifest,
+    authorize_intent, build_event, sha256_value, validate_evidence,
+    validate_intent, validate_release, validate_run_manifest,
 )
 from independent_witness_v01 import (
     VERIFIER_ID, inspect_run, verify_final_release,
@@ -354,6 +354,7 @@ def execute_genesis(
     )
     evidence = preliminary.get("evidence", []) if preliminary.get("status") == "PASS" else []
     for item in evidence:
+        validate_evidence(item)
         journal.append(
             "EVIDENCE_REGISTERED",
             {
@@ -440,10 +441,25 @@ def execute_genesis(
             decision = "HOLD"
             checkpoint_receipt = None
             checkpoint_payload = None
+            state = reconstruct_state(journal.events)
         else:
             state = reconstruct_state(journal.events, trusted_checkpoint=state_checkpoint)
     else:
         state = state_without_anchor
+        if decision == "RELEASE":
+            journal.append(
+                "RELEASE_DECIDED",
+                {"decision": "HOLD", "reason": "state_reconstruction_failed"},
+                "release-gate",
+            )
+            decision = "HOLD"
+            manifest = _manifest(
+                run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
+                plan_id=plan_id, status="BLOCKED",
+                event_head=journal.head_sha256, artifacts=artifact_refs,
+                evidence=evidence_refs, authority_refs=authority_refs,
+            )
+            state = reconstruct_state(journal.events)
 
     if decision == "RELEASE" and checkpoint_receipt is not None:
         release = _release(
