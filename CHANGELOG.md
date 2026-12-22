@@ -193,3 +193,5 @@
 - Hardened distributed release binding: binary QA attestations bind to the media descriptor's content identity while the release manifest separately records the enclosing registry record ID. Fixed heartbeat regression fixture and expanded PR CI to run the distributed media QA/release suite.
 
 - Prevented the long-running GENESIS watch audit from being cancelled by every new same-branch commit; active exact-SHA verification now finishes while only pending work is superseded.
+
+- Tightened criteria-ledger replay diagnostics so non-increasing versions are rejected before duplicate-revision classification; added a separate rehashed downgrade test using an unseen older version.
