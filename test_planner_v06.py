@@ -112,9 +112,11 @@ class TestDAGPlanner(unittest.TestCase):
         plan = self.planner.plan(
             GoalSpec("cartoon-master", ("master_video",)),
             CAPS - {"render"},
+            initial_artifacts={"project_brief"},
         )
         self.assertEqual(plan["status"], "BLOCKED")
         self.assertIn("missing capability", plan["capability_gaps"][0]["reason"])
+        self.assertEqual(plan["initial_artifacts"], ["project_brief"])
 
     def test_failed_process_triggers_alternative_replan(self):
         self.catalog.upsert(
