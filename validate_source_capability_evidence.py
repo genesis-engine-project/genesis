@@ -53,6 +53,8 @@ def validate_source_evidence(data: dict, registry: dict, root: Path) -> dict:
             errors.append(f"{record['id']}: license.spdx is required")
         elif not HEX_SHA.fullmatch(str(license_record.get("blob_sha", ""))):
             errors.append(f"{record['id']}: license.blob_sha must be a full Git blob SHA")
+        else:
+            checked_blobs += 1
         evidence = record["evidence"]
         if not isinstance(evidence, list) or not evidence:
             errors.append(f"{record['id']}: evidence must be a non-empty list")
