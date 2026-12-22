@@ -26,8 +26,7 @@
       ],
       "source_candidates": [
         "rtynbirf/polymath-os",
-        "rtynbirf/singulyar",
-        "rtynbirf/runtime-protocol"
+        "rtynbirf/singulyar"
       ],
       "implementation_status": "PARTIAL",
       "runtime_use": "OBSERVED",
@@ -43,6 +42,9 @@
       "source_evidence_ids": [
         "SRC-DECREE-RUNTIME-001",
         "SRC-PRODUCTION-GENESIS-001"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/runtime-protocol — mathematical phase-transition model; not an Intent parser or execution runtime"
       ]
     },
     {
@@ -133,7 +135,9 @@
         "SRC-ORGANISM-COMMONS-001",
         "SRC-WITNESS-NEMOY-001",
         "SRC-RUNTIME-SINGULAR-001",
-        "SRC-LEDGER-NOUS-001"
+        "SRC-LEDGER-NOUS-001",
+        "SRC-CONSENT-SWARM-001",
+        "SRC-EVENT-DISCIPLINA-001"
       ]
     },
     {
@@ -162,7 +166,9 @@
         "worker discovery and admission not implemented; COMMONS adapter is read-only"
       ],
       "source_evidence_ids": [
-        "SRC-ORGANISM-COMMONS-001"
+        "SRC-ORGANISM-COMMONS-001",
+        "SRC-PLANNER-TASKGRAPH-001",
+        "SRC-CONSENT-SWARM-001"
       ]
     },
     {
@@ -175,7 +181,8 @@
         "media_adapters_v07.py"
       ],
       "source_candidates": [
-        "rtynbirf/genesis-v05"
+        "rtynbirf/genesis-v05",
+        "rtynbirf/polymath-gen"
       ],
       "implementation_status": "PARTIAL",
       "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
@@ -188,7 +195,8 @@
         "project-wide pause blocks real production; synthetic test media is not a finished film"
       ],
       "source_evidence_ids": [
-        "SRC-PRODUCTION-GENESIS-001"
+        "SRC-PRODUCTION-GENESIS-001",
+        "SRC-PRODUCTION-POLYMATH-GEN-001"
       ]
     },
     {
@@ -221,7 +229,9 @@
       "source_evidence_ids": [
         "SRC-WITNESS-NEMOY-001",
         "SRC-INTEGRITY-CELL-RS-001",
-        "SRC-LEDGER-NOUS-001"
+        "SRC-LEDGER-NOUS-001",
+        "SRC-CONSENT-SWARM-001",
+        "SRC-EVIDENCE-LEX-NATURAE-001"
       ]
     },
     {
@@ -245,6 +255,10 @@
       "provenance": "docs/provenance/epistemics.md",
       "limitations": [
         "no canonical epistemic engine integrated; meaning=truth proposition remains a hypothesis"
+      ],
+      "source_evidence_ids": [
+        "SRC-EVIDENCE-LEX-NATURAE-001",
+        "SRC-EVENT-DISCIPLINA-001"
       ]
     },
     {
@@ -278,7 +292,6 @@
         "worker_admission_v01.py"
       ],
       "source_candidates": [
-        "rtynbirf/polymath-gen",
         "rtynbirf/polymath-multiagent"
       ],
       "implementation_status": "PARTIAL",
@@ -291,6 +304,9 @@
       "provenance": "docs/provenance/evolution.md",
       "limitations": [
         "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/polymath-gen — creative prompt-pattern evolution from run reports; not autonomous worker/capability admission"
       ]
     }
   ],
