@@ -116,18 +116,18 @@
     },
     {
       "id": "GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "21b72266f0ec452be7b47fc27219ba1eaeb7a92dc2554cbdc1d1952eb327dcbf"
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@19d6b2991c05a7759ef537bfe41ac9f7fd60319c7524ee97ff4e7320fdbab522",
+      "sha256": "2d559853d8008f8a4dfee992de4c6ff66836b75ac404c69d4eb68956746bae0e"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "f1f63a340b40c94295979c4a4ef9eb8b882f3e2663faa7e0cf2ee7d3bae9b6b2"
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@19d6b2991c05a7759ef537bfe41ac9f7fd60319c7524ee97ff4e7320fdbab522",
+      "sha256": "2e6e21744d49ed58c9f13ea1730cb77909262a9364e299fabac65c88cf90e4bf"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "b0da135538e18d12cce734c750ae65cd3fdffd24ff85090a921781d82a8233fd"
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@19d6b2991c05a7759ef537bfe41ac9f7fd60319c7524ee97ff4e7320fdbab522",
+      "sha256": "d801b21dd22960a932b14d0e61f1d7aaae351a199cb51e46d5739c7af94e8e9f"
     },
     {
       "id": "full-cycle-1585-validation.yml",
