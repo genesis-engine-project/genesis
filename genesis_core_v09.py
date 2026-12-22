@@ -530,7 +530,7 @@ def execute_genesis(
                 expected_semantic_artifacts[output_name] = {
                     "artifact_id": artifact_id,
                     "content_sha256": record["content_sha256"],
-                    "producer_id": record.get("producer_id"),
+                    "producer_id": record.get("producer"),
                 }
         if not callable(semantic_assessor):
             semantic_result = {"status": "BLOCKED", "reason": "independent_semantic_assessor_unavailable"}
