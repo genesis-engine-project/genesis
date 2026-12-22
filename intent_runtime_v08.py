@@ -57,8 +57,33 @@ def execute_intent(
         max_retries=max_retries,
         approval_evidence=approval_evidence,
     )
-    snapshot = registry.snapshot()
-    by_id = {item["artifact_id"]: item for item in snapshot["artifacts"]}
+    # Use the immutable end-of-run snapshot captured by ExecutionEngine.
+    # A second live registry read could observe artifacts published by a
+    # concurrent run and accidentally attribute them to this intent.
+    snapshot = run.get("artifacts")
+    if (not isinstance(snapshot, dict)
+            or not isinstance(snapshot.get("artifacts"), list)
+            or not isinstance(snapshot.get("latest"), dict)):
+        return {
+            "schema": "GENESIS-INTENT-RUN-0.8",
+            "status": "BLOCKED",
+            "intent_id": spec.intent_id,
+            "objective": spec.objective,
+            "plan": plan,
+            "run": run,
+            "final_artifacts": {},
+            "blockers": [{"kind": "runtime", "reason": "run_artifact_snapshot_unavailable"}],
+            "evidence": {
+                "catalog_version": plan.get("catalog_version"),
+                "runtime_schema": run.get("schema"),
+                "run_id": run.get("run_id"),
+                "requested_outputs": list(spec.required_outputs),
+            },
+        }
+    by_id = {
+        item["artifact_id"]: item for item in snapshot["artifacts"]
+        if isinstance(item, dict) and isinstance(item.get("artifact_id"), str)
+    }
     final_artifacts = {}
     missing = []
     for name in spec.required_outputs:
