@@ -168,3 +168,7 @@
 - Added structural validators for the 92-repository source baseline and capability registry.
 - Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
 - CI now keeps only the latest run per branch to avoid redundant queued runs.
+
+- Added structural validators for the 92-repository source baseline and capability registry.
+- Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
+- CI now keeps only the latest run per branch to avoid redundant queued runs.
