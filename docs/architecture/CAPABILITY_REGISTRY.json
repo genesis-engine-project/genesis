@@ -178,11 +178,14 @@
       "tests": [
         "test_planner_v06.py",
         "test_distributed_v09.py",
-        "AAPS/integrations/test_commons_taskgraph_adapter.py"
+        "AAPS/integrations/test_commons_taskgraph_adapter.py",
+        "test_admitted_worker_registry_v01.py"
       ],
       "provenance": "docs/provenance/orchestration.md",
       "limitations": [
-        "worker discovery and admission not implemented; COMMONS adapter is read-only"
+        "candidate discovery and worker code creation are not automated",
+        "admission now has a fail-closed activation adapter with exact source-byte pinning and append-only hash-chained receipts; registration is process-local",
+        "OS sandbox execution remains a separate required boundary and is not implied by admission"
       ],
       "source_evidence_ids": [
         "SRC-ORGANISM-COMMONS-001",
