@@ -111,7 +111,8 @@ class CriteriaRegistry:
         self._persist()
         return deepcopy(entry)
 
-    def verify(self) -> dict:
+    def verify(self, *, expected_head_sha256: str | None = None) -> dict:
+        """Verify the internal chain and, when supplied, an external trust anchor."""
         previous = GENESIS
         for index, entry in enumerate(self._entries):
             body = {k: v for k, v in entry.items() if k != "entry_hash"}
@@ -127,8 +128,12 @@ class CriteriaRegistry:
             except (KeyError, TypeError, ValueError):
                 return {"status": "FAIL", "index": index, "reason": "criteria_schema_invalid"}
             previous = entry["entry_hash"]
+        if expected_head_sha256 is not None and previous != expected_head_sha256:
+            return {"status": "FAIL", "reason": "external_checkpoint_mismatch",
+                    "expected_head_sha256": expected_head_sha256, "actual_head_sha256": previous}
         return {"status": "PASS", "entry_count": len(self._entries),
-                "head_sha256": previous, "criteria_revisions": len(self._entries)}
+                "head_sha256": previous, "criteria_revisions": len(self._entries),
+                "external_checkpoint": "PASS" if expected_head_sha256 is not None else "ABSENT"}
 
     def _persist(self) -> None:
         if self.path is None:
