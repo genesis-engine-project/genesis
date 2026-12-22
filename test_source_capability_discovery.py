@@ -37,7 +37,9 @@ class SourceCapabilityDiscoveryTests(unittest.TestCase):
         result = build_discovery(records)
         self.assertEqual(result["source_repository_count"], 2)
         self.assertEqual(result["status"], "PARTIAL")
-        self.assertEqual(result["repositories"][1]["root_readme_present"], False)
+        repo_index = {item["repository"]: item for item in result["repositories"]}
+        self.assertFalse(repo_index["rtynbirf/docs-only"]["root_readme_present"])
+        self.assertTrue(repo_index["rtynbirf/runtime-a"]["root_agents_present"])
         runtime_candidates = result["domain_candidates"]["runtime"]
         self.assertEqual(runtime_candidates[0]["repository"], "rtynbirf/runtime-a")
         self.assertEqual(result["domain_candidates"]["intent"][0]["repository"], "rtynbirf/runtime-a")
