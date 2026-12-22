@@ -90,3 +90,6 @@ The attached source also contains IR-001–IR-010 (lines 14,839–14,986). They 
 - BLOCKED/FAIL/UNKNOWN container outcomes raise `NonRetryableWorkerError`; runtime v0.6 stops after one attempt rather than replaying uncertain side effects.
 - Output files are SHA-256 listed and symlinks/special files are rejected. The output root is still external to the durable file-artifact store; custody/retention and real-daemon isolation acceptance remain open.
 - MCR method v0.3.0, the JSONL identifier ledger, CE-MCR register and executable review-package validator are present. The constitutional source baseline and independent challenge remain NOT ESTABLISHED / PENDING.
+
+
+| Release QA subject binding | `distributed_v09.py`, `test_distributed_v09.py` | IMPLEMENTED / CI PENDING | Require explicit QA-output-to-subject mapping and match both artifact ID and SHA-256; independent assessor identity, semantic/artistic correctness and multi-host release custody remain open |

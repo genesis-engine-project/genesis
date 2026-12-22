@@ -27,13 +27,13 @@ Intent and constraints; authority decisions and keys; worker code and tool crede
 | T-02 | Worker compromise or privilege escalation | Data loss, secret theft, forged output | Least privilege, sandbox, resource limits, capability allowlist, isolated credentials | PARTIAL |
 | T-03 | Path traversal / output escape | Writes outside project boundary | Canonical path validation, resolved-root checks, adversarial tests | PARTIAL; current runtime hardening PR is separate and pending |
 | T-04 | Artifact substitution after QA | Invalid release | Content-addressed storage; independent re-hash of exact final media bytes; QA bound to exact hash | PARTIAL; sandbox master re-hashed, production promotion paused |
-| T-05 | Stale evidence reused after artifact change | False PASS | Evidence subject hash and invalidation on mismatch | PARTIAL; v0.1 primitives exist, legacy integration pending |
+| T-05 | Stale evidence reused after artifact change | False PASS | Evidence subject hash and invalidation on mismatch | PARTIAL; Core v0.9 and distributed release gate now bind evidence/QA to exact artifact hashes; legacy integration and independent custody pending |
 | T-06 | Producer verifies itself | Common-mode false acceptance | Separate verifier implementation, separate trust domain, independent replay | PARTIAL; separate verifier code exists, same process/trust domain |
 | T-07 | Full history rewrite of hash-linked ledger | Provenance forgery | External trusted checkpoint, signed attestations, independent copies | ABSENT; checkpoint interfaces exist, no production custody backend |
 | T-08 | Source account dependency or loss | Target cannot operate autonomously | Vendor required inputs, pin dependencies, clean-clone offline/isolated test | UNKNOWN |
 | T-09 | Dependency/supply-chain compromise | Runtime compromise | Pins, hashes, license inventory, vulnerability review, reproducible builds | PARTIAL |
 | T-10 | Unknown result treated as success | Unsafe release | Explicit state algebra; UNKNOWN/UNAVAILABLE/BLOCKED fail closed | PARTIAL |
-| T-11 | Semantic or artistic failure hidden by technical QA | Wrong result accepted | Separate semantic/editorial/aesthetic review with human sign-off where required | PARTIAL |
+| T-11 | Semantic or artistic failure hidden by technical QA | Wrong result accepted | Separate semantic/editorial/aesthetic review with human sign-off where required | PARTIAL; exact artifact binding exists for distributed QA, but pixel/technical QA does not establish semantic or artistic correctness |
 | T-12 | Worker loss, duplicate execution or stale lease | Corrupt state or repeated side effects | Durable leases, idempotency, fencing tokens, side-effect reconciliation | PARTIAL |
 | T-13 | Backup corruption or rollback to incompatible state | Irrecoverable project | Independent copies, restore drills, hash verification, version compatibility | NOT_RUN |
 | T-14 | Secret exposure in source/docs/logs | Account compromise | Secret scanning, least privilege, redaction, rotation and incident process | PARTIAL |

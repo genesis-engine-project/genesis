@@ -233,7 +233,8 @@
         "real_video_runtime_v08.py",
         "genesis_contracts_v01.py",
         "independent_witness_v01.py",
-        "genesis_core_v09.py"
+        "genesis_core_v09.py",
+        "distributed_v09.py"
       ],
       "source_candidates": [
         "rtynbirf/nemoy-svidetel",
@@ -253,7 +254,8 @@
       "provenance": "docs/provenance/witness.md",
       "limitations": [
         "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review",
-        "Independent implementation is same-process; no separate trust-domain service or checkpoint backend"
+        "Independent implementation is same-process; no separate trust-domain service or checkpoint backend",
+        "distributed release gate verifies explicit QA attestations against the exact required subject artifact ID and SHA-256; this establishes subject binding only, not assessor independence or artistic/semantic correctness"
       ],
       "source_evidence_ids": [
         "SRC-WITNESS-NEMOY-001",

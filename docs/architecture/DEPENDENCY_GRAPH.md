@@ -145,3 +145,8 @@ External checkpoint and signature/key services are interfaces only; production i
 | `os-forge` | Reproducible OS image/ISO builder. | Reclassified out of process sandbox/worker-supervisor capability. |
 
 Exact source commits, license blobs, code/test/workflow blobs and limitations are pinned in `SOURCE_CAPABILITY_EVIDENCE.json`. These remain discovery records, not donor admission.
+
+
+## Release QA binding
+
+The distributed release gate now supports explicit QA-output-to-subject mappings. When required, it checks the QA attestation's artifact ID and media SHA-256 against the exact subject artifact in the required-output set. This closes the stale/cross-subject binding gap at the release manifest boundary; verifier independence and semantic/artistic acceptance remain separate claims.

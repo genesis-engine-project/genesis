@@ -39,3 +39,7 @@ The runtime-native adapter is `sandbox_worker_adapter_v01.py`: it registers a Do
 ### Binary artifact store publication from isolated workers
 
 The runtime adapter accepts the existing `media_adapters_v07.BinaryArtifactStore` as an optional publication target. When supplied, every regular file from the isolated output directory is copied atomically into the SHA-256 content-addressed store; the returned descriptor is re-checked against the sandbox output manifest before being exposed to downstream GENESIS workers. The original output directory remains for diagnostics and is never treated as durable storage. Store integration is tested with the existing media store; real Docker daemon isolation and retention/GC policy remain separate acceptance gates.
+
+### Distributed release QA subject binding
+
+`distributed_v09.DistributedStore.build_release_manifest` can require named QA outputs and an explicit `qa_subjects` mapping. For each required QA output, release checks both the attested artifact ID and SHA-256 against the exact required subject artifact before returning RELEASED. This blocks stale or cross-artifact PASS records. It does not establish that the QA worker is independent or that technical/pixel QA proves semantic or artistic quality.
