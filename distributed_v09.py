@@ -30,6 +30,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 import json
 import sqlite3
+import secrets
 import sys
 from pathlib import Path
 from time import monotonic, sleep, time
@@ -57,6 +58,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   attempt      INTEGER NOT NULL DEFAULT 0,
   max_attempts INTEGER NOT NULL,
   claim_owner  TEXT,
+  claim_token  TEXT,
   claim_expires REAL,
   last_error   TEXT,
   created_at   REAL NOT NULL,
@@ -105,6 +107,9 @@ class DistributedStore:
         with closing(_connect(self.db_path)) as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(_SCHEMA_SQL)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(tasks)")}
+            if "claim_token" not in columns:
+                conn.execute("ALTER TABLE tasks ADD COLUMN claim_token TEXT")
             created = conn.execute(
                 "SELECT COUNT(*) FROM events WHERE event='STORE_CREATED'"
             ).fetchone()[0]
@@ -311,11 +316,12 @@ class DistributedStore:
                 if chosen is None:
                     conn.rollback()
                     return None
+                claim_token = secrets.token_urlsafe(32)
                 updated = conn.execute(
-                    "UPDATE tasks SET status='RUNNING', claim_owner=?,"
+                    "UPDATE tasks SET status='RUNNING', claim_owner=?, claim_token=?,"
                     " claim_expires=?, attempt=attempt+1, updated_at=?"
                     " WHERE process_id=? AND status='QUEUED' AND claim_owner IS NULL",
-                    (owner, now + ttl_seconds, now, chosen["task_id"]),
+                    (owner, claim_token, now + ttl_seconds, now, chosen["task_id"]),
                 ).rowcount
                 if updated != 1:
                     conn.rollback()
@@ -325,13 +331,15 @@ class DistributedStore:
                     (chosen["task_id"],),
                 ).fetchone()[0]
                 self._event(conn, "TASK_CLAIMED", task_id=chosen["task_id"],
-                            owner=owner, takeover=False, attempt=attempt,
+                            owner=owner, claim_token_sha256=digest(claim_token),
+                            takeover=False, attempt=attempt,
                             ttl_seconds=ttl_seconds)
                 conn.commit()
             except Exception:
                 conn.rollback()
                 raise
         chosen["attempt"] = attempt
+        chosen["claim_token"] = claim_token
         chosen["takeover"] = False
         chosen["lease_expires_at"] = now + ttl_seconds
         return chosen
@@ -356,12 +364,12 @@ class DistributedStore:
         current = now or datetime.now(timezone.utc)
         with closing(_connect(self.db_path)) as conn:
             row = conn.execute(
-                "SELECT status, claim_owner, claim_expires, attempt, max_attempts"
+                "SELECT status, claim_owner, claim_expires, attempt, max_attempts, claim_token"
                 " FROM tasks WHERE process_id=?", (task_id,),
             ).fetchone()
         if row is None:
             return {"status": "ABSENT", "decision": "NO_RETRY", "reason": "task_not_found"}
-        status, previous_worker, lease_expires, attempt, max_attempts = row
+        status, previous_worker, lease_expires, attempt, max_attempts, claim_token = row
         if status != "RUNNING":
             return {"status": "BLOCKED", "decision": "NO_RETRY", "reason": "task_not_running"}
         if not previous_worker or lease_expires is None:
@@ -386,7 +394,7 @@ class DistributedStore:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 current_row = conn.execute(
-                    "SELECT status, claim_owner, claim_expires, attempt, max_attempts"
+                    "SELECT status, claim_owner, claim_expires, attempt, max_attempts, claim_token"
                     " FROM tasks WHERE process_id=?", (task_id,),
                 ).fetchone()
                 if current_row != row:
@@ -405,11 +413,11 @@ class DistributedStore:
                     conn.commit()
                     return decision
                 updated = conn.execute(
-                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
+                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL, claim_token=NULL,"
                     " claim_expires=NULL, updated_at=?"
                     " WHERE process_id=? AND status='RUNNING' AND claim_owner=?"
-                    " AND attempt=? AND claim_expires=?",
-                    (time(), task_id, previous_worker, attempt, lease_expires),
+                    " AND attempt=? AND claim_expires=? AND claim_token=?",
+                    (time(), task_id, previous_worker, attempt, lease_expires, claim_token),
                 ).rowcount
                 if updated != 1:
                     conn.rollback()
@@ -434,18 +442,20 @@ class DistributedStore:
                 raise
         return dict(decision, task_id=task_id, queue_status="QUEUED")
 
-    def heartbeat(self, task_id: str, owner: str, ttl_seconds: float) -> bool:
+    def heartbeat(self, task_id: str, owner: str, ttl_seconds: float, *, claim_token: str | None = None) -> bool:
         if ttl_seconds <= 0:
             raise ValueError("ttl_seconds must be positive")
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 updated = conn.execute(
                     "UPDATE tasks SET claim_expires=?, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'"
+                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'"
                     " AND claim_expires IS NOT NULL AND claim_expires >= ?",
-                    (now + ttl_seconds, now, task_id, owner, now),
+                    (now + ttl_seconds, now, task_id, owner, claim_token, now),
                 ).rowcount
                 conn.commit()
             except Exception:
@@ -453,15 +463,17 @@ class DistributedStore:
                 raise
         return updated == 1
 
-    def complete(self, task_id: str, owner: str, outputs: dict) -> bool:
+    def complete(self, task_id: str, owner: str, outputs: dict, *, claim_token: str | None = None) -> bool:
         """Publish outputs and finish the task; only the live lease owner wins."""
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
                     "SELECT status, claim_owner, claim_expires, requires,"
-                    " produces, acceptance FROM tasks WHERE process_id=?",
+                    " produces, acceptance, claim_token FROM tasks WHERE process_id=?",
                     (task_id,),
                 ).fetchone()
                 if row is None:
@@ -469,6 +481,7 @@ class DistributedStore:
                     return False
                 status, lease_owner, claim_expires = row[0], row[1], row[2]
                 if (status != "RUNNING" or lease_owner != owner
+                        or row[6] != claim_token
                         or claim_expires is None or float(claim_expires) < now):
                     self._event(conn, "TASK_COMPLETION_REJECTED", task_id=task_id,
                                 owner=owner, reason="stale_or_foreign_lease")
@@ -490,10 +503,10 @@ class DistributedStore:
                 self._publish_locked(conn, outputs, producer=task_id,
                                      task_id=task_id, parent_artifacts=parents)
                 updated = conn.execute(
-                    "UPDATE tasks SET status='DONE', claim_owner=NULL,"
+                    "UPDATE tasks SET status='DONE', claim_owner=NULL, claim_token=NULL,"
                     " claim_expires=NULL, last_error=NULL, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'",
-                    (now, task_id, owner),
+                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'",
+                    (now, task_id, owner, claim_token),
                 ).rowcount
                 if updated != 1:
                     conn.rollback()
@@ -505,26 +518,28 @@ class DistributedStore:
                 raise
         return True
 
-    def fail(self, task_id: str, owner: str, error: str) -> bool:
+    def fail(self, task_id: str, owner: str, error: str, *, claim_token: str | None = None) -> bool:
         """Record a worker exception without assuming its side effects did not occur.
 
         The lease is expired immediately so the run becomes BLOCKED and can be
         considered by the independent supervisor. No automatic retry is safe
         without an exact-attempt NOT_EXECUTED observation.
         """
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
-                    "SELECT status, claim_owner, claim_expires, attempt"
+                    "SELECT status, claim_owner, claim_expires, attempt, claim_token"
                     " FROM tasks WHERE process_id=?", (task_id,)
                 ).fetchone()
                 if row is None:
                     conn.rollback()
                     return False
-                status, lease_owner, claim_expires, attempt = row
-                if (status != "RUNNING" or lease_owner != owner
+                status, lease_owner, claim_expires, attempt, current_token = row
+                if (status != "RUNNING" or lease_owner != owner or current_token != claim_token
                         or claim_expires is None or float(claim_expires) < now):
                     self._event(conn, "TASK_FAILURE_REJECTED", task_id=task_id,
                                 owner=owner, reason="stale_or_foreign_lease")
@@ -533,8 +548,8 @@ class DistributedStore:
                 conn.execute(
                     "UPDATE tasks SET claim_expires=?, last_error=?, updated_at=?"
                     " WHERE process_id=? AND status='RUNNING' AND claim_owner=?"
-                    " AND attempt=?",
-                    (now, str(error)[:2000], now, task_id, owner, attempt),
+                    " AND attempt=? AND claim_token=?",
+                    (now, str(error)[:2000], now, task_id, owner, attempt, claim_token),
                 )
                 self._event(
                     conn, "TASK_FAILURE_REPORTED", task_id=task_id,
@@ -547,18 +562,20 @@ class DistributedStore:
                 raise
         return True
 
-    def abandon(self, task_id: str, owner: str, reason: str) -> bool:
+    def abandon(self, task_id: str, owner: str, reason: str, *, claim_token: str | None = None) -> bool:
         """Release an unstarted claim only while its lease is still live."""
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 updated = conn.execute(
-                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
+                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL, claim_token=NULL,"
                     " claim_expires=NULL, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'"
+                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'"
                     " AND claim_expires IS NOT NULL AND claim_expires >= ?",
-                    (now, task_id, owner, now),
+                    (now, task_id, owner, claim_token, now),
                 ).rowcount
                 if updated:
                     self._event(conn, "TASK_ABANDONED", task_id=task_id,
@@ -756,11 +773,13 @@ class DistributedWorker:
         if task is None:
             return None
         task_id, capability = task["task_id"], task["capability"]
+        claim_token = task["claim_token"]
         worker = self.registry.get(capability)
         if worker is None:
             self.store.abandon(
                 task_id, self.owner,
                 reason=f"capability not registered locally: {capability}",
+                claim_token=claim_token,
             )
             return dict(task, result="ABANDONED")
         inputs = {}
@@ -770,10 +789,10 @@ class DistributedWorker:
             outputs = worker(dict(inputs))
             if not isinstance(outputs, dict):
                 raise TypeError("worker must return a dict of named outputs")
-            accepted = self.store.complete(task_id, self.owner, outputs)
+            accepted = self.store.complete(task_id, self.owner, outputs, claim_token=claim_token)
             return dict(task, result="COMPLETED" if accepted else "LOST_LEASE")
         except Exception as exc:
-            self.store.fail(task_id, self.owner, f"{type(exc).__name__}: {exc}")
+            self.store.fail(task_id, self.owner, f"{type(exc).__name__}: {exc}", claim_token=claim_token)
             return dict(task, result="FAILED")
 
     def run_until_terminal(self, timeout: float = 120.0) -> dict:
