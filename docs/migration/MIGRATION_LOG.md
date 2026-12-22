@@ -141,3 +141,10 @@
 - Corrected release QA binding for binary media descriptors: when the subject artifact value contains its own immutable binary `artifact_id`, the release gate now compares the QA attestation against that content artifact identity, while retaining the outer GENESIS artifact-record ID separately in the manifest. Non-binary values continue to bind to the outer record ID.
 - Added the distributed module and test file to focused pull-request CI path filters.
 - Required next evidence: exact-head CI rerun of `test_distributed_v09` and the complete workflow.
+
+
+## 2026-12-23 — review-package reconciliation after distributed QA corrections
+
+- Exact-head CI run `51186266440` failed only at the review-package digest validator after the distributed QA correction commits; the runtime, planner, worker admission, source import, sandbox and other preceding steps completed successfully.
+- Re-fetched the exact current branch blobs for `distributed_v09.py` and `test_distributed_v09.py`; updated the corresponding manifest SHA-256 values and `repo-file:` commit references to the inspected branch revision `f256d859cffa360d5937dd73cc389e103cb9932b40e83c2515cf5a045a8430de`.
+- This repairs stale provenance metadata only. It does not claim that the full workflow passed; a new exact-head CI result is still required.
