@@ -83,6 +83,16 @@
       "id": "test_distributed_v09.py",
       "uri": "repo-file:test_distributed_v09.py@2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
       "sha256": "7477e5a41ce1d27c27196c686df38ebac38d89134c518b3aeda2ebe00b558eee"
+    },
+    {
+      "id": "sandbox_execution_v01.py",
+      "uri": "repo-file:sandbox_execution_v01.py@1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d",
+      "sha256": "c262bc03481080dd4e497b603d629dd4e0ab05109bd0b3aae1ba8d7b0ae34d48"
+    },
+    {
+      "id": "test_sandbox_execution_v01.py",
+      "uri": "repo-file:test_sandbox_execution_v01.py@1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d",
+      "sha256": "37c75876b5802e4c892b2abaf3d82c6ec16faf848a9978b222ab36351334ba2b"
     }
   ],
   "registers": [
@@ -193,6 +203,11 @@
       "test_id": "DISTRIBUTED-QA-MISSING-SUBJECT-FAIL-CLOSED",
       "status": "NOT_RUN",
       "subject_sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
+    },
+    {
+      "test_id": "FAIL-CLOSED-CONTAINER-SANDBOX-CLEANUP-AND-TIMEOUT",
+      "status": "NOT_RUN",
+      "subject_sha256": "1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d"
     }
   ],
   "evidence": [
@@ -225,6 +240,11 @@
       "id": "distributed-qa-subject-binding-fail-closed",
       "uri": "git-commit:2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
       "sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
+    },
+    {
+      "id": "container-cleanup-timeout-review-subject",
+      "uri": "git-commit:1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d",
+      "sha256": "1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d"
     }
   ],
   "findings": [
