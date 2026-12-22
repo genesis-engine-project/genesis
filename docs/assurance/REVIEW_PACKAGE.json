@@ -23,6 +23,16 @@
       "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
       "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+    },
+    {
+      "id": "test_mcr_v030.py",
+      "uri": "repo-file:test_mcr_v030.py@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "7d576205d7148d0df1a054bed25aef5b112c6339c7f2e9694b8fd6acb331e3cf"
+    },
+    {
+      "id": "test_identifier_ledger.py",
+      "uri": "repo-file:test_identifier_ledger.py@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "14b848712e0266fbce85aa677cb4aee8a9ae1cec99182f88a87f480e25a13fc4"
     }
   ],
   "registers": [
@@ -75,6 +85,11 @@
       "id": "THREAT_MODEL.md",
       "uri": "repo-file:docs/security/THREAT_MODEL.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "sha256": "da8328814848f7b992285e7da02571411343137c97b3718841ee215b5db8303b"
+    },
+    {
+      "id": "test_review_package_manifest.py",
+      "uri": "repo-file:test_review_package_manifest.py@d693cac2caca042945b9656cd4e327808ef6be74230342f39e0c2bbe0b10632d",
+      "sha256": "5e4d2847fda910ce21ddfaf4b589ef7ff3130af1b81438d7117ad520a3ee65c7"
     }
   ],
   "tests": [

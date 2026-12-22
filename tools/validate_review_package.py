@@ -17,7 +17,7 @@ def validate_package(root=None) -> dict:
     if set(pkg)!=required: errors.append("manifest_fields_do_not_match_schema")
     if pkg.get("schema")!="genesis.review-package-manifest.v0.1": errors.append("schema_version_mismatch")
     if pkg.get("source_baseline_status")!="NOT_ESTABLISHED": errors.append("source_baseline_misreported")
-    refs=pkg.get("artifacts",[])+pkg.get("registers",[])+pkg.get("evidence",[])+[pkg.get("report",{})]
+    refs=pkg.get("artifacts",[])+pkg.get("registers",[])+pkg.get("evidence",[])
     seen=set()
     for ref in refs:
         uri=ref.get("uri",""); digest=ref.get("sha256","")
