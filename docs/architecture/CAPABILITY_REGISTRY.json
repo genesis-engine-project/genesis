@@ -239,7 +239,8 @@
       "domain": "evolution",
       "target": [
         "operator_space_v06.py",
-        "creative_discovery_v10.py"
+        "creative_discovery_v10.py",
+        "worker_admission_v01.py"
       ],
       "source_candidates": [
         "rtynbirf/polymath-gen",
@@ -249,7 +250,8 @@
       "runtime_use": "PARTIAL",
       "tests": [
         "test_v06.py",
-        "test_creative_discovery_v10.py"
+        "test_creative_discovery_v10.py",
+        "test_worker_admission_v01.py"
       ],
       "provenance": "docs/provenance/evolution.md",
       "limitations": [
