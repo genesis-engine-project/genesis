@@ -168,21 +168,40 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
         if not isinstance(cast, list) or any(person not in CHAR_PROMPTS for person in cast):
             raise ValueError(f"art[{index}].spec.cast contains an unknown character")
 
+    chips = cfg.get("chips", [])
+    if not isinstance(chips, list):
+        raise ValueError("chips must be a list")
+    chip_ids = {item.get("id") for item in chips if isinstance(item, dict)}
     scenes = cfg.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("scenes must be a non-empty list")
+    shot_count = 0
     for index, scene in enumerate(scenes):
-        if not isinstance(scene, dict):
-            raise ValueError(f"scenes[{index}] must be an object")
-        if scene.get("art") not in art_ids and scene.get("art") != "brand_card":
-            raise ValueError(f"scenes[{index}] references unknown art: {scene.get('art')!r}")
-        span = scene.get("span")
-        if isinstance(span, bool) or not isinstance(span, (int, float)) or not math.isfinite(span) or span <= 0:
-            raise ValueError(f"scenes[{index}].span must be finite and positive")
-        if not isinstance(scene.get("name"), str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", scene["name"]):
-            raise ValueError(f"scenes[{index}].name must be a safe identifier")
-        if scene.get("chip") is not None and not isinstance(scene.get("chip"), str):
-            raise ValueError(f"scenes[{index}].chip must be a string or null")
+        if not isinstance(scene, dict) or not isinstance(scene.get("shots"), list) or not scene["shots"]:
+            raise ValueError(f"scenes[{index}] must contain a non-empty shots list")
+        scene_no = scene.get("n")
+        if isinstance(scene_no, bool) or not isinstance(scene_no, int) or scene_no < 1:
+            raise ValueError(f"scenes[{index}].n must be a positive integer")
+        for shot_index, shot in enumerate(scene["shots"]):
+            label = f"scenes[{index}].shots[{shot_index}]"
+            if not isinstance(shot, dict):
+                raise ValueError(f"{label} must be an object")
+            if shot.get("img") not in art_ids:
+                raise ValueError(f"{label} references unknown art: {shot.get('img')!r}")
+            start, end = shot.get("from_s"), shot.get("to_s")
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                   for v in (start, end)) or start < 0 or end <= start or end > duration + 0.02:
+                raise ValueError(f"{label} has an invalid timeline window")
+            if shot.get("zoom", "in") not in ("in", "out", "subtle"):
+                raise ValueError(f"{label}.zoom must be in, out or subtle")
+            chip = shot.get("chip")
+            if chip is not None and chip not in chip_ids:
+                raise ValueError(f"{label} references unknown chip: {chip!r}")
+            shot_count += 1
+    brand_start = cfg.get("brand_start_s")
+    if (isinstance(brand_start, bool) or not isinstance(brand_start, (int, float))
+            or not math.isfinite(brand_start) or brand_start < 0 or brand_start >= duration):
+        raise ValueError("brand_start_s must be inside episode duration")
 
     audio_items = []
     for group in ("dubs", "sfx", "beds"):
@@ -227,7 +246,7 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
         raise FileNotFoundError("missing or empty production audio inputs: " + ", ".join(missing))
     return {"episode": cfg.get("episode"), "episode_dir": episode_dir,
             "duration_s": float(duration), "art_count": len(art),
-            "scene_count": len(scenes), "audio_input_count": len(audio_items),
+            "scene_count": len(scenes), "shot_count": shot_count, "audio_input_count": len(audio_items),
             "missing_audio_inputs": missing, "status": "READY"}
 
 
