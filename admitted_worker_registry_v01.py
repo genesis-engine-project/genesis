@@ -130,7 +130,16 @@ def admit_and_register_worker(
             "authority_decision_id": decision["authority_decision_id"],
             "verifier_id": decision["verifier_id"],
         })
-        registry.register(capability, worker, version=str(candidate["worker_version"]))
+        register_if_absent = getattr(registry, "register_if_absent", None)
+        if not callable(register_if_absent):
+            raise RuntimeError("worker registry lacks atomic register_if_absent capability")
+        if register_if_absent(capability, worker, version=str(candidate["worker_version"])) is not True:
+            _append(ledger_path, "WORKER_REGISTRATION_BLOCKED", {
+                "candidate_id": candidate_id, "capability": capability,
+                "reason": "capability_claimed_concurrently",
+            })
+            return {"status": "BLOCKED", "reason": "capability_claimed_concurrently",
+                    "candidate_id": candidate_id, "capability": capability}
         if registry.get(capability) is not worker:
             raise RuntimeError("registry did not retain the admitted worker callable")
         _append(ledger_path, "WORKER_REGISTERED", {
