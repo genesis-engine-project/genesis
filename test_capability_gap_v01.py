@@ -1,0 +1,128 @@
+"""Adversarial tests for intent-driven capability gap discovery."""
+import unittest
+
+from capability_gap_v01 import discover_capability_gaps
+
+
+INTENT = {
+    "intent_id": "intent-1",
+    "required_capabilities": ["media.render", "media.qa"],
+}
+REGISTRY = {
+    "capabilities": [
+        {
+            "id": "media.render",
+            "implementation_status": "PASS",
+            "runtime_use": "OBSERVED",
+            "tests": ["test:render-001"],
+            "target": ["runtime_v06"],
+            "limitations": [],
+            "source_evidence_ids": ["source:genesis-v05"],
+        },
+        {
+            "id": "media.qa",
+            "implementation_status": "PASS",
+            "runtime_use": "OBSERVED",
+            "tests": ["test:qa-001"],
+            "target": ["visual_qa_v09"],
+            "limitations": [],
+            "source_evidence_ids": ["source:visual-qa"],
+        },
+    ]
+}
+
+
+class CapabilityGapTests(unittest.TestCase):
+    def test_satisfied_capabilities_are_dependency_ordered_and_non_executable(self):
+        result = discover_capability_gaps(
+            INTENT, REGISTRY, dependency_graph={"media.qa": ["media.render"]}
+        )
+        self.assertEqual(result["summary"]["status"], "PASS")
+        self.assertEqual(result["dependency_order"], ["media.render", "media.qa"])
+        self.assertFalse(result["execution_authorized"])
+
+    def test_pass_label_without_observed_runtime_and_test_evidence_is_partial(self):
+        registry = {
+            "capabilities": [{
+                "id": "media.render",
+                "implementation_status": "PASS",
+                "runtime_use": "UNKNOWN",
+                "tests": [],
+            }]
+        }
+        result = discover_capability_gaps(
+            {"intent_id": "intent-2", "required_capabilities": ["media.render"]},
+            registry,
+        )
+        self.assertEqual(result["findings"][0]["status"], "PARTIAL")
+        self.assertEqual(result["summary"]["status"], "PARTIAL")
+        self.assertEqual(result["summary"]["satisfied"], 0)
+
+    def test_missing_capability_is_absent_and_blocks_readiness(self):
+        result = discover_capability_gaps(
+            {"intent_id": "intent-3", "required_capabilities": ["media.audio"]},
+            {"capabilities": []},
+        )
+        self.assertEqual(result["findings"][0]["status"], "ABSENT")
+        self.assertEqual(result["summary"]["status"], "PARTIAL")
+
+    def test_dependency_closure_includes_transitive_dependencies(self):
+        result = discover_capability_gaps(
+            {"intent_id": "intent-4", "required_capabilities": ["media.release"]},
+            {"capabilities": []},
+            dependency_graph={
+                "media.release": ["media.qa"],
+                "media.qa": ["media.render"],
+            },
+        )
+        self.assertEqual(
+            result["dependency_order"],
+            ["media.render", "media.qa", "media.release"],
+        )
+        self.assertEqual(result["summary"]["gaps"], 3)
+
+    def test_dependency_cycle_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "dependency cycle"):
+            discover_capability_gaps(
+                {"intent_id": "intent-5", "required_capabilities": ["a"]},
+                {"capabilities": []},
+                dependency_graph={"a": ["b"], "b": ["a"]},
+            )
+
+    def test_non_list_dependency_edges_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "must be a list"):
+            discover_capability_gaps(
+                {"intent_id": "intent-6", "required_capabilities": ["a"]},
+                {"capabilities": []},
+                dependency_graph={"a": "not-a-list"},
+            )
+
+    def test_duplicate_registry_capability_ids_are_rejected(self):
+        registry = {"capabilities": [{"id": "a"}, {"id": "a"}]}
+        with self.assertRaisesRegex(ValueError, "unique"):
+            discover_capability_gaps(
+                {"intent_id": "intent-7", "required_capabilities": ["a"]},
+                registry,
+            )
+
+    def test_noncanonical_intent_capability_id_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            discover_capability_gaps(
+                {"intent_id": "intent-8", "required_capabilities": [" a "]},
+                {"capabilities": []},
+            )
+
+    def test_malformed_test_evidence_is_rejected(self):
+        registry = {"capabilities": [{
+            "id": "a", "implementation_status": "PASS",
+            "runtime_use": "OBSERVED", "tests": ["", "test-1"],
+        }]}
+        with self.assertRaisesRegex(ValueError, "tests"):
+            discover_capability_gaps(
+                {"intent_id": "intent-9", "required_capabilities": ["a"]},
+                registry,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

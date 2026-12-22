@@ -27,8 +27,8 @@ def discover_capability_gaps(
     required = intent.get("required_capabilities")
     if not isinstance(required, list) or not required:
         raise ValueError("intent.required_capabilities must be a non-empty list")
-    if any(not isinstance(x, str) or not x.strip() for x in required):
-        raise ValueError("required capabilities must be non-empty strings")
+    if any(not isinstance(x, str) or not x.strip() or x != x.strip() for x in required):
+        raise ValueError("required capabilities must be canonical non-empty strings")
     if len(set(required)) != len(required):
         raise ValueError("required capabilities must be unique")
     entries = registry.get("capabilities")
@@ -44,6 +44,15 @@ def discover_capability_gaps(
         status = item.get("implementation_status", "UNKNOWN")
         if status not in STATUSES:
             raise ValueError(f"invalid implementation status for {cid}: {status}")
+        runtime = item.get("runtime_use", "UNKNOWN")
+        if runtime not in {"OBSERVED", "NOT_OBSERVED", "ABSENT", "UNAVAILABLE", "UNKNOWN", "PARTIAL"}:
+            raise ValueError(f"invalid runtime_use for {cid}: {runtime}")
+        for field in ("tests", "target", "limitations", "source_evidence_ids"):
+            values = item.get(field, [])
+            if not isinstance(values, list) or any(not isinstance(x, str) or not x.strip() for x in values):
+                raise ValueError(f"{field} for {cid} must be a list of non-empty strings")
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field} for {cid} must not contain duplicates")
         by_id[cid] = item
 
     graph = dependency_graph or {}
@@ -59,9 +68,14 @@ def discover_capability_gaps(
         if cid in visited:
             return
         visiting.add(cid)
-        for dependency in graph.get(cid, []):
-            if not isinstance(dependency, str) or not dependency.strip():
-                raise ValueError(f"invalid dependency for {cid}")
+        dependencies = graph.get(cid, [])
+        if not isinstance(dependencies, list):
+            raise ValueError(f"dependencies for {cid} must be a list")
+        if any(not isinstance(dependency, str) or not dependency.strip() for dependency in dependencies):
+            raise ValueError(f"invalid dependency for {cid}")
+        if len(dependencies) != len(set(dependencies)):
+            raise ValueError(f"dependencies for {cid} must not contain duplicates")
+        for dependency in dependencies:
             visit(dependency)
         visiting.remove(cid)
         visited.add(cid)
@@ -83,10 +97,10 @@ def discover_capability_gaps(
         status = item.get("implementation_status", "UNKNOWN")
         runtime = item.get("runtime_use", "UNKNOWN")
         tests = item.get("tests", [])
-        if not isinstance(tests, list):
-            tests = []
         if status == "PASS" and runtime == "OBSERVED" and tests:
             finding_status = "PASS"
+        elif status == "PASS":
+            finding_status = "PARTIAL"
         elif status == "ABSENT":
             finding_status = "ABSENT"
         elif status == "BLOCKED":
