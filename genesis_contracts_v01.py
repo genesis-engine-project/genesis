@@ -368,8 +368,9 @@ def validate_run_manifest(record: Mapping[str, Any]) -> dict:
         if not artifacts or not evidence or not authorities:
             raise ValueError("PASS run manifest requires artifacts, evidence and authority references")
         artifact_hashes = {item["sha256"] for item in artifacts}
-        if any(item["status"] != Status.PASS.value or item["subject_sha256"] not in artifact_hashes for item in evidence):
-            raise ValueError("PASS run manifest requires current PASS evidence bound to its artifacts")
+        evidence_hashes = {item["subject_sha256"] for item in evidence if item["status"] == Status.PASS.value}
+        if evidence_hashes != artifact_hashes:
+            raise ValueError("PASS run manifest requires current PASS evidence for every artifact")
     return dict(record)
 
 
@@ -404,8 +405,9 @@ def validate_release(record: Mapping[str, Any]) -> dict:
         if not artifacts or not authorities or not evidence:
             raise ValueError("PASS release requires artifacts, authority and evidence")
         hashes = {item["sha256"] for item in artifacts}
-        if any(item["status"] != Status.PASS.value or item["subject_sha256"] not in hashes for item in evidence):
-            raise ValueError("PASS release requires current independent PASS evidence for its artifacts")
+        evidence_hashes = {item["subject_sha256"] for item in evidence if item["status"] == Status.PASS.value}
+        if evidence_hashes != hashes:
+            raise ValueError("PASS release requires current independent PASS evidence for every artifact")
     return dict(record)
 
 
