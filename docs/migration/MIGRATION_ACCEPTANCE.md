@@ -63,3 +63,31 @@ Current production pause is a hard blocker. No synthetic test, PR, or technical 
 | J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
 
 The compact stages 0–7 in the earlier matrix map to these detailed gates: A–B → 0–1, C → 2, D → 3, E → 4, F → 5, G → 6, H–J → 7. The detailed Gate A–J sequence is retained because it distinguishes full autonomous operation, target-home hardening and final switching.
+
+
+## Engineering controls adopted from Playbook v1.1
+
+The detailed implementation requirements are defined in [ENGINEERING_PLAYBOOK_v1.1.md](../engineering/ENGINEERING_PLAYBOOK_v1.1.md). This section maps those controls to acceptance evidence; it does not change any current gate to PASS.
+
+| Control family | Required acceptance evidence | Gate |
+|---|---|---|
+| Source fidelity | Refreshed repository/ref/tree/LFS/workflow/license inventory, source digests and exact audit-tool revision | G0 |
+| Capability provenance | Capability passport with source SHA, blob hashes, license, callers, tests, runtime-use evidence and rollback | G1 |
+| Contract compatibility | Versioned schemas, canonical serialization, golden vectors, property/mutation and differential tests | G2 |
+| Authority and state integrity | Signed scoped authority, expiry/revocation, deterministic replay, independent signed checkpoint custody | G3 |
+| Distributed safety | Durable attempts, fencing tokens, idempotency, ambiguous-side-effect reconciliation, real sandbox and process isolation | G4 |
+| Production reality | Actual provider execution, immutable artifact digest, run manifest, raw logs, clean-clone execution | G5 |
+| Independent quality | Separate technical/semantic/editorial/rights evidence bound to exact bytes; unavailable assessors never imply PASS | G6 |
+| Controlled evolution | Independently admitted worker, canary, monitoring, revocation and exercised rollback | G7 |
+| Release integrity | SBOM, signed provenance, verified attestations, protected promotion of the same artifact digest, restore evidence | G8 |
+| Source independence | Clean isolated run with source account unavailable, side-by-side comparison and accepted rollback | G9 |
+
+### Additional release invariants
+
+- Build once and promote the same content digest; do not rebuild between verification and release.
+- Every state-changing event has stable identity, sequence, causation/correlation links and a versioned schema.
+- A queue redelivery is expected; exactly-once execution is not claimed without a proved protocol. Idempotency and reconciliation are explicit.
+- A verifier failure, missing checkpoint, missing rights approval or unknown external side effect blocks release.
+- Telemetry is correlated end-to-end but never substitutes for raw evidence; secrets and personal data are redacted.
+- DORA delivery metrics and GENESIS outcome metrics are used for improvement, never as acceptance shortcuts.
+
