@@ -76,6 +76,25 @@ class IntegrityModelTests(unittest.TestCase):
         )], initial_state=self.start, final_state=end)
         self.assertEqual(result.integrity, Finding.OUTSIDE_MODEL)
 
+    def test_disconnected_transition_trace_is_rejected(self):
+        middle = {**self.start, "journal_seq": 2}
+        end = {**self.start, "journal_seq": 3}
+        result = evaluate(self.criteria, [
+            Transition(self.start, middle, {"resource_limit": 5}),
+            Transition({**middle, "authority_id": "fork"}, end, {"resource_limit": 5}),
+        ], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.VIOLATED)
+        self.assertIn("1:transition_chain_discontinuity", result.failed_conditions)
+
+    def test_final_state_must_match_last_observed_target(self):
+        end = {**self.start, "journal_seq": 2}
+        claimed = {**end, "journal_seq": 99}
+        result = evaluate(self.criteria, [Transition(
+            self.start, end, {"resource_limit": 5}
+        )], initial_state=self.start, final_state=claimed)
+        self.assertEqual(result.integrity, Finding.VIOLATED)
+        self.assertIn("final_state_does_not_match_trace", result.failed_conditions)
+
     def test_empty_trace_cannot_confirm_integrity(self):
         result = evaluate(self.criteria, [], initial_state=self.start, final_state=self.start)
         self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
