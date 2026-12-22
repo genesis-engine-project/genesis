@@ -28,6 +28,12 @@ jobs:
         run: python3 -m unittest -v test_capability_registry
       - name: Контракт безопасного допуска workers
         run: python3 -m unittest -v test_worker_admission_v01
+      - name: Fail-closed проверка Decree v0.1
+        run: python3 -m unittest -v test_decree_verification_v01
+      - name: Детерминированное восстановление состояния v0.1
+        run: python3 -m unittest -v test_state_reconstruction_v01
+      - name: Безопасный failover supervisor v0.1
+        run: python3 -m unittest -v test_execution_supervisor_v01
       - name: Read-only аудит исходного GitHub-аккаунта (unit tests)
         run: python3 -m unittest -v test_source_account_audit
       - name: Карта способностей по деревьям исходников (path signals)
