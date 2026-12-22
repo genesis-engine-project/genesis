@@ -119,3 +119,11 @@
 - The read-only diagnostic recomputed the current Git-blob SHA-256 values for `sandbox_worker_adapter_v01.py`, `runtime_v06.py`, `test_sandbox_worker_adapter_v01.py`, `docs/architecture/CAPABILITY_REGISTRY.json`, `independent_witness_v01.py` and `test_independent_witness_v01.py`.
 - Updated those six manifest digests and bound their `repo-file:` URIs to the exact inspected commit `7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f`.
 - This is a manifest consistency repair, not a new verification claim about the mechanisms. The manifest validation must be rerun on the resulting exact head.
+
+
+## 2026-12-22 — planner initial-artifact preservation
+
+- Exact-head CI run `51184984540` reached the v0.6 planner tests and exposed that `plan_intent` passed initial artifacts into the planner, but the returned READY/BLOCKED plan omitted them.
+- Updated `planner_v06.py` to preserve the normalized `initial_artifacts` list in both READY and BLOCKED results.
+- Extended `test_planner_v06.py` to assert that a blocked plan retains the supplied `project_brief` artifact.
+- Status: implementation and regression test committed; exact-head CI rerun required.
