@@ -31,7 +31,8 @@ The complete 92-name list, default branch, HEAD SHA, last-push date, size and pr
 ## Audit state
 
 - Repository count: `PASS` — 92 listed by GitHub API at the captured source snapshot.
-- Default branch HEADs: `PARTIAL` — recorded in SOURCE_BASELINE; refresh and per-ref verification still required.
+- Default branch HEADs: `PARTIAL` — recorded in SOURCE_BASELINE; a read-only refresh audit tool now captures current HEADs and tree SHAs.
+- Branches, tags, releases, workflows and recent Actions runs: audit tool implemented; first execution is in progress (workflow run 51149783681).
 - Non-default branches, tags and releases: `NOT_RUN`.
 - Workflow files and CI run histories for all 92: `NOT_RUN`.
 - License and dependency audit for all 92: `NOT_RUN`.
