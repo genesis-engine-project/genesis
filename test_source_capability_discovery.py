@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.source_capability_discovery import build_discovery, write_discovery
+from tools.source_capability_discovery import build_discovery, write_discovery, build_code_graph
 
 
 class SourceCapabilityDiscoveryTests(unittest.TestCase):
@@ -56,6 +56,29 @@ class SourceCapabilityDiscoveryTests(unittest.TestCase):
         self.assertEqual(runtime_signal["shared_blob_count"], 1)
         self.assertEqual(runtime_signal["unique_blob_count"], 0)
         self.assertIn("path matches do not prove code behavior or executable entry points", result["not_proven"])
+
+    def test_bounded_python_static_graph_records_imports_calls_and_hashes(self):
+        import base64
+        source = "import json\n\ndef helper():\n    return 1\n\ndef run():\n    return helper()\n"
+        encoded = base64.b64encode(source.encode("utf-8")).decode("ascii")
+        records = [{
+            "repository": {"full_name": "rtynbirf/sample"},
+            "default_branch_head": {"sha": "a" * 40},
+            "tree": {"entries": [
+                {"path": "src/engine.py", "type": "blob", "sha": "b" * 40},
+            ]},
+        }]
+        def fake_get(path, token):
+            self.assertEqual(path, "/repos/rtynbirf/sample/git/blobs/" + "b" * 40)
+            return {"encoding": "base64", "content": encoded}
+        graph = build_code_graph(records, "test-token", get=fake_get, max_files_per_repo=1)
+        self.assertEqual(graph["repository_count"], 1)
+        file_record = graph["repositories"][0]["files"][0]
+        self.assertEqual(file_record["imports"], ["json"])
+        self.assertIn("run", file_record["functions"])
+        self.assertEqual(file_record["call_edges"], [{"from": "run", "to": "helper", "kind": "intra_file_call"}])
+        self.assertEqual(len(file_record["sha256"]), 64)
+        self.assertEqual(graph["status"], "PARTIAL")
 
     def test_discovery_outputs_are_machine_readable(self):
         discovery = build_discovery([{

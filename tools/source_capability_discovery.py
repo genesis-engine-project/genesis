@@ -7,9 +7,15 @@ This is a discovery index, not a functional assessment or donor-selection tool.
 from __future__ import annotations
 
 import argparse
+import ast
+import base64
+import hashlib
 import json
+import os
 from pathlib import Path
 import re
+
+from tools.source_account_audit import api_get, AuditError
 
 
 CODE_EXTENSIONS = {
@@ -151,6 +157,176 @@ def build_discovery(records: list[dict]) -> dict:
     }
 
 
+
+
+def _source_candidates(record: dict, max_files: int) -> list[dict]:
+    entries = (record.get("tree") or {}).get("entries", [])
+    candidates = []
+    ignored = {".git", ".venv", "venv", "node_modules", "vendor", "dist", "build",
+               "__pycache__", "generated", "coverage", "site-packages"}
+    for item in entries:
+        if not isinstance(item, dict) or item.get("type") != "blob" or not item.get("sha"):
+            continue
+        path = item.get("path", "")
+        parts = {part.lower() for part in Path(path).parts}
+        if parts & ignored or Path(path).suffix.lower() not in CODE_EXTENSIONS:
+            continue
+        if any(part.lower() in {"tests", "test", "fixtures", "examples", "docs"} for part in Path(path).parts):
+            continue
+        candidates.append(item)
+    candidates.sort(key=lambda item: (
+        1 if re.search(r"(^|/)(src|core|runtime|engine|lib|app)/", item.get("path", ""), re.I) else 0,
+        1 if re.search(r"(test|spec|fixture)", item.get("path", ""), re.I) else 0,
+        item.get("path", ""),
+    ))
+    return candidates[:max_files]
+
+
+def _python_static_signals(source: str) -> dict:
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        return {"parse_status": "FAIL", "parse_error": f"SyntaxError:{exc.lineno}", "imports": [], "functions": [], "call_edges": []}
+    imports = []
+    function_nodes = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imports.append("." * node.level + (node.module or ""))
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            function_nodes.append(node)
+    function_names = {node.name for node in function_nodes}
+    call_edges = []
+    for node in function_nodes:
+        for child in ast.walk(node):
+            if isinstance(child, ast.Call):
+                if isinstance(child.func, ast.Name):
+                    target = child.func.id
+                elif isinstance(child.func, ast.Attribute):
+                    target = child.func.attr
+                else:
+                    continue
+                if target in function_names and target != node.name:
+                    call_edges.append({"from": node.name, "to": target, "kind": "intra_file_call"})
+    return {
+        "parse_status": "PASS",
+        "imports": sorted(set(imports)),
+        "functions": sorted(function_names),
+        "call_edges": sorted(call_edges, key=lambda x: (x["from"], x["to"])),
+    }
+
+
+def _static_signals(path: str, raw: bytes) -> dict:
+    suffix = Path(path).suffix.lower()
+    if suffix == ".py":
+        try:
+            return _python_static_signals(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            return {"parse_status": "UNKNOWN", "parse_error": "non_utf8_source", "imports": [], "functions": [], "call_edges": []}
+    try:
+        source = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return {"parse_status": "UNKNOWN", "parse_error": "non_utf8_source", "imports": [], "functions": [], "call_edges": []}
+    if suffix in {".js", ".jsx", ".ts", ".tsx"}:
+        imports = re.findall(r"(?:import\s+(?:[^;]*?\s+from\s+)?|require\s*\()\s*['\"]([^'\"]+)", source)
+    elif suffix == ".rs":
+        imports = re.findall(r"^\s*use\s+([^;]+);", source, re.M)
+    else:
+        imports = []
+    return {"parse_status": "PARTIAL", "imports": sorted(set(imports)), "functions": [], "call_edges": []}
+
+
+def build_code_graph(records: list[dict], token: str, *, get=api_get, max_files_per_repo: int = 20) -> dict:
+    if not isinstance(max_files_per_repo, int) or isinstance(max_files_per_repo, bool) or not 1 <= max_files_per_repo <= 100:
+        raise ValueError("max_files_per_repo must be between 1 and 100")
+    repositories = []
+    total_analyzed = 0
+    for record in records:
+        meta = record.get("repository") or {}
+        full_name = meta.get("full_name", "UNKNOWN")
+        head_sha = (record.get("default_branch_head") or {}).get("sha")
+        candidates = _source_candidates(record, max_files_per_repo)
+        total_code = sum(
+            1 for item in (record.get("tree") or {}).get("entries", [])
+            if isinstance(item, dict) and item.get("type") == "blob"
+            and Path(item.get("path", "")).suffix.lower() in CODE_EXTENSIONS
+        )
+        files = []
+        errors = []
+        for item in candidates:
+            try:
+                blob = get(f"/repos/{full_name}/git/blobs/{item['sha']}", token)
+                if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
+                    raise AuditError("Git blob did not return base64 content")
+                raw = base64.b64decode(blob["content"], validate=False)
+                signals = _static_signals(item["path"], raw)
+                files.append({
+                    "path": item["path"],
+                    "git_blob_sha": item["sha"],
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "size_bytes": len(raw),
+                    "language_extension": Path(item["path"]).suffix.lower(),
+                    **signals,
+                })
+            except (AuditError, ValueError, KeyError) as exc:
+                errors.append({"path": item.get("path"), "status": "UNAVAILABLE", "reason": type(exc).__name__})
+        total_analyzed += len(files)
+        status = "PASS" if total_code <= max_files_per_repo and len(files) == len(candidates) and not errors else "PARTIAL"
+        repositories.append({
+            "repository": full_name,
+            "head_sha": head_sha,
+            "total_code_files": total_code,
+            "selected_file_count": len(candidates),
+            "analyzed_file_count": len(files),
+            "coverage_limit_per_repository": max_files_per_repo,
+            "status": status,
+            "files": files,
+            "errors": errors,
+        })
+    return {
+        "schema": "genesis.source-static-code-graph",
+        "schema_version": "0.1.0",
+        "method": "bounded Git-blob retrieval; Python AST imports/functions/intra-file calls; regex imports for selected other languages",
+        "repository_count": len(repositories),
+        "analyzed_file_count": total_analyzed,
+        "status": "PARTIAL",
+        "repositories": repositories,
+        "not_proven": [
+            "this is a bounded static sample, not a complete source-code audit",
+            "static imports and intra-file calls do not prove runtime participation or execution order",
+            "dynamic imports, reflection, generated code and cross-language calls may be missed",
+            "no test or CI result is inferred from source parsing",
+            "no capability is admitted or selected by this graph",
+        ],
+    }
+
+
+def write_code_graph(graph: dict, output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "source_code_graph.json").write_text(
+        json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    lines = [
+        "# Bounded source-code import/call graph",
+        "",
+        f"- Repositories: {graph['repository_count']}",
+        f"- Analyzed files: {graph['analyzed_file_count']}",
+        "- Status: PARTIAL",
+        "- Python imports/functions/intra-file calls are AST-derived; other language imports are regex-derived.",
+        "",
+        "| Repository | HEAD | Code files | Analyzed | Status |",
+        "|---|---|---:|---:|---|",
+    ]
+    for item in graph["repositories"]:
+        lines.append(
+            f"| {item['repository']} | {item['head_sha'] or 'UNKNOWN'} | "
+            f"{item['total_code_files']} | {item['analyzed_file_count']} | {item['status']} |"
+        )
+    lines += ["", "## Limits", "", *[f"- {x}" for x in graph["not_proven"]], ""]
+    (output_dir / "source_code_graph_report.md").write_text("\n".join(lines), encoding="utf-8")
+
+
 def write_discovery(discovery: dict, output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "source_capability_candidates.json").write_text(
@@ -187,12 +363,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ledger", type=Path, default=Path("source-audit-output/source_repository_ledger.jsonl"))
     parser.add_argument("--output-dir", type=Path, default=Path("source-audit-output"))
+    parser.add_argument("--fetch-code", action="store_true", help="Fetch a bounded sample of source blobs for static import/call analysis")
+    parser.add_argument("--max-files-per-repo", type=int, default=20)
     args = parser.parse_args()
-    discovery = build_discovery(load_ledger(args.ledger))
+    records = load_ledger(args.ledger)
+    discovery = build_discovery(records)
     write_discovery(discovery, args.output_dir)
+    code_graph = None
+    if args.fetch_code:
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_SOURCE_READ_TOKEN")
+        if not token:
+            raise SystemExit("--fetch-code requires GITHUB_TOKEN or GH_SOURCE_READ_TOKEN")
+        code_graph = build_code_graph(records, token, max_files_per_repo=args.max_files_per_repo)
+        write_code_graph(code_graph, args.output_dir)
     print(json.dumps({
         "repository_count": discovery["source_repository_count"],
         "domain_count": len(discovery["domain_candidates"]),
+        "static_code_graph_status": code_graph["status"] if code_graph else "NOT_RUN",
+        "static_files_analyzed": code_graph["analyzed_file_count"] if code_graph else 0,
         "status": discovery["status"],
     }))
     return 0 if discovery["source_repository_count"] == 92 else 1
