@@ -176,15 +176,20 @@ class TestRuntimeV06(unittest.TestCase):
         self.assertEqual(registry.snapshot()["artifact_count"], 0)
 
     def test_cache_and_cached_activation_roll_back_on_persistence_failure(self):
-        registry = ArtifactRegistry()
-        artifact_id = registry.publish("master", {"ok": True}, "worker")
-        with patch.object(registry, "_persist_locked", side_effect=OSError("disk full")):
-            with self.assertRaisesRegex(OSError, "disk full"):
-                registry.cache_put("fingerprint", {"master": artifact_id})
-        self.assertIsNone(registry.cache_get("fingerprint"))
-        with self.assertRaisesRegex(OSError, "disk full"):
-            registry.activate_cached({"master": artifact_id})
-        self.assertEqual(registry.snapshot()["latest"]["master"], artifact_id)
+        # Exercise the durable-registry path: an in-memory registry deliberately
+        # has no persistence side effect, so patching its persistence hook would
+        # not model a disk failure.
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = ArtifactRegistry(storage_dir=Path(tmp) / "registry")
+            artifact_id = registry.publish("master", {"ok": True}, "worker")
+            with patch.object(registry, "_persist_locked",
+                              side_effect=OSError("disk full")):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    registry.cache_put("fingerprint", {"master": artifact_id})
+                self.assertIsNone(registry.cache_get("fingerprint"))
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    registry.activate_cached({"master": artifact_id})
+            self.assertEqual(registry.snapshot()["latest"]["master"], artifact_id)
 
     def test_cache_rejects_unknown_and_mismatched_artifacts(self):
         registry = ArtifactRegistry()
