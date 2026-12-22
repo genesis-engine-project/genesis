@@ -39,11 +39,20 @@ def _utc_now() -> str:
 class HashChainedJournal:
     """Exclusive-create, append-only canonical event journal."""
 
-    def __init__(self, path: str | Path, run_id: str):
+    def __init__(
+        self, path: str | Path, run_id: str,
+        checkpoint_writer: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
+        checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None = None,
+    ):
         self.path = Path(path)
         self.run_id = run_id
         self.events: list[dict] = []
         self._lock = Lock()
+        self.checkpoint_writer = checkpoint_writer
+        self.checkpoint_verifier = checkpoint_verifier
+        self.latest_checkpoint_payload = None
+        self.latest_checkpoint_receipt = None
+        self.checkpoint_status = "ABSENT" if not callable(checkpoint_writer) else "NOT_RUN"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise FileExistsError(f"refusing to overwrite an existing run journal: {self.path}")
@@ -69,6 +78,27 @@ class HashChainedJournal:
                 stream.flush()
                 os.fsync(stream.fileno())
             self.events.append(event)
+            if callable(self.checkpoint_writer) and callable(self.checkpoint_verifier):
+                try:
+                    state = reconstruct_state(self.events)
+                    if state.get("status") != "PASS":
+                        self.checkpoint_status = "UNKNOWN"
+                    else:
+                        checkpoint_payload = {
+                            "run_id": self.run_id,
+                            "sequence": len(self.events) - 1,
+                            "event_head_sha256": self.head_sha256,
+                            "state_sha256": state["state_sha256"],
+                        }
+                        receipt = self.checkpoint_writer(checkpoint_payload)
+                        if self.checkpoint_verifier(receipt, checkpoint_payload) is True:
+                            self.latest_checkpoint_payload = checkpoint_payload
+                            self.latest_checkpoint_receipt = receipt
+                            self.checkpoint_status = "PASS"
+                        else:
+                            self.checkpoint_status = "FAIL"
+                except Exception:
+                    self.checkpoint_status = "UNKNOWN"
             return event
 
 
@@ -79,17 +109,24 @@ class _JournaledExecutionEngine(ExecutionEngine):
         self, catalog: ProcessCatalog, workers: WorkerRegistry,
         artifacts: ArtifactRegistry, journal_path: str | Path,
         *, intent_id: str, decree_status: str, authority_status: str,
+        checkpoint_writer=None, checkpoint_verifier=None,
     ):
         super().__init__(catalog, workers, artifacts, journal_path=None)
         self._canonical_journal_path = Path(journal_path)
         self._intent_id = intent_id
         self._decree_status = decree_status
         self._authority_status = authority_status
+        self._checkpoint_writer = checkpoint_writer
+        self._checkpoint_verifier = checkpoint_verifier
         self.canonical_journal: HashChainedJournal | None = None
 
     def _event(self, run_id: str, event: str, **fields) -> None:
         if event == "RUN_STARTED":
-            self.canonical_journal = HashChainedJournal(self._canonical_journal_path, run_id)
+            self.canonical_journal = HashChainedJournal(
+                self._canonical_journal_path, run_id,
+                checkpoint_writer=self._checkpoint_writer,
+                checkpoint_verifier=self._checkpoint_verifier,
+            )
             self.canonical_journal.append(
                 "RUN_STARTED",
                 {"intent_id": self._intent_id, "goal_id": fields.get("goal_id")},
@@ -233,7 +270,9 @@ def _persist_evidence_bundle(
     journal_path: str | Path, *, run_id: str, events: list[dict],
     evidence: list[dict], manifest: Mapping[str, Any], release: Mapping[str, Any],
     state: Mapping[str, Any], witness: Mapping[str, Any], status: str,
-    blockers: list[dict],
+    blockers: list[dict], checkpoint_receipt: Mapping[str, Any] | None = None,
+    checkpoint_payload: Mapping[str, Any] | None = None,
+    checkpoint_status: str = "ABSENT",
 ) -> str:
     journal = Path(journal_path)
     bundle_dir = journal.with_name(journal.stem + ".bundle")
@@ -257,11 +296,20 @@ def _persist_evidence_bundle(
     _write_json_exclusive(bundle_dir / "release.json", release)
     _write_json_exclusive(bundle_dir / "state.json", state)
     _write_json_exclusive(bundle_dir / "witness.json", witness)
+    if checkpoint_payload is not None or checkpoint_receipt is not None:
+        _write_json_exclusive(bundle_dir / "checkpoint.json", {
+            "schema": "genesis.external-checkpoint-record",
+            "schema_version": SCHEMA_VERSION,
+            "status": checkpoint_status,
+            "payload": checkpoint_payload,
+            "receipt": checkpoint_receipt,
+        })
     _write_json_exclusive(bundle_dir / "run_summary.json", {
         "schema": "genesis.run-summary", "schema_version": SCHEMA_VERSION,
         "run_id": run_id, "status": status, "event_count": len(events),
         "event_head_sha256": events[-1]["event_hash"] if events else None,
         "journal_path": str(journal), "evidence_bundle_path": str(bundle_dir / "evidence_bundle.json"),
+        "checkpoint_status": checkpoint_status,
         "blockers": blockers,
     })
     return str(bundle_dir)
@@ -302,6 +350,10 @@ def _blocked_run(
         "evidence": [], "state": state,
         "witness": witness, "blockers": blockers,
         "evidence_bundle_path": bundle_path,
+        "checkpoint_receipt": checkpoint_receipt,
+        "checkpoint_payload": checkpoint_payload,
+        "checkpoint_status": checkpoint_status,
+        "journal_checkpoint_status": journal.checkpoint_status,
     }
 
 
@@ -414,6 +466,8 @@ def execute_genesis(
         catalog, workers, artifacts, journal_path,
         intent_id=canonical_intent["intent_id"],
         decree_status="PASS", authority_status="PASS",
+        checkpoint_writer=checkpoint_writer,
+        checkpoint_verifier=checkpoint_verifier,
     )
     run = engine.execute(
         plan,
@@ -618,6 +672,8 @@ def execute_genesis(
         journal_path, run_id=run["run_id"], events=journal.events,
         evidence=evidence, manifest=manifest, release=release,
         state=state, witness=witness, status=final_status, blockers=blockers,
+        checkpoint_receipt=checkpoint_receipt, checkpoint_payload=checkpoint_payload,
+        checkpoint_status=checkpoint_status,
     )
     return {
         "schema": "genesis.core-run.v0.9",
