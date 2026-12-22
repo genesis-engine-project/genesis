@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Deterministic, fail-closed GENESIS event replay and state reconstruction v0.1."""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from genesis_contracts_v01 import (
+    SCHEMA_VERSION, STATE_SCHEMA, Status, require_sha256, require_text,
+    sha256_value, validate_status, verify_event_chain,
+)
+
+SUPPORTED_EVENTS = {
+    "RUN_STARTED", "RUN_STATUS_CHANGED", "AUTHORITY_STATUS_CHANGED",
+    "WORKER_STATUS_CHANGED", "ARTIFACT_REGISTERED", "EVIDENCE_REGISTERED",
+    "RELEASE_DECIDED",
+}
+
+
+def _mapping(value: Any, field: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{field} must be an object")
+    return value
+
+
+def reconstruct_state(
+    events: list[Mapping[str, Any]],
+    *,
+    trusted_checkpoint: Mapping[str, Any] | None = None,
+) -> dict:
+    """Replay a complete event chain into a deterministic state projection.
+
+    Unknown event kinds are not ignored: reconstruction returns UNKNOWN.
+    An optional independently-held checkpoint can anchor the reconstructed
+    state. Without it, the result explicitly reports external_checkpoint=ABSENT.
+    """
+    chain = verify_event_chain(events)
+    if chain["status"] != Status.PASS.value:
+        return {
+            "status": chain["status"],
+            "reason": chain.get("reason", "event_chain_not_valid"),
+            "event_count": chain.get("events", 0),
+        }
+
+    run_id = events[0]["run_id"]
+    state: dict[str, Any] = {
+        "run_id": run_id,
+        "started": False,
+        "run_status": Status.NOT_RUN.value,
+        "authority_status": Status.UNKNOWN.value,
+        "workers": {},
+        "artifacts": {},
+        "evidence": {},
+        "release_decision": "HOLD",
+    }
+
+    try:
+        for index, event in enumerate(events):
+            kind = event["kind"]
+            payload = _mapping(event["payload"], f"events[{index}].payload")
+            if kind not in SUPPORTED_EVENTS:
+                return {"status": Status.UNKNOWN.value, "reason": "unsupported_event_kind",
+                        "event_index": index, "event_kind": kind}
+            if kind == "RUN_STARTED":
+                if state["started"] or index != 0:
+                    raise ValueError("RUN_STARTED must be the first and only start event")
+                state["started"] = True
+                state["run_status"] = "RUNNING"
+            elif kind == "RUN_STATUS_CHANGED":
+                if not state["started"]:
+                    raise ValueError("run status cannot change before RUN_STARTED")
+                state["run_status"] = validate_status(payload.get("status"))
+            elif kind == "AUTHORITY_STATUS_CHANGED":
+                state["authority_status"] = validate_status(payload.get("status"))
+            elif kind == "WORKER_STATUS_CHANGED":
+                worker_id = require_text(payload.get("worker_id"), "worker_id")
+                execution_id = require_text(payload.get("execution_id"), "execution_id")
+                attempt = payload.get("attempt")
+                if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
+                    raise ValueError("worker attempt must be a positive integer")
+                worker_status = validate_status(payload.get("status"))
+                state["workers"][worker_id] = {
+                    "execution_id": execution_id, "attempt": attempt, "status": worker_status,
+                }
+            elif kind == "ARTIFACT_REGISTERED":
+                artifact_id = require_text(payload.get("artifact_id"), "artifact_id")
+                digest = require_sha256(payload.get("sha256"), "artifact.sha256")
+                state["artifacts"][artifact_id] = digest
+            elif kind == "EVIDENCE_REGISTERED":
+                evidence_id = require_text(payload.get("evidence_id"), "evidence_id")
+                subject_hash = require_sha256(payload.get("subject_sha256"), "evidence.subject_sha256")
+                evidence_status = validate_status(payload.get("status"))
+                verifier_id = require_text(payload.get("verifier_id"), "verifier_id")
+                producer_id = require_text(payload.get("producer_id"), "producer_id")
+                if evidence_status == Status.PASS.value and verifier_id == producer_id:
+                    raise ValueError("PASS evidence requires a verifier distinct from producer")
+                state["evidence"][evidence_id] = {
+                    "subject_sha256": subject_hash, "status": evidence_status,
+                    "verifier_id": verifier_id, "producer_id": producer_id,
+                }
+            elif kind == "RELEASE_DECIDED":
+                decision = payload.get("decision")
+                if decision not in {"RELEASE", "REJECT", "HOLD"}:
+                    raise ValueError("release decision must be RELEASE, REJECT or HOLD")
+                if decision == "RELEASE":
+                    if state["authority_status"] != Status.PASS.value:
+                        raise ValueError("release requires PASS authority")
+                    artifact_hashes = set(state["artifacts"].values())
+                    evidence_hashes = {
+                        item["subject_sha256"] for item in state["evidence"].values()
+                        if item["status"] == Status.PASS.value
+                    }
+                    if not artifact_hashes or evidence_hashes != artifact_hashes:
+                        raise ValueError("release requires current PASS evidence for every artifact")
+                    if state["run_status"] != Status.PASS.value:
+                        raise ValueError("release requires run status PASS")
+                state["release_decision"] = decision
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"status": Status.FAIL.value, "reason": f"state_replay_invalid: {exc}"}
+
+    projection_hash = sha256_value(state)
+    checkpoint_status = Status.ABSENT.value
+    if trusted_checkpoint is not None:
+        try:
+            checkpoint = _mapping(trusted_checkpoint, "trusted_checkpoint")
+            expected_sequence = len(events) - 1
+            if checkpoint.get("sequence") != expected_sequence:
+                raise ValueError("checkpoint sequence mismatch")
+            if checkpoint.get("event_head_sha256") != chain["head_hash"]:
+                raise ValueError("checkpoint event head mismatch")
+            if require_sha256(checkpoint.get("state_sha256"), "checkpoint.state_sha256") != projection_hash:
+                raise ValueError("checkpoint state hash mismatch")
+            checkpoint_status = Status.PASS.value
+        except (TypeError, ValueError) as exc:
+            return {"status": Status.FAIL.value, "reason": f"trusted_checkpoint_invalid: {exc}"}
+
+    return {
+        "status": Status.PASS.value,
+        "state": state,
+        "state_sha256": projection_hash,
+        "sequence": len(events) - 1,
+        "event_head_sha256": chain["head_hash"],
+        "external_checkpoint": checkpoint_status,
+        "limitation": (
+            "replay proves deterministic reconstruction from supplied events; "
+            "without an independently-held checkpoint it does not prove history was not rewritten"
+        ),
+        "snapshot": {
+            "schema": STATE_SCHEMA,
+            "schema_version": SCHEMA_VERSION,
+            "state_id": f"{run_id}:state:{len(events) - 1}",
+            "run_id": run_id,
+            "snapshot_ref": f"event-replay://{run_id}/{len(events) - 1}",
+            "status": Status.PASS.value,
+            "sequence": len(events) - 1,
+            "state_sha256": projection_hash,
+            "event_head_sha256": chain["head_hash"],
+        },
+    }
+
+
+def build_trusted_checkpoint(reconstruction: Mapping[str, Any]) -> dict:
+    """Build checkpoint payload; trust requires storing/signing it independently."""
+    if not isinstance(reconstruction, Mapping) or reconstruction.get("status") != Status.PASS.value:
+        raise ValueError("a PASS reconstruction is required")
+    return {
+        "sequence": reconstruction["sequence"],
+        "event_head_sha256": require_sha256(reconstruction["event_head_sha256"], "event_head_sha256"),
+        "state_sha256": require_sha256(reconstruction["state_sha256"], "state_sha256"),
+    }
