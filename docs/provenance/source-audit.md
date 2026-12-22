@@ -5,8 +5,8 @@
 - Source scope: GitHub owner `rtynbirf`, expected inventory 92 repositories.
 - Access: GitHub REST API GET requests only, using the ephemeral `GITHUB_TOKEN` provided to the target workflow. No write permission is requested and no source repository is mutated.
 - Captured dimensions: repository metadata, default-branch HEAD and tree SHA, branches, tags, releases, workflow definitions, recent Actions runs, recursive tree entries, dependency-manifest paths, submodule entries and .gitattributes/.gitmodules markers.
-- Output: `source_account_manifest.json`, `source_repository_ledger.jsonl`, `source_tree_manifest.jsonl`, `source_audit_summary.md`, uploaded as a workflow artifact.
+- Output: `source_account_manifest.json`, `source_repository_ledger.jsonl`, `source_tree_manifest.jsonl`, `source_audit_summary.md`, uploaded as a workflow artifact and preserved under `docs/migration/source-audit/2026-12-22/` as compressed JSONL with SHA-256 checksums.
 - Tests: `test_source_account_audit.py` uses mocked API responses; it does not prove that the live account audit has completed.
-- Live run: [workflow run 51149783681](https://github.com/genesis-engine-project/genesis/actions/runs/51149783681) — IN PROGRESS at the time this record was written.
-- Limitations: dependency graph API, secret-scanning results, file/dependency-level license obligations and full Actions history remain NOT_RUN. Git trees may be truncated; truncated results are marked PARTIAL.
+- Live run: [workflow run 51151315535](https://github.com/genesis-engine-project/genesis/actions/runs/51151315535) — SUCCESS. The exact source snapshot was persisted to the target repository by commit `26fa4ca24e3ac71b2b4ba597b250c51e371f48287b455d41cce04191d9f00f04`.
+- Captured: 92/92 repositories PASS for the measured dimensions; 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent run records and 22,957 tree entries; 0 trees truncated. Overall status remains PARTIAL. Limitations: dependency graph API, secret-scanning results, file/dependency-level license obligations, full Actions history and historical trees remain NOT_RUN.
 - Safety: read-only audit only; source account remains unchanged.
