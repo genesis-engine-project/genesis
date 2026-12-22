@@ -441,6 +441,12 @@ def verify_final_release(
         item = evidence_by_artifact.get(artifact_id)
         if item is None or not _evidence_binds_artifact(item, artifact_id, digest):
             return {"status": "FAIL", "reason": "current_pass_evidence_missing_or_misbound"}
+        expected_evidence_id = _digest({
+            "run_id": chain["run_id"], "artifact_id": artifact_id,
+            "subject_sha256": digest, "verifier_id": VERIFIER_ID,
+        })
+        if item.get("evidence_id") != expected_evidence_id:
+            return {"status": "FAIL", "reason": "evidence_id_recomputation_mismatch"}
     event_evidence = {
         (event.get("payload", {}).get("evidence_id"),
          event.get("payload", {}).get("subject_sha256"))
