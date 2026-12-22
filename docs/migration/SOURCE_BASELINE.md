@@ -130,3 +130,26 @@ runtime/intent (polymath-os, singulyar, runtime-protocol), организмен�
 - независимое повторное сравнение каждого SHA после исходного снимка.
 
 Поэтому корректный статус Этапа 0 — `PARTIAL`, пока эти измерения не будут получены и записаны. Ранее сделанный снимок сохраняется как исторический факт; это уточнение не переписывает его.
+
+
+## Read-only refresh and durable source snapshot — 2026-12-22 19:38 UTC
+
+A fresh GitHub Actions audit queried all 92 repositories and persisted the exact source inventory and recursive tree manifests under `docs/migration/source-audit/2026-12-22/`.
+
+- 92/92 repository records: `PASS` for the captured dimensions.
+- 918 branches; 448 tags; 394 releases; 1,428 workflow definitions.
+- 920 recent Actions run records (10 sampled per repository); the API reports 189,360 total historical runs across those repositories.
+- 22,957 tree entries; 0 truncated trees.
+- 56 dependency-manifest paths detected; 0 submodule entries.
+- Source operations were read-only GET requests; no source repository was modified.
+
+The overall Gate A status remains `PARTIAL`: full dependency resolution, secret scanning, file/dependency-level license obligations, full Actions history and historical trees across all commits remain uncollected.
+
+Durable snapshot:
+- [Snapshot README](source-audit/2026-12-22/README.md)
+- [Machine-readable summary](source-audit/2026-12-22/source_account_manifest.json)
+- [Repository summary](source-audit/2026-12-22/source_audit_summary.md)
+- [SHA-256 checksums](source-audit/2026-12-22/SHA256SUMS)
+- Compressed full records: `source_repository_ledger.jsonl.gz` and `source_tree_manifest.jsonl.gz`.
+
+The SHA-256 values in `SHA256SUMS` were recomputed from the downloaded workflow artifact and match the committed compressed files.
