@@ -409,10 +409,19 @@ def verify_final_release(
     artifact_records = artifact_snapshot.get("artifacts")
     if not isinstance(artifact_records, list):
         return {"status": "FAIL", "reason": "artifact_snapshot_records_invalid"}
-    by_id = {
-        item.get("artifact_id"): item for item in artifact_records
-        if isinstance(item, Mapping)
-    }
+    by_id: dict[str, Mapping[str, Any]] = {}
+    for index, item in enumerate(artifact_records):
+        if not isinstance(item, Mapping):
+            return {"status": "FAIL", "reason": "artifact_snapshot_record_invalid"}
+        artifact_id = item.get("artifact_id")
+        if not isinstance(artifact_id, str) or not artifact_id.strip():
+            return {"status": "FAIL", "reason": "artifact_snapshot_id_invalid"}
+        if artifact_id in by_id:
+            # A dict comprehension silently hid duplicate identities, making
+            # the selected record depend on ordering in an untrusted snapshot.
+            return {"status": "FAIL", "reason": "artifact_snapshot_id_duplicate",
+                    "artifact_id": artifact_id, "index": index}
+        by_id[artifact_id] = item
     manifest_refs = manifest.get("artifact_refs")
     if not isinstance(manifest_refs, list) or not manifest_refs:
         return {"status": "FAIL", "reason": "manifest_artifact_refs_invalid"}
