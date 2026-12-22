@@ -25,6 +25,7 @@ class StateReconstructionTests(unittest.TestCase):
     def valid_events(self):
         return chain([
             ("RUN_STARTED", {}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
             ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
             ("ARTIFACT_REGISTERED", {"artifact_id": "film-1", "sha256": ARTIFACT_SHA}),
             ("EVIDENCE_REGISTERED", {"evidence_id": "e-1", "subject_sha256": ARTIFACT_SHA,
@@ -65,6 +66,7 @@ class StateReconstructionTests(unittest.TestCase):
     def test_release_requires_authority_run_pass_and_current_evidence(self):
         no_authority = chain([
             ("RUN_STARTED", {}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
             ("ARTIFACT_REGISTERED", {"artifact_id": "film-1", "sha256": ARTIFACT_SHA}),
             ("EVIDENCE_REGISTERED", {"evidence_id": "e-1", "subject_sha256": ARTIFACT_SHA,
              "status": "PASS", "verifier_id": "witness", "producer_id": "worker"}),
@@ -74,6 +76,7 @@ class StateReconstructionTests(unittest.TestCase):
         self.assertEqual(reconstruct_state(no_authority)["status"], "FAIL")
         missing_evidence = chain([
             ("RUN_STARTED", {}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
             ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
             ("ARTIFACT_REGISTERED", {"artifact_id": "film-1", "sha256": ARTIFACT_SHA}),
             ("RUN_STATUS_CHANGED", {"status": "PASS"}),
