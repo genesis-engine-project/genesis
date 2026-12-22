@@ -368,14 +368,17 @@ class DAGPlanner:
                 gaps.append({"output": output, "reason": str(exc)})
 
         if gaps:
-            return self._blocked(goal, selected, gaps, "capability_or_dependency_gap")
+            return self._blocked(
+                goal, selected, gaps, "capability_or_dependency_gap",
+                initial_artifacts=initial,
+            )
 
         total_cost = sum(p.cost for p in selected.values())
         if total_cost > max_cost:
             return self._blocked(
                 goal, selected,
                 [{"output": None, "reason": f"budget exceeded: {total_cost}>{max_cost}"}],
-                "budget_exceeded",
+                "budget_exceeded", initial_artifacts=initial,
             )
 
         producer = {}
@@ -394,7 +397,7 @@ class DAGPlanner:
             return self._blocked(
                 goal, selected,
                 [{"output": None, "reason": "dependency graph contains a cycle"}],
-                "cycle_detected",
+                "cycle_detected", initial_artifacts=initial,
             )
 
         return {
@@ -413,6 +416,7 @@ class DAGPlanner:
                 for parent in sorted(dependencies[child])
             ],
             "batches": batches,
+            "initial_artifacts": sorted(initial),
             "total_cost": total_cost,
             "capability_gaps": [],
             "planner": "deterministic greedy by cost+risk; not a global optimum proof",
@@ -479,13 +483,15 @@ class DAGPlanner:
         return batches
 
     def _blocked(self, goal: GoalSpec, selected: dict[str, ProcessSpec],
-                 gaps: list[dict], reason: str) -> dict:
+                 gaps: list[dict], reason: str,
+                 initial_artifacts: Iterable[str] = ()) -> dict:
         return {
             "schema": "GENESIS-EXECUTION-DAG-0.6",
             "status": "BLOCKED",
             "goal_id": goal.goal_id,
             "catalog_version": len(self.catalog.history) - 1,
             "partial_processes": sorted(selected),
+            "initial_artifacts": sorted(set(initial_artifacts)),
             "total_cost": sum(p.cost for p in selected.values()),
             "capability_gaps": gaps,
             "reason": reason,
