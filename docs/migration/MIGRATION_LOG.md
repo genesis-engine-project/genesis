@@ -133,3 +133,11 @@
 - Updated `planner_v06.py` to preserve the normalized `initial_artifacts` list in both READY and BLOCKED results.
 - Extended `test_planner_v06.py` to assert that a blocked plan retains the supplied `project_brief` artifact.
 - Status: implementation and regression test committed; exact-head CI rerun required.
+
+## 2026-12-23 — distributed lease and media QA binding corrections
+
+- Exact-head CI run `51185866711` exposed two test/contract defects in distributed v0.9.
+- Fixed the heartbeat test to retain and use the actual lease claim token returned by `claim()`; this is a test-fixture correction, not a relaxation of lease authorization.
+- Corrected release QA binding for binary media descriptors: when the subject artifact value contains its own immutable binary `artifact_id`, the release gate now compares the QA attestation against that content artifact identity, while retaining the outer GENESIS artifact-record ID separately in the manifest. Non-binary values continue to bind to the outer record ID.
+- Added the distributed module and test file to focused pull-request CI path filters.
+- Required next evidence: exact-head CI rerun of `test_distributed_v09` and the complete workflow.
