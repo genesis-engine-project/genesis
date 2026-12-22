@@ -1,0 +1,260 @@
+{
+  "schema": "genesis.capability-registry",
+  "schema_version": "0.1.0",
+  "authority": "evidence-labelled working registry; not execution authority",
+  "generated_from_target_base": "17f416b3a39b514d9a970da1d962e770670af574ca4d8df2f7d55d4cfb4ace7c",
+  "status_vocabulary": [
+    "PASS",
+    "FAIL",
+    "UNKNOWN",
+    "ABSENT",
+    "UNAVAILABLE",
+    "NOT_RUN",
+    "INCONCLUSIVE",
+    "BLOCKED",
+    "PARTIAL"
+  ],
+  "capabilities": [
+    {
+      "id": "CAP-INTENT-001",
+      "name": "Intent parsing and validation",
+      "domain": "intent",
+      "target": [
+        "planner_v06.py",
+        "intent_runtime_v08.py",
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-os",
+        "rtynbirf/singulyar",
+        "rtynbirf/runtime-protocol"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_planner_v06.py",
+        "test_intent_runtime_v08.py",
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/intent.md",
+      "limitations": [
+        "canonical contract adapter not yet wired through all runtime entry points"
+      ]
+    },
+    {
+      "id": "CAP-AUTH-001",
+      "name": "Authority and Decree",
+      "domain": "authority",
+      "target": [
+        "runtime_v06.py",
+        "real_video_runtime_v08.py",
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-os",
+        "rtynbirf/commons",
+        "rtynbirf/nous"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "PARTIAL",
+      "tests": [
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/authority.md",
+      "limitations": [
+        "legacy approval strings are not authenticated signatures",
+        "trusted key policy and revocation are not implemented"
+      ]
+    },
+    {
+      "id": "CAP-RUNTIME-001",
+      "name": "Execution runtime and recovery",
+      "domain": "runtime",
+      "target": [
+        "runtime_v06.py",
+        "distributed_v09.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-os",
+        "rtynbirf/singulyar",
+        "rtynbirf/runtime-protocol"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_runtime_v06.py",
+        "test_distributed_v09.py"
+      ],
+      "provenance": "docs/provenance/runtime.md",
+      "limitations": [
+        "distributed execution is on one shared filesystem; multi-host behavior not demonstrated"
+      ]
+    },
+    {
+      "id": "CAP-MEMORY-001",
+      "name": "Event journal and durable memory",
+      "domain": "organism",
+      "target": [
+        "runtime_v06.py",
+        "distributed_v09.py",
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/commons",
+        "rtynbirf/nemoy-svidetel"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_runtime_v06.py",
+        "test_distributed_v09.py",
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/organism.md",
+      "limitations": [
+        "no independent external checkpoint; no unified cross-system memory model"
+      ]
+    },
+    {
+      "id": "CAP-ORCH-001",
+      "name": "Process ontology, DAG and worker orchestration",
+      "domain": "orchestration",
+      "target": [
+        "planner_v06.py",
+        "distributed_v09.py",
+        "AAPS/integrations/commons_taskgraph_adapter.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/commons",
+        "rtynbirf/task-graph-propagator",
+        "rtynbirf/cell-swarm"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_planner_v06.py",
+        "test_distributed_v09.py",
+        "AAPS/integrations/test_commons_taskgraph_adapter.py"
+      ],
+      "provenance": "docs/provenance/orchestration.md",
+      "limitations": [
+        "worker discovery and admission not implemented; COMMONS adapter is read-only"
+      ]
+    },
+    {
+      "id": "CAP-PROD-001",
+      "name": "Real video production engine bridge",
+      "domain": "production",
+      "target": [
+        "genesis_pipeline_v07.py",
+        "real_video_runtime_v08.py",
+        "media_adapters_v07.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/genesis-v05"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
+      "tests": [
+        "test_one_run_real_media_v07.py",
+        "test_real_video_runtime_v08.py"
+      ],
+      "provenance": "docs/provenance/production.md",
+      "limitations": [
+        "project-wide pause blocks real production; synthetic test media is not a finished film"
+      ]
+    },
+    {
+      "id": "CAP-WITNESS-001",
+      "name": "Independent evidence and witness",
+      "domain": "verification",
+      "target": [
+        "witness_v05.py",
+        "visual_qa_v09.py",
+        "real_video_runtime_v08.py",
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/nemoy-svidetel",
+        "rtynbirf/cell-rs",
+        "rtynbirf/nous"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED_FOR_SUBPROPERTIES",
+      "tests": [
+        "test_v05.py",
+        "test_distributed_v09.py",
+        "test_real_video_runtime_v08.py",
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/witness.md",
+      "limitations": [
+        "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review"
+      ]
+    },
+    {
+      "id": "CAP-EPISTEMIC-001",
+      "name": "Claim/evidence epistemics and semantic reasoning",
+      "domain": "epistemics",
+      "target": [
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/lex-naturae",
+        "rtynbirf/disciplina-myshleniya",
+        "rtynbirf/lex-domus",
+        "rtynbirf/factum"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "NOT_ESTABLISHED",
+      "tests": [
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/epistemics.md",
+      "limitations": [
+        "no canonical epistemic engine integrated; meaning=truth proposition remains a hypothesis"
+      ]
+    },
+    {
+      "id": "CAP-SUPERVISOR-001",
+      "name": "Process supervisor and isolation",
+      "domain": "supervisor",
+      "target": [],
+      "source_candidates": [
+        "rtynbirf/agryp",
+        "rtynbirf/cell65-host",
+        "rtynbirf/os-forge"
+      ],
+      "implementation_status": "ABSENT",
+      "runtime_use": "NOT_ESTABLISHED",
+      "tests": [],
+      "provenance": "docs/provenance/supervisor.md",
+      "limitations": [
+        "source candidates not admitted or compared"
+      ]
+    },
+    {
+      "id": "CAP-EVOLUTION-001",
+      "name": "Autonomous capability discovery and worker admission",
+      "domain": "evolution",
+      "target": [
+        "operator_space_v06.py",
+        "creative_discovery_v10.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-gen",
+        "rtynbirf/polymath-multiagent"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "PARTIAL",
+      "tests": [
+        "test_v06.py",
+        "test_creative_discovery_v10.py"
+      ],
+      "provenance": "docs/provenance/evolution.md",
+      "limitations": [
+        "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle"
+      ]
+    }
+  ]
+}
