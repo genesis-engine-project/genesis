@@ -100,7 +100,7 @@
 | F | Real production artifact with Run Manifest and independent technical/semantic/artistic QA | BLOCKED | Current production pause remains; require the explicit production gate and human sign-offs |
 | G | Self-discovered capability gap → build → sandbox → independent tests → admission | PARTIAL | Admission contract exists; full discovery/build/sandbox/activation/revocation cycle remains |
 | H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | NOT_RUN | One real end-to-end run with controlled fault injection and restored state |
-| I | Target GitHub home protected, reproducible and independent of source account | PARTIAL | Organization/repository exist; verify branch protection, CODEOWNERS, environments, backups and isolated operation |
+| I | Target GitHub home protected, reproducible and independent of source account | PARTIAL | Organization/repository exist; root and `.github/CODEOWNERS` both assign `@rtynbirf`; agent PR gate exists. Branch protection/rulesets, environments, backups and isolated operation are not yet verified |
 | J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
 
 The compact stages 0–7 in the earlier matrix map to these detailed gates: A–B → 0–1, C → 2, D → 3, E → 4, F → 5, G → 6, H–J → 7. The detailed Gate A–J sequence is retained because it distinguishes full autonomous operation, target-home hardening and final switching.
