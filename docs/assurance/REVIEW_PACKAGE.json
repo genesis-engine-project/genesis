@@ -62,7 +62,7 @@
     {
       "id": "CAPABILITY_REGISTRY.json",
       "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
+      "sha256": "cf667039fc14a4d921db078b64bd8b9569b813f81718dda5a6beb0d94ff6df89"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
@@ -72,7 +72,7 @@
     {
       "id": "supervisor.md",
       "uri": "repo-file:docs/provenance/supervisor.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "b8e12531a435de29360187c46d9c9c8fce6ad884426db67fba09d0017f4735f8"
+      "sha256": "df4da55c11df0c2a237e3a06a1037b4efab18535ed61d31f753ff4dbeee46312"
     },
     {
       "id": "distributed_v09.py",
@@ -158,6 +158,16 @@
       "id": "test_capability_gap_v01.py",
       "uri": "repo-file:test_capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
       "sha256": "99b20a9ac7695caa565246255721e9a396d7eddcce8a32a9b03939eb736e142f"
+    },
+    {
+      "id": "artifact-process_supervisor_v01.py",
+      "uri": "repo-file:process_supervisor_v01.py@338915a1433cae96e79a77b1f057acfcf3f55a8c801054609e0f322eb8dcd68c",
+      "sha256": "6c6f60fcb090c8d12a4552be745c3797ab22afc1eb30dd7b875c30983bc1438c"
+    },
+    {
+      "id": "artifact-test_process_supervisor_v01.py",
+      "uri": "repo-file:test_process_supervisor_v01.py@338915a1433cae96e79a77b1f057acfcf3f55a8c801054609e0f322eb8dcd68c",
+      "sha256": "5620a3c37091c71629e4a8998e8d676535746bc9f6f3f01ee0bdb7b0f494daf1"
     }
   ],
   "registers": [
@@ -209,7 +219,7 @@
     {
       "id": "KNOWN_LIMITATIONS.md",
       "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "60ed82fb757d368f43a5125a0c20fff93adea8e8371bfa424bc349991a2a6193"
+      "sha256": "b8a4bfa415506b4e95f2047794fd4a01ed9c5bc92fe7dcf9ea1eaf8dffa8c37b"
     }
   ],
   "tests": [
