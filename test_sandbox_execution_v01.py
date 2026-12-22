@@ -64,7 +64,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             calls = [json.loads(line) for line in log.read_text().splitlines()]
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["container_id"], "f" * 64)
-        run = calls[-2] if calls[-1][:2] == ["rm", "-f"] else calls[-1]
+        run = next(call for call in calls if call[:1] == ["run"])
         for flag in ["--network", "none", "--read-only", "--cap-drop", "ALL",
                      "--security-opt", "no-new-privileges:true", "--pull", "never",
                      "--pids-limit", "--memory", "--cpus", "--mount"]:
