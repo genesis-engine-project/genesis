@@ -23,6 +23,7 @@ from typing import Sequence
 SCHEMA = "genesis.os-process-supervisor"
 VERSION = "0.1.0"
 TERMINAL = {"SUCCEEDED", "FAILED"}
+_CHILDREN = {}
 
 
 class SupervisorError(ValueError):
@@ -101,7 +102,7 @@ def launch(command: Sequence[str], *, record_path: str | Path, execution_id: str
 
     child = subprocess.Popen(
         list(command), cwd=str(workdir), env=env, stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=(os.name == "posix"), close_fds=True,
     )
     start_token = _proc_start_token(child.pid)
@@ -124,6 +125,7 @@ def launch(command: Sequence[str], *, record_path: str | Path, execution_id: str
             pass
         child.wait()
         raise
+    _CHILDREN[child.pid] = child
     return {"status": "RUNNING", "execution_id": execution_id, "pid": child.pid,
             "record_path": str(path), "process_start_token": start_token}
 
@@ -144,25 +146,17 @@ def wait_for_exit(*, record_path: str | Path, timeout: float | None = None) -> d
         os.kill(pid, 0)
     except OSError as exc:
         raise SupervisorError("process is not observable; outcome is UNKNOWN") from exc
-    # This API only waits on a child created by this process; a reattached
-    # process cannot be waitpid'ed safely from a new supervisor process.
+    # Only the process that owns the Popen handle can persist a terminal receipt.
+    child = _CHILDREN.get(pid)
+    if child is None:
+        raise SupervisorError("process handle is not owned by this supervisor; outcome is UNKNOWN")
     try:
-        waited_pid, status = os.waitpid(pid, os.WNOHANG)
-    except ChildProcessError as exc:
-        raise SupervisorError("process is not this supervisor's child; outcome is UNKNOWN") from exc
-    if waited_pid == 0:
-        if timeout is None:
-            waited_pid, status = os.waitpid(pid, 0)
-        else:
-            deadline = time.monotonic() + timeout
-            while time.monotonic() < deadline:
-                waited_pid, status = os.waitpid(pid, os.WNOHANG)
-                if waited_pid:
-                    break
-                time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
-            if not waited_pid:
-                return {"status": "RUNNING", "execution_id": record["execution_id"], "pid": pid}
-    exit_code = os.waitstatus_to_exitcode(status)
+        exit_code = child.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"status": "RUNNING", "execution_id": record["execution_id"], "pid": pid}
+    finally:
+        if child.poll() is not None:
+            _CHILDREN.pop(pid, None)
     receipt_body = {
         "schema": SCHEMA, "execution_id": record["execution_id"], "pid": pid,
         "process_start_token": token, "exit_code": exit_code,
