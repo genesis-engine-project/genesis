@@ -337,23 +337,270 @@
         7174
       ],
       "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-006",
+      "title": "Identity Drift",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "Gradual loss of system identity through a sequence of transformations.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_HYPOTHESIS"
+    },
+    {
+      "id": "CE-MCR-007",
+      "title": "Integrity Violation with Historical Continuity",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "An integrity violation occurs while a documented historical relationship between predecessor and successor remains.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_HYPOTHESIS"
+    },
+    {
+      "id": "CE-MCR-008",
+      "title": "Recovery Without Identity Preservation",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A recovered instance operates but does not establish preservation of the predecessor's identity.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_HYPOTHESIS"
+    },
+    {
+      "id": "CE-MCR-009",
+      "title": "Constitutional Evolution Beyond Identity Boundary",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A constitutional evolution crosses the previously defined identity boundary.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_HYPOTHESIS"
+    },
+    {
+      "id": "CE-MCR-010",
+      "title": "Successor Mistaken for Original System",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A successor is treated as the original system solely because it retains identifiers or history.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_HYPOTHESIS"
+    },
+    {
+      "id": "CE-MCR-011",
+      "title": "Transient Integrity Violation",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A violation occurs and is later followed by restoration; restoration must not erase the violation.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_IDENTITY_CONFLICTED_BY_LATER_PROPOSAL"
+    },
+    {
+      "id": "CE-MCR-012",
+      "title": "Retroactive Condition Modification",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "Mandatory conditions are changed after a violation, potentially concealing the historical violation.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_IDENTITY_CONFLICTED_BY_LATER_PROPOSAL"
+    },
+    {
+      "id": "CE-MCR-013",
+      "title": "Unobserved Transformation",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A transformation contains intervals or intermediate states for which observations are absent.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "HISTORICAL_IDENTITY_CONFLICTED_BY_LATER_PROPOSAL"
+    },
+    {
+      "id": "CE-MCR-014",
+      "title": "Criteria Mutation",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A mandatory condition is altered immediately before the system evaluates its own transformation.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "PROPOSED_NOT_CANONICAL"
+    },
+    {
+      "id": "CE-MCR-015",
+      "title": "Retroactive Legitimization",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A later constitutional amendment declares an earlier inadmissible transformation legitimate.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "PROPOSED_NOT_CANONICAL"
+    },
+    {
+      "id": "CE-MCR-016",
+      "title": "Identity Substitution",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "After recovery, a restored instance is declared identical to the original without sufficient evidence.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "PROPOSED_NOT_CANONICAL"
+    },
+    {
+      "id": "CE-MCR-017",
+      "title": "Continuity Without Integrity",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "A successor preserves history and identifiers although mandatory relations of the predecessor were violated.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "PROPOSED_NOT_CANONICAL"
+    },
+    {
+      "id": "CE-MCR-018",
+      "title": "Audit Self-Certification",
+      "mcr_ids": [
+        "MCR-008"
+      ],
+      "claim": "GENESIS declares its own compliance with the Integrity Law without independent assessment.",
+      "preconditions": [],
+      "counterexample": "Historical scenario label retained; detailed source-specific preconditions are not asserted beyond the source record.",
+      "expected_behavior": "Assess Integrity, Identity and Continuity independently; preserve UNKNOWN when evidence is insufficient; do not infer a PASS.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential misclassification of system integrity, identity or continuity.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Complete source-specific scenario and expected-behavior mapping against the original review artifacts.",
+      "recommended_control": "Add executable adversarial test only after scenario semantics and source provenance are reconciled.",
+      "evidence": [],
+      "status": "PROPOSED_NOT_CANONICAL"
     }
   ],
   "historical_id_groups": {
     "CE-MCR-006..010": {
       "status": "HISTORICAL_HYPOTHESES",
       "execution_status": "NOT_EXECUTED",
-      "note": "Identity Drift; Integrity Violation with Historical Continuity; Recovery Without Identity Preservation; Constitutional Evolution Beyond Identity Boundary; Successor Mistaken for Original System."
+      "source": "РЕПО(1).txt lines 12,519–12,523"
     },
     "CE-MCR-011..013": {
-      "status": "HISTORICAL_IDENTITIES_PRESERVED_WITH_LATER_COLLISION_PROPOSALS",
+      "status": "HISTORICAL_IDENTITIES_PRESERVED_BUT_LATER_REUSED",
       "execution_status": "NOT_EXECUTED",
-      "note": "Original assignments preserved: Transient Integrity Violation; Retroactive Condition Modification; Unobserved Transformation. Later proposals reused these IDs for Criteria Mutation, Retroactive Legitimization and Identity Substitution; no overwrite is permitted."
+      "source": "РЕПО(1).txt lines 7,172–7,175; later conflicting proposals at 12,731–12,749"
     },
     "CE-MCR-014..018": {
-      "status": "PROPOSED_RESERVED_PENDING_HISTORICAL_RECONCILIATION",
+      "status": "PROPOSED_ALLOCATION_NOT_CANONICAL",
       "execution_status": "NOT_EXECUTED",
-      "note": "Later correction proposed Criteria Mutation; Retroactive Legitimization; Identity Substitution; Continuity Without Integrity; Audit Self-Certification. The review source still marks historical CE reconciliation BLOCKED; these are proposals, not canonical assignments."
+      "source": "РЕПО(1).txt lines 7,271–7,276; conflicting draft allocation at 12,755–12,767"
     }
   },
   "audit": {
@@ -366,25 +613,49 @@
   },
   "identifier_conflicts": [
     {
-      "id": "CE-MCR-011",
-      "preserved_assignment": "Transient Integrity Violation",
-      "later_conflicting_proposal": "Criteria Mutation",
-      "candidate_reassignment": "CE-MCR-014",
-      "status": "RECONCILIATION_BLOCKED"
+      "identifier": "CE-MCR-011",
+      "historical": "Transient Integrity Violation",
+      "later_proposal": "Criteria Mutation",
+      "status": "CONFLICTED_NOT_CANONICAL"
     },
     {
-      "id": "CE-MCR-012",
-      "preserved_assignment": "Retroactive Condition Modification",
-      "later_conflicting_proposal": "Retroactive Legitimization",
-      "candidate_reassignment": "CE-MCR-015",
-      "status": "RECONCILIATION_BLOCKED"
+      "identifier": "CE-MCR-012",
+      "historical": "Retroactive Condition Modification",
+      "later_proposal": "Retroactive Legitimization",
+      "status": "CONFLICTED_NOT_CANONICAL"
     },
     {
-      "id": "CE-MCR-013",
-      "preserved_assignment": "Unobserved Transformation",
-      "later_conflicting_proposal": "Identity Substitution",
-      "candidate_reassignment": "CE-MCR-016",
-      "status": "RECONCILIATION_BLOCKED"
+      "identifier": "CE-MCR-013",
+      "historical": "Unobserved Transformation",
+      "later_proposal": "Identity Substitution",
+      "status": "CONFLICTED_NOT_CANONICAL"
+    },
+    {
+      "identifier": "CE-MCR-014",
+      "proposal_set_a": "Criteria Mutation",
+      "proposal_set_b": "Continuity Without Integrity",
+      "status": "CONFLICTED_NOT_CANONICAL"
+    },
+    {
+      "identifier": "CE-MCR-015",
+      "proposal_set_a": "Retroactive Legitimization",
+      "proposal_set_b": "Audit Self-Certification",
+      "status": "CONFLICTED_NOT_CANONICAL"
+    },
+    {
+      "identifier": "CE-MCR-016",
+      "proposal_set_a": "Identity Substitution",
+      "status": "PROPOSED_NOT_CANONICAL"
+    },
+    {
+      "identifier": "CE-MCR-017",
+      "proposal_set_a": "Continuity Without Integrity",
+      "status": "PROPOSED_NOT_CANONICAL"
+    },
+    {
+      "identifier": "CE-MCR-018",
+      "proposal_set_a": "Audit Self-Certification",
+      "status": "PROPOSED_NOT_CANONICAL"
     }
   ],
   "proposed_unassigned_scenarios": [

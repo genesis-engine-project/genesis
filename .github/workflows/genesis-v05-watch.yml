@@ -42,6 +42,10 @@ jobs:
         run: python3 -m unittest -v test_constitutional_review_register
       - name: MCR counterexample register identity and epistemic status
         run: python3 -m unittest -v test_mcr_counterexample_register
+      - name: Append-only constitutional identifier ledger
+        run: python3 -m unittest -v test_identifier_ledger
+      - name: GENESIS MCR v0.3.0 package and method invariants
+        run: python3 -m unittest -v test_mcr_v030
       - name: Сквозной GENESIS CORE v0.9 — Decree → Authority → Runtime → Witness → Release
         run: python3 -m unittest -v test_genesis_core_v09
       - name: GENESIS Core checkpointed replay and safe recovery

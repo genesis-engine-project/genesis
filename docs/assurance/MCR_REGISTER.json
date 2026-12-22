@@ -11,14 +11,23 @@
     ]
   },
   "review": {
-    "artifact": "GENESIS_MODEL_CONSISTENCY_REVIEW.md",
-    "version": "0.2.1",
-    "status": "DRAFT_REVIEW_IN_PROGRESS",
+    "artifact": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
+    "version": "0.3.0",
+    "status": "METHOD_DRAFT_NOT_RATIFIED",
     "source_baseline": "NOT_ESTABLISHED",
-    "execution": "PARTIAL_NOT_COMPLETED",
+    "execution": "NOT_RUN_SOURCE_MODEL_BASELINE_NOT_ESTABLISHED",
     "independent_challenge": "PENDING",
     "ratification": "NOT_REQUESTED",
-    "implementation_authorization": "NOT_GRANTED"
+    "implementation_authorization": "NOT_GRANTED",
+    "prior_versions": [
+      {
+        "version": "0.2.1",
+        "status": "DRAFT_REVIEW_IN_PROGRESS",
+        "source": "embedded in РЕПО(1).txt; exact standalone original bytes not independently baselined",
+        "findings": "IR-001..IR-010 recorded; source-specific review blocked",
+        "disposition": "preserved as historical input; not overwritten"
+      }
+    ]
   },
   "reserved_ids": [
     "MCR-009",
@@ -80,19 +89,96 @@
       "question": "Preserve and assess actual history of states/transitions, violations, observation gaps, restoration and criteria changes.",
       "status": "AGREED_REVIEW_REQUIREMENT_FORMAL_VALIDATION_AND_SOURCE_EXAMINATION_NOT_COMPLETED",
       "subclauses": [
-        "MCR-012.01",
-        "MCR-012.02",
-        "MCR-012.03",
-        "MCR-012.04",
-        "MCR-012.05",
-        "MCR-012.06",
-        "MCR-012.07",
-        "MCR-012.08",
-        "MCR-012.09",
-        "MCR-012.10",
-        "MCR-012.11",
-        "MCR-012.12",
-        "MCR-012.13"
+        {
+          "id": "MCR-012.01",
+          "title": "Definition of Integrity Conditions",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.02",
+          "title": "Temporal Integrity Preservation",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.03",
+          "title": "Identity Boundary",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.04",
+          "title": "Continuity Relationship",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.05",
+          "title": "Transformation Authorization",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.06",
+          "title": "Integrity Violation Handling",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.07",
+          "title": "Recovery Identity Verification",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.08",
+          "title": "Constitutional Evolution",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.09",
+          "title": "Independent Assessment",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        },
+        {
+          "id": "MCR-012.10",
+          "title": "Historical Transformation Evidence",
+          "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
+        }
+      ],
+      "subclause_proposals": [
+        {
+          "proposal_id": "MCR012-SUBCLAUSE-SET-A",
+          "source": "РЕПО(1).txt lines 7,172–7,175",
+          "status": "HISTORICAL_PROPOSAL_PRESERVED",
+          "records": [
+            {
+              "id": "MCR-012.11",
+              "title": "Temporal Evidence Integrity"
+            },
+            {
+              "id": "MCR-012.12",
+              "title": "Observation Gap Handling"
+            },
+            {
+              "id": "MCR-012.13",
+              "title": "Historical Evaluation Preservation"
+            }
+          ]
+        },
+        {
+          "proposal_id": "MCR012-SUBCLAUSE-SET-B",
+          "source": "РЕПО(1).txt lines 13,080–13,084; reflected in v0.2.1 draft",
+          "status": "CONFLICTED_NOT_CANONICAL",
+          "records": [
+            {
+              "id": "MCR-012.11",
+              "title": "Evidence Sufficiency"
+            },
+            {
+              "id": "MCR-012.12",
+              "title": "Violation Interval Reconstruction"
+            },
+            {
+              "id": "MCR-012.13",
+              "title": "Auditor Independence Verification"
+            }
+          ]
+        }
       ]
     },
     {
@@ -130,6 +216,24 @@
       "title": "Independent Law Verification",
       "question": "Whether assessment of the Law of Integrity Preservation is bounded, contestable, evidence-based and not self-certified.",
       "status": "OPEN_NOT_SOURCE_VERIFIED"
+    },
+    {
+      "id": "MCR-009",
+      "title": "UNRESOLVED HISTORICAL DEFINITION",
+      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
+    },
+    {
+      "id": "MCR-010",
+      "title": "UNRESOLVED HISTORICAL DEFINITION",
+      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
+    },
+    {
+      "id": "MCR-011",
+      "title": "UNRESOLVED HISTORICAL DEFINITION",
+      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
     }
   ],
   "ci_invariants": {
@@ -229,5 +333,19 @@
   "review_integrity_separate_requirement": {
     "status": "REQUIRED_CROSS_CUTTING_REVIEW",
     "note": "Integrity of the Review and audit process must not disappear into MCR-012.13; preserve it as a separate review-integrity assessment."
+  },
+  "identifier_governance": {
+    "ledger": "docs/assurance/IDENTIFIER_LEDGER.jsonl",
+    "rule": "Identifier labels are immutable. Conflicting proposals remain separately recorded; no canonical allocation is inferred.",
+    "conflicts": [
+      "MCR-012.11",
+      "MCR-012.12",
+      "MCR-012.13",
+      "CE-MCR-011",
+      "CE-MCR-012",
+      "CE-MCR-013",
+      "CE-MCR-014",
+      "CE-MCR-015"
+    ]
   }
 }
