@@ -76,13 +76,13 @@
     },
     {
       "id": "distributed_v09.py",
-      "uri": "repo-file:distributed_v09.py@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
-      "sha256": "7a2acb53ce3f5ea74bc560c2a6c6dbe64cebf1044fce7ecdeb5fa208808da33a"
+      "uri": "repo-file:distributed_v09.py@8b4bd01fbcd2d908697d563ef53ff346c618743412428dda731fa7f0261d0b82",
+      "sha256": "1f1dd65da360bd7282a8267a3934e6393826525b59bf53adccd11116af6a41bd"
     },
     {
       "id": "test_distributed_v09.py",
-      "uri": "repo-file:test_distributed_v09.py@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
-      "sha256": "758fa76abe250872df63e3142a1030926dff6890f438162e94722ac4b00adc94"
+      "uri": "repo-file:test_distributed_v09.py@8b4bd01fbcd2d908697d563ef53ff346c618743412428dda731fa7f0261d0b82",
+      "sha256": "ac863d74ba716db4e3cdf7dd6bf6ee2c5e3ed63ca288ded75c3f0a9f157d3e0c"
     },
     {
       "id": "sandbox_execution_v01.py",
@@ -138,6 +138,16 @@
       "id": "genesis_core_v09.py",
       "uri": "repo-file:genesis_core_v09.py@a228de26ad7c3c15a87692459bf99e76b13f1d3a456c04b3bbeb6f0790432b57",
       "sha256": "fc02fe9d0ae50de2e9a1398c4acc17d6ff74a7f98bfe23644bbd632b50e81bd2"
+    },
+    {
+      "id": "visual_qa_v09.py",
+      "uri": "repo-file:visual_qa_v09.py@8b4bd01fbcd2d908697d563ef53ff346c618743412428dda731fa7f0261d0b82",
+      "sha256": "0ae705e09883e0cb3b191a2f2431bc69c9342ab9759c4334c11ebc0694144122"
+    },
+    {
+      "id": "test_visual_qa_v09.py",
+      "uri": "repo-file:test_visual_qa_v09.py@8b4bd01fbcd2d908697d563ef53ff346c618743412428dda731fa7f0261d0b82",
+      "sha256": "3c8a83fb30bff9993276e4a4246318fe61095f14166f242dd67f51ec6a96c0d4"
     }
   ],
   "registers": [
