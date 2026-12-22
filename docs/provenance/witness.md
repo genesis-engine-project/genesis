@@ -21,3 +21,12 @@
 - `rtynbirf/nous@9bc2144d262ca291e53c082365397af53ae8f2b7` provides a full SHA-256 canonical-JSON evidence ledger and tests for tampering/deletion. The ledger states that Git history is its external anchor and signature is deferred.
 - Decision: use as an independent-format differential test candidate; do not treat it as a trusted external checkpoint service or a complete semantic Witness.
 - Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-LEDGER-NOUS-001`.
+
+
+## Target-native independent Witness v0.1 (Core v0.9)
+
+- Implementation: `independent_witness_v01.py`; integration: `genesis_core_v09.py`.
+- It does not import the runtime's event-chain verifier. It recomputes canonical event hashes, validates sequence/previous-hash/run bindings, recomputes artifact record/content hashes and binds Evidence to the exact artifact.
+- Media verification independently reads the exact final file, computes SHA-256 and invokes ffprobe to verify video/audio stream presence and duration. It does not reuse the producer's QA verdict.
+- Tests: `test_genesis_core_v09.py`, `test_genesis_core_media_v09.py`; CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS.
+- Status: PARTIAL. The verifier is a separate implementation but executes in the same process and trust domain. External checkpoint custody is an injected interface, not a deployed service. It verifies technical structure, not semantics, aesthetics, rights or editorial truth.

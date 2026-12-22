@@ -22,3 +22,12 @@
 - Finding: runtime semantics are a strong comparison candidate (UNKNOWN recovery, postcondition verification, NotExecuted-only failover). The SQLite ledger has WAL/FULL and checkpoint methods, but it imports canonicalization/hash from the runtime module and the inspected test suite does not exercise the SQLite class.
 - `rtynbirf/runtime-protocol@11c8c428504a49067ab93cd6900261cfaa3afa3f` is a mathematical phase-transition model; its own source docstring says the coefficients are not operationalized on real data and the integrator is Euler/demo-scale. It is not admitted as an execution-runtime donor.
 - Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-RUNTIME-SINGULAR-001` and `#SRC-RUNTIME-PROTOCOL-MODEL-001`.
+
+
+## Core v0.9 runtime composition
+
+- `genesis_core_v09.py` composes the existing planner and runtime with mandatory Decree/Authority preflight, canonical hash-chained events, persistent Artifact Registry, independent Witness and release manifest.
+- Each journal is exclusive-created; events are appended and fsynced. Evidence, manifest, release and reconstructed state are persisted in a per-run Evidence Bundle.
+- Automatic retries are intentionally disabled in Core until `execution_supervisor_v01` provides independently verified `NOT_EXECUTED` evidence bound to the exact worker/execution/attempt.
+- Generic and real-media sandbox integration tests pass in CI run [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858).
+- Status: PARTIAL. Process-kill resume, idempotent external side effects, OS sandbox and multi-host recovery are not proven.

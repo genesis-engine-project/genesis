@@ -15,3 +15,12 @@
 - Finding: Decree is checked before policy only when a log is attached. The source explicitly permits `set_decree_log(None)`; its test expects execution to CONFIRMED with no DecreeLog. This contradicts mandatory Decree verification in the target contract.
 - Decision: candidate retained for comparison; direct adoption is BLOCKED until an adapter makes absent Decree state fail closed and negative tests prove the invariant.
 - Full pin and evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-DECREE-RUNTIME-001`.
+
+
+## Core v0.9 execution and release enforcement
+
+- `genesis_core_v09.execute_genesis` verifies Decree and Authority before planning or worker execution. Missing Decree and invalid Authority signature block before a worker can run.
+- Decree scope covers `action:release` and every required output. Authority policy and decision must separately authorize `execute` and `release`; execution may finish while release remains HOLD if release scope is absent.
+- Signature verification remains injected. Test fixtures use test-only verifier callbacks; no production key manager or signer trust root is claimed.
+- Negative evidence: `test_genesis_core_v09.py` absent Decree, invalid signature and missing release-scope tests; CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS.
+- Status: PARTIAL; production key lifecycle and external signer attestation remain ABSENT.

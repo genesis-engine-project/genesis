@@ -54,7 +54,7 @@ Current production pause is a hard blocker. No synthetic test, PR, or technical 
 | A | Full account inventory: repositories, refs, releases, trees, workflows, licenses, checksums | PARTIAL / RUNNING | Complete live audit artifact, then close dependency, secret and license-file dimensions |
 | B | Functional capability passports for all mechanisms and alternatives | PARTIAL | Inspect code, calls, tests, CI and runtime evidence for all 92 repositories |
 | C | Canonical contracts v0.1 with property/negative tests and compatibility mappings | PARTIAL | Exact-head CI pass, cross-module integration and differential tests |
-| D | Minimal Core: Intent, Authority, Decree, Journal, State, Runtime, Registry, Supervisor, Witness, Evidence | PARTIAL | Decree verification, deterministic state replay, and queue failover integration now require independently verified NOT_EXECUTED evidence before requeue; still required: independent checkpoint custody, process-level supervision beyond shared-filesystem workers, and controlled fault/recovery acceptance |
+| D | Minimal Core: Intent, Authority, Decree, Journal, State, Runtime, Registry, Supervisor, Witness, Evidence | PARTIAL | Core v0.9 runs generic and real-ffmpeg sandbox paths through Decree/Authority/Runtime/Journal/Artifact/Witness/Release. Still required: external checkpoint custody, production signer/key lifecycle, OS process isolation, interruption/resume and process-level fault recovery |
 | E | Resolve duplicates, harden sandbox/fail-closed, external journal checkpoints | NOT_RUN / PARTIAL | Comparative tests, independent checker and trusted external checkpoint |
 | F | Real production artifact with Run Manifest and independent technical/semantic/artistic QA | BLOCKED | Current production pause remains; require the explicit production gate and human sign-offs |
 | G | Self-discovered capability gap → build → sandbox → independent tests → admission | PARTIAL | Admission contract exists; full discovery/build/sandbox/activation/revocation cycle remains |
@@ -91,3 +91,12 @@ The detailed implementation requirements are defined in [ENGINEERING_PLAYBOOK_v1
 - Telemetry is correlated end-to-end but never substitutes for raw evidence; secrets and personal data are redacted.
 - DORA delivery metrics and GENESIS outcome metrics are used for improvement, never as acceptance shortcuts.
 
+
+
+## Core v0.9 evidence — Gate D remains PARTIAL
+
+- Exact code revision: `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`; CI run [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS.
+- Positive path: signed test-only Decree and Authority callbacks → one DAG worker → content-addressed artifact → independent Witness → manifest and external checkpoint adapter contract → Release.
+- Negative paths: absent Decree, invalid Authority signature, missing release scope, missing checkpoint, worker failure, event mutation and unsafe retry request.
+- Media path: actual ffmpeg creates a synthetic H.264/AAC master; a separate Witness re-hashes the final file and independently runs ffprobe. The canonical production release remains HOLD.
+- Tests use test-only signers and a test checkpoint adapter. They do not prove production key custody, independent infrastructure, OS sandboxing, interruption recovery or a real project film.

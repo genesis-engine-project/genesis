@@ -54,7 +54,9 @@
       "target": [
         "runtime_v06.py",
         "real_video_runtime_v08.py",
-        "genesis_contracts_v01.py"
+        "genesis_contracts_v01.py",
+        "decree_verification_v01.py",
+        "genesis_core_v09.py"
       ],
       "source_candidates": [
         "rtynbirf/polymath-os",
@@ -64,12 +66,15 @@
       "implementation_status": "PARTIAL",
       "runtime_use": "PARTIAL",
       "tests": [
-        "test_genesis_contracts_v01.py"
+        "test_genesis_contracts_v01.py",
+        "test_decree_verification_v01.py",
+        "test_genesis_core_v09.py"
       ],
       "provenance": "docs/provenance/authority.md",
       "limitations": [
         "legacy approval strings are not authenticated signatures",
-        "trusted key policy and revocation are not implemented"
+        "trusted key policy and revocation are not implemented",
+        "Core enforces execute/release scopes, but production key lifecycle remains absent"
       ],
       "source_evidence_ids": [
         "SRC-DECREE-RUNTIME-001"
@@ -81,7 +86,9 @@
       "domain": "runtime",
       "target": [
         "runtime_v06.py",
-        "distributed_v09.py"
+        "distributed_v09.py",
+        "genesis_core_v09.py",
+        "state_reconstruction_v01.py"
       ],
       "source_candidates": [
         "rtynbirf/polymath-os",
@@ -91,11 +98,13 @@
       "runtime_use": "OBSERVED",
       "tests": [
         "test_runtime_v06.py",
-        "test_distributed_v09.py"
+        "test_distributed_v09.py",
+        "test_genesis_core_v09.py"
       ],
       "provenance": "docs/provenance/runtime.md",
       "limitations": [
-        "distributed execution is on one shared filesystem; multi-host behavior not demonstrated"
+        "distributed execution is on one shared filesystem; multi-host behavior not demonstrated",
+        "Core automatic retries are disabled until NOT_EXECUTED supervisor evidence is integrated"
       ],
       "source_evidence_ids": [
         "SRC-DECREE-RUNTIME-001",
@@ -114,7 +123,9 @@
       "target": [
         "runtime_v06.py",
         "distributed_v09.py",
-        "genesis_contracts_v01.py"
+        "genesis_contracts_v01.py",
+        "state_reconstruction_v01.py",
+        "genesis_core_v09.py"
       ],
       "source_candidates": [
         "rtynbirf/commons",
@@ -125,11 +136,13 @@
       "tests": [
         "test_runtime_v06.py",
         "test_distributed_v09.py",
-        "test_genesis_contracts_v01.py"
+        "test_genesis_contracts_v01.py",
+        "test_genesis_core_v09.py"
       ],
       "provenance": "docs/provenance/organism.md",
       "limitations": [
-        "no independent external checkpoint; no unified cross-system memory model"
+        "no independent external checkpoint; no unified cross-system memory model",
+        "Core Evidence Bundle is durable locally; external checkpoint custody remains absent"
       ],
       "source_evidence_ids": [
         "SRC-ORGANISM-COMMONS-001",
@@ -178,7 +191,9 @@
       "target": [
         "genesis_pipeline_v07.py",
         "real_video_runtime_v08.py",
-        "media_adapters_v07.py"
+        "media_adapters_v07.py",
+        "genesis_core_v09.py",
+        "independent_witness_v01.py"
       ],
       "source_candidates": [
         "rtynbirf/genesis-v05",
@@ -188,11 +203,13 @@
       "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
       "tests": [
         "test_one_run_real_media_v07.py",
-        "test_real_video_runtime_v08.py"
+        "test_real_video_runtime_v08.py",
+        "test_genesis_core_media_v09.py"
       ],
       "provenance": "docs/provenance/production.md",
       "limitations": [
-        "project-wide pause blocks real production; synthetic test media is not a finished film"
+        "project-wide pause blocks real production; synthetic test media is not a finished film",
+        "Core media path is sandbox-only and uses synthetic test media; production pause remains active"
       ],
       "source_evidence_ids": [
         "SRC-PRODUCTION-GENESIS-001",
@@ -207,7 +224,9 @@
         "witness_v05.py",
         "visual_qa_v09.py",
         "real_video_runtime_v08.py",
-        "genesis_contracts_v01.py"
+        "genesis_contracts_v01.py",
+        "independent_witness_v01.py",
+        "genesis_core_v09.py"
       ],
       "source_candidates": [
         "rtynbirf/nemoy-svidetel",
@@ -220,11 +239,14 @@
         "test_v05.py",
         "test_distributed_v09.py",
         "test_real_video_runtime_v08.py",
-        "test_genesis_contracts_v01.py"
+        "test_genesis_contracts_v01.py",
+        "test_genesis_core_v09.py",
+        "test_genesis_core_media_v09.py"
       ],
       "provenance": "docs/provenance/witness.md",
       "limitations": [
-        "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review"
+        "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review",
+        "Independent implementation is same-process; no separate trust-domain service or checkpoint backend"
       ],
       "source_evidence_ids": [
         "SRC-WITNESS-NEMOY-001",
@@ -307,6 +329,45 @@
       ],
       "reclassified_sources": [
         "rtynbirf/polymath-gen — creative prompt-pattern evolution from run reports; not autonomous worker/capability admission"
+      ]
+    },
+    {
+      "id": "CAP-CORE-001",
+      "name": "Canonical GENESIS Core execution and release orchestration",
+      "domain": "core",
+      "target": [
+        "genesis_core_v09.py",
+        "independent_witness_v01.py",
+        "genesis_contracts_v01.py",
+        "decree_verification_v01.py",
+        "planner_v06.py",
+        "runtime_v06.py",
+        "state_reconstruction_v01.py",
+        "genesis_pipeline_v07.py",
+        "media_adapters_v07.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/genesis-v05"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
+      "tests": [
+        "test_genesis_core_v09.py",
+        "test_genesis_core_media_v09.py",
+        "test_one_run_real_media_v07.py"
+      ],
+      "provenance": "docs/provenance/core.md",
+      "limitations": [
+        "external checkpoint writer/verifier is an injected interface",
+        "production signing/key lifecycle is not implemented",
+        "media execution is path-confined but not OS-sandboxed",
+        "production pause forces canonical release HOLD",
+        "automatic retries remain disabled until NOT_EXECUTED supervisor proof is integrated",
+        "semantic and artistic QA are separate and not part of this technical Witness"
+      ],
+      "source_evidence_ids": [
+        "SRC-PRODUCTION-GENESIS-001",
+        "SRC-DECREE-RUNTIME-001"
       ]
     }
   ],

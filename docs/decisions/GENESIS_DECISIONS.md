@@ -136,3 +136,13 @@ story architecture).
 ### 11.6. Этапность и обратимость
 
 Переходы между этапами и gates выполняются по доказательствам, а не по календарю или номеру. Разрешены параллельные ветви исследования, повторные проверки, возврат к предыдущему состоянию и пересмотр решений с сохранением прежней версии и причинной истории.
+
+
+### 11.7. GENESIS CORE v0.9 — fail-closed integration boundary
+
+- Decree and Authority are separate mandatory gates before execution. Release requires explicit release scope in both the Decree and Authority policy/decision.
+- A technically accepted run is not automatically released. A separately held external checkpoint must bind run ID, event sequence/head, reconstructed state hash and Run Manifest hash.
+- Automatic retry is disabled until independent `NOT_EXECUTED` evidence is integrated into the runtime. Lease expiry or timeout alone never authorizes a repeated side effect.
+- The media adapter is sandbox-only while the production pause is active. A sandbox RELEASE_CANDIDATE is not a production RELEASE; the canonical release remains HOLD.
+- The independent Witness is a separate implementation, but same-process execution is not claimed to be a separate trust domain.
+- This increment is a target-native composition of existing mechanisms; no external donor is selected as the final core.
