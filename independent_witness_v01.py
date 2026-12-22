@@ -46,6 +46,18 @@ def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
     for index, event in enumerate(events):
         if not isinstance(event, Mapping):
             return {"status": "FAIL", "index": index, "reason": "event_not_object"}
+        required_fields = {
+            "schema", "schema_version", "event_id", "run_id", "sequence",
+            "kind", "actor", "occurred_at", "payload",
+            "previous_event_hash", "event_hash",
+        }
+        if set(event) != required_fields:
+            return {"status": "FAIL", "index": index, "reason": "event_field_set_mismatch"}
+        if (not isinstance(event.get("kind"), str) or not event["kind"].strip()
+                or not isinstance(event.get("actor"), str) or not event["actor"].strip()
+                or not isinstance(event.get("occurred_at"), str) or not event["occurred_at"].strip()
+                or not isinstance(event.get("payload"), Mapping)):
+            return {"status": "FAIL", "index": index, "reason": "event_required_field_invalid"}
         if event.get("sequence") != index or isinstance(event.get("sequence"), bool):
             return {"status": "FAIL", "index": index, "reason": "sequence_gap"}
         if event.get("schema") != "genesis.event" or event.get("schema_version") != SCHEMA_VERSION:
