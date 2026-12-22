@@ -37,7 +37,7 @@
     {
       "id": "sandbox_worker_adapter_v01.py",
       "uri": "repo-file:sandbox_worker_adapter_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "14d0fad71c1264c2497ee422578b3d006f30165ba9b1bc012f99a58cf5160c83"
+      "sha256": "1c704c0acc006a86b45064fd7adca6e142c1a0fc1a1617e7c96ca3f50668da34"
     },
     {
       "id": "runtime_v06.py",
@@ -47,7 +47,7 @@
     {
       "id": "test_sandbox_worker_adapter_v01.py",
       "uri": "repo-file:test_sandbox_worker_adapter_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "d4e4542670b4d7129e54550954904d3e9a5891f331873bc8fd45b4b1cbe311f4"
+      "sha256": "f32c87b77e32696298182df4f6e226ecea492af849b977f5fdd985dacf66d683"
     },
     {
       "id": "CORE_MANIFEST.md",
@@ -97,12 +97,12 @@
     {
       "id": "independent_witness_v01.py",
       "uri": "repo-file:independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "38cad5e2ad7ebd58299d2f473c943b60d1f1356fca23a8c20a64439f82df0546"
+      "sha256": "072b2eeff1c4b456fe036035825acc8adc2a7550425c3d96d62068eea2302f28"
     },
     {
       "id": "test_independent_witness_v01.py",
       "uri": "repo-file:test_independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "88d10ec250e1f1125682a9b07c15e876275bc992e54f9b54cfc43848467c77f1"
+      "sha256": "f08722b13d5ea1f3c7a327dcd01b8caaa30828ad100c62ebfdc13e85fbea37ec"
     },
     {
       "id": "test_genesis_core_v09.py",
