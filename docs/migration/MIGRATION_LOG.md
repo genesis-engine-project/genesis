@@ -100,3 +100,14 @@
 | 2026-12-22 | Independent Witness numeric-boundary and sandbox bind-mount permission hardening | target-native | `independent_witness_v01.py`, `test_independent_witness_v01.py`, `sandbox_worker_adapter_v01.py`, `test_sandbox_worker_adapter_v01.py`, `.github/workflows/genesis-v05-watch.yml` | Implemented on PR #7 branch; exact-head CI pending at time of record |
 
 | 2026-12-22 | Production audio path symlink escape prevention | target-native | `real_video_engine.py`, `test_real_video_engine_contract.py`; production-contract workflow discovers the full test module family | Implemented on PR #7 branch; exact-head CI pending |
+
+
+## 2026-12-22 — provenance-preserving source journal import adapter
+
+- Source candidate: `rtynbirf/commons@d3d5793de44cd19c13b1137465239102b4b814b8`.
+- Inspected source journal blob: `blood/journal.py` @ `37f7b11077cd88dd102c4760b21f6289222121e6`; source envelope canonicalization is recorded in `SOURCE_CAPABILITY_EVIDENCE.json` as part of `SRC-ORGANISM-COMMONS-001`.
+- Target implementation: `source_event_import_v01.py`; state replay extension: `state_reconstruction_v01.py` (`SOURCE_EVENT_IMPORTED`).
+- Behavior: preserve the original envelope as opaque data, bind it to repository/commit/path/blob identity and a canonical SHA-256 digest, and include only provenance metadata in reconstructed state.
+- Explicit non-claims: source JSON Schema validity, source event truth, idempotency equivalence, runtime equivalence and migration acceptance are not established by this adapter.
+- Tests: `test_state_reconstruction_v01.py` — exact provenance preservation, no semantic promotion, digest mismatch, duplicate identity and unsafe path.
+- Status: IMPLEMENTED IN PR #12; exact-head CI pending.
