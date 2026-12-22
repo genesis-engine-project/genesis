@@ -21,7 +21,7 @@
       "title": "Determine and resolve the cause of GitHub Actions jobs failing before their first step",
       "status": "BLOCKED_UNKNOWN",
       "owner": "account_admin",
-      "note": "Exact-head workflow jobs returned zero steps; job logs unavailable. Billing/spending-limit cause is not yet independently evidenced."
+      "note": "Exact-head jobs have zero steps and logs are unavailable; root cause remains UNKNOWN. Billing is not established by current evidence."
     },
     {
       "id": "S0.2",
