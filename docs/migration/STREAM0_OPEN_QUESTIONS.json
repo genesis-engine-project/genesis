@@ -6,8 +6,8 @@
     {
       "id": "Q-CI-BILLING",
       "text": "Why are required GitHub Actions checks red or not started?",
-      "status": "ANSWERED_BLOCKED",
-      "answer": "Billing/spending limit prevents job start (annotation on check-runs).",
+      "status": "BLOCKED_UNKNOWN",
+      "answer": "Exact-head GitHub Actions jobs fail before their first step; jobs endpoint reports no steps and log download is unavailable. Billing/spending-limit is not independently evidenced and remains a hypothesis.",
       "close_condition": "Successful required workflow runs on exact PR #7 head SHA",
       "owner": "account_admin"
     },
@@ -22,8 +22,8 @@
     {
       "id": "Q-PROTECTION",
       "text": "Is main branch protection active?",
-      "status": "ANSWERED_BLOCKED",
-      "answer": "Native protection API 403 on private free plan.",
+      "status": "BLOCKED_UNVERIFIED",
+      "answer": "Protection API request was denied to the connected integration. This does not establish whether protection is absent, whether the repository plan blocks it, or whether an administrator can configure it. Admin-level verification required.",
       "close_condition": "Protection/ruleset enabled OR manual gate document adopted",
       "owner": "account_admin"
     },
@@ -38,8 +38,8 @@
     {
       "id": "Q-RELEASE",
       "text": "Is production release authorized?",
-      "status": "ANSWERED_DENY",
-      "answer": "Default DENY under RELEASE_POLICY_v1.0; merge is not release.",
+      "status": "DENY_RECORDED",
+      "answer": "Default DENY is recorded by RELEASE_POLICY_v1.0; this is a safe release posture, not completion of release authorization.",
       "close_condition": "Scoped ALLOW decision with authority+evidence",
       "owner": "release_authority"
     },
