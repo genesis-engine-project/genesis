@@ -1,0 +1,82 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from integrity_criteria_registry_v01 import CriteriaRegistry, validate_criteria
+
+
+def criteria(version="1.0.0", description="Authority cannot change"):
+    return {
+        "schema": "genesis.integrity-criteria", "schema_version": "1.0.0",
+        "criteria_id": "GENESIS-CORE", "version": version,
+        "boundary": "intent, authority, decree, journal, state, execution, evidence",
+        "identity_rule": "same system identity across every observed transition",
+        "continuity_rule": "lineage relation between distinct system instances",
+        "model_scope": "finite observed execution trace",
+        "allowed_environment": "explicitly declared per transition",
+        "falsification_conditions": "any mandatory predicate false or trace discontinuity",
+        "conditions": [
+            {"condition_id": "authority-stable", "kind": "mandatory",
+             "description": description, "rule": "target.authority_id == source.authority_id"},
+            {"condition_id": "budget", "kind": "change_within_limits",
+             "description": "resource use remains bounded", "rule": "0 <= target.used <= env.limit"},
+        ],
+    }
+
+
+class CriteriaRegistryTests(unittest.TestCase):
+    def test_append_and_reload_preserves_hash_chained_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "criteria-ledger.json"
+            registry = CriteriaRegistry(path)
+            first = registry.append(criteria())
+            second = registry.append(criteria("1.1.0", "Authority principal remains stable"))
+            loaded = CriteriaRegistry(path)
+            self.assertEqual(loaded.verify()["status"], "PASS")
+            self.assertEqual(loaded.entries[0]["entry_hash"], first["entry_hash"])
+            self.assertEqual(loaded.entries[1]["entry_hash"], second["entry_hash"])
+
+    def test_same_version_cannot_be_redefined(self):
+        registry = CriteriaRegistry()
+        registry.append(criteria())
+        with self.assertRaisesRegex(ValueError, "immutable"):
+            registry.append(criteria(description="Retroactively weaken authority rule"))
+
+    def test_version_must_increase(self):
+        registry = CriteriaRegistry()
+        registry.append(criteria("1.1.0"))
+        with self.assertRaisesRegex(ValueError, "increase monotonically"):
+            registry.append(criteria("1.0.1"))
+
+    def test_duplicate_condition_ids_and_missing_mandatory_are_rejected(self):
+        duplicate = criteria()
+        duplicate["conditions"][1]["condition_id"] = "authority-stable"
+        with self.assertRaisesRegex(ValueError, "unique"):
+            validate_criteria(duplicate)
+        optional_only = criteria()
+        optional_only["conditions"] = [dict(optional_only["conditions"][1], kind="optional")]
+        with self.assertRaisesRegex(ValueError, "mandatory"):
+            validate_criteria(optional_only)
+
+    def test_tampered_persisted_history_fails_on_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.json"
+            registry = CriteriaRegistry(path)
+            registry.append(criteria())
+            payload = json.loads(path.read_text())
+            payload["entries"][0]["criteria"]["boundary"] = "silently changed"
+            path.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "verification failed"):
+                CriteriaRegistry(path)
+
+    def test_history_is_detached_from_callers(self):
+        registry = CriteriaRegistry()
+        entry = registry.append(criteria())
+        entry["criteria"]["boundary"] = "caller mutation"
+        self.assertEqual(registry.verify()["status"], "PASS")
+        self.assertNotEqual(registry.entries[0]["criteria"]["boundary"], "caller mutation")
+
+
+if __name__ == "__main__":
+    unittest.main()
