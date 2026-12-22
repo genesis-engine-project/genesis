@@ -171,7 +171,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
                 "reviewed_at": "2026-12-22T12:00:00Z", "status": "ACCEPTED",
                 "interpretation": {
                     "statement": "The produced master satisfies the declared intent.",
-                    "assumptions": [], "constraints_preserved": [],
+                    "assumptions": [], "constraints_preserved": list(intent.get("constraints", {}).keys()),
                     "unresolved_ambiguities": [],
                 },
                 "claims": [{

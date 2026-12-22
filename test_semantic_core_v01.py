@@ -87,6 +87,13 @@ class SemanticCoreTests(unittest.TestCase):
         result=validate_semantic_assessment(INTENT,broken,expected_artifacts=ARTIFACTS,evidence_records=EVIDENCE)
         self.assertEqual(result["status"],"FAIL")
 
+    def test_missing_claim_evidence_is_unknown_not_an_internal_error(self):
+        result=validate_semantic_assessment(
+            INTENT, ASSESSMENT, expected_artifacts=ARTIFACTS, evidence_records=[]
+        )
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertTrue(result["unresolved_evidence"])
+
     def test_claim_graph_can_branch_and_merge_but_cannot_point_to_future(self):
         claims=[
             dict(ASSESSMENT["claims"][0],claim_id="root",sequence=1),

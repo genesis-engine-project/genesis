@@ -142,6 +142,7 @@ def validate_semantic_assessment(
                 raise ValueError(f"duplicate_semantic_evidence_id:{evidence_id}")
             evidence_by_id[evidence_id] = validated_evidence
 
+        unresolved_evidence = []
         for claim_id, claim in claim_by_id.items():
             for evidence_id in claim["evidence_refs"]:
                 evidence = evidence_by_id.get(evidence_id)
@@ -154,7 +155,6 @@ def validate_semantic_assessment(
         if not isinstance(artifact_reviews, list):
             raise ValueError("artifact_reviews must be a list")
         reviews_by_output = {}
-        unresolved_evidence = []
         producer_ids = {
             str(record.get("producer_id")) for record in expected_artifacts.values()
             if isinstance(record, Mapping) and record.get("producer_id") is not None
