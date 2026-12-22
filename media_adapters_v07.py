@@ -59,8 +59,10 @@ class BinaryArtifactStore:
         relative = Path(checksum[:2]) / f"{checksum}{suffix}"
         target = self.root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
+        if target.is_symlink():
+            raise ValueError("content-addressed artifact target must not be a symlink")
         if target.exists():
-            if sha256_file(target) != checksum:
+            if not target.is_file() or sha256_file(target) != checksum:
                 raise ValueError("content-address collision or corrupted stored artifact")
         else:
             fd, temp_name = tempfile.mkstemp(prefix=".artifact-", dir=str(target.parent))
@@ -95,13 +97,28 @@ class BinaryArtifactStore:
             "media_type": media,
         }
         encoded = json.dumps(stable_metadata, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+        if sidecar.is_symlink():
+            raise ValueError("immutable artifact metadata sidecar must not be a symlink")
         if sidecar.exists():
-            if sidecar.read_text(encoding="utf-8") != encoded:
+            if not sidecar.is_file() or sidecar.read_text(encoding="utf-8") != encoded:
                 raise ValueError("immutable artifact metadata conflict")
         else:
-            temp_sidecar = sidecar.with_suffix(sidecar.suffix + ".tmp")
-            temp_sidecar.write_text(encoded, encoding="utf-8")
-            os.replace(temp_sidecar, sidecar)
+            fd, temp_name = tempfile.mkstemp(prefix=".metadata-", dir=str(sidecar.parent))
+            temp_sidecar = Path(temp_name)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                # A concurrent publisher may win this race. Re-read its
+                # immutable metadata rather than overwriting a conflict.
+                try:
+                    os.link(temp_sidecar, sidecar)
+                except FileExistsError:
+                    if sidecar.is_symlink() or sidecar.read_text(encoding="utf-8") != encoded:
+                        raise ValueError("immutable artifact metadata conflict")
+            finally:
+                temp_sidecar.unlink(missing_ok=True)
         return descriptor
 
     def resolve(self, descriptor: dict) -> Path:
@@ -111,7 +128,15 @@ class BinaryArtifactStore:
         relative = Path(str(descriptor.get("uri", "")))
         if relative.is_absolute() or ".." in relative.parts or not relative.parts:
             raise ValueError("unsafe binary artifact URI")
-        path = (self.root / relative).resolve()
+        candidate = self.root / relative
+        # Reject symlinks in every path component before resolving; a valid
+        # digest must never authorize traversal through a mutable alias.
+        cursor = self.root
+        for part in relative.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ValueError("binary artifact URI must not traverse symlinks")
+        path = candidate.resolve()
         if self.root not in path.parents or not path.is_file():
             raise ValueError("binary artifact is missing or outside the store")
         if (path.stat().st_size != descriptor.get("size_bytes")

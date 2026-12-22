@@ -1,6 +1,8 @@
 import copy
 import unittest
 
+from source_candidate_reconciler import git_blob_sha
+
 from source_candidate_reconciler import reconcile
 
 
@@ -52,6 +54,28 @@ class SourceCandidateReconcilerTests(unittest.TestCase):
         c["source"]["blob_sha"] = "not-a-sha"
         with self.assertRaises(ValueError):
             reconcile(baseline(), c)
+
+    def test_verifies_actual_source_content_against_git_blob(self):
+        c = candidate()
+        content = b"def worker():\\n    return 'ok'\\n"
+        c["source"]["blob_sha"] = git_blob_sha(content)
+        result = reconcile(baseline(), c, source_content=content)
+        self.assertEqual(result["source_content_verification"]["status"], "VERIFIED")
+        self.assertTrue(result["source_content_verification"]["verified"])
+        self.assertEqual(
+            result["source_content_verification"]["observed_blob_sha"],
+            c["source"]["blob_sha"],
+        )
+
+    def test_rejects_source_content_that_does_not_match_pinned_blob(self):
+        c = candidate()
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            reconcile(baseline(), c, source_content=b"unrelated source bytes")
+
+    def test_missing_source_content_is_explicitly_unverified(self):
+        result = reconcile(baseline(), candidate())
+        self.assertEqual(result["source_content_verification"]["status"], "NOT_PROVIDED")
+        self.assertFalse(result["source_content_verification"]["verified"])
 
     def test_rejects_unknown_cycle_field(self):
         c = candidate()

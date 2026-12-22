@@ -106,6 +106,11 @@ def run_ok(p: subprocess.CompletedProcess, what: str) -> None:
         sys.exit(f"[engine] FAIL: {what}\n{p.stderr[-2000:]}")
 
 
+def serialize_json_document(payload: dict) -> str:
+    """Serialize machine-readable evidence as strict JSON with a real final newline."""
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -127,6 +132,163 @@ def master_filename(cfg: dict) -> str:
     if not isinstance(name, str) or Path(name).name != name or not name.endswith(".mp4"):
         raise ValueError("master_filename must be a safe .mp4 filename")
     return name
+
+
+def _validate_production_relative_path(relative: Path, label: str) -> None:
+    """Reject lexical traversal and symlinks that resolve outside the production root."""
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"{label} must stay inside production root")
+    root = APO.resolve(strict=True)
+    candidate = (root / relative).resolve(strict=False)
+    if candidate != root and not candidate.is_relative_to(root):
+        raise ValueError(f"{label} resolves outside production root")
+
+
+def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
+    """Validate an episode contract before any stage can mutate production files."""
+    import math
+    import re
+
+    if not isinstance(cfg, dict) or cfg.get("schema") != "genesis-episode-contract":
+        raise ValueError("unsupported episode contract schema")
+    episode_dir = cfg.get("episode_dir")
+    if not isinstance(episode_dir, str) or not re.fullmatch(r"ep[0-9]{3,}", episode_dir):
+        raise ValueError("episode_dir must match epNNN and cannot contain path components")
+    episode_no = cfg.get("episode_no")
+    if isinstance(episode_no, bool) or not isinstance(episode_no, int) or episode_no < 1:
+        raise ValueError("episode_no must be a positive integer")
+    if episode_dir != f"ep{episode_no:03d}":
+        raise ValueError("episode_dir and episode_no disagree")
+    duration = cfg.get("duration_s")
+    if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
+        raise ValueError("duration_s must be finite and positive")
+    master_filename(cfg)
+
+    art = cfg.get("art")
+    if not isinstance(art, list) or not art:
+        raise ValueError("art must be a non-empty list")
+    art_ids = set()
+    for index, item in enumerate(art):
+        if not isinstance(item, dict):
+            raise ValueError(f"art[{index}] must be an object")
+        name, spec = item.get("file"), item.get("spec")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
+            raise ValueError(f"art[{index}].file must be a safe asset identifier")
+        if name in art_ids:
+            raise ValueError(f"duplicate art identifier: {name}")
+        art_ids.add(name)
+        if not isinstance(spec, dict) or not isinstance(spec.get("composition"), str) or not spec["composition"].strip():
+            raise ValueError(f"art[{index}].spec.composition is required")
+        cast = spec.get("cast", [])
+        if not isinstance(cast, list) or any(person not in CHAR_PROMPTS for person in cast):
+            raise ValueError(f"art[{index}].spec.cast contains an unknown character")
+
+    chips = cfg.get("chips", [])
+    if not isinstance(chips, list):
+        raise ValueError("chips must be a list")
+    chip_ids = {item.get("id") for item in chips if isinstance(item, dict)}
+    scenes = cfg.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        raise ValueError("scenes must be a non-empty list")
+    shot_count = 0
+    ordered_windows = []
+    previous_scene_end = 0.0
+    for index, scene in enumerate(scenes):
+        if not isinstance(scene, dict) or not isinstance(scene.get("shots"), list) or not scene["shots"]:
+            raise ValueError(f"scenes[{index}] must contain a non-empty shots list")
+        scene_no = scene.get("n")
+        if isinstance(scene_no, bool) or not isinstance(scene_no, int) or scene_no < 1:
+            raise ValueError(f"scenes[{index}].n must be a positive integer")
+        scene_start, scene_end = scene.get("from_s"), scene.get("to_s")
+        if (any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                for v in (scene_start, scene_end))
+                or scene_start < 0 or scene_end <= scene_start or scene_end > duration + 0.02):
+            raise ValueError(f"scenes[{index}] has an invalid timeline window")
+        if abs(float(scene_start) - previous_scene_end) > 0.02:
+            raise ValueError(f"scenes[{index}] creates a gap or overlap in the scene timeline")
+        previous_scene_end = float(scene_end)
+        scene_shot_start = None
+        scene_shot_end = None
+        for shot_index, shot in enumerate(scene["shots"]):
+            label = f"scenes[{index}].shots[{shot_index}]"
+            if not isinstance(shot, dict):
+                raise ValueError(f"{label} must be an object")
+            if shot.get("img") not in art_ids:
+                raise ValueError(f"{label} references unknown art: {shot.get('img')!r}")
+            start, end = shot.get("from_s"), shot.get("to_s")
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                   for v in (start, end)) or start < 0 or end <= start or end > duration + 0.02:
+                raise ValueError(f"{label} has an invalid timeline window")
+            if shot.get("zoom", "in") not in ("in", "out", "subtle"):
+                raise ValueError(f"{label}.zoom must be in, out or subtle")
+            if scene_shot_start is None:
+                scene_shot_start = float(start)
+            scene_shot_end = float(end)
+            ordered_windows.append((float(start), float(end), label))
+            chip = shot.get("chip")
+            if chip is not None and chip not in chip_ids:
+                raise ValueError(f"{label} references unknown chip: {chip!r}")
+            shot_count += 1
+        if (abs(float(scene_start) - scene_shot_start) > 0.02
+                or abs(float(scene_end) - scene_shot_end) > 0.02):
+            raise ValueError(f"scenes[{index}] bounds do not match its first and last shot")
+    brand_start = cfg.get("brand_start_s")
+    if (isinstance(brand_start, bool) or not isinstance(brand_start, (int, float))
+            or not math.isfinite(brand_start) or brand_start < 0 or brand_start >= duration):
+        raise ValueError("brand_start_s must be inside episode duration")
+    # ASSEMBLE concatenates shots in contract order; it does not seek to from_s.
+    # Therefore the declared timeline must be gap-free and must end exactly where
+    # the generated brand card begins, or the rendered film would silently drift.
+    for index, (start, end, label) in enumerate(ordered_windows):
+        expected_start = 0.0 if index == 0 else ordered_windows[index - 1][1]
+        if abs(start - expected_start) > 0.02:
+            raise ValueError(f"{label} creates a gap or overlap in the shot timeline")
+    if abs(ordered_windows[-1][1] - float(brand_start)) > 0.02:
+        raise ValueError("shot timeline must end at brand_start_s")
+
+    audio_items = []
+    for group in ("dubs", "sfx", "beds"):
+        entries = cfg.get(group, [])
+        if not isinstance(entries, list):
+            raise ValueError(f"{group} must be a list")
+        for index, item in enumerate(entries):
+            if not isinstance(item, dict) or not isinstance(item.get("file"), str):
+                raise ValueError(f"{group}[{index}].file is required")
+            rel = Path(item["file"])
+            _validate_production_relative_path(rel, f"{group}[{index}].file")
+            audio_items.append(item["file"])
+    jingle = cfg.get("jingle")
+    if jingle:
+        if not isinstance(jingle, dict) or not isinstance(jingle.get("file"), str):
+            raise ValueError("jingle.file is required")
+        rel = Path(jingle["file"])
+        _validate_production_relative_path(rel, "jingle.file")
+        audio_items.append(jingle["file"])
+
+    shorts = cfg.get("shorts", {})
+    if not isinstance(shorts, dict):
+        raise ValueError("shorts must be an object")
+    for key in ("hook_s", "discovery_from_s", "discovery_s"):
+        value = shorts.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"shorts.{key} must be finite numeric")
+    if shorts["hook_s"] <= 0 or shorts["discovery_from_s"] < 0 or shorts["discovery_s"] <= 0:
+        raise ValueError("shorts windows must be positive and start non-negative")
+    if shorts["hook_s"] > duration or shorts["discovery_from_s"] + shorts["discovery_s"] > duration + 0.02:
+        raise ValueError("shorts windows exceed episode duration")
+
+    missing = []
+    if check_inputs:
+        for relative in audio_items:
+            path = APO / relative
+            if not path.is_file() or path.stat().st_size <= 44:
+                missing.append(relative)
+    if missing:
+        raise FileNotFoundError("missing or empty production audio inputs: " + ", ".join(missing))
+    return {"episode": cfg.get("episode"), "episode_dir": episode_dir,
+            "duration_s": float(duration), "art_count": len(art),
+            "scene_count": len(scenes), "shot_count": shot_count, "audio_input_count": len(audio_items),
+            "missing_audio_inputs": missing, "status": "READY"}
 
 
 def z_ai_image(prompt: str, out: Path, size: str = "1344x768", retries: int = 3) -> None:
@@ -153,10 +315,15 @@ def load_wav(path: Path) -> np.ndarray:
     with wave.open(str(path), "rb") as w:
         rate, nch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
         raw = w.readframes(w.getnframes())
-    assert sw == 2, f"16-bit PCM ожидается: {path}"
+    if sw != 2:
+        raise ValueError(f"16-bit PCM expected, got {sw * 8}-bit audio: {path}")
+    if rate <= 0 or nch <= 0 or not raw or len(raw) % (sw * nch):
+        raise ValueError(f"invalid or empty PCM WAV stream: {path}")
     data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
     if nch > 1:
         data = data.reshape(-1, nch).mean(axis=1)
+    if not len(data) or not np.isfinite(data).all():
+        raise ValueError(f"audio contains no usable finite samples: {path}")
     if rate != SR:
         t_old = np.arange(len(data), dtype=np.float64) / rate
         t_new = np.arange(int(len(data) * SR / rate), dtype=np.float64) / SR
@@ -200,6 +367,48 @@ def ffprobe_json(path: Path) -> dict:
     return json.loads(p.stdout or "{}")
 
 
+def _validate_declared_audio_duration(label: str, declared_s: float, actual_s: float, tolerance_s: float = 0.02) -> None:
+    """Reject dialogue whose source duration can drift beyond its cue window."""
+    values = (declared_s, actual_s, tolerance_s)
+    if not all(np.isfinite(value) for value in values):
+        raise ValueError(f"{label}: declared, source and tolerance durations must be finite")
+    if declared_s <= 0 or actual_s <= 0 or tolerance_s < 0:
+        raise ValueError(f"{label}: durations must be positive and tolerance non-negative")
+    if abs(actual_s - declared_s) > tolerance_s:
+        raise ValueError(
+            f"{label}: dialogue duration mismatch exceeds {tolerance_s:.3f}s: "
+            f"contract={declared_s:.3f}s, source={actual_s:.3f}s"
+        )
+
+
+def _stream_duration_check(stream: dict | None, target_s: float, tolerance_s: float = 1.0) -> dict:
+    """Return explicit duration evidence; missing stream duration is not a PASS."""
+    raw = stream.get("duration") if isinstance(stream, dict) else None
+    try:
+        duration = float(raw)
+    except (TypeError, ValueError):
+        duration = float("nan")
+    valid = bool(np.isfinite(duration) and duration > 0)
+    ok = bool(valid and abs(duration - float(target_s)) <= tolerance_s)
+    return {
+        "duration_s": duration if valid else None,
+        "target_s": float(target_s),
+        "tolerance_s": float(tolerance_s),
+        "ok": ok,
+        "status": "KNOWN" if valid else "UNKNOWN",
+    }
+
+
+def _artifact_stability_check(initial_sha256: str, final_sha256: str) -> dict:
+    """Ensure the file verified is the same byte sequence hashed at the end."""
+    valid = bool(initial_sha256 and final_sha256 and initial_sha256 == final_sha256)
+    return {
+        "initial_sha256": initial_sha256,
+        "final_sha256": final_sha256,
+        "ok": valid,
+    }
+
+
 # ================================================================ СТАДИЯ ART (ключевые кадры по канону)
 
 def stage_art(cfg: dict, force: bool = False) -> Path:
@@ -218,18 +427,33 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
         out = art_dir / f"{name}.png"
         cast = " ".join(CHAR_PROMPTS[c] for c in spec.get("cast", []))
         prompt = f"{STYLE_PREFIX} {spec['composition']} {cast}.{SAFETY_SUFFIX}"
-        if out.exists() and not force:
+        previous = have.get(out.name, {})
+        image_hash = sha256(out) if out.is_file() else None
+        cache_valid = (
+            not force and out.is_file()
+            and previous.get("prompt") == prompt
+            and previous.get("sha256") == image_hash
+        )
+        if cache_valid:
             status = "cache"
         else:
             z_ai_image(prompt, out)
             status = "generated"
-        # upscale под детерминированный зумпэн (сглаживание дрожи, W1)
+            image_hash = sha256(out)
+        # Upscaled cache is bound to the exact source image bytes as well.
         big = art_dir / f"{name}_3840.png"
-        if not big.exists() or force:
+        big_hash = sha256(big) if big.is_file() else None
+        upscale_valid = (
+            cache_valid and big.is_file()
+            and previous.get("upscaled_sha256") == big_hash
+        )
+        if not upscale_valid:
             run_ok(ff("-i", str(out), "-vf", "scale=3840:2194:flags=lanczos,crop=3840:2160", str(big)),
                    f"upscale {name}")
+            big_hash = sha256(big) if big.is_file() else None
         manifest["images"].append({"file": out.name, "prompt": prompt, "status": status,
-                                   "sha256": sha256(out), "upscaled": big.name})
+                                   "sha256": image_hash, "upscaled": big.name,
+                                   "upscaled_sha256": big_hash})
         print(f"[art] {name}: {status} ({out.stat().st_size // 1024} KiB)")
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[art] манифест: {manifest_path}")
@@ -239,36 +463,69 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
 # ================================================================ СТАДИЯ MIX (только утверждённые G4-фонограммы)
 
 def stage_mix(cfg: dict, mode: str) -> Path:
-    total = int(round(cfg["duration_s"] * SR))
+    duration_s = float(cfg["duration_s"])
+    if not np.isfinite(duration_s) or duration_s <= 0:
+        raise ValueError(f"duration_s must be finite and positive, got {duration_s!r}")
+    total = int(round(duration_s * SR))
     tracks = {k: np.zeros(total, dtype=np.float32) for k in ("dialogue", "effects", "music")}
 
-    for d in cfg["dubs"]:
+    def checked_window(label: str, start: float, length: float, gain: float) -> None:
+        if not np.isfinite(start) or not np.isfinite(length) or not np.isfinite(gain):
+            raise ValueError(f"{label}: start, duration and gain must be finite")
+        if start < 0 or length <= 0 or start + length > duration_s + 0.02:
+            raise ValueError(
+                f"{label}: audio window [{start:.3f}, {start + length:.3f}]s "
+                f"falls outside episode duration {duration_s:.3f}s"
+            )
+
+    for index, d in enumerate(cfg["dubs"]):
         data = load_wav(APO / d["file"])
-        place(tracks["dialogue"], data, d["at_s"], d.get("gain", 1.0))
-        print(f"[mix] {Path(d['file']).name} @ {d['at_s']:.2f}s ({len(data)/SR:.2f}s)")
-    for s in cfg["sfx"]:
+        at = float(d["at_s"])
+        gain = float(d.get("gain", 1.0))
+        declared = float(d.get("dur_s", len(data) / SR))
+        actual_duration = len(data) / SR
+        _validate_declared_audio_duration(f"dialogue[{index}] {d['file']}", declared, actual_duration)
+        # Validate decoded source length; a longer WAV must not spill beyond its cue.
+        checked_window(f"dialogue[{index}] {d['file']}", at, actual_duration, gain)
+        place(tracks["dialogue"], data, at, gain)
+        print(f"[mix] {Path(d['file']).name} @ {at:.2f}s ({len(data)/SR:.2f}s)")
+    for index, s in enumerate(cfg["sfx"]):
         data = load_wav(APO / s["file"])
+        at = float(s["at_s"])
+        gain = float(s.get("gain", 0.6))
+        checked_window(f"sfx[{index}] {s['file']}", at, len(data) / SR, gain)
         if s.get("fade_out"):
-            k = int(s["fade_out"] * SR)
-            if k < len(data):
+            fade = float(s["fade_out"])
+            if not np.isfinite(fade) or fade < 0:
+                raise ValueError(f"sfx[{index}] fade_out must be finite and non-negative")
+            k = min(int(fade * SR), len(data))
+            if k:
                 data = data.copy()
                 data[-k:] *= np.linspace(1, 0, k, dtype=np.float32)
-        place(tracks["effects"], data, s["at_s"], s.get("gain", 0.6))
-        print(f"[mix] sfx {Path(s['file']).name} @ {s['at_s']:.2f}s g={s.get('gain', 0.6)}")
-    for b in cfg.get("beds", []):
+        place(tracks["effects"], data, at, gain)
+        print(f"[mix] sfx {Path(s['file']).name} @ {at:.2f}s g={gain}")
+    for index, b in enumerate(cfg.get("beds", [])):
         data = load_wav(APO / b["file"])
-        t = b["from_s"]
-        while t < b["to_s"] - 0.5:
-            span = min(len(data) / SR, b["to_s"] - t)
-            place(tracks["music"], data[:int(span * SR)], t, b.get("gain", 0.28),
-                  fade_in=1.2 if t == b["from_s"] else 0.4,
-                  fade_out=1.5 if t + len(data) / SR >= b["to_s"] else 0.4)
-            t += len(data) / SR
-        print(f"[mix] bed {Path(b['file']).name} {b['from_s']}-{b['to_s']}s g={b.get('gain')}")
+        start, end = float(b["from_s"]), float(b["to_s"])
+        gain = float(b.get("gain", 0.28))
+        checked_window(f"bed[{index}] {b['file']}", start, end - start, gain)
+        cursor = start
+        while cursor < end - 1e-9:
+            remaining = end - cursor
+            count = min(len(data), max(1, int(round(remaining * SR))))
+            chunk = data[:count]
+            place(tracks["music"], chunk, cursor, gain,
+                  fade_in=1.2 if cursor == start else 0.4,
+                  fade_out=1.5 if count < len(data) or cursor + count / SR >= end else 0.4)
+            cursor += count / SR
+        print(f"[mix] bed {Path(b['file']).name} {start}-{end}s g={gain}")
     j = cfg.get("jingle")
     if j:
-        place(tracks["effects"], load_wav(APO / j["file"]), j["at_s"], j.get("gain", 0.85))
-        print(f"[mix] jingle @ {j['at_s']}s")
+        data = load_wav(APO / j["file"])
+        at, gain = float(j["at_s"]), float(j.get("gain", 0.85))
+        checked_window(f"jingle {j['file']}", at, len(data) / SR, gain)
+        place(tracks["effects"], data, at, gain)
+        print(f"[mix] jingle @ {at}s")
 
     mix = norm_peak(tracks["dialogue"] + tracks["effects"] + tracks["music"])
     if mode == "animatic":
@@ -415,25 +672,69 @@ def stage_assemble(cfg: dict, mode: str) -> Path:
     segs.append({"art": "brand_card", "span": cfg["duration_s"] - cfg["brand_start_s"],
                  "zoom": "subtle", "chip": None, "name": "brand"})
 
-    tmp = vdir / (".segs" if mode == "animatic" else ".segs_master")  # кэш по режимам: у аниматика свой тег
+    tmp = vdir / (".segs" if mode == "animatic" else ".segs_master")  # кэш по режимам
     tmp.mkdir(exist_ok=True)
+    manifest_path = tmp / "cache_manifest.json"
+    try:
+        cache_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if cache_manifest.get("schema") != "genesis-video-segment-cache-v1":
+            cache_manifest = {}
+    except (OSError, ValueError, AttributeError):
+        cache_manifest = {}
+    cache_entries = cache_manifest.get("segments", {})
+    if not isinstance(cache_entries, dict):
+        cache_entries = {}
+
+    def persist_cache_manifest() -> None:
+        payload = {"schema": "genesis-video-segment-cache-v1", "mode": mode,
+                   "engine": "real_video_engine-v1", "segments": cache_entries}
+        staged_manifest = manifest_path.with_suffix(".json.tmp")
+        staged_manifest.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        staged_manifest.replace(manifest_path)
+
     paths: list[Path] = []
     for i, s in enumerate(segs):
         raw = s["span"] + (XF if i < len(segs) - 1 else 0)
         seg = tmp / f"{i:02d}_{s['name']}.mp4"
-        if not (seg.exists() and seg.stat().st_size > 100000):  # возобновляемость: готовые сегменты не перекодируем
-            src = brand if s["art"] == "brand_card" else (art_dir / f"{s['art']}_3840.png")
+        src = brand if s["art"] == "brand_card" else (art_dir / f"{s['art']}_3840.png")
+        chip_path = ov_dir / f"{s['chip']}.png" if s["chip"] else None
+        tag_path = ov_dir / "_animatic_tag.png" if mode == "animatic" else None
+        # A cache hit is valid only for the exact source bytes and render recipe.
+        # This prevents old footage surviving an ART, chip, timing, or engine change.
+        fingerprint_data = {
+            "source_sha256": sha256(src),
+            "chip_sha256": sha256(chip_path) if chip_path else None,
+            "tag_sha256": sha256(tag_path) if tag_path else None,
+            "art": s["art"], "span": round(float(s["span"]), 6), "raw": round(float(raw), 6),
+            "zoom": s["zoom"], "mode": mode, "fps": FPS, "xf": XF,
+            "zoom_rate": ZOOM_RATE, "zoom_max": ZOOM_MAX,
+            "filter": _zoom_filter(s["zoom"]), "chip_position": [660, 985],
+            "codec": "libx264", "preset": "medium", "crf": 20, "pix_fmt": "yuv420p",
+            "overlay_pipeline": ["chip", "animatic_tag"] if mode == "animatic" else ["chip"],
+        }
+        fingerprint = hashlib.sha256(
+            json.dumps(fingerprint_data, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        cache_hit = (seg.is_file() and seg.stat().st_size > 100000
+                     and cache_entries.get(seg.name) == fingerprint)
+        if not cache_hit:
+            if seg.exists():
+                seg.unlink()
             run_ok(ff("-loop", "1", "-framerate", str(FPS), "-i", str(src),
                       "-filter_complex", f"[0:v]{_zoom_filter(s['zoom'])},trim=duration={raw:.3f},setpts=PTS-STARTPTS[v]",
                       "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "medium",
                       "-crf", "20", "-pix_fmt", "yuv420p", str(seg)), f"segment {s['name']}")
-            if s["chip"]:  # чип поверх, постоянный, в зоне 9:16 (W4/W2)
-                _over(seg, ov_dir / f"{s['chip']}.png", 660, 985, f"chip{i}")
+            if s["chip"]:
+                _over(seg, chip_path, 660, 985, f"chip{i}")
             if mode == "animatic":
-                _over(seg, ov_dir / "_animatic_tag.png", 1556, 34, f"tag{i}")
+                _over(seg, tag_path, 1556, 34, f"tag{i}")
+            if not seg.is_file() or seg.stat().st_size <= 100000:
+                raise RuntimeError(f"segment render produced an invalid artifact: {seg}")
+            cache_entries[seg.name] = fingerprint
+            persist_cache_manifest()
             print(f"[assemble] сегмент {i:02d} {s['name']}: {raw:.2f}s (encoded)")
         else:
-            print(f"[assemble] сегмент {i:02d} {s['name']}: cache")
+            print(f"[assemble] сегмент {i:02d} {s['name']}: cache (fingerprint match)")
         paths.append(seg)
 
     # xfade-цепочка: плавные кроссфейды (W3), затемнения только начало/конец
@@ -457,11 +758,30 @@ def stage_assemble(cfg: dict, mode: str) -> Path:
         out = vdir / "animatic_scratch_v1.mp4"
     else:
         out = APO / "assets/release" / cfg["episode_dir"] / master_filename(cfg)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    staged_out = out.with_name(f".{out.stem}.assembling{out.suffix}")
+    if staged_out.exists():
+        staged_out.unlink()
     run_ok(ff("-i", str(silent), "-i", str(mix),
               "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-              "-b:a", "112k", "-ar", "48000", "-movflags", "+faststart", str(out)), f"mux {out.name}")
-    shutil.rmtree(tmp)
-    print(f"[assemble] готово: {out} ({out.stat().st_size // 1048576} MiB)")
+              "-b:a", "112k", "-ar", "48000", "-movflags", "+faststart", str(staged_out)), f"mux {out.name}")
+    if not staged_out.is_file() or staged_out.stat().st_size <= 100000:
+        raise RuntimeError(f"mux produced an invalid master artifact: {staged_out}")
+    staged_info = ffprobe_json(staged_out)
+    staged_streams = staged_info.get("streams", [])
+    if not any(stream.get("codec_type") == "video" for stream in staged_streams):
+        raise RuntimeError("mux output has no video stream; preserving previous output")
+    if not any(stream.get("codec_type") == "audio" for stream in staged_streams):
+        raise RuntimeError("mux output has no audio stream; preserving previous output")
+    staged_duration = float(staged_info.get("format", {}).get("duration", 0) or 0)
+    if not np.isfinite(staged_duration) or abs(staged_duration - cfg["duration_s"]) > 1.0:
+        raise RuntimeError(f"mux output duration {staged_duration!r}s differs from contract")
+    # Replace the published file only after the new mux is structurally valid.
+    staged_out.replace(out)
+    # Keep segment files + manifest: the next run can resume safely. Only the
+    # large concatenated silent intermediate is disposable.
+    silent.unlink(missing_ok=True)
+    print(f"[assemble] готово: {out} ({out.stat().st_size // 1048576} MiB); segment cache retained at {tmp}")
     return out
 
 
@@ -499,28 +819,113 @@ def stage_package(cfg: dict) -> dict:
         raise RuntimeError("package blocked: independent QA does not bind to the exact master bytes")
     made: dict[str, Path] = {}
 
+    episode_duration = float(cfg["duration_s"])
+    if not np.isfinite(episode_duration) or episode_duration <= 0:
+        raise ValueError("package requires a finite positive episode duration")
+    for index, dub in enumerate(cfg["dubs"]):
+        start, duration = float(dub["at_s"]), float(dub["dur_s"])
+        if (not np.isfinite(start) or not np.isfinite(duration) or start < 0
+                or duration <= 0 or start + duration > episode_duration + 0.02):
+            raise ValueError(
+                f"caption/dialogue cue {index} is outside the episode timeline: "
+                f"start={start}, duration={duration}, episode={episode_duration}"
+            )
+        if not str(dub.get("text", "")).strip():
+            raise ValueError(f"caption/dialogue cue {index} has empty text")
+
     lines = []
     for d in cfg["dubs"]:
         txt = d["text"]
         parts = [txt[:44], txt[44:]] if len(txt) > 44 else [txt]
         lines.append(f"{len(lines) + 1}\n{srt_ts(d['at_s'])} --> {srt_ts(d['at_s'] + d['dur_s'])}\n" + "\n".join(parts))
     srt = sub / f"{episode_prefix(cfg)}_captions_ru_v1.srt"
-    srt.write_text("\n\n".join(lines) + "\n", encoding="utf-8")
+    staged_srt = srt.with_name(f".{srt.stem}.packaging{srt.suffix}")
+    staged_srt.write_text("\n\n".join(lines) + "\n", encoding="utf-8")
+    staged_srt.replace(srt)
     made["srt"] = srt
 
     crops = {"hook": (0, cfg["shorts"]["hook_s"]),
              "discovery": (cfg["shorts"]["discovery_from_s"], cfg["shorts"]["discovery_s"]),
              "full": (0, cfg["duration_s"])}
     for name, (frm, dur) in crops.items():
+        frm, dur = float(frm), float(dur)
+        if (not np.isfinite(frm) or not np.isfinite(dur) or frm < 0 or dur <= 0
+                or frm + dur > episode_duration + 0.02):
+            raise ValueError(
+                f"short {name} window [{frm}, {frm + dur}]s is outside "
+                f"episode duration {episode_duration}s"
+            )
         out = rel / f"{episode_prefix(cfg)}_shorts_9x16_{name}_v1.mp4"
+        staged = out.with_name(f".{out.stem}.packaging{out.suffix}")
+        staged.unlink(missing_ok=True)
         run_ok(ff("-ss", f"{frm:.2f}", "-t", f"{dur:.2f}", "-i", str(master),
                   "-vf", "crop=608:1080:656:0,scale=1080:1920:flags=lanczos",
                   "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-pix_fmt", "yuv420p",
                   "-c:a", "aac", "-b:a", "96k", "-ar", "48000", "-movflags", "+faststart",
-                  str(out)), f"short {name}")
+                  str(staged)), f"short {name}")
+        if not staged.is_file() or staged.stat().st_size <= 50000:
+            raise RuntimeError(f"short {name} produced an invalid artifact")
+        short_info = ffprobe_json(staged)
+        short_streams = short_info.get("streams", [])
+        if not any(stream.get("codec_type") == "video" for stream in short_streams):
+            raise RuntimeError(f"short {name} has no video stream")
+        if not any(stream.get("codec_type") == "audio" for stream in short_streams):
+            raise RuntimeError(f"short {name} has no audio stream")
+        short_duration = float(short_info.get("format", {}).get("duration", 0) or 0)
+        if not np.isfinite(short_duration) or abs(short_duration - dur) > 1.0:
+            raise RuntimeError(
+                f"short {name} duration mismatch: expected about {dur:.2f}s, got {short_duration:.2f}s"
+            )
+        staged.replace(out)
         made[f"short_{name}"] = out
 
     made["thumb"] = make_thumb(cfg, APO / "assets/video" / cfg["episode_dir"] / "art")
+
+    # Publish a machine-readable release manifest only after every package
+    # member exists. Each entry is content-addressed so downstream delivery,
+    # archival and audits can bind to exact bytes rather than mutable paths.
+    artifacts = {}
+    for key, path in sorted(made.items()):
+        if not path.is_file() or path.stat().st_size <= 0:
+            raise RuntimeError(f"package artifact is missing or empty: {key} -> {path}")
+        artifacts[key] = {
+            "path": str(path.relative_to(rel.parent)),
+            "size_bytes": path.stat().st_size,
+            "sha256": sha256(path),
+        }
+        if path.suffix.lower() == ".mp4":
+            probe = ffprobe_json(path)
+            streams = probe.get("streams", [])
+            if not any(s.get("codec_type") == "video" for s in streams):
+                raise RuntimeError(f"package artifact {key} has no video stream")
+            if not any(s.get("codec_type") == "audio" for s in streams):
+                raise RuntimeError(f"package artifact {key} has no audio stream")
+            artifacts[key]["duration_s"] = float(probe.get("format", {}).get("duration", 0) or 0)
+            artifacts[key]["streams"] = [
+                {"type": s.get("codec_type"), "codec": s.get("codec_name"),
+                 "width": s.get("width"), "height": s.get("height"),
+                 "sample_rate": s.get("sample_rate"), "channels": s.get("channels")}
+                for s in streams
+            ]
+
+    manifest = {
+        "schema": "GENESIS-RELEASE-MANIFEST-1.0",
+        "episode": cfg["episode_dir"],
+        "status": "PACKAGED",
+        "master": {
+            "path": str(master.relative_to(rel.parent)),
+            "sha256": sha256(master),
+            "size_bytes": master.stat().st_size,
+            "verify_evidence": str(verify_path.relative_to(rel.parent)),
+            "independent_qa_evidence": str(independent_qa_path.relative_to(rel.parent)),
+        },
+        "artifacts": artifacts,
+    }
+    manifest_path = rel / "release_manifest.json"
+    staged_manifest = manifest_path.with_suffix(".json.tmp")
+    staged_manifest.write_text(serialize_json_document(manifest), encoding="utf-8")
+    staged_manifest.replace(manifest_path)
+    made["manifest"] = manifest_path
     print("[package] " + json.dumps({k: str(v) for k, v in made.items()}, ensure_ascii=False))
     return made
 
@@ -534,9 +939,20 @@ def stage_verify(cfg: dict, mode: str) -> dict:
            else (APO / "assets/release" / cfg["episode_dir"] / master_filename(cfg)))
     report: dict = {"video": str(vid), "mode": mode, "checks": {}}
 
+    # VERIFY must fail closed: never let a missing, empty, or undecodable input
+    # produce a partial report that can later be mistaken for usable evidence.
+    if not vid.is_file() or vid.stat().st_size <= 0:
+        raise RuntimeError(f"VERIFY input is missing or empty: {vid}")
+    initial_master_sha256 = sha256(vid)
     # 1) продолжительность — проверенная, не заявленная
     info = ffprobe_json(vid)
+    video_stream = next((s for s in info.get("streams", [])
+                         if s.get("codec_type") == "video"), None)
+    if video_stream is None:
+        raise RuntimeError(f"VERIFY input has no decodable video stream: {vid}")
     dur = float(info["format"]["duration"])
+    if not np.isfinite(dur) or dur <= 0:
+        raise RuntimeError(f"VERIFY input has invalid duration: {dur!r}")
     report["checks"]["duration"] = {"duration_s": dur, "target_s": cfg["duration_s"],
                                     "ok": abs(dur - cfg["duration_s"]) <= 1.0}
     (qc_dir / f"{vid.stem}_ffprobe.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -546,8 +962,18 @@ def stage_verify(cfg: dict, mode: str) -> dict:
     if fr_dir.exists():
         shutil.rmtree(fr_dir)
     fr_dir.mkdir(parents=True)
-    ff("-i", str(vid), "-vf", "fps=10,scale=320:180", str(fr_dir / "f%05d.jpg"), timeout=1800)
+    extraction = ff("-i", str(vid), "-vf", "fps=10,scale=320:180",
+                     str(fr_dir / "f%05d.jpg"), timeout=1800)
+    if extraction.returncode != 0:
+        shutil.rmtree(fr_dir, ignore_errors=True)
+        raise RuntimeError(
+            f"VERIFY frame extraction failed ({extraction.returncode}): "
+            f"{extraction.stderr[-1600:]}"
+        )
     frames = sorted(fr_dir.glob("f*.jpg"))
+    if not frames:
+        shutil.rmtree(fr_dir, ignore_errors=True)
+        raise RuntimeError("VERIFY produced no sampled frames; evidence is inconclusive")
     luma, blank = [], 0
     for f in frames:
         g = np.asarray(Image.open(f).convert("L"), dtype=np.float32) / 255.0
@@ -571,6 +997,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
     ainfo = ffprobe_json(vid)
     astream = next((s for s in ainfo.get("streams", []) if s.get("codec_type") == "audio"), None)
     report["checks"]["audio_stream"] = bool(astream)
+    report["checks"]["audio_duration"] = _stream_duration_check(astream, float(cfg["duration_s"]))
 
     # 5) громкость (EBU R128)
     p = sh(["ffmpeg", "-nostdin", "-i", str(vid), "-af", "loudnorm=print_format=json", "-f", "null", "-"], timeout=900)
@@ -588,15 +1015,21 @@ def stage_verify(cfg: dict, mode: str) -> dict:
             "status": "UNKNOWN", "error": f"{type(exc).__name__}: {exc}",
         }
 
-    # Bind the verdict to the exact master bytes, not merely its pathname.
-    report["master_sha256"] = sha256(vid)
+    # Bind the verdict to exact bytes and reject a file changed during QC.
+    final_master_sha256 = sha256(vid)
+    report["master_sha256"] = final_master_sha256
     report["master_size_bytes"] = vid.stat().st_size
+    report["checks"]["artifact_stability"] = _artifact_stability_check(
+        initial_master_sha256, final_master_sha256
+    )
     required_checks = (
         report["checks"].get("duration", {}).get("ok") is True
         and report["checks"].get("frames", {}).get("sampled", 0) > 0
         and report["checks"].get("frames", {}).get("ok_blank") is True
         and report["checks"].get("frames", {}).get("ok_flash") is True
         and report["checks"].get("audio_stream") is True
+        and report["checks"].get("audio_duration", {}).get("ok") is True
+        and report["checks"].get("artifact_stability", {}).get("ok") is True
         and report["checks"].get("loudness", {}).get("ok") is True
     )
     report["status"] = "PASS" if required_checks else "FAIL"
@@ -609,11 +1042,16 @@ def stage_verify(cfg: dict, mode: str) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Real Video Engine «А ПОЧЕМУ?»")
     ap.add_argument("config", type=Path)
-    ap.add_argument("--stage", required=True, choices=["art", "mix", "assemble", "package", "verify", "all"])
+    ap.add_argument("--stage", required=True, choices=["preflight", "art", "mix", "assemble", "package", "verify", "all"])
     ap.add_argument("--mode", default="master", choices=["animatic", "master"])
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     cfg = json.loads(a.config.read_text(encoding="utf-8"))
+    preflight = validate_contract(cfg, check_inputs=a.stage in ("mix", "assemble", "package", "all"))
+    if a.stage == "preflight":
+        print("[preflight] " + json.dumps(preflight, ensure_ascii=False, indent=2))
+        return
+    print("[preflight] contract valid: " + cfg["episode_dir"])
     if a.stage in ("art", "all"):
         stage_art(cfg, a.force)
     if a.stage in ("assemble", "all"):

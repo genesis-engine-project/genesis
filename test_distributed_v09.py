@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from datetime import datetime, timezone
 import unittest
 from pathlib import Path
 
@@ -96,6 +97,32 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             claimed = events_of(store, "TASK_CLAIMED")
             self.assertEqual(len(claimed), 1)
 
+
+    def test_claim_capability_token_is_required_for_mutations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "claim-token",
+            ))
+            task = store.claim("worker", ttl_seconds=30)
+            self.assertIsNotNone(task)
+            self.assertFalse(store.heartbeat("solo", "worker", 30))
+            self.assertFalse(store.complete("solo", "worker", {"x1": {"kind": "forged"}}))
+            self.assertFalse(store.fail("solo", "worker", "forged"))
+            self.assertTrue(store.complete(
+                "solo", "worker", {"x1": {"kind": "valid"}},
+                claim_token=task["claim_token"],
+            ))
+
+    def test_claim_rejects_non_finite_lease_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            for value in (float("nan"), float("inf"), True, 0, -1):
+                with self.subTest(value=value):
+                    with self.assertRaises(ValueError):
+                        store.claim("worker", ttl_seconds=value)
+
+
     def test_multiprocess_workers_execute_every_task_exactly_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
@@ -125,28 +152,74 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             owners = {e["fields"]["owner"] for e in events_of(store, "TASK_CLAIMED")}
             self.assertTrue(len(owners) >= 1)
 
-    def test_expired_lease_is_taken_over(self):
+    def test_expired_lease_requires_independent_not_executed_proof(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
             store.enqueue_plan(plan_for(
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "lease",
             ))
-            ghost = store.claim("ghost", ttl_seconds=0.3)
-            self.assertIsNotNone(ghost)
-            self.assertFalse(ghost["takeover"])
+            first = store.claim("ghost", ttl_seconds=0.3)
+            self.assertIsNotNone(first)
             import time as time_module
             time_module.sleep(0.6)
+
+            blocked = store.run_state()
+            self.assertEqual(blocked["final"], "BLOCKED", blocked)
+            self.assertEqual(blocked["supervision_required"], ["solo"])
+            self.assertIsNone(store.claim("w2", ttl_seconds=30))
+
+            observed_at = datetime.now(timezone.utc)
+            observation = {
+                "execution_id": "solo:1", "worker_id": "ghost", "attempt": 1,
+                "outcome": "NOT_EXECUTED", "observer_id": "independent-witness",
+                "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+                "evidence_sha256": "a" * 64,
+            }
+            authorized = store.authorize_failover(
+                "solo", observation, policy={"allow_retry": True},
+                evidence_verifier=lambda _: True, now=observed_at,
+            )
+            self.assertEqual(authorized["status"], "PASS", authorized)
+            self.assertEqual(authorized["queue_status"], "QUEUED")
             second = store.claim("w2", ttl_seconds=30)
             self.assertIsNotNone(second)
             self.assertEqual(second["task_id"], "solo")
-            self.assertTrue(second["takeover"])
-            self.assertTrue(store.complete("solo", "w2", {"x1": {"kind": "layout"}}))
-            self.assertFalse(store.complete("solo", "ghost", {"x1": {}}))
+            self.assertEqual(second["attempt"], 2)
+            self.assertFalse(second["takeover"])
+            self.assertTrue(store.complete("solo", "w2", {"x1": {"kind": "layout"}}, claim_token=second["claim_token"]))
+            self.assertFalse(store.complete("solo", "ghost", {"x1": {}}, claim_token=first["claim_token"]))
             self.assertEqual(
                 [e for e in events_of(store, "TASK_COMPLETION_REJECTED")][0]
                 ["fields"]["owner"], "ghost",
             )
             self.assertEqual(store.run_state()["final"], "ACCEPTED")
+            self.assertEqual(len(events_of(store, "TASK_FAILOVER_AUTHORIZED")), 1)
+
+    def test_expired_lease_without_or_with_unknown_outcome_never_requeues(self):
+        for outcome in (None, "UNKNOWN", "EXECUTED"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as tmp:
+                store = DistributedStore(tmp)
+                store.enqueue_plan(plan_for(
+                    [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "lease",
+                ))
+                first = store.claim("ghost", ttl_seconds=0.2)
+                self.assertIsNotNone(first)
+                import time as time_module
+                time_module.sleep(0.3)
+                observed_at = datetime.now(timezone.utc)
+                observation = None if outcome is None else {
+                    "execution_id": "solo:1", "worker_id": "ghost", "attempt": 1,
+                    "outcome": outcome, "observer_id": "independent-witness",
+                    "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+                    "evidence_sha256": "b" * 64,
+                }
+                result = store.authorize_failover(
+                    "solo", observation, policy={"allow_retry": True},
+                    evidence_verifier=lambda _: True, now=observed_at,
+                )
+                self.assertNotEqual(result.get("decision"), "RETRY_ALLOWED", result)
+                self.assertIsNone(store.claim("w2", ttl_seconds=30))
+                self.assertEqual(store.run_state()["final"], "BLOCKED")
 
     def test_foreign_and_stale_completions_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -154,11 +227,49 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             store.enqueue_plan(plan_for(
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "guard",
             ))
-            self.assertIsNotNone(store.claim("w1", ttl_seconds=60))
-            self.assertFalse(store.complete("solo", "w2", {"x1": {"kind": "x"}}))
-            self.assertFalse(store.fail("solo", "w2", "intrusion"))
-            self.assertTrue(store.complete("solo", "w1", {"x1": {"kind": "x"}}))
+            task = store.claim("w1", ttl_seconds=60)
+            self.assertIsNotNone(task)
+            self.assertFalse(store.complete("solo", "w2", {"x1": {"kind": "x"}}, claim_token=task["claim_token"]))
+            self.assertFalse(store.fail("solo", "w2", "intrusion", claim_token=task["claim_token"]))
+            self.assertTrue(store.complete("solo", "w1", {"x1": {"kind": "x"}}, claim_token=task["claim_token"]))
             self.assertEqual(store.run_state()["final"], "ACCEPTED")
+
+
+    def test_same_owner_stale_process_cannot_publish_after_reclaim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "fencing",
+            ))
+            old_claim = store.claim("reused-worker-id", ttl_seconds=0.2)
+            self.assertIsNotNone(old_claim)
+            import time as time_module
+            time_module.sleep(0.3)
+            observed_at = datetime.now(timezone.utc)
+            observation = {
+                "execution_id": "solo:1", "worker_id": "reused-worker-id", "attempt": 1,
+                "outcome": "NOT_EXECUTED", "observer_id": "independent-witness",
+                "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+                "evidence_sha256": "c" * 64,
+            }
+            decision = store.authorize_failover(
+                "solo", observation, policy={"allow_retry": True},
+                evidence_verifier=lambda _: True, now=observed_at,
+            )
+            self.assertEqual(decision["decision"], "RETRY_ALLOWED", decision)
+            new_claim = store.claim("reused-worker-id", ttl_seconds=30)
+            self.assertIsNotNone(new_claim)
+            self.assertNotEqual(old_claim["claim_token"], new_claim["claim_token"])
+            stale_publish = store.complete(
+                "solo", "reused-worker-id", {"x1": {"kind": "stale"}},
+                claim_token=old_claim["claim_token"],
+            )
+            self.assertFalse(stale_publish)
+            self.assertTrue(store.complete(
+                "solo", "reused-worker-id", {"x1": {"kind": "fresh"}},
+                claim_token=new_claim["claim_token"],
+            ))
+            self.assertEqual(store.get_value("x1")["value"], {"kind": "fresh"})
 
     def test_bounded_failure_blocks_dependents_and_is_recorded(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,11 +286,13 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             registry.register("fixture.fail", fixture_worker_fail, version="1")
             worker = DistributedWorker("local", store, registry)
             state = worker.run_until_terminal(timeout=60)
-            self.assertEqual(state["final"], "FAILED", state)
-            self.assertEqual(state["failed"], 1)
+            self.assertEqual(state["final"], "BLOCKED", state)
+            self.assertEqual(state["failed"], 0)
             self.assertEqual(state["queued"], 1)
-            self.assertEqual(len(events_of(store, "TASK_REQUEUED")), 1)
-            self.assertEqual(len(events_of(store, "TASK_FAILED_FINAL")), 1)
+            self.assertEqual(state["stale_running"], ["f1"])
+            self.assertEqual(len(events_of(store, "TASK_FAILURE_REPORTED")), 1)
+            self.assertEqual(len(events_of(store, "TASK_REQUEUED")), 0)
+            self.assertEqual(len(events_of(store, "TASK_FAILED_FINAL")), 0)
             manifest = store.build_release_manifest("failure", ["out"])
             self.assertEqual(manifest["status"], "REJECTED")
             self.assertTrue(any(
@@ -196,6 +309,7 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             task = store.claim("w1", ttl_seconds=60)
             self.assertTrue(store.complete(
                 task["task_id"], "w1", {"x1": {"kind": "layout"}},
+                claim_token=task["claim_token"],
             ))
             manifest = store.build_release_manifest("gate", ["x1"])
             self.assertEqual(manifest["status"], "RELEASED", manifest)
@@ -226,13 +340,122 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             store.enqueue_plan(plan_for(
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "beat",
             ))
-            self.assertIsNotNone(store.claim("w1", ttl_seconds=30))
-            self.assertTrue(store.heartbeat("solo", "w1", 30))
-            self.assertFalse(store.heartbeat("solo", "intruder", 30))
+            task = store.claim("w1", ttl_seconds=30)
+            self.assertIsNotNone(task)
+            self.assertTrue(store.heartbeat("solo", "w1", 30, claim_token=task["claim_token"]))
+            self.assertFalse(store.heartbeat("solo", "intruder", 30, claim_token=task["claim_token"]))
             self.assertFalse(store.heartbeat("missing-task", "w1", 30))
 
+    def test_expired_worker_cannot_revive_or_abandon_lease(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "expired",
+            ))
+            self.assertIsNotNone(store.claim("w1", ttl_seconds=0.15))
+            import time as time_module
+            time_module.sleep(0.25)
+            self.assertFalse(store.heartbeat("solo", "w1", 30))
+            self.assertFalse(store.abandon("solo", "w1", "late release"))
+            self.assertIsNone(store.claim("w2", ttl_seconds=30))
+            self.assertEqual(store.run_state()["final"], "BLOCKED")
 
-@unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
+
+    @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
+    def test_release_requires_explicit_qa_for_named_critical_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"video": {"schema": "GENESIS-BINARY-ARTIFACT-1", "uri": "file:///video.mp4", "sha256": "b" * 64, "artifact_id": "b" * 64}})
+            video = store.get_value("video")
+            subject_id = video["value"]["artifact_id"]
+            missing = store.build_release_manifest(
+                "qa-missing", ["video", "video_qa"],
+                required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
+            )
+            self.assertEqual(missing["status"], "REJECTED")
+            self.assertTrue(any("required output not produced: video_qa" in item
+                                for item in missing["failures"]))
+
+            store.seed_artifacts({"video_qa": {"status": "FAIL", "reason": "black frames",
+                                               "artifact_id": subject_id,
+                                               "artifact_sha256": "b" * 64}})
+            failed = store.build_release_manifest(
+                "qa-failed", ["video", "video_qa"],
+                required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
+            )
+            self.assertEqual(failed["status"], "REJECTED")
+
+            store.seed_artifacts({"video_qa": {"status": "PASS", "checks": ["decode", "duration"],
+                                               "artifact_id": subject_id,
+                                               "artifact_sha256": "b" * 64}})
+            passed = store.build_release_manifest(
+                "qa-passed", ["video", "video_qa"],
+                required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
+            )
+            self.assertEqual(passed["status"], "RELEASED", passed)
+
+    def test_release_qa_attestation_must_bind_exact_subject_artifact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"video": {"schema": "GENESIS-BINARY-ARTIFACT-1", "sha256": "b" * 64, "artifact_id": "b" * 64}})
+            video = store.get_value("video")
+            store.seed_artifacts({"visual_qa": {
+                "status": "PASS", "artifact_id": video["value"]["artifact_id"],
+                "artifact_sha256": "a" * 64,
+            }})
+            rejected = store.build_release_manifest(
+                "qa-wrong-digest", ["video", "visual_qa"],
+                required_qa_outputs=["visual_qa"],
+                qa_subjects={"visual_qa": "video"},
+            )
+            self.assertEqual(rejected["status"], "REJECTED")
+            self.assertTrue(any("subject digest mismatch" in item for item in rejected["failures"]))
+
+    def test_release_qa_missing_subject_is_rejected_without_exception(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"visual_qa": {
+                "status": "PASS", "artifact_id": "missing-video",
+                "artifact_sha256": "a" * 64,
+            }})
+            manifest = store.build_release_manifest(
+                "qa-missing-subject", ["video", "visual_qa"],
+                required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"},
+            )
+        self.assertEqual(manifest["status"], "REJECTED")
+        self.assertTrue(any("required qa subject unavailable" in item for item in manifest["failures"]))
+
+    def test_required_qa_cannot_be_silently_disabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            with self.assertRaisesRegex(ValueError, "require_qa_pass=True"):
+                store.build_release_manifest(
+                    "qa-disabled", ["video"], require_qa_pass=False,
+                    required_qa_outputs=["video"], qa_subjects={"video": "video"},
+                )
+
+    def test_release_qa_requires_explicit_subject_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"video": {"schema": "GENESIS-BINARY-ARTIFACT-1", "sha256": "b" * 64, "artifact_id": "b" * 64}})
+            video = store.get_value("video")
+            store.seed_artifacts({"visual_qa": {"status": "PASS",
+                                                "artifact_id": video["artifact_id"],
+                                                "artifact_sha256": "b" * 64}})
+            with self.assertRaisesRegex(ValueError, "qa_subjects"):
+                store.build_release_manifest(
+                    "qa-no-subject", ["video", "visual_qa"],
+                    required_qa_outputs=["visual_qa"],
+                )
+    def test_release_qa_requirements_must_reference_required_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            with self.assertRaisesRegex(ValueError, "included in required_outputs"):
+                store.build_release_manifest(
+                    "bad-qa-contract", ["video"], required_qa_outputs=["audio"],
+                )
+
+
 class VisualQAAndMediaPipelineTests(unittest.TestCase):
     def _render(self, tmp: Path, source: str) -> Path:
         target = tmp / f"{source.replace('=', '_').replace(':', '_')}.mp4"
@@ -258,6 +481,7 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
         # 4 red pixels (luma 54.213) + 4 green pixels (luma 182.376)
         self.assertAlmostEqual(metrics["mean_luma"], 118.294, delta=0.01)
 
+    @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
     def test_moving_picture_passes_black_and_flat_fail(self):
         from visual_qa_v09 import verify_visual
         with tempfile.TemporaryDirectory() as tmp:
@@ -287,6 +511,7 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
                 for item in invalid["failures"]
             ))
 
+    @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
     def test_end_to_end_distributed_pipeline_with_visual_qa_and_release(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -311,16 +536,21 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
             state = store.await_terminal(timeout=120)
             self.assertEqual(state["final"], "ACCEPTED", state)
 
-            video_record = store.get_value("video")["value"]
+            video_envelope = store.get_value("video")
+            video_record = video_envelope["value"]
             qa_record = store.get_value("visual_qa")["value"]
             self.assertEqual(qa_record["status"], "PASS", qa_record)
             self.assertEqual(qa_record["artifact_sha256"], video_record["sha256"])
             self.assertEqual(qa_record["artifact_id"], video_record["artifact_id"])
             self.assertEqual(len(events_of(store, "TASK_COMPLETED")), 2)
 
-            manifest = store.build_release_manifest("visual-release", ["visual_qa"])
+            manifest = store.build_release_manifest("visual-release", ["video", "visual_qa"], required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"})
             self.assertEqual(manifest["status"], "RELEASED", manifest)
             self.assertEqual(manifest["qa"], {"visual_qa": "PASS"})
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["subject_output"], "video")
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["artifact_id"], video_record["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["record_id"], video_envelope["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["sha256"], video_record["sha256"])
             journal = store.journal()
             self.assertIn("RELEASE_DECISION", {e["event"] for e in journal})
 

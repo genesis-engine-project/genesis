@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import asset_contract_v1 as ac
@@ -100,6 +101,8 @@ def _stage_asset(asset_id, asset_type, intent_id, content, inputs, producer="gen
 def run_intent_to_film(intent: dict, shots_per_beat: int = 1) -> dict:
     """Run the full closed loop; returns a report with assets and gate verdict."""
     _require_intent(intent)
+    if isinstance(shots_per_beat, bool) or not isinstance(shots_per_beat, int) or not 1 <= shots_per_beat <= 100:
+        raise ValueError("shots_per_beat must be an integer between 1 and 100")
     intent_id = intent["intent_id"]
     assets: list[dict] = [_stage_asset("intent", "intent", intent_id, {k: v for k, v in intent.items() if k != "content"}, inputs=[])]
     assets[-1]["content"] = {k: v for k, v in intent.items()}
@@ -133,10 +136,18 @@ def run_intent_to_film(intent: dict, shots_per_beat: int = 1) -> dict:
     breakdown_content = {"shots": shots, "counts": {"beats": len(beats), "shots": len(shots)}}
     assets.append(_stage_asset("breakdown", "breakdown", intent_id, breakdown_content, inputs=["story"]))
 
-    media_inputs = ["breakdown"]
-    for shot in shots:
-        assets.append(_media_asset(shot["shot_id"], seed=f"{intent_id}:{shot['shot_id']}", intent_id=intent_id, inputs=media_inputs))
-        media_inputs = [shot["shot_id"]]
+    # Shot media is an embarrassingly parallel stage: every shot consumes the
+    # immutable breakdown, not the previous shot. Bound concurrency and sort
+    # results by the canonical shot order so scheduling never changes output.
+    def produce_shot(shot: dict) -> dict:
+        return _media_asset(
+            shot["shot_id"], seed=f"{intent_id}:{shot['shot_id']}",
+            intent_id=intent_id, inputs=["breakdown"],
+        )
+
+    with ThreadPoolExecutor(max_workers=min(8, len(shots)), thread_name_prefix="genesis-shot") as pool:
+        media_assets = list(pool.map(produce_shot, shots))
+    assets.extend(media_assets)
 
     edl_content = {
         "order": [s["shot_id"] for s in shots],

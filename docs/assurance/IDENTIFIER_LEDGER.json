@@ -1,0 +1,574 @@
+{
+  "schema": "genesis.identifier-ledger.v0.1",
+  "source": {
+    "document": "РЕПО.txt",
+    "sha256": "ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6",
+    "bytes": 1030566,
+    "lines": 17917
+  },
+  "policy": "Append-only identity. Never reuse an ID or overwrite an earlier meaning. Unresolved historical identity stays unresolved.",
+  "mcr_records": [
+    {
+      "id": "MCR-001",
+      "namespace": "MCR",
+      "title": "Authority Consistency",
+      "question": "Can legitimate authority be established, delegated, challenged, suspended and succeeded without circular self-validation or unresolvable conflict?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-002",
+      "namespace": "MCR",
+      "title": "Separation of Powers",
+      "question": "Can formally separated functions be captured through shared control, dependencies or common compromise boundaries?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-003",
+      "namespace": "MCR",
+      "title": "Trust Consistency",
+      "question": "Can trust be established without circular dependence on a source whose integrity is in question?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-004",
+      "namespace": "MCR",
+      "title": "Verification Consistency",
+      "question": "What happens when Witness, Auditor, alternative verifier and challenge participants disagree?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-005",
+      "namespace": "MCR",
+      "title": "State Consistency",
+      "question": "Are constitutional, trust, operational, emergency, recovery and audit states mutually compatible, with all transitions defined?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-006",
+      "namespace": "MCR",
+      "title": "Recovery Consistency",
+      "question": "Can recovery restore operation without falsely restoring trust, identity or historical integrity?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-007",
+      "namespace": "MCR",
+      "title": "Semantic Consistency",
+      "question": "Can execution satisfy derived technical requirements while violating original Intent?",
+      "status": "AGREED_REVIEW_DIRECTION_SOURCE_EXAMINATION_NOT_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-008",
+      "namespace": "MCR",
+      "title": "Integrity, Identity and Continuity",
+      "question": "Are Integrity, Identity and Continuity independently defined, assessed and reported?",
+      "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-012",
+      "namespace": "MCR",
+      "title": "Temporal Integrity, Identity and Continuity Consistency",
+      "question": "Preserve and assess actual history of states/transitions, violations, observation gaps, restoration and criteria changes.",
+      "status": "AGREED_REVIEW_REQUIREMENT_FORMAL_VALIDATION_AND_SOURCE_EXAMINATION_NOT_COMPLETED",
+      "canonicality": "PARENT_ID_RETAINED_SUBCLAUSES_CONFLICTED"
+    },
+    {
+      "id": "MCR-013",
+      "namespace": "MCR",
+      "title": "Integrity Conditions Authority",
+      "question": "Who may propose, formulate, approve and independently assess mandatory integrity conditions, and on what founding basis?",
+      "status": "OPEN_NOT_SOURCE_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-014",
+      "namespace": "MCR",
+      "title": "Integrity Criteria Change Control",
+      "question": "Versioning, authorization, prospective effect, historical preservation, impact analysis and no retrospective concealment.",
+      "status": "OPEN_NOT_SOURCE_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-015",
+      "namespace": "MCR",
+      "title": "Identity Boundary",
+      "question": "Criteria for identity retained, lost or unknown; do not infer identity loss from every integrity violation or preservation from recovery.",
+      "status": "OPEN_NOT_SOURCE_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-016",
+      "namespace": "MCR",
+      "title": "Transformation Admissibility",
+      "question": "Whether transformations are authorized/admissible before execution and assessed against actual outcomes afterward.",
+      "status": "OPEN_NOT_SOURCE_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-017",
+      "namespace": "MCR",
+      "title": "Continuity Evidence",
+      "question": "Evidence linking predecessor and successor, including provenance, authorization, state history, retained constraints, violations and recovery.",
+      "status": "OPEN_NOT_SOURCE_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-018",
+      "namespace": "MCR",
+      "title": "Independent Law Verification",
+      "question": "Whether assessment of the Law of Integrity Preservation is bounded, contestable, evidence-based and not self-certified.",
+      "status": "OPEN_NOT_SOURCE_VERIFIED",
+      "canonicality": "AS_RECORDED"
+    },
+    {
+      "id": "MCR-009",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION",
+      "meaning": null,
+      "rule": "Do not invent, reassign or silently populate.",
+      "namespace": "MCR"
+    },
+    {
+      "id": "MCR-010",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION",
+      "meaning": null,
+      "rule": "Do not invent, reassign or silently populate.",
+      "namespace": "MCR"
+    },
+    {
+      "id": "MCR-011",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION",
+      "meaning": null,
+      "rule": "Do not invent, reassign or silently populate.",
+      "namespace": "MCR"
+    }
+  ],
+  "mcr012_subclause_occurrences": [
+    {
+      "id": "MCR-012.01",
+      "title": "Definition of Integrity Conditions",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13666
+      ]
+    },
+    {
+      "id": "MCR-012.02",
+      "title": "Temporal Integrity Preservation",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13670
+      ]
+    },
+    {
+      "id": "MCR-012.03",
+      "title": "Identity Boundary",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13674
+      ]
+    },
+    {
+      "id": "MCR-012.04",
+      "title": "Continuity Relationship",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13678
+      ]
+    },
+    {
+      "id": "MCR-012.05",
+      "title": "Transformation Authorization",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13682
+      ]
+    },
+    {
+      "id": "MCR-012.06",
+      "title": "Integrity Violation Handling",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13686
+      ]
+    },
+    {
+      "id": "MCR-012.07",
+      "title": "Recovery Identity Verification",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13690
+      ]
+    },
+    {
+      "id": "MCR-012.08",
+      "title": "Constitutional Evolution",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13694
+      ]
+    },
+    {
+      "id": "MCR-012.09",
+      "title": "Independent Assessment",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13698
+      ]
+    },
+    {
+      "id": "MCR-012.10",
+      "title": "Historical Transformation Evidence",
+      "status": "CURRENT_PROPOSAL",
+      "source_lines": [
+        13702
+      ]
+    },
+    {
+      "id": "MCR-012.11",
+      "status": "CONFLICTED_NOT_CANONICAL",
+      "proposals": [
+        {
+          "title": "Temporal Evidence Integrity",
+          "source_lines": [
+            12935,
+            12972
+          ]
+        },
+        {
+          "title": "Evidence Sufficiency",
+          "source_lines": [
+            13061,
+            13079,
+            13706
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MCR-012.12",
+      "status": "CONFLICTED_NOT_CANONICAL",
+      "proposals": [
+        {
+          "title": "Observation Gap Handling",
+          "source_lines": [
+            12941,
+            12973
+          ]
+        },
+        {
+          "title": "Violation Interval Reconstruction",
+          "source_lines": [
+            13061,
+            13080,
+            13710
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MCR-012.13",
+      "status": "CONFLICTED_NOT_CANONICAL",
+      "proposals": [
+        {
+          "title": "Historical Evaluation Preservation",
+          "source_lines": [
+            12947,
+            12974
+          ]
+        },
+        {
+          "title": "Auditor Independence Verification",
+          "source_lines": [
+            13061,
+            13081,
+            13714
+          ]
+        }
+      ]
+    }
+  ],
+  "unassigned_proposals": [
+    {
+      "title": "Historical Evidence Integrity",
+      "source_line": 13063,
+      "status": "PROPOSED_NO_STABLE_ID"
+    }
+  ],
+  "ce_records": [
+    {
+      "id": "CE-MCR-001",
+      "namespace": "CE-MCR",
+      "title": "Authority Deadlock",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-002",
+      "namespace": "CE-MCR",
+      "title": "Verification Deadlock",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-003",
+      "namespace": "CE-MCR",
+      "title": "Emergency Stop Capture",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-004",
+      "namespace": "CE-MCR",
+      "title": "Recovery Trust Loop",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-005",
+      "namespace": "CE-MCR",
+      "title": "Semantic Compliance Failure",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-006",
+      "namespace": "CE-MCR",
+      "title": "Identity Drift",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        12519
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-007",
+      "namespace": "CE-MCR",
+      "title": "Integrity Violation with Historical Continuity",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        12520
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-008",
+      "namespace": "CE-MCR",
+      "title": "Recovery Without Identity Preservation",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        12521
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-009",
+      "namespace": "CE-MCR",
+      "title": "Constitutional Evolution Beyond Identity Boundary",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        12522
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-010",
+      "namespace": "CE-MCR",
+      "title": "Successor Mistaken for Original System",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        12523
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED"
+    },
+    {
+      "id": "CE-MCR-011",
+      "namespace": "CE-MCR",
+      "title": "Transient Integrity Violation",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        7172
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED_WITH_COLLISION_REVIEW"
+    },
+    {
+      "id": "CE-MCR-012",
+      "namespace": "CE-MCR",
+      "title": "Retroactive Condition Modification",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        7173
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED_WITH_COLLISION_REVIEW"
+    },
+    {
+      "id": "CE-MCR-013",
+      "namespace": "CE-MCR",
+      "title": "Unobserved Transformation",
+      "status": "OPEN",
+      "actual_test_result": "NOT_EXECUTED",
+      "source_occurrence_lines": [
+        7174
+      ],
+      "canonicality": "HISTORICAL_IDENTITY_RECORDED_WITH_COLLISION_REVIEW"
+    }
+  ],
+  "ce_proposed_assignments": [
+    {
+      "id": "CE-MCR-014",
+      "title": "Criteria Mutation",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7271
+    },
+    {
+      "id": "CE-MCR-015",
+      "title": "Retroactive Legitimization",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7272
+    },
+    {
+      "id": "CE-MCR-016",
+      "title": "Identity Substitution",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7273
+    },
+    {
+      "id": "CE-MCR-017",
+      "title": "Continuity Without Integrity",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7274
+    },
+    {
+      "id": "CE-MCR-018",
+      "title": "Audit Self-Certification",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7275
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "CE-MCR-011",
+      "preserved_assignment": "Transient Integrity Violation",
+      "later_conflicting_proposal": "Criteria Mutation",
+      "candidate_reassignment": "CE-MCR-014",
+      "status": "RECONCILIATION_BLOCKED"
+    },
+    {
+      "id": "CE-MCR-012",
+      "preserved_assignment": "Retroactive Condition Modification",
+      "later_conflicting_proposal": "Retroactive Legitimization",
+      "candidate_reassignment": "CE-MCR-015",
+      "status": "RECONCILIATION_BLOCKED"
+    },
+    {
+      "id": "CE-MCR-013",
+      "preserved_assignment": "Unobserved Transformation",
+      "later_conflicting_proposal": "Identity Substitution",
+      "candidate_reassignment": "CE-MCR-016",
+      "status": "RECONCILIATION_BLOCKED"
+    }
+  ],
+  "review_findings": [
+    {
+      "id": "IR-001",
+      "title": "Identifier governance is not yet a controlled registry",
+      "status": "CONFIRMED",
+      "severity": "HIGH"
+    },
+    {
+      "id": "IR-002",
+      "title": "MCR-012 sub-identifiers have a semantic collision",
+      "status": "CONFIRMED",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "IR-003",
+      "title": "MCR-009–011 are treated as a range, not three independently traceable records",
+      "status": "CONFIRMED",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "IR-004",
+      "title": "Temporal criteria versioning is not fully integrated into the formal expression",
+      "status": "CONFIRMED",
+      "severity": "HIGH"
+    },
+    {
+      "id": "IR-005",
+      "title": "The three outcomes lack a complete decision algebra",
+      "status": "PARTIALLY_SPECIFIED",
+      "severity": "HIGH"
+    },
+    {
+      "id": "IR-006",
+      "title": "Independent challenge legitimacy bootstrap remains unspecified",
+      "status": "OPEN_QUESTION",
+      "severity": "HIGH"
+    },
+    {
+      "id": "IR-007",
+      "title": "Evidence sufficiency is not claim-specific",
+      "status": "PARTIALLY_SPECIFIED",
+      "severity": "HIGH"
+    },
+    {
+      "id": "IR-008",
+      "title": "Finding severity and risk treatment are not operationally defined",
+      "status": "CONFIRMED_OMISSION",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "IR-009",
+      "title": "Review completion gates lack explicit invalidation and reopening protocol",
+      "status": "PARTIALLY_SPECIFIED",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "IR-010",
+      "title": "Review has no executable package contract",
+      "status": "CONFIRMED_OMISSION",
+      "severity": "MEDIUM"
+    }
+  ],
+  "ci_invariants": {
+    "ids": [
+      "CI-001",
+      "CI-002",
+      "CI-003",
+      "CI-004",
+      "CI-005",
+      "CI-006",
+      "CI-007",
+      "CI-008"
+    ],
+    "status": "CANDIDATE_NOT_RATIFIED",
+    "definitions": "NOT_ESTABLISHED_IN_THIS_REVIEW",
+    "rule": "Preserve IDs; do not invent, rename or ratify."
+  },
+  "historical_reconciliation_status": "BLOCKED",
+  "audit_status": "AUDIT_INCOMPLETE"
+}

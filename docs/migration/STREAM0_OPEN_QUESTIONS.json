@@ -1,0 +1,55 @@
+{
+  "schema": "genesis.stream0-open-questions",
+  "schema_version": "1.0.0",
+  "updated": "2026-12-23",
+  "questions": [
+    {
+      "id": "Q-CI-BILLING",
+      "text": "Why are required GitHub Actions checks red or not started?",
+      "status": "BLOCKED_EXTERNAL",
+      "answer": "The PR #7 operator evidence (issuecomment-7970724292) records GitHub's exact startup denial: 'The job was not started because recent account payments have failed or your spending limit needs to be increased.' Exact-head jobs therefore did not execute test assertions. Restore billing/spending capacity, then rerun required checks on the exact head.",
+      "close_condition": "Successful required workflow runs on exact PR #7 head SHA",
+      "owner": "account_admin"
+    },
+    {
+      "id": "Q-MERGE-7",
+      "text": "When does governance wave-1 land on main?",
+      "status": "OPEN",
+      "answer": null,
+      "close_condition": "PR #7 merged or formal REJECT with reasons",
+      "owner": "human_reviewer"
+    },
+    {
+      "id": "Q-PROTECTION",
+      "text": "Is main branch protection active?",
+      "status": "BLOCKED_UNVERIFIED",
+      "answer": "Protection API request was denied to the connected integration. This does not establish whether protection is absent, whether the repository plan blocks it, or whether an administrator can configure it. Admin-level verification required.",
+      "close_condition": "Protection/ruleset enabled OR manual gate document adopted",
+      "owner": "account_admin"
+    },
+    {
+      "id": "Q-RATIFICATION",
+      "text": "Are Constitution and Integrity Law ratified?",
+      "status": "OPEN",
+      "answer": "Present as operational baseline on wave-1; no human ratification decision file.",
+      "close_condition": "docs/decisions decision with RATIFIED or NOT RATIFIED",
+      "owner": "human_reviewer"
+    },
+    {
+      "id": "Q-RELEASE",
+      "text": "Is production release authorized?",
+      "status": "DENY_RECORDED",
+      "answer": "Default DENY is recorded by RELEASE_POLICY_v1.0; this is a safe release posture, not completion of release authorization.",
+      "close_condition": "Scoped ALLOW decision with authority+evidence",
+      "owner": "release_authority"
+    },
+    {
+      "id": "Q-92-DONORS",
+      "text": "Are all 92 donor repos fully migrated?",
+      "status": "DEFERRED",
+      "answer": "SOURCE_BASELINE freeze exists; bulk donor merge is out of STREAM-0.",
+      "close_condition": "Separate stream backlog with owner",
+      "owner": "migration_program"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from operator_space_v06 import GoalSpec
@@ -105,7 +106,7 @@ class TestRuntimeV06(unittest.TestCase):
         self.assertEqual(run["tasks"]["animate"]["status"], "BLOCKED")
         self.assertEqual(run["status"], "PARTIAL")
 
-    def test_failed_renderer_replans_to_alternative(self):
+    def test_failed_renderer_does_not_replan_without_not_executed_proof(self):
         self.catalog.upsert(
             ProcessSpec("render-fallback", ("animatic",), ("master_video",), "render_fallback", 3),
             "register fallback renderer",
@@ -115,6 +116,29 @@ class TestRuntimeV06(unittest.TestCase):
         result = ExecutionEngine(self.catalog, self.workers).execute_with_recovery(
             self.planner, self.goal, max_replans=1, max_retries=0
         )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(len(result["attempts"]), 1)
+        self.assertFalse(result["retry_executed"])
+        self.assertIn("NOT_EXECUTED", result["reason"])
+
+    def test_failed_renderer_replans_only_with_exact_supervisor_authorization(self):
+        from unittest.mock import patch
+        self.catalog.upsert(
+            ProcessSpec("render-fallback", ("animatic",), ("master_video",), "render_fallback", 3),
+            "register fallback renderer",
+        )
+        self.workers.register("render", lambda _: (_ for _ in ()).throw(RuntimeError("renderer failed")))
+        self.workers.register("render_fallback", lambda x: {"master_video": {"fallback": x["animatic"]}})
+        authorization = {
+            "status": "PASS", "decision": "RETRY_ALLOWED",
+            "execution_id": "run-safe-001", "previous_worker_id": "render",
+            "previous_attempt": 1, "next_attempt": 2,
+        }
+        with patch("runtime_v06.uuid4", return_value="run-safe-001"):
+            result = ExecutionEngine(self.catalog, self.workers).execute_with_recovery(
+                self.planner, self.goal, max_replans=1, max_retries=0,
+                failover_authorizations=[authorization],
+            )
         self.assertEqual(result["status"], "ACCEPTED")
         self.assertEqual(len(result["attempts"]), 2)
         final_run = result["attempts"][-1]["run"]
@@ -134,6 +158,46 @@ class TestRuntimeV06(unittest.TestCase):
         self.assertEqual(run["status"], "FAILED")
         self.assertEqual(registry.snapshot()["artifact_count"], 0)
         self.assertEqual(registry.snapshot()["latest"], {})
+
+    def test_publish_persistence_failure_rolls_back_all_live_state(self):
+        registry = ArtifactRegistry()
+        with patch.object(registry, "_persist_locked", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                registry.publish_many({"left": 1, "right": 2}, "worker")
+        snapshot = registry.snapshot()
+        self.assertEqual(snapshot["artifact_count"], 0)
+        self.assertEqual(snapshot["latest"], {})
+
+    def test_publish_rejects_unknown_parent_artifact(self):
+        registry = ArtifactRegistry()
+        with self.assertRaisesRegex(ValueError, "unknown parents"):
+            registry.publish("derived", {"value": 1}, "worker",
+                             parent_artifacts={"input": "missing-artifact"})
+        self.assertEqual(registry.snapshot()["artifact_count"], 0)
+
+    def test_cache_and_cached_activation_roll_back_on_persistence_failure(self):
+        # Exercise the durable-registry path: an in-memory registry deliberately
+        # has no persistence side effect, so patching its persistence hook would
+        # not model a disk failure.
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = ArtifactRegistry(storage_dir=Path(tmp) / "registry")
+            artifact_id = registry.publish("master", {"ok": True}, "worker")
+            with patch.object(registry, "_persist_locked",
+                              side_effect=OSError("disk full")):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    registry.cache_put("fingerprint", {"master": artifact_id})
+                self.assertIsNone(registry.cache_get("fingerprint"))
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    registry.activate_cached({"master": artifact_id})
+            self.assertEqual(registry.snapshot()["latest"]["master"], artifact_id)
+
+    def test_cache_rejects_unknown_and_mismatched_artifacts(self):
+        registry = ArtifactRegistry()
+        with self.assertRaisesRegex(ValueError, "unknown artifacts"):
+            registry.cache_put("bad", {"master": "missing"})
+        other = registry.publish("other", {"ok": True}, "worker")
+        with self.assertRaisesRegex(ValueError, "mismatched"):
+            registry.activate_cached({"master": other})
 
     def test_worker_version_invalidates_idempotency_cache(self):
         calls = {"n": 0}

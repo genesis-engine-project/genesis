@@ -1,0 +1,94 @@
+name: GENESIS read-only source-account audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - agent/implement-agreements-wave-1
+    paths:
+      - .github/workflows/source-account-audit.yml
+      - tools/source_account_audit.py
+      - tools/source_capability_discovery.py
+      - tools/source_overlap_audit.py
+
+permissions:
+  contents: write
+  actions: read
+  issues: read
+  pull-requests: read
+  security-events: read
+
+concurrency:
+  group: genesis-source-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Capture source account (read-only)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/source_account_audit.py --owner rtynbirf --output-dir source-audit-output --workers 6
+      - name: Build path-signal capability discovery and bounded static source graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/source_capability_discovery.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output --fetch-code --max-files-per-repo 20
+      - name: Audit exact source-code blob overlap
+        run: python3 tools/source_overlap_audit.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output
+      - name: Preserve compressed source snapshot in target repository
+        continue-on-error: true
+        env:
+          BRANCH: ${{ github.ref_name }}
+          AUDIT_RUN_ID: ${{ github.run_id }}
+          AUDIT_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          DEST="docs/migration/source-audit/2026-12-22"
+          mkdir -p "$DEST"
+          cp source-audit-output/source_account_manifest.json "$DEST/"
+          cp source-audit-output/source_audit_summary.md "$DEST/"
+          cp source-audit-output/source_capability_candidates.json "$DEST/"
+          cp source-audit-output/source_capability_discovery.md "$DEST/"
+          cp source-audit-output/source_code_graph.json "$DEST/"
+          cp source-audit-output/source_code_graph_report.md "$DEST/"
+          cp source-audit-output/source_overlap_pairs.json "$DEST/"
+          cp source-audit-output/source_overlap_report.md "$DEST/"
+          gzip -n -9 -c source-audit-output/source_repository_ledger.jsonl > "$DEST/source_repository_ledger.jsonl.gz"
+          gzip -n -9 -c source-audit-output/source_tree_manifest.jsonl > "$DEST/source_tree_manifest.jsonl.gz"
+          cat > "$DEST/README.md" <<EOF
+          # Source account snapshot — 2026-12-22
+
+          - Source owner: rtynbirf
+          - Read-only audit workflow run: $AUDIT_RUN_ID
+          - Workflow source SHA: $AUDIT_SOURCE_SHA
+          - Repository count: 92
+          - Scope: default HEADs, branches, tags, releases, workflow definitions, recent Actions runs, issue/PR metadata, recursive Git trees, dependency manifests, license-file paths, SBOM availability, secret-scanning availability and branch-protection/ruleset availability.
+          - Source account mutation: none; audit uses GET requests only.
+          - Overall status remains PARTIAL where permissions or feature availability prevent dependency graph, secret scanning or branch-protection reads; license text/dependency obligations, issue/PR discussion bodies/reviews, full Actions history, full commit history and LFS object payload verification remain separate tasks.
+
+          See source_audit_summary.md, source_account_manifest.json, source_capability_discovery.md, source_code_graph_report.md and source_overlap_report.md. Capability and overlap maps are discovery aids only; they do not prove behavior or authorize consolidation. Full repository and tree records are stored in the compressed JSONL files.
+          EOF
+          (cd "$DEST" && sha256sum README.md source_account_manifest.json source_audit_summary.md source_capability_candidates.json source_capability_discovery.md source_code_graph.json source_code_graph_report.md source_overlap_pairs.json source_overlap_report.md source_repository_ledger.jsonl.gz source_tree_manifest.jsonl.gz > SHA256SUMS)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST"
+          if git diff --cached --quiet; then
+            echo "Snapshot unchanged; no commit required."
+            exit 0
+          fi
+          git commit -m "Preserve read-only source account audit snapshot"
+          git fetch origin "$BRANCH"
+          git rebase "origin/$BRANCH"
+          git push origin "HEAD:$BRANCH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: genesis-source-account-audit
+          path: source-audit-output/
+          if-no-files-found: error
+          retention-days: 90

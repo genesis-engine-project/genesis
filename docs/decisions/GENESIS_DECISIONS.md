@@ -107,3 +107,42 @@ story architecture).
 документах (vX.Y.Z). При переносе формата истории (SHA-1 → SHA-256) верность
 фиксируется протоколом `docs/migration/HOME_ESTABLISHMENT.md`; сообщения,
 авторство, даты и структура графа сохраняются.
+
+
+## 11. Уточнения архитектуры GENESIS 2.0 и области действия прежних решений
+
+Эти уточнения не удаляют и не переписывают предыдущие решения; они фиксируют их область действия и разрешают неоднозначности.
+
+### 11.1. Локальный порядок не является глобальной хронологией
+
+Порядок GEN-PROD-061 → 062..066 → 067 → 068 → 069 → 070 → NAR-022 относится к конкретному утверждённому производственному домену и его контрактам. Он не задаёт универсальную последовательность работы GENESIS. Общая система остаётся intent-driven, ветвящейся, параллельной и обратимой. DAG описывает зависимости исполнения выбранного run, а не творческую жизнь целиком.
+
+### 11.2. Автономия не отменяет полномочия человека
+
+Требование не перекладывать техническое руководство, архитектуру, аудит и устранение дефектов на владельца означает автономное выполнение инженерной работы. Оно не отменяет права, согласия, sign-off правообладателя, человеческую приёмку и разрешение публикации. Ни CI, ни агент, ни worker не могут подменить эти полномочия.
+
+### 11.3. Монорепозиторий и границы источников
+
+Физическая форма целевого дома — один модульный монорепозиторий `genesis-engine-project/genesis`. Это не означает слияние всех донорских проектов или присвоение их функций. Каждый механизм сохраняет происхождение, контракт, владельца/источник, альтернативы и независимую приёмку. Read-only адаптер не является переносом исполнительной власти.
+
+### 11.4. Мировые практики
+
+Стандарты, индустриальные pipeline и внешние реализации используются как материал для исследования и сравнения. Они не являются законом GENESIS и не копируются как обязательная структура.
+
+### 11.5. Семантическое ядро
+
+Равенство «СМЫСЛ = ИСТИНА = СЕМАНТИЧЕСКОЕ ЯДРО» закрепляется как проверяемая исследовательская гипотеза и архитектурное направление. Оно не заменяет доказательство, не превращает интерпретацию в факт и не даёт автоматического PASS.
+
+### 11.6. Этапность и обратимость
+
+Переходы между этапами и gates выполняются по доказательствам, а не по календарю или номеру. Разрешены параллельные ветви исследования, повторные проверки, возврат к предыдущему состоянию и пересмотр решений с сохранением прежней версии и причинной истории.
+
+
+### 11.7. GENESIS CORE v0.9 — fail-closed integration boundary
+
+- Decree and Authority are separate mandatory gates before execution. Release requires explicit release scope in both the Decree and Authority policy/decision.
+- A technically accepted run is not automatically released. A separately held external checkpoint must bind run ID, event sequence/head, reconstructed state hash and Run Manifest hash.
+- Automatic retry is disabled until independent `NOT_EXECUTED` evidence is integrated into the runtime. Lease expiry or timeout alone never authorizes a repeated side effect.
+- The media adapter is sandbox-only while the production pause is active. A sandbox RELEASE_CANDIDATE is not a production RELEASE; the canonical release remains HOLD.
+- The independent Witness is a separate implementation, but same-process execution is not claimed to be a separate trust domain.
+- This increment is a target-native composition of existing mechanisms; no external donor is selected as the final core.

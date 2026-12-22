@@ -1,0 +1,1535 @@
+{
+  "schema": "genesis.source-code-overlap-report",
+  "schema_version": "0.1.0",
+  "method": "exact Git blob SHA overlap among source-code file extensions",
+  "repository_count": 92,
+  "status": "PARTIAL",
+  "thresholds": {
+    "min_shared_code_blobs": 10,
+    "min_jaccard": 0.15,
+    "or_min_shared_blobs": 30
+  },
+  "candidate_pair_count": 18,
+  "pairs": [
+    {
+      "left_repository": "rtynbirf/uace",
+      "right_repository": "rtynbirf/uace-pml",
+      "left_head_sha": "a89f2ce79f3f6397c2e5c6bfd71246cd3fc764e6",
+      "right_head_sha": "6b3a0adc8c9ab2ede795f93785e304a034d4c83e",
+      "left_code_blob_count": 129,
+      "right_code_blob_count": 113,
+      "shared_code_blob_count": 110,
+      "union_code_blob_count": 132,
+      "jaccard": 0.833333,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "03246bdeedbe147dcbdfe2e4b8acf6325088e716",
+          "left_path": "glavy/uace-pml/scripts/accept_archive_179.py",
+          "right_path": "scripts/accept_archive_179.py"
+        },
+        {
+          "sha": "039d3bd44a5926ce33179bea044e038da741a953",
+          "left_path": "glavy/uace-pml/scripts/verify_struct3.js",
+          "right_path": "scripts/verify_struct3.js"
+        },
+        {
+          "sha": "03ad0a28898804cf22c0bec649770593873f3cc9",
+          "left_path": "glavy/uace-pml/scripts/validate_contracts.py",
+          "right_path": "scripts/validate_contracts.py"
+        },
+        {
+          "sha": "0442f73871d34825380db4b01293b860c341aec1",
+          "left_path": "glavy/uace-pml/scripts/final-stage/UACE-PML-v29.0.1-HOTFIX/uace-pml-v29.0.1-evidence.user.js",
+          "right_path": "scripts/final-stage/UACE-PML-v29.0.1-HOTFIX/uace-pml-v29.0.1-evidence.user.js"
+        },
+        {
+          "sha": "05b8da0a3b10c1abc63b385291943a579c9078e6",
+          "left_path": "glavy/uace-pml/scripts/v29_smoke_server.py",
+          "right_path": "scripts/v29_smoke_server.py"
+        },
+        {
+          "sha": "0928f099fa343ff544b0313c0b873ffd3ae427cf",
+          "left_path": "glavy/uace-pml/scripts/audit_v273_styles.py",
+          "right_path": "scripts/audit_v273_styles.py"
+        },
+        {
+          "sha": "0e1203e306fcea6a55ba3153449d3a001cc7dee9",
+          "left_path": "glavy/uace-pml/download/uace-pml-v28.3.0-unified.user.js",
+          "right_path": "download/uace-pml-v28.3.0-unified.user.js"
+        },
+        {
+          "sha": "0e1203e306fcea6a55ba3153449d3a001cc7dee9",
+          "left_path": "glavy/uace-pml/scripts/final-stage/UACE-PML-FINAL-CODE/uace-pml-v28.3.0-unified.user.js",
+          "right_path": "download/uace-pml-v28.3.0-unified.user.js"
+        },
+        {
+          "sha": "0e2fc74b13ea89585f1ae6c74e48096c32a5554b",
+          "left_path": "glavy/uace-pml/scripts/hf_mod_5.js",
+          "right_path": "scripts/hf_mod_5.js"
+        },
+        {
+          "sha": "118e11e639fe91cd161053f56e94a69b0fa73c92",
+          "left_path": "glavy/uace-pml/scripts/audit_v27.py",
+          "right_path": "scripts/audit_v27.py"
+        }
+      ],
+      "classification": "HIGH_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/POLYMATH-ATLAS-GESTALT-CANON",
+      "right_repository": "rtynbirf/lean-canon",
+      "left_head_sha": "c4d6410faea7c777869459f5afa6e728b4fe25f5",
+      "right_head_sha": "a3dcd06d9b8cf451c7ebdbf1a0a5cd40290c07ef",
+      "left_code_blob_count": 312,
+      "right_code_blob_count": 452,
+      "shared_code_blob_count": 310,
+      "union_code_blob_count": 454,
+      "jaccard": 0.682819,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "c041611bbdfc4a73c110ba6c7c2e0fdfde831f76",
+          "path": "tests/test_smoke.py"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "0071bb5affbc93d9ebbc88e97c0bde0b0160b84a",
+          "left_path": "RequestProject/Atlas/UAM_MinimalUnique.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAM_MinimalUnique.lean"
+        },
+        {
+          "sha": "00c1d0472b9cc3c3703344dce214cbda49e74832",
+          "left_path": "RequestProject/Atlas/UAM_Group.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAM_Group.lean"
+        },
+        {
+          "sha": "013ce37ed591bfb4944897254cc0f536dbda5ed1",
+          "left_path": "RequestProject/Atlas/UAM_RSIA_FinalTheorem.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAM_RSIA_FinalTheorem.lean"
+        },
+        {
+          "sha": "024cc8d319f8d975241eb30208bd2b703e083028",
+          "left_path": "RequestProject/Atlas/UAM_RSIA_NerodeBridge.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAM_RSIA_NerodeBridge.lean"
+        },
+        {
+          "sha": "05efae58faefe5a7528b7660c536f30c5810f4a8",
+          "left_path": "RequestProject/Atlas/UAM_RSIA_CompressedSession.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAM_RSIA_CompressedSession.lean"
+        },
+        {
+          "sha": "065da4ec36ab23f149b4a8cdd1ebca9e249c07b4",
+          "left_path": "RequestProject/OSA5/Repair.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/OSA5/Repair.lean"
+        },
+        {
+          "sha": "0704eea325726c02953dbd21fc1538aacb0b3ae5",
+          "left_path": "RequestProject/Atlas/UAM_Action.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAM_Action.lean"
+        },
+        {
+          "sha": "076e949a1d5d9c8ba3b49312d057efcf6db6e15b",
+          "left_path": "RequestProject/OSA4/Pipeline.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/OSA4/Pipeline.lean"
+        },
+        {
+          "sha": "07e62499dc840b9fe67539d5a97dcdd0aebd1a35",
+          "left_path": "RequestProject/Atlas/UAMCalc/TransferProofs.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Atlas/UAMCalc/TransferProofs.lean"
+        },
+        {
+          "sha": "0a02f47379cd03c9902607db1447369ff78564f2",
+          "left_path": "RequestProject/Gestalt/MetaSkills.lean",
+          "right_path": "glavy/POLYMATH-ATLAS-GESTALT-CANON/RequestProject/Gestalt/MetaSkills.lean"
+        }
+      ],
+      "classification": "HIGH_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/github-doctrine",
+      "right_repository": "rtynbirf/github-runbook",
+      "left_head_sha": "13cb4d4cd6fb97a53ff9b8302533c4a030d8be8b",
+      "right_head_sha": "1d4b8e975838bf68a239fa48dae26bef628bc121",
+      "left_code_blob_count": 35,
+      "right_code_blob_count": 25,
+      "shared_code_blob_count": 22,
+      "union_code_blob_count": 38,
+      "jaccard": 0.578947,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "031eae293772870979613c84a9a0cfc4db79eb56",
+          "left_path": "glavy/github-runbook/tools/token_expiry_watch.py",
+          "right_path": "tools/token_expiry_watch.py"
+        },
+        {
+          "sha": "0d41f3b037693090731e283c07c844b82532e364",
+          "left_path": "glavy/github-runbook/scripts/wave3/map_verdict.py",
+          "right_path": "scripts/wave3/map_verdict.py"
+        },
+        {
+          "sha": "20150923bb13a435358ca7ca71231364ef77614b",
+          "left_path": "glavy/github-runbook/scripts/hive_autopilot.py",
+          "right_path": "scripts/hive_autopilot.py"
+        },
+        {
+          "sha": "2a8533290ad2eb5e54f03fc7c57138fc3375d738",
+          "left_path": "glavy/github-runbook/scripts/hive_scorecard.py",
+          "right_path": "scripts/hive_scorecard.py"
+        },
+        {
+          "sha": "33251cb458bad350663db0d47de17a7d786bca5d",
+          "left_path": "glavy/github-runbook/scripts/hive_control.py",
+          "right_path": "scripts/hive_control.py"
+        },
+        {
+          "sha": "55834a96ae40ac95f6f05d5eb25ba978bd3c42ef",
+          "left_path": "glavy/github-runbook/scripts/w3a1/ledger_validate.py",
+          "right_path": "scripts/w3a1/ledger_validate.py"
+        },
+        {
+          "sha": "565af2ecb198864d9ecc73a8e25bcbf2a7148011",
+          "left_path": "glavy/github-runbook/scripts/hive_doctor.py",
+          "right_path": "scripts/hive_doctor.py"
+        },
+        {
+          "sha": "7786796ac38bc3afae8befbbe4867719cfc7f6d5",
+          "left_path": "glavy/github-runbook/tools/repo_inventory.py",
+          "right_path": "tools/repo_inventory.py"
+        },
+        {
+          "sha": "78fd366298e746dcbd8764e1ac906de0bdd372f1",
+          "left_path": "glavy/github-runbook/scripts/hive_sentry.py",
+          "right_path": "scripts/hive_sentry.py"
+        },
+        {
+          "sha": "81b21792b4fc4173ac727ab674e3f9ebde9286e4",
+          "left_path": "glavy/github-runbook/scripts/rerun_guard.py",
+          "right_path": "scripts/rerun_guard.py"
+        }
+      ],
+      "classification": "HIGH_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ekonomika",
+      "right_repository": "rtynbirf/red-thread-debt-audit",
+      "left_head_sha": "802bfd6c11623d7b7c1641f96c2b9ac11c58f5c9",
+      "right_head_sha": "e888413d3b72a9abca55fc533e4ec41301ee375f",
+      "left_code_blob_count": 72,
+      "right_code_blob_count": 42,
+      "shared_code_blob_count": 41,
+      "union_code_blob_count": 73,
+      "jaccard": 0.561644,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "c041611bbdfc4a73c110ba6c7c2e0fdfde831f76",
+          "path": "tests/test_smoke.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "0213592a99b8706a10753d2c1edb228188ba7c94",
+          "left_path": "glavy/red-thread-debt-audit/scripts/docx_5000/content_5000_a.js",
+          "right_path": "scripts/docx_5000/content_5000_a.js"
+        },
+        {
+          "sha": "09764dc06ad78f1d7cecf9e381bb8a754d1817db",
+          "left_path": "glavy/red-thread-debt-audit/download/Red_Thread_Audit_v0_2.py",
+          "right_path": "download/Red_Thread_Audit_v0_2.py"
+        },
+        {
+          "sha": "09764dc06ad78f1d7cecf9e381bb8a754d1817db",
+          "left_path": "glavy/red-thread-debt-audit/scripts/rta_v0_2_run.py",
+          "right_path": "download/Red_Thread_Audit_v0_2.py"
+        },
+        {
+          "sha": "2449b94b7dcc16b9dd1be2b6e70a23ca01aa82fe",
+          "left_path": "glavy/red-thread-debt-audit/scripts/rta_v0_2_fetch.py",
+          "right_path": "scripts/rta_v0_2_fetch.py"
+        },
+        {
+          "sha": "2c77bf4214a361295a1d972a92804563e295d4f1",
+          "left_path": "glavy/red-thread-debt-audit/download/КОЛЬЦО-1.py",
+          "right_path": "download/КОЛЬЦО-1.py"
+        },
+        {
+          "sha": "2c77bf4214a361295a1d972a92804563e295d4f1",
+          "left_path": "glavy/red-thread-debt-audit/scripts/ring1_sim.py",
+          "right_path": "download/КОЛЬЦО-1.py"
+        },
+        {
+          "sha": "31f05d4aff316c09e277135035eae01ba7d21eac",
+          "left_path": "glavy/red-thread-debt-audit/scripts/rta_r10_matrix.py",
+          "right_path": "scripts/rta_r10_matrix.py"
+        },
+        {
+          "sha": "3428dea24d7c892dbbdc396e538365e50f91fe25",
+          "left_path": "glavy/red-thread-debt-audit/scripts/rta_v0_5_verdict.py",
+          "right_path": "scripts/rta_v0_5_verdict.py"
+        },
+        {
+          "sha": "3d1f35a1db2482bf1e9b51662d3b88cd5ccf111e",
+          "left_path": "glavy/red-thread-debt-audit/download/ring1_v7.py",
+          "right_path": "download/ring1_v7.py"
+        },
+        {
+          "sha": "3d1f35a1db2482bf1e9b51662d3b88cd5ccf111e",
+          "left_path": "glavy/red-thread-debt-audit/download/КОЛЬЦО-1_v7_двухкомпонентный_закон.py",
+          "right_path": "download/ring1_v7.py"
+        }
+      ],
+      "classification": "HIGH_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ekonomika",
+      "right_repository": "rtynbirf/rent-mechanism-q43",
+      "left_head_sha": "802bfd6c11623d7b7c1641f96c2b9ac11c58f5c9",
+      "right_head_sha": "1e1d0bfbf69f219d11dd54f1a7cb3adbc951bb48",
+      "left_code_blob_count": 72,
+      "right_code_blob_count": 34,
+      "shared_code_blob_count": 33,
+      "union_code_blob_count": 73,
+      "jaccard": 0.452055,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "c041611bbdfc4a73c110ba6c7c2e0fdfde831f76",
+          "path": "tests/test_smoke.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "02aac6adc0edc76db3b306cff3b9e17c5a2d9206",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r44d_web.py",
+          "right_path": "scripts/r44d_web.py"
+        },
+        {
+          "sha": "0e4e36f9c6c938b093f969247f9654cd37600326",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r42_discovery.py",
+          "right_path": "scripts/r42_discovery.py"
+        },
+        {
+          "sha": "1e00435b069273a08f5aec50460ba4c2f704289c",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r42_data.py",
+          "right_path": "scripts/r42_data.py"
+        },
+        {
+          "sha": "295b7c050f1117f8372da6e0d2f6c5c58bd01349",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r43_multicontour_audit.py",
+          "right_path": "scripts/r43_multicontour_audit.py"
+        },
+        {
+          "sha": "2e7b044a6a5ea9d45c9bbb3a44169081c03627ae",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r46e_consolidation.py",
+          "right_path": "scripts/r46e_consolidation.py"
+        },
+        {
+          "sha": "42097f7ec060ba948f7015855643081b42d361f0",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r46b_decode.py",
+          "right_path": "scripts/r46b_decode.py"
+        },
+        {
+          "sha": "439fb9ac0d1757ca4c565aeb670fc9c80a970180",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r11_rent_attack.py",
+          "right_path": "scripts/r11_rent_attack.py"
+        },
+        {
+          "sha": "4686e1f3f1d0d38a9a4201974fcb2cb40c233f24",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r46c_search.py",
+          "right_path": "scripts/r46c_search.py"
+        },
+        {
+          "sha": "4b35c05334fb4bf5899deeac59f32c4310ad38f3",
+          "left_path": "glavy/rent-mechanism-q43/scripts/caveat_registry.py",
+          "right_path": "scripts/caveat_registry.py"
+        },
+        {
+          "sha": "51318cb30c6acab18d5a55f82ec8eb982023bea2",
+          "left_path": "glavy/rent-mechanism-q43/scripts/r46a_search.py",
+          "right_path": "scripts/r46a_search.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ruvson",
+      "right_repository": "rtynbirf/voice-atlas-llm",
+      "left_head_sha": "08bf6966f6dcae47fc2201fc8e8e5800e08ed61c",
+      "right_head_sha": "b20278e153e4863a22b3f75589d70f8a69682969",
+      "left_code_blob_count": 139,
+      "right_code_blob_count": 57,
+      "shared_code_blob_count": 55,
+      "union_code_blob_count": 141,
+      "jaccard": 0.390071,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "31bde5d9a058c4d8d0bacab4af4cf8457d069067",
+          "path": "revomat.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "0844cc939cd71f20eb7a26ae0c3f1b5d4c8f4e9a",
+          "left_path": "glavy/voice-atlas-llm/scripts/backfill_report.py",
+          "right_path": "scripts/backfill_report.py"
+        },
+        {
+          "sha": "0a15a97b9e802f6e4855c8820777d784806b5849",
+          "left_path": "glavy/voice-atlas-llm/scripts/sing_final_melody.py",
+          "right_path": "scripts/sing_final_melody.py"
+        },
+        {
+          "sha": "10f801a2ce41ddc6aa600faafd8b71bd5d80e0d8",
+          "left_path": "glavy/voice-atlas-llm/tests/test_eval_gate.py",
+          "right_path": "tests/test_eval_gate.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/karaoke-dream/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/rumu/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/ruvson-lyrics/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/ruvson-rse2/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/singulyar-llm/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/voice-atlas-llm/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1fd56ef220d92e8fe8d726733e41738429a18e42",
+          "left_path": "glavy/voice-atlas-llm/training/train_lora.py",
+          "right_path": "training/train_lora.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/domovoy",
+      "right_repository": "rtynbirf/domovoy-tweaker",
+      "left_head_sha": "4b390cf0dd719f7335c303d8d77199ef3784b6ba",
+      "right_head_sha": "658140b55f90109ef5d9f135c3d4cdd972ef72b9",
+      "left_code_blob_count": 271,
+      "right_code_blob_count": 104,
+      "shared_code_blob_count": 103,
+      "union_code_blob_count": 272,
+      "jaccard": 0.378676,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "31bde5d9a058c4d8d0bacab4af4cf8457d069067",
+          "path": "revomat.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "01dcce67340603bef9b66bbc639c8ae4c9f36395",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Invoke-DomovoyDriftScan.ps1",
+          "right_path": "src/Domovoy/Public/Invoke-DomovoyDriftScan.ps1"
+        },
+        {
+          "sha": "0b0c5d81470f52b6cf244d963921f78e66b56640",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Invoke-DomovoyAutoHeal.ps1",
+          "right_path": "src/Domovoy/Public/Invoke-DomovoyAutoHeal.ps1"
+        },
+        {
+          "sha": "0db59cdb39d803cf30b18fac627f040fbb35da8e",
+          "left_path": "glavy/domovoy-tweaker/packaging/shim/DomovoyShim.cs",
+          "right_path": "packaging/shim/DomovoyShim.cs"
+        },
+        {
+          "sha": "0f0c7acf67a605680831b4262c7469233ba9ea92",
+          "left_path": "glavy/domovoy-tweaker/tests/Domovoy.V12.Tests.ps1",
+          "right_path": "tests/Domovoy.V12.Tests.ps1"
+        },
+        {
+          "sha": "11e715a5f33cb2ce7585aac53c27ce55ac60e7cf",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Undo-DomovoyFeature.ps1",
+          "right_path": "src/Domovoy/Public/Undo-DomovoyFeature.ps1"
+        },
+        {
+          "sha": "13db071c1433da2daeb11b0e978908a4fbf53225",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Backup-DomovoyBitLockerKey.ps1",
+          "right_path": "src/Domovoy/Public/Backup-DomovoyBitLockerKey.ps1"
+        },
+        {
+          "sha": "15a6aa5b1e655db1bf836981c9b3efd8006b2bd0",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Get-DomovoyDriverRollbackReport.ps1",
+          "right_path": "src/Domovoy/Public/Get-DomovoyDriverRollbackReport.ps1"
+        },
+        {
+          "sha": "1815fdd5f79a4c6f032b848379a574db7da19f07",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Undo-DomovoyNetworkReset.ps1",
+          "right_path": "src/Domovoy/Public/Undo-DomovoyNetworkReset.ps1"
+        },
+        {
+          "sha": "1cc5848c7c919d2cce6b6e222ff0ea0a2229e08f",
+          "left_path": "glavy/domovoy-tweaker/src/Domovoy/Public/Test-DomovoyLedgerIntegrity.ps1",
+          "right_path": "src/Domovoy/Public/Test-DomovoyLedgerIntegrity.ps1"
+        },
+        {
+          "sha": "2037a7d5d0cc7876eb6c07852528b88ac37da02a",
+          "left_path": "glavy/domovoy-tweaker/tests/Domovoy.V11.Tests.ps1",
+          "right_path": "tests/Domovoy.V11.Tests.ps1"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/domovenok",
+      "right_repository": "rtynbirf/domovoy",
+      "left_head_sha": "112c1771d1812c6a2171bf4eccb869cab9abb26d",
+      "right_head_sha": "4b390cf0dd719f7335c303d8d77199ef3784b6ba",
+      "left_code_blob_count": 95,
+      "right_code_blob_count": 271,
+      "shared_code_blob_count": 94,
+      "union_code_blob_count": 272,
+      "jaccard": 0.345588,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "01a25f47aa510e12beeddee2e612adc6c9a352ce",
+          "left_path": "src/lib/db.ts",
+          "right_path": "glavy/domovenok/src/lib/db.ts"
+        },
+        {
+          "sha": "01e468b6783992d04775aa52376221b8fa4b0f95",
+          "left_path": "src/components/ui/popover.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/popover.tsx"
+        },
+        {
+          "sha": "02054139a9a72f2ce2c4defd14861b4129312950",
+          "left_path": "src/components/ui/badge.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/badge.tsx"
+        },
+        {
+          "sha": "03295ca6ac617de95b78b09e5e3a6de897a204f0",
+          "left_path": "src/components/ui/input.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/input.tsx"
+        },
+        {
+          "sha": "0863e40d92fe36ed1dd34d3a555f4947eff03af4",
+          "left_path": "src/components/ui/alert-dialog.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/alert-dialog.tsx"
+        },
+        {
+          "sha": "09391e86b31eb47649e419a28b6ccf20e80aa4ef",
+          "left_path": "src/components/ui/slider.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/slider.tsx"
+        },
+        {
+          "sha": "0bd2f1124a09380d96f5128412059e51f4af8106",
+          "left_path": "next.config.ts",
+          "right_path": "glavy/domovenok/next.config.ts"
+        },
+        {
+          "sha": "0d185410e7bbf2a1326d7af4b55f1b4b8e14d16a",
+          "left_path": "src/components/ui/pagination.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/pagination.tsx"
+        },
+        {
+          "sha": "1199945c49485cc3fb9f86c0372ac550fe01cce5",
+          "left_path": "src/components/ui/navigation-menu.tsx",
+          "right_path": "glavy/domovenok/src/components/ui/navigation-menu.tsx"
+        },
+        {
+          "sha": "12340dd0bc09eaf5055f795f99b211d6448d7396",
+          "left_path": "src/app/api/settings/route.ts",
+          "right_path": "glavy/domovenok/src/app/api/settings/route.ts"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ekspozicii",
+      "right_repository": "rtynbirf/polymath-tools-atlas",
+      "left_head_sha": "cfbacf106357dca98759f3a3008d38c7c3f85d89",
+      "right_head_sha": "6e5b8f652c881452eb95ff5b2bdac1aa6264fd0b",
+      "left_code_blob_count": 71,
+      "right_code_blob_count": 26,
+      "shared_code_blob_count": 24,
+      "union_code_blob_count": 73,
+      "jaccard": 0.328767,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "053ebabb73dac676d2861f72cd526f4f4d04cdff",
+          "left_path": "glavy/polymath-tools-atlas/scripts/30_build_final.py",
+          "right_path": "scripts/30_build_final.py"
+        },
+        {
+          "sha": "238f4ef2efad69eab2f2e0cf6b5e91ccea753d9d",
+          "left_path": "glavy/polymath-tools-atlas/scripts/07_validate.py",
+          "right_path": "scripts/07_validate.py"
+        },
+        {
+          "sha": "275cb134195b59f2226197f84feb3195d90cd230",
+          "left_path": "glavy/polymath-tools-atlas/scripts/20_hardware_calc.py",
+          "right_path": "scripts/20_hardware_calc.py"
+        },
+        {
+          "sha": "29cc3b20568a6eaea716639aa0bb1ff659753680",
+          "left_path": "glavy/polymath-tools-atlas/scripts/deadpatrol.py",
+          "right_path": "scripts/deadpatrol.py"
+        },
+        {
+          "sha": "2fd128c4a6d0afafe8c127be3171a28905cd8ada",
+          "left_path": "glavy/polymath-tools-atlas/scripts/03_polymath_agents.py",
+          "right_path": "scripts/03_polymath_agents.py"
+        },
+        {
+          "sha": "37c56b80985d7403f9159e373b02f1dc9817a676",
+          "left_path": "glavy/polymath-tools-atlas/scripts/22_fix_sections.py",
+          "right_path": "scripts/22_fix_sections.py"
+        },
+        {
+          "sha": "543439b670e9c874a862733b68b69fba2c888b02",
+          "left_path": "glavy/polymath-tools-atlas/scripts/09_final_check.py",
+          "right_path": "scripts/09_final_check.py"
+        },
+        {
+          "sha": "567868b512e827ad7ee6bcbd1141181d224a1b89",
+          "left_path": "glavy/polymath-tools-atlas/scripts/11_mark_cloud_and_legacy.py",
+          "right_path": "scripts/11_mark_cloud_and_legacy.py"
+        },
+        {
+          "sha": "6195cb71f19d779def1ccc137f9c36a612083835",
+          "left_path": "glavy/polymath-tools-atlas/scripts/02_add_supplements.py",
+          "right_path": "scripts/02_add_supplements.py"
+        },
+        {
+          "sha": "65f05d0826bdc16e8edfa4af2f4cba8ffabd42a6",
+          "left_path": "glavy/polymath-tools-atlas/scripts/05_stats.py",
+          "right_path": "scripts/05_stats.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/github-doctrine",
+      "right_repository": "rtynbirf/repo-doctrine",
+      "left_head_sha": "13cb4d4cd6fb97a53ff9b8302533c4a030d8be8b",
+      "right_head_sha": "6a5f7b0b903177ac6c7a0035219b347e173743c4",
+      "left_code_blob_count": 35,
+      "right_code_blob_count": 18,
+      "shared_code_blob_count": 13,
+      "union_code_blob_count": 40,
+      "jaccard": 0.325,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "31bde5d9a058c4d8d0bacab4af4cf8457d069067",
+          "path": "revomat.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "089ba0d0692b4cc0023f4f05cb525230b1a29101",
+          "left_path": "glavy/repo-doctrine/tests/test_manifest_check.py",
+          "right_path": "tests/test_manifest_check.py"
+        },
+        {
+          "sha": "591f7e918784f6b8473da646a6aec9b27c428da4",
+          "left_path": "glavy/repo-doctrine/scripts/lint_doors.py",
+          "right_path": "scripts/lint_doors.py"
+        },
+        {
+          "sha": "5a360578dddabe97aa0ecb62650210e3c60105f0",
+          "left_path": "glavy/repo-doctrine/tools/md2actions.py",
+          "right_path": "tools/md2actions.py"
+        },
+        {
+          "sha": "6597f76b2e4a4c82a2758022e6d133604b446b29",
+          "left_path": "glavy/repo-doctrine/scripts/canonical_check.py",
+          "right_path": "scripts/canonical_check.py"
+        },
+        {
+          "sha": "b53d76949960bc9363167abda549b0f0d49e4832",
+          "left_path": "glavy/repo-doctrine/scripts/token_cage.py",
+          "right_path": "scripts/token_cage.py"
+        },
+        {
+          "sha": "b8f581d94d21633400366d3a7140bc5ead535bcb",
+          "left_path": "glavy/repo-doctrine/tests/test_empty_file_sentinel.py",
+          "right_path": "tests/test_empty_file_sentinel.py"
+        },
+        {
+          "sha": "bbd8de7dd96497c805c7599ba01221f5d8c6d704",
+          "left_path": "glavy/repo-doctrine/scripts/dpr_grader.py",
+          "right_path": "scripts/dpr_grader.py"
+        },
+        {
+          "sha": "e5dd10d3f3f24b6b256bc761ee6d018aae3f4024",
+          "left_path": "glavy/repo-doctrine/scripts/empty_file_sentinel.py",
+          "right_path": "scripts/empty_file_sentinel.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ruvson",
+      "right_repository": "rtynbirf/ruvson-lyrics",
+      "left_head_sha": "08bf6966f6dcae47fc2201fc8e8e5800e08ed61c",
+      "right_head_sha": "33d58888b0db708fec3c0b18e529aa89e9e40367",
+      "left_code_blob_count": 139,
+      "right_code_blob_count": 45,
+      "shared_code_blob_count": 45,
+      "union_code_blob_count": 139,
+      "jaccard": 0.323741,
+      "same_path_count": 6,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "31bde5d9a058c4d8d0bacab4af4cf8457d069067",
+          "path": "revomat.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e07a4d4fa0513f2c251b9def67c29714436175e1",
+          "path": "revo_obhod.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "1532ce1f52ac12c19263fc507b5cf84983b67fb2",
+          "left_path": "glavy/ruvson-lyrics/revo_autopilot.py",
+          "right_path": "revo_autopilot.py"
+        },
+        {
+          "sha": "1b507836e7bff077243abe9bc2daae3057e47548",
+          "left_path": "glavy/ruvson-lyrics/engine/tests.py",
+          "right_path": "engine/tests.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/karaoke-dream/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/rumu/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/ruvson-lyrics/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/ruvson-rse2/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/singulyar-llm/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/voice-atlas-llm/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "2156dde6d9da7635ab6899bccb952ce6bba8b215",
+          "left_path": "glavy/ruvson-lyrics/prototip/js/score-core.js",
+          "right_path": "prototip/js/score-core.js"
+        },
+        {
+          "sha": "2412bfe3018f4c5022827ce25b81178e5dd6f04e",
+          "left_path": "glavy/ruvson-lyrics/docs/OPE1_RELATION_GENESIS_v0.1.3/src/__init__.py",
+          "right_path": "docs/OPE1_RELATION_GENESIS_v0.1.3/src/__init__.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/lean-canon",
+      "right_repository": "rtynbirf/polymath-stckg-core",
+      "left_head_sha": "a3dcd06d9b8cf451c7ebdbf1a0a5cd40290c07ef",
+      "right_head_sha": "c5208cb5e4767eb2d8ffc1fb3b4710473a102583",
+      "left_code_blob_count": 452,
+      "right_code_blob_count": 144,
+      "shared_code_blob_count": 143,
+      "union_code_blob_count": 453,
+      "jaccard": 0.315673,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "c041611bbdfc4a73c110ba6c7c2e0fdfde831f76",
+          "path": "tests/test_smoke.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "020b1f42f0b7616de5ac3772e8cffb18ae123069",
+          "left_path": "glavy/polymath-stckg-core/scripts/check_integrity.sh",
+          "right_path": "scripts/check_integrity.sh"
+        },
+        {
+          "sha": "020e272eba41244ed60938e851060747ceeab671",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/Atlas/UAM_Submonoid.lean",
+          "right_path": "RequestProject/Atlas/UAM_Submonoid.lean"
+        },
+        {
+          "sha": "026ae38d2eeef6f2c6a6b66d6517e98a1315923c",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/Scale.lean",
+          "right_path": "RequestProject/Scale.lean"
+        },
+        {
+          "sha": "038a77e92f82322741b4fa2b7dadd65a3711976a",
+          "left_path": "glavy/polymath-stckg-core/scripts/push_badge.sh",
+          "right_path": "scripts/push_badge.sh"
+        },
+        {
+          "sha": "03a7dae432848fd00f3734cbe214a9c1887459cc",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/OSA4/Audit/Witness.lean",
+          "right_path": "RequestProject/OSA4/Audit/Witness.lean"
+        },
+        {
+          "sha": "0887a6b24a25447f8683e302d4b29b297a12a873",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/UAM_MyhillNerode.lean",
+          "right_path": "RequestProject/UAM_MyhillNerode.lean"
+        },
+        {
+          "sha": "09630da44de4e0fbb5a9e7c0a989f2ef0dedd4db",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/Dependency.lean",
+          "right_path": "RequestProject/Dependency.lean"
+        },
+        {
+          "sha": "0cd4e251ee97de7a53caaefc8d98c2c4235bb2d4",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/OSA/Gold.lean",
+          "right_path": "RequestProject/OSA/Gold.lean"
+        },
+        {
+          "sha": "0d623fb41d9ac8e841268dcb47b5f920c5b55e93",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/OSA4/Invariants.lean",
+          "right_path": "RequestProject/OSA4/Invariants.lean"
+        },
+        {
+          "sha": "10ded809a97fe80ff97ff8c3895ec1fe3f9df2d7",
+          "left_path": "glavy/polymath-stckg-core/RequestProject/OSA4/Criteria.lean",
+          "right_path": "RequestProject/OSA4/Criteria.lean"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ekspozicii",
+      "right_repository": "rtynbirf/global-video-platforms-registry",
+      "left_head_sha": "cfbacf106357dca98759f3a3008d38c7c3f85d89",
+      "right_head_sha": "e81e240083a98250dfa723b39a90ca7de20950b8",
+      "left_code_blob_count": 71,
+      "right_code_blob_count": 22,
+      "shared_code_blob_count": 20,
+      "union_code_blob_count": 73,
+      "jaccard": 0.273973,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "06c2d13d823205c23f2a94112d73b1d059e98615",
+          "left_path": "glavy/global-video-platforms-registry/scripts/make_xlsx.py",
+          "right_path": "scripts/make_xlsx.py"
+        },
+        {
+          "sha": "443b7080c9329f9403bf4c9c07430b9e4332b4dd",
+          "left_path": "glavy/global-video-platforms-registry/scripts/make_datapackage.py",
+          "right_path": "scripts/make_datapackage.py"
+        },
+        {
+          "sha": "5336a825b31665163cd656f055761eec3dd516f9",
+          "left_path": "glavy/global-video-platforms-registry/scripts/audit_repo.py",
+          "right_path": "scripts/audit_repo.py"
+        },
+        {
+          "sha": "a0bd8188436228ef8e84d433a15d7ea94719847f",
+          "left_path": "glavy/global-video-platforms-registry/scripts/merge_candidates.py",
+          "right_path": "scripts/merge_candidates.py"
+        },
+        {
+          "sha": "a44d9a931556df99fc2af61c5536155439d85aea",
+          "left_path": "glavy/global-video-platforms-registry/scripts/check_urls.py",
+          "right_path": "scripts/check_urls.py"
+        },
+        {
+          "sha": "acbb4f33fb624ce533520fde2d25b3013c69d3ea",
+          "left_path": "glavy/global-video-platforms-registry/scripts/finalize_package.py",
+          "right_path": "scripts/finalize_package.py"
+        },
+        {
+          "sha": "b0d293741f8e586f119c00d1fbc0e6e4d99504c4",
+          "left_path": "glavy/global-video-platforms-registry/scripts/apply_audit_fixes.py",
+          "right_path": "scripts/apply_audit_fixes.py"
+        },
+        {
+          "sha": "b1aab44a7abc9c7f56bb6ff14ef94b4fac1efa9a",
+          "left_path": "glavy/global-video-platforms-registry/scripts/doh_check.py",
+          "right_path": "scripts/doh_check.py"
+        },
+        {
+          "sha": "d00fb981cabece25d2eabc10a6c9a251853bbcad",
+          "left_path": "glavy/global-video-platforms-registry/scripts/uv_final_check.sh",
+          "right_path": "scripts/uv_final_check.sh"
+        },
+        {
+          "sha": "d61f4d8af997d14b94a5fdbeca27247551c23e9d",
+          "left_path": "glavy/global-video-platforms-registry/scripts/patrol.py",
+          "right_path": "scripts/patrol.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/H-PE11-PHOENIX",
+      "right_repository": "rtynbirf/domovoy",
+      "left_head_sha": "5b14b8f9f253b084aa946180900ad692cebd12c5",
+      "right_head_sha": "4b390cf0dd719f7335c303d8d77199ef3784b6ba",
+      "left_code_blob_count": 73,
+      "right_code_blob_count": 271,
+      "shared_code_blob_count": 71,
+      "union_code_blob_count": 273,
+      "jaccard": 0.260073,
+      "same_path_count": 5,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "31bde5d9a058c4d8d0bacab4af4cf8457d069067",
+          "path": "revomat.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "01d6a2cd5e41b8dd83ff0b2a5b38fa561d27e620",
+          "left_path": "scripts/build_v13.sh",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/build_v13.sh"
+        },
+        {
+          "sha": "02039f3184b9ef82fdf436d02f15fee915850cd8",
+          "left_path": "tools/seal_append.py",
+          "right_path": "glavy/H-PE11-PHOENIX/tools/seal_append.py"
+        },
+        {
+          "sha": "053d75a5d0a09cdd61847b331e263d1831aa8f74",
+          "left_path": "tools/iso_attest.py",
+          "right_path": "glavy/H-PE11-PHOENIX/tools/iso_attest.py"
+        },
+        {
+          "sha": "069e56eb9070c7c49663b4ee94426b4fc26a9f05",
+          "left_path": "scripts/bench_blob_post.py",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/bench_blob_post.py"
+        },
+        {
+          "sha": "07f7ff4cc91f3bdbf26a96ba2a4d8f65e8e536cc",
+          "left_path": "scripts/deploy/PHX-HW-AUDIT.ps1",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/deploy/PHX-HW-AUDIT.ps1"
+        },
+        {
+          "sha": "0b17ba0ff9ba62dad96ccbdcdbad8e26461e5ba5",
+          "left_path": "scripts/b1/b1_release_upload.sh",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/b1/b1_release_upload.sh"
+        },
+        {
+          "sha": "106ce7dc85e402ee805299303f5516c5c4bf502f",
+          "left_path": "scripts/b2_iso_pull.py",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/b2_iso_pull.py"
+        },
+        {
+          "sha": "1143b9dd091ad112e100311dd76a4c089ee6d416",
+          "left_path": "scripts/make_iso.py",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/make_iso.py"
+        },
+        {
+          "sha": "18b172775f68166fa36b3e4ee4d9ba798887539e",
+          "left_path": "artifacts/PHX_FIX13_MENU_FORCE.ps1",
+          "right_path": "glavy/H-PE11-PHOENIX/artifacts/PHX_FIX13_MENU_FORCE.ps1"
+        },
+        {
+          "sha": "1a640a59fa0afc51ae5856e0c6af4890fc1bd964",
+          "left_path": "scripts/get-ammo.ps1",
+          "right_path": "glavy/H-PE11-PHOENIX/scripts/get-ammo.ps1"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ekspozicii",
+      "right_repository": "rtynbirf/yazyk-skvoz-epohi",
+      "left_head_sha": "cfbacf106357dca98759f3a3008d38c7c3f85d89",
+      "right_head_sha": "7e21fb43f2e3aa04ed36e3d40d37a0fc8476d485",
+      "left_code_blob_count": 71,
+      "right_code_blob_count": 20,
+      "shared_code_blob_count": 18,
+      "union_code_blob_count": 73,
+      "jaccard": 0.246575,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "0801147a681d8eb65265677cf8f97b0fbdefde6b",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/generate_epohi_html.py",
+          "right_path": "scripts/generate_epohi_html.py"
+        },
+        {
+          "sha": "15ab2b83989e6aaf6d2f5289304d1fae41b49d49",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/check.py",
+          "right_path": "scripts/check.py"
+        },
+        {
+          "sha": "21056e45abc029f145751620c6851f185ad49f6d",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/generate_v18_2.py",
+          "right_path": "scripts/generate_v18_2.py"
+        },
+        {
+          "sha": "3867d8406cd8956113a7a427a2baf4e72970f57b",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/build_v18_2_quiet_reader.py",
+          "right_path": "scripts/build_v18_2_quiet_reader.py"
+        },
+        {
+          "sha": "39d01d52ee84d3234240516ae5e1a12a2a33d2a1",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/patch_v18_2_responsive.py",
+          "right_path": "scripts/patch_v18_2_responsive.py"
+        },
+        {
+          "sha": "555805b5f8ce01faab50ad9b8cb01ce86995efc0",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/v18_2_css.py",
+          "right_path": "scripts/v18_2_css.py"
+        },
+        {
+          "sha": "62424ac49041035aa50d725f3cf8ff246f6ed77f",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/generate_v18_final.py",
+          "right_path": "scripts/generate_v18_final.py"
+        },
+        {
+          "sha": "ae078d37aa3622f17e3a2487e4e7565ff5476b1a",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/generate_v18.py",
+          "right_path": "scripts/generate_v18.py"
+        },
+        {
+          "sha": "b1ad978956f335c38abc554d428d2bec720d5149",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/validate_v18_2.py",
+          "right_path": "scripts/validate_v18_2.py"
+        },
+        {
+          "sha": "ba4ec11f8b8320cdc70065f0e074873d86fcdaac",
+          "left_path": "glavy/yazyk-skvoz-epohi/scripts/update_traffic.py",
+          "right_path": "scripts/update_traffic.py"
+        }
+      ],
+      "classification": "SUBSTANTIAL_OVERLAP_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/karaoke-dream",
+      "right_repository": "rtynbirf/ruvson",
+      "left_head_sha": "61bcbab7d66c9aea4aa4aa54afd9a5a139c78381",
+      "right_head_sha": "08bf6966f6dcae47fc2201fc8e8e5800e08ed61c",
+      "left_code_blob_count": 26,
+      "right_code_blob_count": 139,
+      "shared_code_blob_count": 26,
+      "union_code_blob_count": 139,
+      "jaccard": 0.18705,
+      "same_path_count": 6,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "31bde5d9a058c4d8d0bacab4af4cf8457d069067",
+          "path": "revomat.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e07a4d4fa0513f2c251b9def67c29714436175e1",
+          "path": "revo_obhod.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "0fd5f33452b89a3989849c9765b7dc33671274de",
+          "left_path": "src/js/scoring/judge.js",
+          "right_path": "glavy/karaoke-dream/src/js/scoring/judge.js"
+        },
+        {
+          "sha": "5818d278bcf3ec8f156bec84cab4bb6977bbe1ce",
+          "left_path": "tests/lrc.test.js",
+          "right_path": "glavy/karaoke-dream/tests/lrc.test.js"
+        },
+        {
+          "sha": "5837bf13b8b132a5b017321924ac7b518e494fa3",
+          "left_path": "tests/demo.test.js",
+          "right_path": "glavy/karaoke-dream/tests/demo.test.js"
+        },
+        {
+          "sha": "7d4cfff67eb23f7a79c5cf5450fab4a0d8b7dc1c",
+          "left_path": "src/js/util/storage.js",
+          "right_path": "glavy/karaoke-dream/src/js/util/storage.js"
+        },
+        {
+          "sha": "81f371dd5452d62a3abf5e57ee172db078e8bedb",
+          "left_path": "src/js/audio/pitch.js",
+          "right_path": "glavy/karaoke-dream/src/js/audio/pitch.js"
+        },
+        {
+          "sha": "834250f931768ec457b7bc9ce6d2dd443c04f58b",
+          "left_path": "ruvson-catalog.js",
+          "right_path": "glavy/karaoke-dream/ruvson-catalog.js"
+        },
+        {
+          "sha": "890086282033f614c71c1f3829188ffbde6adc5b",
+          "left_path": "src/js/util/dom.js",
+          "right_path": "glavy/karaoke-dream/src/js/util/dom.js"
+        },
+        {
+          "sha": "93c8dbc7bb50acf51ef04f7437b57c799fa8d56d",
+          "left_path": "src/js/lyrics/lrc.js",
+          "right_path": "glavy/karaoke-dream/src/js/lyrics/lrc.js"
+        },
+        {
+          "sha": "97c527cc29f0def2393f3450998c74dd6f506ee5",
+          "left_path": "revo_autopilot.py",
+          "right_path": "glavy/karaoke-dream/revo_autopilot.py"
+        },
+        {
+          "sha": "a635f5d7aeb32ce53f828f6af4ff6eb66e2f06c4",
+          "left_path": "tests/corridor.test.js",
+          "right_path": "glavy/karaoke-dream/tests/corridor.test.js"
+        }
+      ],
+      "classification": "SHARED_MODULES_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ruvson",
+      "right_repository": "rtynbirf/ruvson-rse2",
+      "left_head_sha": "08bf6966f6dcae47fc2201fc8e8e5800e08ed61c",
+      "right_head_sha": "35566858b9e73eafc2b6f37672c4e2236ab7ac70",
+      "left_code_blob_count": 139,
+      "right_code_blob_count": 24,
+      "shared_code_blob_count": 23,
+      "union_code_blob_count": 140,
+      "jaccard": 0.164286,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "05f8c6106aadbcca45d8cd6c0a9ae5c8df0a5d45",
+          "left_path": "glavy/ruvson-rse2/scripts/run.py",
+          "right_path": "scripts/run.py"
+        },
+        {
+          "sha": "11f9c0ac1dea65a6eff31d6d64422de6283e2c30",
+          "left_path": "glavy/ruvson-rse2/scripts/ruvson/judges.py",
+          "right_path": "scripts/ruvson/judges.py"
+        },
+        {
+          "sha": "124dd4852dd177101a62c831aa7c7e384b59c741",
+          "left_path": "glavy/ruvson-rse2/scripts/ruvson/step3_pasport.py",
+          "right_path": "scripts/ruvson/step3_pasport.py"
+        },
+        {
+          "sha": "14c8ec960dbababa6ac44a81ed7fa2dedb8189dc",
+          "left_path": "glavy/ruvson-rse2/scripts/ab_roformer_vs_demucs.py",
+          "right_path": "scripts/ab_roformer_vs_demucs.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/karaoke-dream/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/rumu/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/ruvson-lyrics/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/ruvson-rse2/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/singulyar-llm/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        },
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "left_path": "glavy/voice-atlas-llm/pentad/pentad.py",
+          "right_path": "pentad/pentad.py"
+        }
+      ],
+      "classification": "SHARED_MODULES_CANDIDATE"
+    },
+    {
+      "left_repository": "rtynbirf/ekspozicii",
+      "right_repository": "rtynbirf/windows-chronicle",
+      "left_head_sha": "cfbacf106357dca98759f3a3008d38c7c3f85d89",
+      "right_head_sha": "c0fb31f8440b6d2632ddafd5d5fce5037be13b5d",
+      "left_code_blob_count": 71,
+      "right_code_blob_count": 12,
+      "shared_code_blob_count": 11,
+      "union_code_blob_count": 72,
+      "jaccard": 0.152778,
+      "same_path_count": 4,
+      "same_path_examples": [
+        {
+          "sha": "1de9ad095ba142ea54eff2c849da3e5d34fc08bd",
+          "path": "pentad/pentad.py"
+        },
+        {
+          "sha": "294389ff80b495573fff7d3f807a399f81c8c2ea",
+          "path": "ДОМ/claim_verifier_fsm.py"
+        },
+        {
+          "sha": "49465a07225bce14a2d57150e96ce037ed6af981",
+          "path": "ДОМ/avtomat.py"
+        },
+        {
+          "sha": "e9fd3b0298c63aae6239c4864e68be0f31acf775",
+          "path": "noo-kernel.js"
+        }
+      ],
+      "different_path_examples": [
+        {
+          "sha": "37086b4152258a76b4d22d6188f85a772424930b",
+          "left_path": "glavy/windows-chronicle/08-anticenzor/src/build.py",
+          "right_path": "08-anticenzor/src/build.py"
+        },
+        {
+          "sha": "61d0285a1951f78eec275bbe11191431582d3c79",
+          "left_path": "glavy/windows-chronicle/08-anticenzor/src/template.pac.js",
+          "right_path": "08-anticenzor/src/template.pac.js"
+        },
+        {
+          "sha": "8380f0da81bd8394bf72d38e9a7902336d5ab30c",
+          "left_path": "glavy/windows-chronicle/08-anticenzor/src/serve.py",
+          "right_path": "08-anticenzor/src/serve.py"
+        },
+        {
+          "sha": "acd1c64750f82bbef82ef3c3e745d1bb03181585",
+          "left_path": "glavy/windows-chronicle/08-anticenzor/tests/pac.test.js",
+          "right_path": "08-anticenzor/tests/pac.test.js"
+        },
+        {
+          "sha": "d967ac03559430e16bc178535ff60d2494ad1c08",
+          "left_path": "glavy/windows-chronicle/08-anticenzor/tests/test_pac.py",
+          "right_path": "08-anticenzor/tests/test_pac.py"
+        },
+        {
+          "sha": "e7bbb64219c87e8b8bf282b49fde29cc8a676047",
+          "left_path": "glavy/windows-chronicle/scripts/build_timeline.py",
+          "right_path": "scripts/build_timeline.py"
+        },
+        {
+          "sha": "fd1d0c9bacafc6381ea4a02717a7eb3412af1f6e",
+          "left_path": "glavy/windows-chronicle/scripts/csv_to_jsonld.py",
+          "right_path": "scripts/csv_to_jsonld.py"
+        }
+      ],
+      "classification": "SHARED_MODULES_CANDIDATE"
+    }
+  ],
+  "not_proven": [
+    "shared blobs do not prove that repositories are duplicates or mirrors",
+    "different code with equivalent behavior is not detected",
+    "license and provenance compatibility are not inferred",
+    "no files are deleted, merged, rewritten or automatically selected",
+    "human/functional comparison is required before any consolidation"
+  ]
+}

@@ -16,7 +16,7 @@ from dataclasses import asdict
 import json
 import os
 from pathlib import Path
-from threading import Lock
+from threading import Lock, RLock
 from time import time
 from uuid import uuid4
 from typing import Callable
@@ -26,31 +26,52 @@ from operator_space_v06 import GoalSpec
 from planner_v06 import DAGPlanner, ProcessCatalog, ProcessSpec
 
 
+class NonRetryableWorkerError(RuntimeError):
+    """A worker outcome is unsafe to retry automatically (e.g. side-effect status UNKNOWN)."""
+
+
 class WorkerRegistry:
     def __init__(self):
         self._workers: dict[str, Callable[[dict], dict]] = {}
         self._versions: dict[str, str] = {}
+        self._lock = RLock()
 
     def register(self, capability: str, worker: Callable[[dict], dict], version: str = "1") -> None:
         if not capability.strip() or not callable(worker) or not version.strip():
             raise ValueError("capability, callable worker and version are required")
-        self._workers[capability] = worker
-        self._versions[capability] = version
+        with self._lock:
+            self._workers[capability] = worker
+            self._versions[capability] = version
+
+    def register_if_absent(self, capability: str, worker: Callable[[dict], dict], version: str = "1") -> bool:
+        """Atomically claim an unused capability; never replace an existing worker."""
+        if not capability.strip() or not callable(worker) or not version.strip():
+            raise ValueError("capability, callable worker and version are required")
+        with self._lock:
+            if capability in self._workers:
+                return False
+            self._workers[capability] = worker
+            self._versions[capability] = version
+            return True
 
     def get(self, capability: str):
-        return self._workers.get(capability)
+        with self._lock:
+            return self._workers.get(capability)
 
     def version(self, capability: str) -> str:
-        return self._versions.get(capability, "unregistered")
+        with self._lock:
+            return self._versions.get(capability, "unregistered")
 
     @property
     def versions(self) -> dict[str, str]:
         """Snapshot of capability -> version for reproducible run manifests."""
-        return dict(self._versions)
+        with self._lock:
+            return dict(self._versions)
 
     @property
     def capabilities(self) -> set[str]:
-        return set(self._workers)
+        with self._lock:
+            return set(self._workers)
 
 
 class ArtifactRegistry:
@@ -139,10 +160,19 @@ class ArtifactRegistry:
             record["record_sha256"] = digest(record)
             staged[name] = (artifact_id, record)
         with self._lock:
+            missing_parents = sorted(set(parents.values()) - set(self.artifacts))
+            if missing_parents:
+                raise ValueError(f"artifact lineage references unknown parents: {missing_parents}")
+            old_artifacts = self.artifacts.copy()
+            old_latest = self.latest.copy()
             for name, (artifact_id, record) in staged.items():
                 self.artifacts.setdefault(artifact_id, record)
                 self.latest[name] = artifact_id
-            self._persist_locked()
+            try:
+                self._persist_locked()
+            except Exception:
+                self.artifacts, self.latest = old_artifacts, old_latest
+                raise
         return {name: item[0] for name, item in staged.items()}
 
     def seed(self, values: dict[str, object]) -> None:
@@ -174,14 +204,30 @@ class ArtifactRegistry:
 
     def cache_put(self, fingerprint: str, outputs: dict[str, str]) -> None:
         with self._lock:
+            if any(artifact_id not in self.artifacts
+                   for artifact_id in outputs.values()):
+                raise ValueError("task cache cannot reference unknown artifacts")
+            old_cache = self.task_cache.copy()
             self.task_cache[fingerprint] = dict(outputs)
-            self._persist_locked()
+            try:
+                self._persist_locked()
+            except Exception:
+                self.task_cache = old_cache
+                raise
 
     def activate_cached(self, outputs: dict[str, str]) -> None:
         with self._lock:
-            for name, artifact_id in outputs.items():
-                self.latest[name] = artifact_id
-            self._persist_locked()
+            if any(artifact_id not in self.artifacts
+                   or self.artifacts[artifact_id].get("name") != name
+                   for name, artifact_id in outputs.items()):
+                raise ValueError("cached activation references unknown or mismatched artifacts")
+            old_latest = self.latest.copy()
+            self.latest.update(outputs)
+            try:
+                self._persist_locked()
+            except Exception:
+                self.latest = old_latest
+                raise
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -294,8 +340,13 @@ class ExecutionEngine:
                 continue
             with ThreadPoolExecutor(max_workers=len(runnable)) as pool:
                 futures = {
-                    pid: pool.submit(self._run_task, pid, process, worker, inputs,
-                                     input_ids, output_rules, max_retries)
+                    pid: pool.submit(
+                        self._run_task, pid, process, worker, inputs,
+                        input_ids, output_rules, max_retries,
+                        lambda attempt, task_id=pid: self._event(
+                            run_id, "TASK_STARTED", task_id=task_id, attempt=attempt
+                        ),
+                    )
                     for pid, process, worker, inputs, input_ids, output_rules in runnable
                 }
                 for pid, future in futures.items():
@@ -367,13 +418,14 @@ class ExecutionEngine:
 
     def _run_task(self, task_id: str, process: ProcessSpec, worker,
                   inputs: dict, input_ids: dict, acceptance_criteria: dict,
-                  max_retries: int) -> dict:
+                  max_retries: int, on_attempt_start=None) -> dict:
         fingerprint = digest({
             "process": asdict(process),
             "worker_version": self.workers.version(process.capability),
             "inputs": input_ids,
         })
-        cached = self.artifacts.cache_get(fingerprint)
+        cacheable = getattr(worker, "cacheable", True) is not False
+        cached = self.artifacts.cache_get(fingerprint) if cacheable else None
         if cached is not None:
             self.artifacts.activate_cached(cached)
             return {
@@ -383,8 +435,13 @@ class ExecutionEngine:
 
         errors = []
         started = time()
+        attempts_used = 0
         for attempt in range(1, max_retries + 2):
+            attempts_used = attempt
             try:
+                # Durable STARTED event is emitted before the worker can create side effects.
+                if callable(on_attempt_start):
+                    on_attempt_start(attempt)
                 result = worker(dict(inputs))
                 if not isinstance(result, dict):
                     raise TypeError("worker must return a dict of named outputs")
@@ -398,29 +455,53 @@ class ExecutionEngine:
                     result, producer=process.process_id,
                     task_id=task_id, parent_artifacts=input_ids,
                 )
-                self.artifacts.cache_put(fingerprint, output_ids)
+                if cacheable:
+                    self.artifacts.cache_put(fingerprint, output_ids)
                 return {
                     "status": "ACCEPTED", "attempts": attempt, "outputs": output_ids,
                     "fingerprint": fingerprint, "cache_hit": False,
                     "errors": errors, "duration_seconds": round(time() - started, 6),
                 }
+            except NonRetryableWorkerError as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                break
             except Exception as exc:
                 errors.append(f"{type(exc).__name__}: {exc}")
         return {
-            "status": "FAILED", "attempts": max_retries + 1, "outputs": {},
+            "status": "FAILED", "attempts": attempts_used, "outputs": {},
             "fingerprint": fingerprint, "cache_hit": False,
             "errors": errors, "duration_seconds": round(time() - started, 6),
         }
 
     def execute_with_recovery(self, planner: DAGPlanner, goal: GoalSpec,
-                              max_replans: int = 1, max_retries: int = 1,
+                              max_replans: int = 1, max_retries: int = 0,
                               max_cost: float = float("inf"),
                               max_parallel: int = 4,
                               initial_artifacts: dict[str, object] | None = None,
-                              approval_evidence: set[str] | None = None) -> dict:
-        """Execute, then exclude failed implementations and replan within a bounded loop."""
+                              approval_evidence: set[str] | None = None,
+                              failover_authorizations: list[dict] | None = None) -> dict:
+        """Replan only when every failed side-effecting attempt has exact NOT_EXECUTED proof.
+
+        Authorizations must be produced by the independent execution supervisor.
+        This method never infers non-execution from a worker exception or timeout.
+        """
         if max_replans < 0:
             raise ValueError("max_replans must be non-negative")
+        if max_retries != 0:
+            raise ValueError("recovery replanning requires max_retries=0; each attempt must be separately supervised")
+        authorization_by_task = {}
+        for authorization in failover_authorizations or []:
+            if not isinstance(authorization, dict):
+                raise ValueError("failover authorizations must be objects")
+            task_id = authorization.get("previous_worker_id")
+            if not isinstance(task_id, str) or not task_id or task_id in authorization_by_task:
+                raise ValueError("failover authorization worker binding is missing or duplicated")
+            if authorization.get("status") != "PASS" or authorization.get("decision") != "RETRY_ALLOWED":
+                raise ValueError(f"failover authorization for {task_id} is not RETRY_ALLOWED")
+            if authorization.get("next_attempt") != 2 or authorization.get("previous_attempt") != 1:
+                raise ValueError("only a single, independently supervised first attempt can be replanned")
+            authorization_by_task[task_id] = authorization
+
         seed = dict(initial_artifacts or {})
         self.artifacts.seed(seed)
         excluded: set[str] = set()
@@ -433,17 +514,28 @@ class ExecutionEngine:
                 max_cost=max_cost, max_parallel=max_parallel,
                 excluded_processes=excluded,
             )
-            run = self.execute(plan, max_retries=max_retries,
+            run = self.execute(plan, max_retries=0,
                                approval_evidence=approval_evidence)
             attempts.append({"plan": plan, "run": run, "excluded_processes": sorted(excluded)})
             if run["status"] == "ACCEPTED":
                 return {"status": "ACCEPTED", "attempts": attempts}
             failed = {
-                pid for pid, task in run.get("tasks", {}).items()
+                pid: task for pid, task in run.get("tasks", {}).items()
                 if task.get("status") == "FAILED"
             }
             if not failed or revision >= max_replans:
                 break
-            excluded |= failed
+            run_id = run.get("run_id")
+            for task_id, task in failed.items():
+                authorization = authorization_by_task.get(task_id)
+                if (authorization is None
+                        or authorization.get("execution_id") != run_id
+                        or authorization.get("previous_attempt") != task.get("attempts")):
+                    return {
+                        "status": "BLOCKED", "attempts": attempts,
+                        "reason": f"independent_NOT_EXECUTED_authorization_missing_or_mismatched:{task_id}",
+                        "retry_executed": False,
+                    }
+            excluded |= set(failed)
         final_status = attempts[-1]["run"]["status"] if attempts else "BLOCKED"
-        return {"status": final_status, "attempts": attempts}
+        return {"status": final_status, "attempts": attempts, "retry_executed": len(attempts) > 1}

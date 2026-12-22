@@ -1,0 +1,126 @@
+{
+  "schema": "genesis.review-method-findings.v0.1",
+  "source": {
+    "document": "РЕПО.txt",
+    "sha256": "ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6",
+    "lines": [
+      14839,
+      14986
+    ],
+    "assessment_object": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.2.1"
+  },
+  "findings": [
+    {
+      "id": "IR-001",
+      "title": "Identifier governance is not yet a controlled registry",
+      "classification": "PROCESS_CONFIGURATION_CONTROL",
+      "severity": "HIGH",
+      "status": "CONFIRMED",
+      "required_correction": "Create append-only identifier ledger with first occurrence, exact meaning, later proposals, disposition and evidence.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-002",
+      "title": "MCR-012 sub-identifiers have a semantic collision",
+      "classification": "PROCESS_CONFIGURATION_CONTROL",
+      "severity": "CRITICAL",
+      "status": "CONFIRMED",
+      "required_correction": "Preserve both historical proposal sets for .11–.13; do not choose canonical meanings until authorized reconciliation.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-003",
+      "title": "MCR-009–011 are treated as a range, not three independently traceable records",
+      "classification": "TRACEABILITY",
+      "severity": "MEDIUM",
+      "status": "CONFIRMED",
+      "required_correction": "Create three distinct unresolved placeholder records without inventing meanings.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-004",
+      "title": "Temporal criteria versioning is not fully integrated into the formal expression",
+      "classification": "FORMAL_METHOD",
+      "severity": "HIGH",
+      "status": "CONFIRMED",
+      "required_correction": "Define criteria timeline O(t), version/effective time, event-time evaluation and immutable historical assessments.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-005",
+      "title": "The three outcomes lack a complete decision algebra",
+      "classification": "FORMAL_METHOD",
+      "severity": "HIGH",
+      "status": "PARTIALLY_SPECIFIED",
+      "required_correction": "Use an independent result tuple for Integrity, Identity and Continuity with interval, criteria version, evidence sufficiency, assessor and challenge state.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-006",
+      "title": "Independent challenge legitimacy bootstrap remains unspecified",
+      "classification": "AUTHORITY_GOVERNANCE",
+      "severity": "HIGH",
+      "status": "OPEN_QUESTION",
+      "required_correction": "Define bounded standing, provenance, conflicts, evidence access, alternative method, one appeal and terminal UNKNOWN without inventing an ultimate auditor.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-007",
+      "title": "Evidence sufficiency is not claim-specific",
+      "classification": "EVIDENCE_METHOD",
+      "severity": "HIGH",
+      "status": "PARTIALLY_SPECIFIED",
+      "required_correction": "Every claim needs scope, assumptions/defeaters, required evidence, coverage/sampling, clock uncertainty, method validation, independence, threshold and decision owner.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-008",
+      "title": "Finding severity and risk treatment are not operationally defined",
+      "classification": "GOVERNANCE_DECISION_CONTROL",
+      "severity": "MEDIUM",
+      "status": "CONFIRMED_OMISSION",
+      "required_correction": "Define severity by consequence and scope; separate severity from likelihood; enforce delegated risk-acceptance limits.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-009",
+      "title": "Review completion gates lack explicit invalidation and reopening protocol",
+      "classification": "LIFECYCLE_CONTROL",
+      "severity": "MEDIUM",
+      "status": "PARTIALLY_SPECIFIED",
+      "required_correction": "Preserve prior reports; freeze new evidence; impact-map affected claims; issue append-only addendum/superseding version; reopen dependent scope only.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    },
+    {
+      "id": "IR-010",
+      "title": "Review has no executable package contract",
+      "classification": "OPERATIONALIZATION",
+      "severity": "MEDIUM",
+      "status": "CONFIRMED_OMISSION",
+      "required_correction": "Define manifest binding sources, method, IDs, clauses, claims, tests, executions, evidence, findings, risks, decisions, tools and report digest; verify references and hashes.",
+      "execution_status": "NOT_AN_EXECUTED_TEST",
+      "evidence": [],
+      "source_specific_model_claim": "NONE"
+    }
+  ],
+  "overall_status": "PARTIAL_FINDINGS_RECORDED_SOURCE_MODEL_REVIEW_BLOCKED",
+  "rule": "These are findings about the review-method artifact and its registers, not findings against the unbaselined 22-section Constitutional Model."
+}

@@ -1,0 +1,1084 @@
+{
+  "schema": "genesis.source-capability-evidence",
+  "schema_version": "0.1.0",
+  "captured_at": "2026-12-22",
+  "target_repository": "genesis-engine-project/genesis",
+  "target_review_head": "8b482176d1050ec8c353bfb552947c37aaab87f00330a393c5837cb1d0f2d30b",
+  "source_policy": "read-only; no source repository was modified; observations are discovery evidence, not donor admission",
+  "status_vocabulary": [
+    "OBSERVED",
+    "INFERRED",
+    "UNKNOWN",
+    "PARTIAL",
+    "BLOCKED",
+    "NOT_RUN"
+  ],
+  "records": [
+    {
+      "id": "SRC-DECREE-RUNTIME-001",
+      "capability": "Authority / Decree / Intent runtime",
+      "source_repository": "rtynbirf/polymath-os",
+      "source_ref": "main",
+      "source_commit": "19d9530faf1f89b2eeb0136f479d9845c3d5e7f8",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "ae8a1a3ad283001bed28abc9682f0ede30bf8577",
+        "review": "repository-level license observed; file-level notices and third-party dependencies still require audit"
+      },
+      "evidence": [
+        {
+          "path": "runtime/src/decree_log.py",
+          "blob_sha": "a509466e1189590df91c77bd023e11d7d750c622",
+          "role": "append-only, timestamped, hash-chained decree log; lexical prohibition parsing"
+        },
+        {
+          "path": "runtime/src/singulyar_runtime.py",
+          "blob_sha": "d367f627fb7021f5d5c82d9198af28528559796d",
+          "role": "Intent state machine, UNKNOWN recovery, postcondition verification, adapter failover semantics; Decree gate is conditional on attached log"
+        },
+        {
+          "path": "runtime/tests/test_decree_runtime_integration.py",
+          "blob_sha": "43a993101c55bd052e0f50343f8717bdbf4ba32d",
+          "role": "integration tests for prohibition/permission; explicitly tests that no attached decree log allows execution"
+        }
+      ],
+      "observed_properties": [
+        "Runtime distinguishes UNKNOWN from ABSENT/UNAVAILABLE and requires postcondition PASS before CONFIRMED.",
+        "Adapter failover is limited to NotExecuted semantics.",
+        "DecreeLog is checked before policy only when a DecreeLog is attached."
+      ],
+      "critical_counterexample": "set_decree_log(None) is explicitly supported; _advance skips the Decree gate when decree_log is None; test_no_decree_log_allows_all expects CONFIRMED. This is incompatible with a target contract requiring mandatory Decree verification before every protected execution.",
+      "target_mapping": "Compare against genesis_contracts_v01.py, decree_verification_v01.py and runtime_v06.py; do not copy this optional-gate behavior.",
+      "admission": "BLOCKED_FOR_DIRECT_ADOPTION",
+      "next_tests": [
+        "mandatory-decree absence must fail closed",
+        "decree revocation and signature lifecycle",
+        "differential state-machine tests",
+        "independent negative and mutation tests"
+      ]
+    },
+    {
+      "id": "SRC-ORGANISM-COMMONS-001",
+      "capability": "Event journal / memory / replay / task graph",
+      "source_repository": "rtynbirf/commons",
+      "source_ref": "main",
+      "source_commit": "d3d5793de44cd19c13b1137465239102b4b814b8",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "review": "repository-level license observed; file-level REUSE and dependency notices remain to be checked"
+      },
+      "source_constraints": [
+        "AGENTS.md requires spec-first changes and prohibits forking organs; integration is expected through its declared synapse/MCP boundary. Target discovery remains read-only."
+      ],
+      "evidence": [
+        {
+          "path": "blood/envelope.py",
+          "blob_sha": "bd0410a21a53188bc81664508767b8f0c987fc00",
+          "role": "canonical event envelope, required Cost, canonical SHA-256 serialization; imports jsonschema"
+        },
+        {
+          "path": "blood/journal.py",
+          "blob_sha": "37f7b11077cd88dd102c4760b21f6289222121e6",
+          "role": "append-only journal, id/idempotency dedupe, prev_id ordering chain, prev_sha256 content chain, optional external seal anchor verification"
+        },
+        {
+          "path": "blood/resume.py",
+          "blob_sha": "21bfc6d35123cfb5a780b3356034ffca1c93aa4f",
+          "role": "trace reconstruction from journal; completeness fails on chain gaps"
+        },
+        {
+          "path": "tests/test_blood_resume.py",
+          "blob_sha": "1a4f7668ad6d2e72e7b770c4723762e234e45f8b",
+          "role": "journal chain and resume regression tests"
+        },
+        {
+          "path": "brainstem/sandbox.py",
+          "blob_sha": "38d6ecbe1d9dbb16f1d1daf9e1ca046437b9b354",
+          "role": "records unverified creative hypotheses in journal; does not create an OS/process sandbox"
+        }
+      ],
+      "observed_properties": [
+        "Journal rejects conflicting duplicate IDs and supports idempotent replay.",
+        "Current envelopes chain both event order and content when prev_sha256 is present.",
+        "A separately retained seal/anchor is needed to detect tail truncation or full history replacement.",
+        "Resume reconstructs only recorded facts and reports gaps instead of inventing missing events."
+      ],
+      "limitations": [
+        "Older unchained/unhashed records remain accepted under explicit legacy compatibility rules.",
+        "External anchor custody is outside the journal file.",
+        "Envelope validation imports jsonschema; stdlib-only target core cannot adopt it without an adapter or dependency decision.",
+        "The named Sandbox class is a hypothesis ledger, not OS isolation."
+      ],
+      "target_mapping": "Compare with state_reconstruction_v01.py, genesis_contracts_v01.py, runtime_v06.py and distributed_v09.py; current commons_taskgraph_adapter.py is read-only.",
+      "admission": "CANDIDATE_REQUIRES_DIFFERENTIAL_TESTS",
+      "next_tests": [
+        "legacy and current event-chain compatibility",
+        "tail truncation with and without trusted external anchor",
+        "idempotency under process interruption",
+        "schema compatibility and dependency boundary",
+        "resume equivalence against target replay"
+      ]
+    },
+    {
+      "id": "SRC-PRODUCTION-GENESIS-001",
+      "capability": "Intent-to-production pipeline and artifact release",
+      "source_repository": "rtynbirf/genesis-v05",
+      "source_ref": "main",
+      "source_commit": "3e8b99b89b499916337eedcd8e88d0e4cbcffb37",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "6cd73253dc45b0f05c0ce096cf8e9dac9d5f8968",
+        "review": "repository-level license observed; file-level notices and third-party media/model terms remain separate"
+      },
+      "evidence": [
+        {
+          "path": "intent_runtime_v08.py",
+          "blob_sha": "d0f7a0992bdad182a9ef1a0c9dc834ba5ceff67d",
+          "role": "validates intent, builds DAG, executes through runtime and checks requested artifact outputs"
+        },
+        {
+          "path": "runtime_v06.py",
+          "blob_sha": "524be9fee1f4787c6e825228967e06af04ef12a6",
+          "role": "execution engine, artifact registry, worker registry and event journal"
+        },
+        {
+          "path": "genesis_pipeline_v07.py",
+          "blob_sha": "cd97f8034fe109d0c26b6ce7e75473ea5919c240",
+          "role": "manifest-driven intent-to-media release pipeline with explicit providers and final QA"
+        }
+      ],
+      "observed_properties": [
+        "Pipeline requires explicit worker/provider registration and does not silently substitute media providers.",
+        "Release is gated on accepted execution and content-addressed requested outputs.",
+        "Target repository history import is separately documented in docs/migration/HOME_ESTABLISHMENT.md."
+      ],
+      "limitations": [
+        "Current target source relationship is a history import, not proof that every historical mechanism is accepted.",
+        "Synthetic media CI is not a real finished film.",
+        "The project-wide production pause and human sign-offs remain binding."
+      ],
+      "target_mapping": "Existing target runtime and production bridge; retain current implementation while source-to-target property mapping is completed.",
+      "admission": "IMPORTED_HISTORY_PROPERTY_ACCEPTANCE_PARTIAL",
+      "next_tests": [
+        "per-capability history-to-target mapping",
+        "real provider and media QA acceptance after production pause is explicitly lifted",
+        "runtime fault/recovery and release evidence bundle"
+      ]
+    },
+    {
+      "id": "SRC-WITNESS-NEMOY-001",
+      "capability": "Witness ledger / detached findings / dossier checking",
+      "source_repository": "rtynbirf/nemoy-svidetel",
+      "source_ref": "main",
+      "source_commit": "8d2283dcf71080242ae218830e52b0260a3ac621",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "2caec112b92a45362a36c036073bfe5c34c18758",
+        "review": "repository-level license observed; file-level notices and API dependency terms remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "nemoy_witness.py",
+          "blob_sha": "ac0ab7d8cd088e79e5b58a59345b0d2bca734925",
+          "role": "reads three GitHub-published organ states, creates findings, appends witness ledger and exports dossier"
+        },
+        {
+          "path": "branch_reconciliation.py",
+          "blob_sha": "3f5cd6f7f6de488eb3ee72363743581a2ec5c5c1",
+          "role": "DGF-NCG engine and IndependentChecker"
+        },
+        {
+          "path": "tests/test_branch_reconciliation.py",
+          "blob_sha": "f35d2b6221c685d9d91b05ab616b5de6eff41914",
+          "role": "checker and reconciliation test suite"
+        }
+      ],
+      "observed_properties": [
+        "Witness ledger links records with SHA-256-derived prev_hash and a fixed in-code anchor.",
+        "IndependentChecker.verify_dossier checks statement hashes, receipt presence and dossier structure.",
+        "verify_dossier explicitly does not re-decide the truth of findings; verify_statement can optionally recompute when original branches are supplied."
+      ],
+      "limitations": [
+        "Witness producer and IndependentChecker are imported from the same source module and trust boundary.",
+        "Ledger prev_hash is truncated to 12 hexadecimal characters (48 bits).",
+        "The anchor is a fixed string in code, not an independently retained signed checkpoint.",
+        "A receipt is explicitly not truth."
+      ],
+      "target_mapping": "Compare against witness_v05.py and genesis_contracts_v01.py; useful as a witness workflow pattern, not as sole independent release authority.",
+      "admission": "CANDIDATE_WITH_INDEPENDENCE_GAP",
+      "next_tests": [
+        "separate implementation and trust domain",
+        "full-length digest and externally retained signed checkpoint",
+        "recompute findings from raw inputs",
+        "common-mode and mutation analysis"
+      ]
+    },
+    {
+      "id": "SRC-INTEGRITY-CELL-RS-001",
+      "capability": "Independent Rust hash-chain and tolerance checker",
+      "source_repository": "rtynbirf/cell-rs",
+      "source_ref": "main",
+      "source_commit": "57021171eb406181be66ccaaad157d0dfbc32bd1",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "review": "repository-level license observed; file-level REUSE and dependency notices remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "src/lib.rs",
+          "blob_sha": "f127c9a89677b48f3512c3bdc02e182b3e4d058d",
+          "role": "Rust implementation of tolerance reconciliation, SHA-256 and tamper-evident byte-chain verification"
+        },
+        {
+          "path": "tests/chain_atlas_probes.rs",
+          "blob_sha": "14d32ba3879feb640bb485306295db4600107cc0",
+          "role": "chain-focused test probes"
+        }
+      ],
+      "observed_properties": [
+        "Independent Rust implementation provides a second-language implementation of SHA-256 and chain checks.",
+        "README explicitly states JSON blood-envelope canonical serialization is not implemented."
+      ],
+      "limitations": [
+        "It does not currently verify the complete GENESIS event envelope or semantic correctness.",
+        "Shared test vectors/semantics must be retained while avoiding shared implementation primitives."
+      ],
+      "target_mapping": "Candidate for independent verification of byte-chain primitives and golden vectors, not a replacement for the full Witness or event contract.",
+      "admission": "CANDIDATE_FOR_DIFFERENTIAL_CRYPTO_TESTS",
+      "next_tests": [
+        "NIST SHA-256 vectors",
+        "cross-language golden vectors",
+        "mutation and truncation tests",
+        "verify envelope canonicalization separately"
+      ]
+    },
+    {
+      "id": "SRC-SUPERVISOR-AGRYP-001",
+      "capability": "OS process supervision / budgets / namespaces",
+      "source_repository": "rtynbirf/agryp",
+      "source_ref": "main",
+      "source_commit": "0a3bf9e1d6242dd7e325d909c353bb746ca39862",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "747ea2b370a6fad848cb46586eebea948f100b99",
+        "review": "repository-level license observed; file-level notices and binary release terms remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "src/agryp.c",
+          "blob_sha": "7a4eed48f65b1f37c4a5cc88542450375aab2db8",
+          "role": "C PID-1-style agent process supervisor with restart policies, attempt budgets, cgroups and namespace jail options"
+        },
+        {
+          "path": "demo/audit_jail_host.py",
+          "blob_sha": "50566c2410abf6dd442c31339eaddeca55f37d12",
+          "role": "host jail audit helper"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "blob_sha": "d8357a41dbebc9f5ecf33010054db398365c52d2",
+          "role": "build and regression workflow"
+        }
+      ],
+      "observed_properties": [
+        "Source implements real process spawn, process-group termination, PDEATHSIG, restart/backoff and resource budget fields.",
+        "When requested namespace clone fails, code logs jail-skip, clears jail flags and retries with fork; execution can continue without the requested namespace isolation."
+      ],
+      "limitations": [
+        "The namespace fallback is not fail-closed for a caller requiring isolation.",
+        "The source's operational tests and host-specific cgroup behavior still need controlled reproduction.",
+        "A process supervisor is not itself a complete GENESIS worker admission or authority mechanism."
+      ],
+      "target_mapping": "Compare with execution_supervisor_v01.py and distributed_v09.py; do not connect as a security boundary until isolation failure becomes a hard BLOCKED outcome.",
+      "admission": "CANDIDATE_WITH_FAIL_OPEN_ISOLATION_FALLBACK",
+      "next_tests": [
+        "force namespace creation failure and assert no worker starts",
+        "force cgroup setup failure and assert policy outcome",
+        "process kill/restart with durable lease and fencing",
+        "privilege and filesystem/network sandbox review"
+      ]
+    },
+    {
+      "id": "SRC-RUNTIME-SINGULAR-001",
+      "capability": "Intent runtime state machine and SQLite evidence ledger",
+      "source_repository": "rtynbirf/singulyar",
+      "source_ref": "main",
+      "source_commit": "9aee4e116d8b0497e16d70a4c924dacc26cbee51",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "6136bcca6091d413145d08e4b445c630adf7c97d",
+        "review": "repository-level license observed; file-level notices and third-party dependencies remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "БИБЛИОТЕКИ/рантайм-намерений/src/singulyar_runtime.py",
+          "blob_sha": "33c6d9c4bf936dd0d3160004addf4a6e786beef0",
+          "role": "Intent state machine with independent postcondition verification, UNKNOWN recovery, NotExecuted failover and hard-constraint preservation"
+        },
+        {
+          "path": "БИБЛИОТЕКИ/рантайм-намерений/src/sqlite_ledger.py",
+          "blob_sha": "12a91d3d89162f96e3b618a4e557cf2805cd7fa5",
+          "role": "SQLite WAL/FULL synchronous event ledger, transactional append, chain verification and checkpoint/verify_against API"
+        },
+        {
+          "path": "БИБЛИОТЕКИ/рантайм-намерений/tests/test_runtime.py",
+          "blob_sha": "99e836a3a9bc13cc13d55c8be0535b77f099d75a",
+          "role": "Tests in-memory ledger tampering/truncation and runtime recovery; does not import or exercise SQLiteEvidenceLedger"
+        }
+      ],
+      "observed_properties": [
+        "Runtime distinguishes UNKNOWN, ABSENT and UNAVAILABLE; unreadable state does not trigger blind retry.",
+        "CONFIRMED follows independent postcondition verification; failover is restricted to NotExecuted.",
+        "SQLiteEvidenceLedger uses BEGIN IMMEDIATE and WAL with synchronous=FULL and exposes a checkpoint comparison."
+      ],
+      "limitations": [
+        "This runtime file has no mandatory Decree integration; a Decree/Authority adapter remains necessary.",
+        "SQLiteEvidenceLedger imports canonicalization and hashing from the runtime module, so it is not an independent checker.",
+        "The inspected runtime test file does not exercise SQLiteEvidenceLedger; its durable behavior remains unverified by the listed test suite.",
+        "Checkpoint comparison is useful only when the checkpoint is retained outside the database trust boundary."
+      ],
+      "target_mapping": "Compare state-machine semantics against target runtime_v06.py and execution_supervisor_v01.py; compare SQLite ledger against distributed_v09.py and state_reconstruction_v01.py.",
+      "admission": "CANDIDATE_REQUIRES_SQLITE_LEDGER_TESTS_AND_MANDATORY_AUTHORITY_ADAPTER",
+      "next_tests": [
+        "direct SQLiteEvidenceLedger positive/negative tests",
+        "crash between BEGIN/INSERT/COMMIT and reopen",
+        "independent checkpoint custody",
+        "differential state-machine tests with target contracts",
+        "mandatory Decree/Authority before every protected execution"
+      ]
+    },
+    {
+      "id": "SRC-RUNTIME-PROTOCOL-MODEL-001",
+      "capability": "Mathematical phase-transition model (not an execution runtime)",
+      "source_repository": "rtynbirf/runtime-protocol",
+      "source_ref": "main",
+      "source_commit": "11c8c428504a49067ab93cd6900261cfaa3afa3f",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "review": "repository-level license observed; file-level notices and dependency obligations remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "runtime_protocol.py",
+          "blob_sha": "1cbba2ab141ff53987911e55ffca80bcb7ddbfc3",
+          "role": "Numerical phase-transition model and GENESIS_EXEC phase demonstration"
+        },
+        {
+          "path": "test_runtime_protocol.py",
+          "blob_sha": "99d96bf3ce737c2876a290c43881c12995c422c7",
+          "role": "Tests mathematical properties and demo phase progression"
+        }
+      ],
+      "observed_properties": [
+        "Implements a numerical model, phase machine and structural filter.",
+        "Tests exercise equation properties and phase progression."
+      ],
+      "limitations": [
+        "Source docstring states coefficients are not operationalized on real data and the integrator is Euler at demo scale.",
+        "No real worker execution, durable task runtime or artifact production path is demonstrated."
+      ],
+      "target_mapping": "Retain as a mathematical/research model only; remove it from any shortlist of production execution-runtime donors unless a separate executable worker contract is discovered.",
+      "admission": "RECLASSIFIED_NOT_EXECUTION_RUNTIME",
+      "next_tests": [
+        "none for runtime admission; research validation only if the mathematical model is needed by a separately specified capability"
+      ]
+    },
+    {
+      "id": "SRC-LEDGER-NOUS-001",
+      "capability": "Evidence ledger with canonical SHA-256 chain",
+      "source_repository": "rtynbirf/nous",
+      "source_ref": "main",
+      "source_commit": "9bc2144d262ca291e53c082365397af53ae8f2b7",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
+        "review": "repository-level license observed; file-level notices and dependencies remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "src/lib/ledger.sh",
+          "blob_sha": "3b46af835d29981b89d79ccfc1a3080095e7455c",
+          "role": "Append/verify shell ledger with canonical JSON SHA-256 records and explicit epistemic statuses"
+        },
+        {
+          "path": "tests/test_ledger.py",
+          "blob_sha": "840ab87432ed3a67339bba51652f9d38b97d9cb6",
+          "role": "Tests append, canonical hash compatibility, tampering and deletion detection"
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "289e8467516ee3ae2d0757e0684e3a63acf0cf72",
+          "role": "Documents ledger usage and explicit trust boundary"
+        }
+      ],
+      "observed_properties": [
+        "Records are chained with full SHA-256 over canonical JSON.",
+        "Tests cover append sequence, hash equality, tampering and deletion detection.",
+        "Ledger status vocabulary preserves GAP, UNKNOWN, PARTIAL, CONFIRMED, FAILED and NOT_APPLICABLE."
+      ],
+      "limitations": [
+        "The source explicitly treats Git history as its external anchor and states that signature is deferred.",
+        "A party able to rewrite both the ledger and its Git history is outside the present protection model.",
+        "Implementation depends on Bash and Python 3; it is not a self-contained standard-library Python module."
+      ],
+      "target_mapping": "Candidate as an independent-format differential ledger checker and status-vocabulary comparison; not an external trusted checkpoint service.",
+      "admission": "CANDIDATE_FOR_LEDGER_DIFFERENTIAL_TESTS",
+      "next_tests": [
+        "cross-format canonicalization vectors",
+        "tamper/delete/reorder/truncate tests against target journal",
+        "independent copy/checkpoint trust-boundary analysis"
+      ]
+    },
+    {
+      "id": "SRC-PLANNER-TASKGRAPH-001",
+      "capability": "DAG planning and semiring path analysis",
+      "source_repository": "rtynbirf/task-graph-propagator",
+      "source_ref": "main",
+      "source_commit": "20a8bc6dc271ac70fa5611c18ad3106c6c089f91",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "review": "repository-level license observed; file-level notices and dependency obligations remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "propagator_engine.py",
+          "blob_sha": "a8ded69c9cc124ae182a86984cb16ad0d088e939",
+          "role": "Semiring-based DAG sweep, Kahn topological order, predecessor witness and damped cyclic propagation"
+        },
+        {
+          "path": "propagator_engine_part2.py",
+          "blob_sha": "c45aa3fad90796b34b0852f5bfcf5f8a052b8885",
+          "role": "Path-length generating functions, critical-path sensitivity and crashing optimization"
+        },
+        {
+          "path": "test_propagator_properties.py",
+          "blob_sha": "2afdef4296547028da2f1444eae3061c6da6bfcd",
+          "role": "Property-focused tests for graph propagation"
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "3a1b53229bb62fbbe30c9c81b2e3621aeea31a57",
+          "role": "Defines semiring model and scope"
+        }
+      ],
+      "observed_properties": [
+        "One DAG sweep in Kahn order computes exact propagation for the selected semiring.",
+        "The same graph representation supports reachability, critical path, slack, shortest path, path count and reliability calculations.",
+        "Cyclic mode is a damped iterative fixed-point calculation."
+      ],
+      "limitations": [
+        "This is a graph-analysis/planning kernel, not a worker executor, durable runtime or artifact producer.",
+        "The claimed universal mapping across all structural functions remains a mathematical claim whose target-relevant instances require differential/property tests."
+      ],
+      "target_mapping": "Candidate for the planner/DAG layer behind CAP-ORCH; do not treat as runtime or supervisor.",
+      "admission": "CANDIDATE_FOR_PLANNING_ALGORITHMS_ONLY",
+      "next_tests": [
+        "differential DAG scheduling against target planner",
+        "cycle convergence and non-convergence boundaries",
+        "weighted graph mutation tests",
+        "large sparse graph performance and deterministic replay"
+      ]
+    },
+    {
+      "id": "SRC-CONSENT-SWARM-001",
+      "capability": "Peer consent / worker cards / card integrity seals / blood journal",
+      "source_repository": "rtynbirf/cell-swarm",
+      "source_ref": "main",
+      "source_commit": "15652a21cc5d16f3086410c6cf65aad1d2c4a58b",
+      "license": {
+        "spdx": "Apache-2.0",
+        "path": "LICENSE",
+        "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "review": "repository-level license observed; file-level notices and third-party data licenses remain to be checked"
+      },
+      "source_constraints": [
+        "Read-only discovery only; source AGENTS.md and README markers remain binding for any future source-repository work."
+      ],
+      "evidence": [
+        {
+          "path": "MANIFEST.json",
+          "blob_sha": "fc1c09ff9ca9513ba59a29dcf5e86320d84ae969",
+          "role": "Swarm manifest, bridge, offline-first and pointer-not-import boundary"
+        },
+        {
+          "path": "peers/peer-manifest.json",
+          "blob_sha": "df1fe43c5e87bb04523e2cb372e44d942eaecb73",
+          "role": "Declared peer identity/transport/consent/provenance record"
+        },
+        {
+          "path": "schemas/agent-card.schema.json",
+          "blob_sha": "a815e42b41beb80474c8bba3f523c262e72cdc1a",
+          "role": "Agent Card schema; explicitly states no PKI root of trust"
+        },
+        {
+          "path": "scripts/verify.py",
+          "blob_sha": "7fac9e9c83d65e582071a11223af63ca0c094f95",
+          "role": "Strict peer manifest and scoped/time-bounded consent validation"
+        },
+        {
+          "path": "scripts/handshake.py",
+          "blob_sha": "7ff7f33d06aeb655b40d157160582b82f02d487b",
+          "role": "Consent handshake before exchange and cross-grammar check"
+        },
+        {
+          "path": "scripts/emit.py",
+          "blob_sha": "7a967368aa30af7ef06672e9adfc91e8c13b6e39",
+          "role": "Canonical event envelope and prev_id/prev_sha256 blood journal"
+        },
+        {
+          "path": "tools/seal_agent_cards.py",
+          "blob_sha": "a531020d257d9b582d05ca63b9276cae8ba05276",
+          "role": "Idempotent Agent Card generation and append-only SEALS chain"
+        },
+        {
+          "path": "tools/verify_card_seals.py",
+          "blob_sha": "3b5ce1c480637260341a14a58eb4c57e1d2d54a6",
+          "role": "Independent fail-closed card/seal verifier with duplicated canonicalization and SHA-256 logic"
+        },
+        {
+          "path": "tests/test_swarm.py",
+          "blob_sha": "fdb82e10734660a90b131181a7d5df64b852cf77",
+          "role": "Consent, unknown/silent peer, scope, expiry, envelope chain and tamper tests"
+        },
+        {
+          "path": "tests/test_cards_seals_pin.py",
+          "blob_sha": "8dcfc30caecfed07a7ae12b582d3dd8a5564ace5",
+          "role": "Seal-chain pin, idempotency, broken-chain refusal and drift tests"
+        },
+        {
+          "path": "tests/test_governor_sandbox.py",
+          "blob_sha": "7503843ea72184ccff61644c3f8b32cbe78331f0",
+          "role": "Tests a deterministic governance simulation, not OS process isolation"
+        }
+      ],
+      "observed_properties": [
+        "Consent is named by peer and method, has an explicit expiry, and denies unknown, silent, out-of-scope and expired peers.",
+        "Peer manifest rejects undeclared keys and unknown transport values.",
+        "Blood events are linked by previous ID and full SHA-256 of the previous canonical envelope.",
+        "Card verifier does not import the card sealer; it independently recomputes a 64-hex SHA-256 chain and checks every card is sealed."
+      ],
+      "limitations": [
+        "The Agent Card schema explicitly states that the swarm has no PKI; a hash seal proves byte integrity, not the identity or authority of the publisher.",
+        "The initial seal anchor is a zero hash; external custody of the final tip is required against full history rewrite.",
+        "The peer manifest provenance is self-declared; it is not a cryptographically authenticated identity.",
+        "The H123 governor tests are deterministic simulation tests, not evidence of OS namespace/cgroup isolation."
+      ],
+      "target_mapping": "Candidate for worker consent and Agent Card integrity checks; integrate through target Authority/Decree and worker admission contracts, not as a substitute for them.",
+      "admission": "CANDIDATE_FOR_CONSENT_AND_CARD_INTEGRITY_NOT_IDENTITY_AUTHORITY",
+      "next_tests": [
+        "signed peer identity and externally anchored card-tip custody",
+        "replay/expiry/race tests for consent revocation",
+        "bind consent grant to exact worker build and requested action",
+        "separate OS isolation tests from governor simulation",
+        "cross-implementation event-envelope golden vectors"
+      ]
+    },
+    {
+      "id": "SRC-PRODUCTION-POLYMATH-GEN-001",
+      "capability": "Creative image/storyboard/video generation and critique loop",
+      "source_repository": "rtynbirf/polymath-gen",
+      "source_ref": "main",
+      "source_commit": "acc74f223a16a1f646341dabe3d9c778f9a33b7e",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
+        "review": "repository-level license observed; model/backend and generated-media terms remain separate"
+      },
+      "evidence": [
+        {
+          "path": "polymath_gen/core/orchestrator.py",
+          "blob_sha": "d37216b5848eac491d66f876c795caf05dc1ad38",
+          "role": "Prompt-plan-generate-critic-refine loop, video/image backends and state.json report"
+        },
+        {
+          "path": "polymath_gen/core/planner.py",
+          "blob_sha": "267130a55397fa2ecc41942be84cf41283e6901e",
+          "role": "Storyboard keyframe planner with deterministic fallback"
+        },
+        {
+          "path": "polymath_gen/core/critic.py",
+          "blob_sha": "1a31f4030556f7813c691dc431b5788aca95b71a",
+          "role": "Vision critic with disabled and exception fallbacks"
+        },
+        {
+          "path": "polymath_gen/evolve.py",
+          "blob_sha": "90391d97eee14c77e65bfb5046dd2e11353392f9",
+          "role": "Collects prior run state and asks LLM to append new prompt patterns"
+        },
+        {
+          "path": "tests/test_prompt_engine.py",
+          "blob_sha": "d493ceeae562eb49b5fe7877c2e8d064bc135048",
+          "role": "Offline prompt/task/layout tests"
+        },
+        {
+          "path": "tests/test_evolve.py",
+          "blob_sha": "18db41c6aad522a1d378cdecc178038e3d653150",
+          "role": "Tests run-memory extraction"
+        }
+      ],
+      "observed_properties": [
+        "Image/storyboard path iterates prompt, generation, visual critique and refinement; storyboard frames can be assembled with ffmpeg.",
+        "Run state records prompts, critic results, outputs and timing.",
+        "Evolution reads previous run reports and proposes new prompt patterns."
+      ],
+      "critical_counterexamples": [
+        "Critic disabled/unavailable returns score=10 and ok=true with reviewer=disabled.",
+        "Critic exception returns score=8 and ok=true with reviewer=error-fallback.",
+        "Orchestrator accepts a shot when score >= threshold; these fallback scores can therefore be accepted as successful critique."
+      ],
+      "limitations": [
+        "No orchestrator or critic integration test was found in the inspected tests tree; listed tests cover prompt engine and memory extraction.",
+        "Video path invokes a backend and records an output but does not demonstrate a complete independently verified master/release gate.",
+        "Evolution writes prompt patterns; it does not independently create, verify or admit new workers/capabilities."
+      ],
+      "target_mapping": "Creative production and storyboard iteration candidate only. Do not use its critic as final QA or its evolve module as autonomous capability admission.",
+      "admission": "BLOCKED_AS_RELEASE_QA_CANDIDATE_FOR_CREATIVE_ITERATION_ONLY",
+      "next_tests": [
+        "critic disabled/error must return UNKNOWN or BLOCKED, never PASS",
+        "orchestrator failure-injection and backend output validation",
+        "real media duration/audio/video/codec checks",
+        "independent semantic/artistic review before release",
+        "prompt-pattern evolution provenance and regression tests"
+      ]
+    },
+    {
+      "id": "SRC-EVIDENCE-LEX-NATURAE-001",
+      "capability": "Machine-verifiable claim/evidence records",
+      "source_repository": "rtynbirf/lex-naturae",
+      "source_ref": "main",
+      "source_commit": "80e4aaf6a68ee08317ea78bab0574a7169c05eec",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "2caec112b92a45362a36c036073bfe5c34c18758",
+        "review": "repository-level license observed; file-level notices and evidence-source licensing remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "lex_naturae.py",
+          "blob_sha": "9d2e2eec21c49c0b8c4299566a4eed0a57d4fca9",
+          "role": "Claim/evidence model, CSV-cell and excerpt checks, SHA-256 artifact integrity, unit/date/scope validation"
+        },
+        {
+          "path": "test_lex_naturae.py",
+          "blob_sha": "90cf7622962fe33cba0a5fccdeb286c284584d3f",
+          "role": "Claim/evidence validator tests"
+        },
+        {
+          "path": "AUDIT-REPORT.md",
+          "blob_sha": "2d8414c6bfeb341f9d1b89e8be44be37288b47a5",
+          "role": "Independent-audit report describing 20 structural/edge attacks and one fixed BOM gap"
+        },
+        {
+          "path": "self-test-audit/audit_claims.json",
+          "blob_sha": "f704ebab99ffc0708f4f867bc2022c001232165e",
+          "role": "Machine-readable audit claims with raw-data hashes and locators"
+        }
+      ],
+      "observed_properties": [
+        "Verifies measurable claims against a specified CSV cell and tolerance, excerpts against local text, and artifact bytes against SHA-256.",
+        "Checks units/ranges, dates, path containment, deduplication and limited claim-link conflicts.",
+        "Reports evidence verification separately from claim status and labels URL/source attribution as UNVERIFIED_SUBMITTER_ASSERTION."
+      ],
+      "limitations": [
+        "Explicitly does not verify the truth or meaning of claims, authenticity of a document URL, whether an experiment occurred, or source independence.",
+        "Excerpt matching cannot detect all semantic cherry-picking such as a quote whose surrounding context negates the claim.",
+        "Independent audit results in AUDIT-REPORT are source-reported evidence; this target discovery pass did not rerun that external audit."
+      ],
+      "target_mapping": "Candidate for target Evidence validation and claim/evidence bundle checks; preserve distinction between structural evidence validity and truth/release decisions.",
+      "admission": "CANDIDATE_FOR_EVIDENCE_VALIDATION_NOT_TRUTH_AUTHORITY",
+      "next_tests": [
+        "map target evidence methods to lex-naturae evidence methods",
+        "negative tests for path traversal, semantic cherry-picking and source substitution",
+        "cross-validate hashes and CSV locators against target Artifact registry",
+        "ensure no evidence validator can promote claim status by itself"
+      ]
+    },
+    {
+      "id": "SRC-EVENT-DISCIPLINA-001",
+      "capability": "Event-sourced state machine, SQLite evidence store and context completeness",
+      "source_repository": "rtynbirf/disciplina-myshleniya",
+      "source_ref": "main",
+      "source_commit": "1a53fb3cb9c9a1b5b228d46fe66e199fb364336e",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
+        "review": "repository-level license observed; file-level notices and bundled research-source terms remain to be checked"
+      },
+      "evidence": [
+        {
+          "path": "thinking_engine/store.py",
+          "blob_sha": "ebe63c528041bfc9579af640222dfebc171300c8",
+          "role": "SQLite WAL/FULL event store, append-only triggers, canonical SHA-256 chain and content-addressed blobs"
+        },
+        {
+          "path": "thinking_engine/automaton.py",
+          "blob_sha": "6d6a7949972be8df3e6cc197737041eea721970b",
+          "role": "Deterministic fold of event journal into finite-state device head; complete transition/prohibition table report"
+        },
+        {
+          "path": "tests/test_automaton.py",
+          "blob_sha": "c4d2a6cc8527264bb87aa4d0002e20d99376af46",
+          "role": "Automaton totality, reachability and named-prohibition tests"
+        },
+        {
+          "path": "tests/test_system.py",
+          "blob_sha": "1f986ebde5d5a55a4727a69a200574049384138c",
+          "role": "SQLite store, context and system behavior tests"
+        },
+        {
+          "path": "data/context_schema.json",
+          "blob_sha": "97ca2d66f57a570a5a77694b3984bab5ba32b68a",
+          "role": "Eight explicit context dimensions and rule that unknown/not-applicable must not become zero"
+        }
+      ],
+      "observed_properties": [
+        "EventStore uses SQLite WAL and synchronous=FULL, append-only triggers, transactional append and full SHA-256 event chain.",
+        "Store.verify checks sequence, previous hash, event hash and content-addressed source blobs.",
+        "Automaton state is folded from events; invalid transition/operation returns a tamper state rather than silently accepting it.",
+        "Context schema requires scope, conditions, relations, transformations, history, scale, measurement and boundary; missing context is surfaced."
+      ],
+      "limitations": [
+        "EventStore documentation explicitly says a full database rewrite with recomputed hashes is not prevented; external anchor is required.",
+        "The finite-state machine is domain-specific and must not be copied as a general GENESIS runtime without contract mapping.",
+        "Fold and journal integrity verification are separate operations and must remain composed in the correct order."
+      ],
+      "target_mapping": "Candidate for state reconstruction, event-store and context-completeness differential tests; compare with state_reconstruction_v01.py and genesis_contracts_v01.py.",
+      "admission": "CANDIDATE_FOR_STATE_REPLAY_AND_CONTEXT_GOVERNANCE_TESTS",
+      "next_tests": [
+        "differential event replay and tamper tests against target",
+        "crash/reopen and WAL durability tests",
+        "prove integrity verification precedes state fold",
+        "external checkpoint custody and full database rewrite tests",
+        "map context dimensions to Intent and Evidence schemas"
+      ]
+    },
+    {
+      "id": "SRC-ORCH-POLYMATH-MULTIAGENT-001",
+      "capability": "Multi-agent orchestration, coroutine supervision, Docker execution boundary and USE evidence store",
+      "source_repository": "rtynbirf/polymath-multiagent",
+      "source_ref": "main",
+      "source_commit": "3420f225354d46ad7cdd1cc4ee6e08e528218e3f",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "99d468037e04a58d4a9f745436a3920acb9ec62a",
+        "review": "repository-level license observed; model/provider and generated-output terms remain separate"
+      },
+      "evidence": [
+        {
+          "path": "polymath/orchestrator.py",
+          "blob_sha": "c4e3ba59d457136285b8157765dea2c386a51d66",
+          "role": "Parallel multi-agent dispatch and synthesis"
+        },
+        {
+          "path": "polymath/pid1.py",
+          "blob_sha": "000f7f1698e570ab620425aac67bdf2102b945c4",
+          "role": "Coroutine child supervisor with bounded restart/backoff and quarantine"
+        },
+        {
+          "path": "universal/brain.py",
+          "blob_sha": "12446c0d39cde948e3e3e909d02202a1dba00724",
+          "role": "Optional Docker execution boundary and local RLIMIT fallback"
+        },
+        {
+          "path": "polymath/supervisor.py",
+          "blob_sha": "8ad83a71a91aaef06d4a446661e140aed471f68b",
+          "role": "In-process invariant audit, not an OS process supervisor"
+        },
+        {
+          "path": "projects/USE/prototype/use/core.py",
+          "blob_sha": "2b8691cb1dcb66a77a080f770082e0bb1a2e1ba6",
+          "role": "Event/evidence store and opt-in strict evidence mode"
+        },
+        {
+          "path": "projects/USE/prototype/integrations/polymath_multiagent.py",
+          "blob_sha": "ca1b5bd3ea05b382fb2acc3b14cbe50fa7e64021",
+          "role": "Evidence gate and observation promotion path"
+        },
+        {
+          "path": "projects/USE/prototype/integrations/witness_ledger.py",
+          "blob_sha": "1b09a727d108f1ded2b5c6a2ac1173d557029b16",
+          "role": "Witness ledger compatibility path"
+        },
+        {
+          "path": "tests/test_pid1.py",
+          "blob_sha": "f0ffd5f98287949bc4b0aa795492ad7a915aaa56",
+          "role": "Coroutine restart, budget and quarantine tests"
+        },
+        {
+          "path": "tests/test_universal_sandbox_docker.py",
+          "blob_sha": "e57053c453931edb13c6ee9d6e831a570437c987",
+          "role": "Docker command policy tests using a fake Docker executable"
+        },
+        {
+          "path": "projects/USE/prototype/tests/test_orchestrator_gate.py",
+          "blob_sha": "fbbbb1957e732b5820bf94fb6e6b038572631676",
+          "role": "Evidence-gated observation promotion tests"
+        },
+        {
+          "path": "projects/USE/prototype/tests/test_strict_evidence.py",
+          "blob_sha": "3e2a416a03abaccbdead085e4159daa5fadb941f",
+          "role": "Strict evidence mode tests"
+        },
+        {
+          "path": "projects/USE/prototype/tests/test_semantic_preservation_audit.py",
+          "blob_sha": "e12a734605068ac952c64f2681fe69e7b16ba573",
+          "role": "Independent test-owned semantic-preservation oracle"
+        }
+      ],
+      "observed_properties": [
+        "Orchestrator runs agents concurrently with asyncio.gather; one unhandled child exception can fail the aggregate call.",
+        "PID1 supervises asyncio coroutines with bounded one-for-one restarts, backoff and quarantine; it does not supervise OS processes.",
+        "Docker runner can apply --network none, read-only root, cap-drop ALL, no-new-privileges, non-root UID, CPU/RAM/PID limits and a workspace mount.",
+        "USE EventStore provides a content-addressed evidence path and a full SHA-256 chain; the promotion gate can reject caller-supplied evidence references.",
+        "Semantic-preservation tests use a test-owned field inventory/oracle rather than trusting the implementation under test."
+      ],
+      "critical_counterexamples": [
+        "Docker execution is opt-in and defaults off; if Docker is unavailable, the code explicitly falls back to local RLIMIT sandboxing.",
+        "Default Docker image is a mutable tag (python:3.12-alpine), not a pinned digest.",
+        "USE strict_evidence defaults to false; claims can be accepted without evidence unless strict mode is explicitly enabled.",
+        "Witness ledger compatibility code mirrors the 12-hex truncated chain used by Nemoy."
+      ],
+      "limitations": [
+        "The Docker tests use a fake Docker executable and do not prove actual container isolation on a real daemon.",
+        "A required isolation failure must block execution; local RLIMIT fallback is not an acceptable replacement for a required container boundary.",
+        "The in-process PID1 and supervisor do not provide independent OS process isolation or a separate trust domain.",
+        "Parallel orchestration needs per-agent exception capture so one worker failure does not erase all other results."
+      ],
+      "target_mapping": "CAP-ORCH, CAP-SUPERVISOR, CAP-EPISTEMIC, CAP-MEMORY and CAP-EVOLUTION; compare orchestration, event store and sandbox policies with target Core.",
+      "admission": "CANDIDATE_AFTER_FAIL_CLOSED_DOCKER_PINNED_IMAGE_AND_STRICT_EVIDENCE",
+      "next_tests": [
+        "real Docker smoke and negative isolation tests",
+        "Docker-unavailable must block when isolation is required",
+        "pin image by digest and verify provenance",
+        "strict_evidence must be mandatory for protected claim promotion",
+        "per-agent exception isolation and partial-result reconciliation",
+        "test actual process-tree cleanup and quarantine"
+      ]
+    },
+    {
+      "id": "SRC-WITNESS-FACTUM-001",
+      "capability": "Scheduled external repository-health witness",
+      "source_repository": "rtynbirf/factum",
+      "source_ref": "main",
+      "source_commit": "5c32ee69bdf30a92348491143008161dd9f9a91b",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
+        "review": "repository-level license observed; external GitHub API and workflow permissions remain operational dependencies"
+      },
+      "evidence": [
+        {
+          "path": "witness.py",
+          "blob_sha": "4c48f68d564ad76d2bf290941167df4c3ed84fe5",
+          "role": "External repository pulse and witness-chain implementation"
+        },
+        {
+          "path": "test_witness.py",
+          "blob_sha": "5419a81041bc617dcfe15575ae8aa30a98abe279",
+          "role": "Witness status and chain tests; explicitly fixes the 12-hex anchor contract"
+        },
+        {
+          "path": "WITNESS_LOG.md",
+          "blob_sha": "304873d80e81320f9124c3d0d9bb367d26914918",
+          "role": "Append-only repository health witness history"
+        },
+        {
+          "path": ".github/workflows/witness.yml",
+          "blob_sha": "26303f3378146d46814ed1112e125b34c815858b",
+          "role": "Scheduled and manual GitHub Actions execution"
+        }
+      ],
+      "observed_properties": [
+        "Collects live GitHub repository/account health observations and records LIVE_WITNESSED, STALE, BROKEN and UNAVAILABLE-like states.",
+        "Scheduled workflow provides recurring external observation rather than relying only on a local process."
+      ],
+      "critical_counterexamples": [
+        "Witness links are truncated to 12 hexadecimal characters (48 bits); tests explicitly assert that length.",
+        "The witness records repository/account health, not raw media artifact correctness, execution semantics or final-release quality."
+      ],
+      "limitations": [
+        "The chain anchor is not an independently signed external checkpoint.",
+        "Workflow requires repository write permissions to append its log; that identity is not independent of the target repository trust boundary."
+      ],
+      "target_mapping": "CAP-WITNESS monitoring only; not a final-release Witness or artifact verifier.",
+      "admission": "CANDIDATE_FOR_EXTERNAL_HEALTH_MONITORING_NOT_RELEASE_WITNESS",
+      "next_tests": [
+        "full-length hash chain and signed external checkpoint",
+        "separate witness identity and storage",
+        "bind observations to raw artifact hashes and exact run IDs"
+      ]
+    },
+    {
+      "id": "SRC-EVIDENCE-LEX-DOMUS-001",
+      "capability": "Claim verifier FSM and scheduled claim ledger",
+      "source_repository": "rtynbirf/lex-domus",
+      "source_ref": "main",
+      "source_commit": "533ab00f2227bf3bfe59a3cee96298c08dc10f9f",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "5e4af95f37ce6cdc4dad43270e2a80bcdef00ec1",
+        "review": "repository-level license observed; claims and referenced sources retain their own rights/provenance"
+      },
+      "evidence": [
+        {
+          "path": "verifikator.py",
+          "blob_sha": "1f24ab5ab353b185a2b2c306582405273eb36de8",
+          "role": "Claim checks, ledger append and chain verification"
+        },
+        {
+          "path": "fsm.json",
+          "blob_sha": "3881b78365f536866a11a95ab21110eeb10b5838",
+          "role": "Finite-state claim verification model"
+        },
+        {
+          "path": "CLAIMS.json",
+          "blob_sha": "0d74a57e706469dbaa3460ecc7bb05f4d88b786f",
+          "role": "Machine-readable claim corpus"
+        },
+        {
+          "path": "LEDGER.jsonl",
+          "blob_sha": "a9a106f7e168f91257ca6f2dab790155159f8aaa",
+          "role": "Claim verification ledger"
+        },
+        {
+          "path": "tests/test_smoke.py",
+          "blob_sha": "c041611bbdfc4a73c110ba6c7c2e0fdfde831f76",
+          "role": "Repository/structure smoke test"
+        },
+        {
+          "path": ".github/workflows/zhurnal-takt.yml",
+          "blob_sha": "740663fbcf02b617b2aa916abda413924f086b0d",
+          "role": "Scheduled verifier and chain-check workflow"
+        }
+      ],
+      "observed_properties": [
+        "Uses explicit claim states and preserves NOT_RUN rather than converting missing checks into a positive result.",
+        "Uses full 64-hex SHA-256 for its ledger link and has a scheduled workflow that invokes chain verification.",
+        "Claim verification is represented as an FSM with machine-readable claims."
+      ],
+      "critical_counterexamples": [
+        "Ledger hash is computed from the data payload, while n, timestamp, type, note and source metadata are outside the hashed payload; those fields can be altered without invalidating the data hash.",
+        "The inspected test is a smoke test; no dedicated mutation test for ledger metadata was found."
+      ],
+      "limitations": [
+        "A valid local claim check does not prove real-world truth, source independence or authenticity of the underlying evidence.",
+        "The chain begins from an in-repository zero anchor and has no independently retained signed checkpoint."
+      ],
+      "target_mapping": "CAP-EPISTEMIC and CAP-WITNESS claim-state workflow; do not use its ledger as a complete event journal until the entire canonical record is hashed.",
+      "admission": "CANDIDATE_AFTER_FULL_RECORD_HASHING_AND_METADATA_TAMPER_TESTS",
+      "next_tests": [
+        "mutate n/t/type/note/src independently and prove chain failure",
+        "hash canonical full record, not only data payload",
+        "signed checkpoint in separate trust domain",
+        "tests for contradictory, stale, unavailable and NOT_RUN evidence states"
+      ]
+    },
+    {
+      "id": "SRC-RECLASSIFIED-CELL65-HOST-001",
+      "capability": "Network proxy / Codespaces node",
+      "source_repository": "rtynbirf/cell65-host",
+      "source_ref": "main",
+      "source_commit": "70cdc3d2809cd7a973d9b19d17668736bd1c6aed",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
+        "review": "repository-level license observed"
+      },
+      "evidence": [
+        {
+          "path": "README.md",
+          "blob_sha": "b97d9dfc4fd741ad9ec3f8b9ea4f23d4c4ff4c1b",
+          "role": "Describes network proxy/anti-censorship node and Codespaces deployment"
+        },
+        {
+          "path": "AGENTS.md",
+          "blob_sha": "1eddbd8df5759d50279593457205834a849f4eb2",
+          "role": "Defines network-node mission and operational constraints"
+        },
+        {
+          "path": "sovereign-node/codespace/65-codespace.ps1",
+          "blob_sha": "82f352267be2265d3c3ba258de188fa46e6b7954",
+          "role": "Codespaces node/tunnel operations"
+        }
+      ],
+      "observed_properties": [
+        "Provides network proxy and Codespaces node/tunnel management."
+      ],
+      "limitations": [
+        "This is a network service/node, not a generic worker process supervisor, execution sandbox or artifact-production runtime."
+      ],
+      "target_mapping": "Remove from CAP-SUPERVISOR candidate shortlist; retain as infrastructure/network integration only if a future GENESIS use case requires it.",
+      "admission": "RECLASSIFIED_NOT_WORKER_SUPERVISOR",
+      "next_tests": [
+        "none for worker-supervisor admission; only audit if a concrete network-node integration is requested"
+      ]
+    },
+    {
+      "id": "SRC-RECLASSIFIED-OS-FORGE-001",
+      "capability": "Operating-system image builder",
+      "source_repository": "rtynbirf/os-forge",
+      "source_ref": "main",
+      "source_commit": "b4000a922c59fa96aa9a0a7bbee4540ab6d894ea",
+      "license": {
+        "spdx": "MIT",
+        "path": "LICENSE",
+        "blob_sha": "d4b1ac95245743370d7763dab4f21fc07dd3356c",
+        "review": "repository-level license observed"
+      },
+      "evidence": [
+        {
+          "path": "README.md",
+          "blob_sha": "f553670e34d145617c83a34548659948e904923a",
+          "role": "Describes reproducible OS ISO/image assembly"
+        },
+        {
+          "path": "AGENTS.md",
+          "blob_sha": "28e8b9b38d282c9f6cde85fa98f8cb59dd9c2b58",
+          "role": "Defines OS image build scope and operational constraints"
+        },
+        {
+          "path": "ЗАПУСК.bat",
+          "blob_sha": "33ba7aa414d6b47b0f27424a9e506c13627090cc",
+          "role": "Windows image-build launcher"
+        },
+        {
+          "path": "запуск.sh",
+          "blob_sha": "3e3c30f84209ba734a06b411d21cc3b5ebd7275e",
+          "role": "Unix image-build launcher"
+        }
+      ],
+      "observed_properties": [
+        "Builds and validates operating-system images and bootable media."
+      ],
+      "limitations": [
+        "Image provisioning is not runtime worker isolation, task supervision or process sandboxing."
+      ],
+      "target_mapping": "Remove from CAP-SUPERVISOR candidate shortlist; retain only as environment-provisioning infrastructure if required.",
+      "admission": "RECLASSIFIED_NOT_WORKER_SANDBOX",
+      "next_tests": [
+        "none for worker-sandbox admission; evaluate separately only if GENESIS needs reproducible host images"
+      ]
+    }
+  ]
+}

@@ -1,9 +1,30 @@
 name: genesis-v05-watch
 on:
   push:
+  pull_request:
+    paths:
+      - "source_event_import_v01.py"
+      - "state_reconstruction_v01.py"
+      - "test_state_reconstruction_v01.py"
+      - "admitted_worker_registry_v01.py"
+      - "test_admitted_worker_registry_v01.py"
+      - "runtime_v06.py"
+      - "distributed_v09.py"
+      - "test_distributed_v09.py"
+      - "worker_admission_v01.py"
+      - "test_worker_admission_v01.py"
+      - "planner_v06.py"
+      - "test_planner_v06.py"
+      - "docs/assurance/REVIEW_PACKAGE.json"
+      - ".github/workflows/genesis-v05-watch.yml"
   workflow_dispatch:
   schedule:
     - cron: "35 5 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Let the active exact-SHA audit finish; newer pushes replace only the pending run.
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -16,6 +37,60 @@ jobs:
           python-version: "3.12"
       - name: Тесты v0.5
         run: python3 test_v05.py
+      - name: Канонические контракты GENESIS v0.1
+        run: python3 -m unittest -v test_genesis_contracts_v01
+      - name: Semantic Core — Intent-to-artifact meaning trace
+        run: python3 -m unittest -v test_semantic_core_v01
+      - name: Intent-driven capability gap discovery
+        run: python3 -m unittest -v test_capability_gap_v01
+      - name: Проверка инвентаризации 92 исходных репозиториев
+        run: python3 -m unittest -v test_source_baseline_validator
+      - name: Проверка реестра способностей и provenance
+        run: python3 -m unittest -v test_capability_registry
+      - name: Контракт безопасного допуска workers
+        run: python3 -m unittest -v test_worker_admission_v01
+      - name: Активация worker только после admission и hash-chain receipt
+        run: python3 -m unittest -v test_admitted_worker_registry_v01
+      - name: Полный цикл обнаружения, создания, независимого тестирования и допуска worker
+        run: python3 -m unittest -v test_worker_evolution_v01
+      - name: Проверка source-pinned capability evidence
+        run: python3 -m unittest -v test_source_capability_evidence
+      - name: Fail-closed проверка Decree v0.1
+        run: python3 -m unittest -v test_decree_verification_v01
+      - name: Детерминированное восстановление состояния v0.1
+        run: python3 -m unittest -v test_state_reconstruction_v01
+      - name: Безопасный failover supervisor v0.1
+        run: python3 -m unittest -v test_execution_supervisor_v01
+      - name: Runtime-integrated isolated worker adapter v0.1
+        run: python3 -m unittest -v test_sandbox_worker_adapter_v01
+      - name: Fail-closed OS/container sandbox v0.1
+        run: python3 -m unittest -v test_sandbox_execution_v01
+      - name: Constitutional review register integrity
+        run: python3 -m unittest -v test_constitutional_review_register
+      - name: MCR counterexample register identity and epistemic status
+        run: python3 -m unittest -v test_mcr_counterexample_register
+      - name: Append-only constitutional identifier ledger
+        run: python3 -m unittest -v test_identifier_ledger
+      - name: Emit exact current review-package blob digests (read-only diagnostics)
+        run: python3 tools/emit_review_package_digest_report.py
+      - name: Fail closed if review-package digests are stale vs worktree
+        run: python3 tools/refresh_review_package_digests.py --check
+      - name: Validate GENESIS review package manifest and artifact digests
+        run: python3 -m unittest -v test_review_package_manifest
+      - name: GENESIS MCR v0.3.0 package and method invariants
+        run: python3 -m unittest -v test_mcr_v030
+      - name: Сквозной GENESIS CORE v0.9 — Decree → Authority → Runtime → Witness → Release
+        run: python3 -m unittest -v test_genesis_core_v09
+      - name: Independent Witness media numeric-boundary and exact-binding tests
+        run: python3 -m unittest -v test_independent_witness_v01
+      - name: GENESIS Core checkpointed replay and safe recovery
+        run: python3 -m unittest -v test_genesis_recovery_v01
+      - name: Read-only аудит исходного GitHub-аккаунта (unit tests)
+        run: python3 -m unittest -v test_source_account_audit
+      - name: Карта способностей по деревьям исходников (path signals)
+        run: python3 -m unittest -v test_source_capability_discovery
+      - name: Exact source-code blob overlap audit
+        run: python3 -m unittest -v test_source_overlap_audit
       - name: Тесты адаптивного пространства операций v0.6
         run: python3 test_v06.py
       - name: Тесты процессной онтологии и DAG v0.6
@@ -29,9 +104,16 @@ jobs:
       - name: Final Artifact Gate и Run Manifest v0.7.1
         run: python3 -m unittest -v test_final_artifact_gate_v07
       - name: Install real media tools
+        timeout-minutes: 5
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - name: GENESIS Core v0.9 → real media → independent final-master witness (sandbox only)
+        run: python3 -m unittest -v test_genesis_core_media_v09
       - name: GENESIS One Run на реальном ffmpeg
         run: python3 -m unittest -v test_one_run_real_media_v07
       - name: Production engine Runtime adapter и Final Master QA
@@ -64,7 +146,7 @@ jobs:
           assert f['lattice_lfp']['lfp_step'] is not None, 'Кнастер-Тарский не сошёлся'
           print('GENESIS: WITNESS CONFIRMED | ledger valid | stabilized_at =', f['fixed_point']['stabilized_at'])
           PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # pinned upload-artifact
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pinned upload-artifact
         with:
           name: genesis-v05-runs
           path: "*_run.json"

@@ -185,3 +185,45 @@ test_creative_discovery_v10` (19 тестов).
 CI использует реальные ffmpeg/ffprobe для синтетического тестового видео. Это доказательство работы media-интеграции, но не доказательство выпуска производственного мультфильма. Контур «А ПОЧЕМУ?» остаётся `PAUSED` до отдельного утверждения сценария и разрешения производства.
 
 <!--ФОРЖ:ПОДВАЛ-->
+
+
+---
+
+## GENESIS architecture and migration governance
+
+The agreed system-wide architecture and its implementation evidence are maintained separately from the inherited production workload:
+
+- [GENESIS Constitution](GENESIS_CONSTITUTION.md)
+- [Canonical migration plan v1.0 from the attached source file](docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md)
+- [Agreement implementation matrix](docs/migration/AGREEMENT_IMPLEMENTATION_MATRIX.md)
+- [Account atlas](docs/migration/ACCOUNT_ATLAS.md)
+- [Durable 2026-12-22 source audit snapshot](docs/migration/source-audit/2026-12-22/README.md)
+- [Source baseline](docs/migration/SOURCE_BASELINE.md)
+- [Capability registry](docs/architecture/CAPABILITY_REGISTRY.json)
+- [Lineage](docs/architecture/GENESIS_LINEAGE.md)
+- [Dependency graph](docs/architecture/DEPENDENCY_GRAPH.md)
+- [Canonical contracts](docs/architecture/CONTRACTS.md)
+- [Core manifest](docs/architecture/CORE_MANIFEST.md)
+- [Threat model](docs/security/THREAT_MODEL.md)
+- [Migration acceptance](docs/migration/MIGRATION_ACCEPTANCE.md)
+- [Known limitations](docs/migration/KNOWN_LIMITATIONS.md)
+- [Rollback plan](docs/migration/ROLLBACK_PLAN.md)
+- [Per-mechanism provenance](docs/provenance/index.md)
+
+These records distinguish existing implementation, observed runtime use, tests, independent evidence and unresolved limitations. A document or passing CI job alone does not close a migration gate.
+
+
+## GENESIS CORE v0.9 — one intent, one verified sandbox result
+
+`genesis_core_v09.py` connects mandatory Decree and Authority gates, intent-specific DAG planning, Runtime, hash-chained Events, persistent Artifacts, independent Witness and Release Gate.
+
+`execute_genesis_media(...)` connects the Core to the existing media pipeline. In sandbox mode it generates a real synthetic H.264/AAC master with ffmpeg, independently re-hashes the final file and checks it with ffprobe. Production mode is blocked while the project pause is active; the canonical production release remains HOLD.
+
+A release requires explicit execute/release scopes, injected signature verification, persistent artifact storage, PASS evidence and an external checkpoint adapter. Automatic retries are disabled until independently verified `NOT_EXECUTED` evidence is integrated.
+
+```bash
+python3 -m unittest -v test_genesis_core_v09
+python3 -m unittest -v test_genesis_core_media_v09  # requires ffmpeg + ffprobe
+```
+
+CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) passed at code revision `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`. Synthetic media is not a production film.

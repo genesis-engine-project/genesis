@@ -1,0 +1,25 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://genesis-engine-project.github.io/schemas/review-package-manifest.v0.1.json",
+ "title":"GENESIS Review Package Manifest",
+ "type":"object",
+ "additionalProperties":false,
+ "required":["schema","package_id","method_version","source_baseline_status","artifacts","registers","tests","evidence","findings","decisions","environment","report"],
+ "properties":{
+  "schema":{"const":"genesis.review-package-manifest.v0.1"},
+  "package_id":{"type":"string","minLength":1},
+  "method_version":{"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+  "source_baseline_status":{"enum":["COMPLETE","PARTIAL","BLOCKED","NOT_ESTABLISHED"]},
+  "artifacts":{"type":"array","items":{"$ref":"#/$defs/digestRef"}},
+  "registers":{"type":"array","items":{"$ref":"#/$defs/digestRef"}},
+  "tests":{"type":"array","items":{"type":"object","required":["test_id","status","subject_sha256"],"properties":{"test_id":{"type":"string"},"status":{"enum":["PASS","FAIL","UNKNOWN","NOT_RUN","INCONCLUSIVE","BLOCKED"]},"subject_sha256":{"type":"string","pattern":"^[a-fA-F0-9]{64}$"},"run_ref":{"type":"string"}},"additionalProperties":false}},
+  "evidence":{"type":"array","items":{"$ref":"#/$defs/digestRef"}},
+  "findings":{"type":"array","items":{"type":"string"}},
+  "decisions":{"type":"array","items":{"type":"string"}},
+  "environment":{"type":"object","required":["tool_versions","captured_at"],"properties":{"tool_versions":{"type":"object"},"captured_at":{"type":"string","format":"date-time"}},"additionalProperties":false},
+  "report":{"$ref":"#/$defs/digestRef"}
+ },
+ "$defs":{
+  "digestRef":{"type":"object","required":["id","uri","sha256"],"properties":{"id":{"type":"string"},"uri":{"type":"string"},"sha256":{"type":"string","pattern":"^[a-fA-F0-9]{64}$"}},"additionalProperties":false}
+ }
+}

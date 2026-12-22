@@ -1,0 +1,384 @@
+{
+  "schema": "genesis.review-package-manifest.v0.1",
+  "package_id": "GENESIS-MCR-REVIEW-PACKAGE-2026-12-22-001",
+  "method_version": "0.3.0",
+  "source_baseline_status": "NOT_ESTABLISHED",
+  "artifacts": [
+    {
+      "id": "source-REPO-txt-attachment",
+      "uri": "external-attachment:РЕПО.txt",
+      "sha256": "ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6"
+    },
+    {
+      "id": "REPO.txt",
+      "uri": "repo-file:REPO.txt@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "b2357b78aa5c32645fb2da169571e8b53eaa924954ce3621d9f480312de2de48"
+    },
+    {
+      "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.2.1.md",
+      "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.2.1.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "95281f6273836fe7083a74a89180295d93c5e173e88680778e64d094c1fb8247"
+    },
+    {
+      "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
+      "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+    },
+    {
+      "id": "test_mcr_v030.py",
+      "uri": "repo-file:test_mcr_v030.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "7d576205d7148d0df1a054bed25aef5b112c6339c7f2e9694b8fd6acb331e3cf"
+    },
+    {
+      "id": "test_identifier_ledger.py",
+      "uri": "repo-file:test_identifier_ledger.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "14b848712e0266fbce85aa677cb4aee8a9ae1cec99182f88a87f480e25a13fc4"
+    },
+    {
+      "id": "sandbox_worker_adapter_v01.py",
+      "uri": "repo-file:sandbox_worker_adapter_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
+      "sha256": "85a99e864189d466726116daf13cdd98b7a2c5db430f05530633bf80a527c2d2"
+    },
+    {
+      "id": "runtime_v06.py",
+      "uri": "repo-file:runtime_v06.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
+      "sha256": "5f9e859064410051fbcbfe71511bcf366313326d2c98a8cbfe4af90f930fa2ac"
+    },
+    {
+      "id": "test_sandbox_worker_adapter_v01.py",
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
+      "sha256": "f32c87b77e32696298182df4f6e226ecea492af849b977f5fdd985dacf66d683"
+    },
+    {
+      "id": "CORE_MANIFEST.md",
+      "uri": "repo-file:docs/architecture/CORE_MANIFEST.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "baa030a1f75809cba4d72fc299a4aecb0e426ea60f5f1a0064fb42d430405c5b"
+    },
+    {
+      "id": "DEPENDENCY_GRAPH.md",
+      "uri": "repo-file:docs/architecture/DEPENDENCY_GRAPH.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "886da298b3f6ff43a0d016961fef784fe07db137ea53e137c5a37f58b1772f3d"
+    },
+    {
+      "id": "CAPABILITY_REGISTRY.json",
+      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
+      "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
+    },
+    {
+      "id": "REQUIREMENT_TRACEABILITY.md",
+      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "676e97fc5df2834fa023df95df2eaa2dbfec078f2090f96aa48b9978c3fb978b"
+    },
+    {
+      "id": "supervisor.md",
+      "uri": "repo-file:docs/provenance/supervisor.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "b8e12531a435de29360187c46d9c9c8fce6ad884426db67fba09d0017f4735f8"
+    },
+    {
+      "id": "distributed_v09.py",
+      "uri": "repo-file:distributed_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "2352db984002db0e6f5a7066ffd63d1af6b76d53c5350beb4cd23e968e408c70"
+    },
+    {
+      "id": "test_distributed_v09.py",
+      "uri": "repo-file:test_distributed_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "84b0ca117d03cad3b1b30cf3f49a81602a9dbe925909b61120dcf8b71ccd0c9e"
+    },
+    {
+      "id": "sandbox_execution_v01.py",
+      "uri": "repo-file:sandbox_execution_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "c262bc03481080dd4e497b603d629dd4e0ab05109bd0b3aae1ba8d7b0ae34d48"
+    },
+    {
+      "id": "test_sandbox_execution_v01.py",
+      "uri": "repo-file:test_sandbox_execution_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "37c75876b5802e4c892b2abaf3d82c6ec16faf848a9978b222ab36351334ba2b"
+    },
+    {
+      "id": "independent_witness_v01.py",
+      "uri": "repo-file:independent_witness_v01.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
+      "sha256": "c596b9703c9115923ada83231f03990e7839ee1b380746d96f0ebad5f4ae5a62"
+    },
+    {
+      "id": "test_independent_witness_v01.py",
+      "uri": "repo-file:test_independent_witness_v01.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
+      "sha256": "dcf383e5d25cb8c49c3c5681635a1bbebfb5e9799fa41209523c0e642934e50d"
+    },
+    {
+      "id": "test_genesis_core_v09.py",
+      "uri": "repo-file:test_genesis_core_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "dca9ed7555dc2d983bfe8d8090e725298810e4c416c679d5bdabaebd62043e8b"
+    },
+    {
+      "id": "GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "56bc4d4689ab245e982d5b0e40d0d6566af442acf12ab20be3b548fa8539c192"
+    },
+    {
+      "id": "GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@19d6b2991c05a7759ef537bfe41ac9f7fd60319c7524ee97ff4e7320fdbab522",
+      "sha256": "2d559853d8008f8a4dfee992de4c6ff66836b75ac404c69d4eb68956746bae0e"
+    },
+    {
+      "id": "GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@19d6b2991c05a7759ef537bfe41ac9f7fd60319c7524ee97ff4e7320fdbab522",
+      "sha256": "2e6e21744d49ed58c9f13ea1730cb77909262a9364e299fabac65c88cf90e4bf"
+    },
+    {
+      "id": "GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@19d6b2991c05a7759ef537bfe41ac9f7fd60319c7524ee97ff4e7320fdbab522",
+      "sha256": "d801b21dd22960a932b14d0e61f1d7aaae351a199cb51e46d5739c7af94e8e9f"
+    },
+    {
+      "id": "full-cycle-1585-validation.yml",
+      "uri": "repo-file:.github/workflows/full-cycle-1585-validation.yml@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "553a8e7dbc6ad246545753dc44f624fa09455b9fc3df7cd1f370f72a15b03eb4"
+    },
+    {
+      "id": "genesis_core_v09.py",
+      "uri": "repo-file:genesis_core_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "79b569dabd1fd4a51bf1d1438808ce6acb1c7ffaa3f4ca16cde16249b5535f81"
+    },
+    {
+      "id": "visual_qa_v09.py",
+      "uri": "repo-file:visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "7586568ef894f7606f39ddaad6c8f56822dcacad5f693054b9b465806a46a710"
+    },
+    {
+      "id": "test_visual_qa_v09.py",
+      "uri": "repo-file:test_visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "eab315d96e694464af3835ad7011fbabf90c6dc1104553c584240860e8bc7926"
+    },
+    {
+      "id": "capability_gap_v01.py",
+      "uri": "repo-file:capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
+      "sha256": "7ca2a78d58a58d2425260b5fd3651bcfd937869172cec2ac89e421970f4cca59"
+    },
+    {
+      "id": "test_capability_gap_v01.py",
+      "uri": "repo-file:test_capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
+      "sha256": "99b20a9ac7695caa565246255721e9a396d7eddcce8a32a9b03939eb736e142f"
+    }
+  ],
+  "registers": [
+    {
+      "id": "MCR_REGISTER.json",
+      "uri": "repo-file:docs/assurance/MCR_REGISTER.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "8f5c453e748e7103098748c7a4541edb83f3211ee0f03714865149e89a4354ed"
+    },
+    {
+      "id": "CE_MCR_REGISTER.json",
+      "uri": "repo-file:docs/assurance/CE_MCR_REGISTER.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "36e20e0afa643bfe554c54077b03b9ac86b5130f45c9f98c526ffb21db43b162"
+    },
+    {
+      "id": "IDENTIFIER_LEDGER.jsonl",
+      "uri": "repo-file:docs/assurance/IDENTIFIER_LEDGER.jsonl@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "b3650a88cd47932ac935c602fb54b2e2e2c30aa0edcc4b2d7cae241f3411984f"
+    },
+    {
+      "id": "INTERNAL_REVIEW_FINDINGS.json",
+      "uri": "repo-file:docs/assurance/INTERNAL_REVIEW_FINDINGS.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "6431ed20f4f770f1f2f2336a1c3cb803ccbf6cb9be9af4d17560c60e8286d924"
+    },
+    {
+      "id": "REVIEW_PROTOCOL_v0.1.md",
+      "uri": "repo-file:docs/assurance/REVIEW_PROTOCOL_v0.1.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "8152868f7ce9564bfc2b0c751aee835c7a2a53307de18411804ad5fb74440865"
+    },
+    {
+      "id": "REVIEW_PACKAGE_MANIFEST.schema.json",
+      "uri": "repo-file:docs/assurance/REVIEW_PACKAGE_MANIFEST.schema.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "93566cd798379fe2ab2b08e4acf6a61de5a52fb4351816f27084712ed990a4f4"
+    },
+    {
+      "id": "MIGRATION_ACCEPTANCE.md",
+      "uri": "repo-file:docs/migration/MIGRATION_ACCEPTANCE.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "8bd486705920f3c3391ed1e1d72fdacfce42e06f83ffb5f78e1925f020a06182"
+    },
+    {
+      "id": "THREAT_MODEL.md",
+      "uri": "repo-file:docs/security/THREAT_MODEL.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "b93c711fffb01c43114c7fa6b8a867fca5ddb71b34bf73ff9e647eb284152490"
+    },
+    {
+      "id": "test_review_package_manifest.py",
+      "uri": "repo-file:test_review_package_manifest.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "5e4d2847fda910ce21ddfaf4b589ef7ff3130af1b81438d7117ad520a3ee65c7"
+    },
+    {
+      "id": "KNOWN_LIMITATIONS.md",
+      "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "60ed82fb757d368f43a5125a0c20fff93adea8e8371bfa424bc349991a2a6193"
+    }
+  ],
+  "tests": [
+    {
+      "test_id": "MCR-REGISTER-INTEGRITY",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "CE-MCR-IDENTITY-AND-EPISTEMIC-STATUS",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "MCR-V0.3.0-METHOD-INVARIANTS",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "APPEND-ONLY-IDENTIFIER-LEDGER",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "FAIL-CLOSED-CONTAINER-SANDBOX",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "CE-MCR-005-SEMANTIC-DIVERGENCE-RELEASE-BLOCK",
+      "status": "PASS",
+      "subject_sha256": "3c82c9aeb8fa6f49a37e53ddd6a53b960222472b0199e074248ab2eba9f2e176",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51174780781"
+    },
+    {
+      "test_id": "RUNTIME-INTEGRATED-ISOLATED-WORKER",
+      "status": "NOT_RUN",
+      "subject_sha256": "b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133"
+    },
+    {
+      "test_id": "DISTRIBUTED-QA-MISSING-SUBJECT-FAIL-CLOSED",
+      "status": "NOT_RUN",
+      "subject_sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
+    },
+    {
+      "test_id": "FULL-CYCLE-1585-CATALOGUE-INTEGRITY",
+      "status": "PASS",
+      "subject_sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240"
+    },
+    {
+      "test_id": "DISTRIBUTED-QA-EXACT-SUBJECT-BINDING",
+      "status": "NOT_RUN",
+      "subject_sha256": "cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc"
+    },
+    {
+      "test_id": "WITNESS-RELEASE-EVIDENCE-REFERENCE-BINDING",
+      "status": "NOT_RUN",
+      "subject_sha256": "cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc"
+    },
+    {
+      "test_id": "FAIL-CLOSED-CONTAINER-SANDBOX-CLEANUP-AND-TIMEOUT",
+      "status": "NOT_RUN",
+      "subject_sha256": "cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc"
+    },
+    {
+      "test_id": "FULL-CYCLE-1585-CATALOGUE-WP17-VALIDATION",
+      "status": "PASS",
+      "subject_sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51179462302"
+    },
+    {
+      "test_id": "INTENT-DRIVEN-CAPABILITY-GAP-DISCOVERY",
+      "status": "NOT_RUN",
+      "subject_sha256": "6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "tested-source-commit",
+      "uri": "git-commit:6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff"
+    },
+    {
+      "id": "runtime-integration-subject",
+      "uri": "git-commit:7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
+      "sha256": "7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0"
+    },
+    {
+      "id": "runtime-isolated-output-store-subject",
+      "uri": "git-commit:b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133",
+      "sha256": "b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133"
+    },
+    {
+      "id": "distributed-qa-subject-binding-subject",
+      "uri": "git-commit:c01bd0e6d4a2fe766a55624e5a1e7cbe22ce0d6decae582ff063d1d677e7afcc",
+      "sha256": "c01bd0e6d4a2fe766a55624e5a1e7cbe22ce0d6decae582ff063d1d677e7afcc"
+    },
+    {
+      "id": "distributed-qa-subject-binding-final-manifest",
+      "uri": "git-commit:1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712",
+      "sha256": "1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712"
+    },
+    {
+      "id": "distributed-qa-subject-binding-fail-closed",
+      "uri": "git-commit:2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
+      "sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
+    },
+    {
+      "id": "container-cleanup-timeout-review-subject",
+      "uri": "git-commit:1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d",
+      "sha256": "1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d"
+    },
+    {
+      "id": "distributed-witness-hardening-subject",
+      "uri": "git-commit:207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c"
+    },
+    {
+      "id": "full-cycle-1585-validation",
+      "uri": "git-commit:26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
+      "sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240"
+    },
+    {
+      "id": "full-cycle-1585-validation-run",
+      "uri": "git-commit:26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
+      "sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240"
+    },
+    {
+      "id": "review-package-full-digest-reconciliation",
+      "uri": "git-commit:00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "sha256": "00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a"
+    }
+  ],
+  "findings": [
+    "IR-001",
+    "IR-002",
+    "IR-003",
+    "IR-004",
+    "IR-005",
+    "IR-006",
+    "IR-007",
+    "IR-008",
+    "IR-009",
+    "IR-010"
+  ],
+  "decisions": [
+    "MCR v0.3.0 remains METHOD DRAFT; no ratification requested.",
+    "Original 22-section Constitutional Model source baseline remains NOT ESTABLISHED.",
+    "MCR-009–MCR-011 remain unresolved historical placeholders.",
+    "MCR-012.11–MCR-012.13 remain conflicted and non-canonical.",
+    "CE-MCR-014–CE-MCR-018 remain proposals pending historical reconciliation.",
+    "No production generation, editing, QC, packaging or release is authorized under the active apo-chemu freeze."
+  ],
+  "environment": {
+    "tool_versions": {
+      "python": "3.12.16",
+      "git": "2.56.1",
+      "workflow": "genesis-v05-watch"
+    },
+    "captured_at": "2026-12-22T21:09:46Z"
+  },
+  "report": {
+    "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
+    "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+    "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+  }
+}

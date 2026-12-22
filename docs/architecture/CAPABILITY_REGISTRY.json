@@ -1,0 +1,422 @@
+{
+  "schema": "genesis.capability-registry",
+  "schema_version": "0.1.0",
+  "authority": "evidence-labelled working registry; not execution authority",
+  "generated_from_target_base": "17f416b3a39b514d9a970da1d962e770670af574ca4d8df2f7d55d4cfb4ace7c",
+  "status_vocabulary": [
+    "PASS",
+    "FAIL",
+    "UNKNOWN",
+    "ABSENT",
+    "UNAVAILABLE",
+    "NOT_RUN",
+    "INCONCLUSIVE",
+    "BLOCKED",
+    "PARTIAL"
+  ],
+  "capabilities": [
+    {
+      "id": "CAP-INTENT-001",
+      "name": "Intent parsing and validation",
+      "domain": "intent",
+      "target": [
+        "planner_v06.py",
+        "intent_runtime_v08.py",
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-os",
+        "rtynbirf/singulyar"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_planner_v06.py",
+        "test_intent_runtime_v08.py",
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/intent.md",
+      "limitations": [
+        "canonical contract adapter not yet wired through all runtime entry points"
+      ],
+      "source_evidence_ids": [
+        "SRC-DECREE-RUNTIME-001",
+        "SRC-PRODUCTION-GENESIS-001"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/runtime-protocol — mathematical phase-transition model; not an Intent parser or execution runtime"
+      ]
+    },
+    {
+      "id": "CAP-AUTH-001",
+      "name": "Authority and Decree",
+      "domain": "authority",
+      "target": [
+        "runtime_v06.py",
+        "real_video_runtime_v08.py",
+        "genesis_contracts_v01.py",
+        "decree_verification_v01.py",
+        "genesis_core_v09.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-os",
+        "rtynbirf/commons",
+        "rtynbirf/nous"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "PARTIAL",
+      "tests": [
+        "test_genesis_contracts_v01.py",
+        "test_decree_verification_v01.py",
+        "test_genesis_core_v09.py"
+      ],
+      "provenance": "docs/provenance/authority.md",
+      "limitations": [
+        "legacy approval strings are not authenticated signatures",
+        "trusted key policy and revocation are not implemented",
+        "Core enforces execute/release scopes, but production key lifecycle remains absent"
+      ],
+      "source_evidence_ids": [
+        "SRC-DECREE-RUNTIME-001"
+      ]
+    },
+    {
+      "id": "CAP-RUNTIME-001",
+      "name": "Execution runtime and recovery",
+      "domain": "runtime",
+      "target": [
+        "runtime_v06.py",
+        "distributed_v09.py",
+        "genesis_core_v09.py",
+        "state_reconstruction_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-os",
+        "rtynbirf/singulyar"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_runtime_v06.py",
+        "test_distributed_v09.py",
+        "test_genesis_core_v09.py"
+      ],
+      "provenance": "docs/provenance/runtime.md",
+      "limitations": [
+        "distributed execution is on one shared filesystem; multi-host behavior not demonstrated",
+        "Core automatic retries are disabled until NOT_EXECUTED supervisor evidence is integrated"
+      ],
+      "source_evidence_ids": [
+        "SRC-DECREE-RUNTIME-001",
+        "SRC-PRODUCTION-GENESIS-001",
+        "SRC-RUNTIME-SINGULAR-001",
+        "SRC-RUNTIME-PROTOCOL-MODEL-001"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/runtime-protocol — mathematical phase-transition model; not a production execution runtime"
+      ]
+    },
+    {
+      "id": "CAP-MEMORY-001",
+      "name": "Event journal and durable memory",
+      "domain": "organism",
+      "target": [
+        "runtime_v06.py",
+        "distributed_v09.py",
+        "genesis_contracts_v01.py",
+        "state_reconstruction_v01.py",
+        "genesis_core_v09.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/commons",
+        "rtynbirf/nemoy-svidetel",
+        "rtynbirf/polymath-multiagent",
+        "rtynbirf/disciplina-myshleniya",
+        "rtynbirf/singulyar",
+        "rtynbirf/nous"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_runtime_v06.py",
+        "test_distributed_v09.py",
+        "test_genesis_contracts_v01.py",
+        "test_genesis_core_v09.py"
+      ],
+      "provenance": "docs/provenance/organism.md",
+      "limitations": [
+        "no independent external checkpoint; no unified cross-system memory model",
+        "Core Evidence Bundle is durable locally; external checkpoint custody remains absent"
+      ],
+      "source_evidence_ids": [
+        "SRC-ORGANISM-COMMONS-001",
+        "SRC-WITNESS-NEMOY-001",
+        "SRC-RUNTIME-SINGULAR-001",
+        "SRC-LEDGER-NOUS-001",
+        "SRC-CONSENT-SWARM-001",
+        "SRC-EVENT-DISCIPLINA-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
+      ]
+    },
+    {
+      "id": "CAP-ORCH-001",
+      "name": "Process ontology, DAG and worker orchestration",
+      "domain": "orchestration",
+      "target": [
+        "planner_v06.py",
+        "distributed_v09.py",
+        "AAPS/integrations/commons_taskgraph_adapter.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/commons",
+        "rtynbirf/task-graph-propagator",
+        "rtynbirf/cell-swarm",
+        "rtynbirf/polymath-multiagent"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED",
+      "tests": [
+        "test_planner_v06.py",
+        "test_distributed_v09.py",
+        "AAPS/integrations/test_commons_taskgraph_adapter.py",
+        "test_admitted_worker_registry_v01.py"
+      ],
+      "provenance": "docs/provenance/orchestration.md",
+      "limitations": [
+        "candidate discovery and worker code creation are not automated",
+        "admission now has a fail-closed activation adapter with exact source-byte pinning and append-only hash-chained receipts; registration is process-local",
+        "OS sandbox execution remains a separate required boundary and is not implied by admission"
+      ],
+      "source_evidence_ids": [
+        "SRC-ORGANISM-COMMONS-001",
+        "SRC-PLANNER-TASKGRAPH-001",
+        "SRC-CONSENT-SWARM-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
+      ]
+    },
+    {
+      "id": "CAP-PROD-001",
+      "name": "Real video production engine bridge",
+      "domain": "production",
+      "target": [
+        "genesis_pipeline_v07.py",
+        "real_video_runtime_v08.py",
+        "media_adapters_v07.py",
+        "genesis_core_v09.py",
+        "independent_witness_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/genesis-v05",
+        "rtynbirf/polymath-gen"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
+      "tests": [
+        "test_one_run_real_media_v07.py",
+        "test_real_video_runtime_v08.py",
+        "test_genesis_core_media_v09.py"
+      ],
+      "provenance": "docs/provenance/production.md",
+      "limitations": [
+        "project-wide pause blocks real production; synthetic test media is not a finished film",
+        "Core media path is sandbox-only and uses synthetic test media; production pause remains active"
+      ],
+      "source_evidence_ids": [
+        "SRC-PRODUCTION-GENESIS-001",
+        "SRC-PRODUCTION-POLYMATH-GEN-001"
+      ]
+    },
+    {
+      "id": "CAP-WITNESS-001",
+      "name": "Independent evidence and witness",
+      "domain": "verification",
+      "target": [
+        "witness_v05.py",
+        "visual_qa_v09.py",
+        "real_video_runtime_v08.py",
+        "genesis_contracts_v01.py",
+        "independent_witness_v01.py",
+        "genesis_core_v09.py",
+        "distributed_v09.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/nemoy-svidetel",
+        "rtynbirf/cell-rs",
+        "rtynbirf/nous"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "OBSERVED_FOR_SUBPROPERTIES",
+      "tests": [
+        "test_v05.py",
+        "test_distributed_v09.py",
+        "test_real_video_runtime_v08.py",
+        "test_genesis_contracts_v01.py",
+        "test_genesis_core_v09.py",
+        "test_genesis_core_media_v09.py"
+      ],
+      "provenance": "docs/provenance/witness.md",
+      "limitations": [
+        "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review",
+        "Independent implementation is same-process; no separate trust-domain service or checkpoint backend",
+        "distributed release gate verifies explicit QA attestations against the exact required subject artifact ID and SHA-256; this establishes subject binding only, not assessor independence or artistic/semantic correctness"
+      ],
+      "source_evidence_ids": [
+        "SRC-WITNESS-NEMOY-001",
+        "SRC-INTEGRITY-CELL-RS-001",
+        "SRC-LEDGER-NOUS-001",
+        "SRC-CONSENT-SWARM-001",
+        "SRC-EVIDENCE-LEX-NATURAE-001",
+        "SRC-WITNESS-FACTUM-001",
+        "SRC-EVIDENCE-LEX-DOMUS-001"
+      ],
+      "related_monitoring_sources": [
+        "rtynbirf/factum — repository-health monitoring only; not release witness"
+      ]
+    },
+    {
+      "id": "CAP-EPISTEMIC-001",
+      "name": "Claim/evidence epistemics and semantic reasoning",
+      "domain": "epistemics",
+      "target": [
+        "genesis_contracts_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/lex-naturae",
+        "rtynbirf/disciplina-myshleniya",
+        "rtynbirf/lex-domus",
+        "rtynbirf/polymath-multiagent"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "PARTIAL",
+      "tests": [
+        "test_genesis_contracts_v01.py"
+      ],
+      "provenance": "docs/provenance/epistemics.md",
+      "limitations": [
+        "semantic_core_v01.py validates Intent-rooted claims, assumptions, preserved constraints, contradiction state, branching/merging provenance and independent evidence bound to exact artifact digests",
+        "not a general-purpose truth engine; meaning=truth remains an experimentally testable hypothesis",
+        "no production-grade independent semantic assessor or artistic/aesthetic QA service is admitted"
+      ],
+      "source_evidence_ids": [
+        "SRC-EVIDENCE-LEX-NATURAE-001",
+        "SRC-EVENT-DISCIPLINA-001",
+        "SRC-EVIDENCE-LEX-DOMUS-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
+      ],
+      "related_monitoring_sources": [
+        "rtynbirf/factum — repository-health monitoring only, not an epistemic claim validator"
+      ]
+    },
+    {
+      "id": "CAP-SUPERVISOR-001",
+      "name": "Process supervisor and isolation",
+      "domain": "supervisor",
+      "target": [
+        "execution_supervisor_v01.py",
+        "sandbox_execution_v01.py",
+        "sandbox_worker_adapter_v01.py",
+        "genesis_core_v09.py",
+        "media_adapters_v07.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/agryp",
+        "rtynbirf/polymath-multiagent — in-process PID1 and optional Docker runner; not admitted until fail-closed"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "TESTED_IN_SANDBOX_CI",
+      "tests": [
+        "test_execution_supervisor_v01.py",
+        "test_sandbox_execution_v01.py",
+        "test_sandbox_worker_adapter_v01.py",
+        "test_genesis_core_v09.py"
+      ],
+      "provenance": "docs/provenance/supervisor.md",
+      "limitations": [
+        "container command execution is isolated through a pinned Docker image with no network, read-only root filesystem, dropped capabilities, non-root UID, and resource limits",
+        "after timeout, container termination is independently queried before cleanup; unverified termination returns UNKNOWN and never authorizes retry",
+        "no durable host-level process supervisor service, multi-host lease authority, OS-level restart manager, or production container runtime has been independently deployed",
+        "isolated worker output can be published through the existing BinaryArtifactStore when configured; the store is optional and retention/GC, replication and real-daemon acceptance remain open"
+      ],
+      "source_evidence_ids": [
+        "SRC-SUPERVISOR-AGRYP-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001",
+        "SRC-RECLASSIFIED-CELL65-HOST-001",
+        "SRC-RECLASSIFIED-OS-FORGE-001"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/cell65-host — network proxy/Codespaces node, not worker supervisor",
+        "rtynbirf/os-forge — OS image builder, not process sandbox"
+      ]
+    },
+    {
+      "id": "CAP-EVOLUTION-001",
+      "name": "Autonomous capability discovery and worker admission",
+      "domain": "evolution",
+      "target": [
+        "operator_space_v06.py",
+        "creative_discovery_v10.py",
+        "worker_admission_v01.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/polymath-multiagent"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "PARTIAL",
+      "tests": [
+        "test_v06.py",
+        "test_creative_discovery_v10.py",
+        "test_worker_admission_v01.py"
+      ],
+      "provenance": "docs/provenance/evolution.md",
+      "limitations": [
+        "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/polymath-gen — creative prompt-pattern evolution from run reports; not autonomous worker/capability admission"
+      ],
+      "source_evidence_ids": [
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
+      ]
+    },
+    {
+      "id": "CAP-CORE-001",
+      "name": "Canonical GENESIS Core execution and release orchestration",
+      "domain": "core",
+      "target": [
+        "genesis_core_v09.py",
+        "independent_witness_v01.py",
+        "genesis_contracts_v01.py",
+        "decree_verification_v01.py",
+        "planner_v06.py",
+        "runtime_v06.py",
+        "state_reconstruction_v01.py",
+        "genesis_pipeline_v07.py",
+        "media_adapters_v07.py"
+      ],
+      "source_candidates": [
+        "rtynbirf/genesis-v05"
+      ],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
+      "tests": [
+        "test_genesis_core_v09.py",
+        "test_genesis_core_media_v09.py",
+        "test_one_run_real_media_v07.py"
+      ],
+      "provenance": "docs/provenance/core.md",
+      "limitations": [
+        "external checkpoint writer/verifier is an injected interface",
+        "production signing/key lifecycle is not implemented",
+        "media execution is path-confined but not OS-sandboxed",
+        "production pause forces canonical release HOLD",
+        "automatic retries remain disabled until NOT_EXECUTED supervisor proof is integrated",
+        "semantic assessment is now a conditional Core release gate when required by Intent; artistic/aesthetic QA remains separate and no production-grade assessor is admitted"
+      ],
+      "source_evidence_ids": [
+        "SRC-PRODUCTION-GENESIS-001",
+        "SRC-DECREE-RUNTIME-001"
+      ]
+    }
+  ],
+  "source_evidence_register": "docs/migration/SOURCE_CAPABILITY_EVIDENCE.json"
+}

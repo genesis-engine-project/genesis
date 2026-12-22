@@ -7,12 +7,16 @@ semantics of runtime_v06 are preserved; this module coordinates several OS
 processes that share one storage root:
 
 - A durable queue in SQLite (WAL): tasks of a READY plan become rows.
-- Atomic claim: exactly one claimant wins a task; RUNNING tasks carry a
-  lease with TTL. A dead worker's lease expires and another worker takes
-  the task over (attempt counter grows).
-- Exactly-once completion: only the live lease owner can complete a task;
-  stale or foreign completions are rejected and journalled.
-- Failures are bounded: requeue up to max_attempts, then FAILED.
+- Atomic claim: exactly one claimant wins a queued task; RUNNING tasks carry
+  a lease with TTL. Lease expiry alone never proves that a worker stopped.
+  An expired task remains blocked until an independent NOT_EXECUTED observation
+  is verified by the execution supervisor and explicitly authorizes requeue.
+- Fenced completion: only the live lease holder with the exact per-claim
+  capability token can heartbeat, complete, fail or abandon; stale processes
+  remain fenced even when a worker identity is reused.
+- Worker-reported exceptions never auto-retry: they expire the current lease and
+  leave the run BLOCKED until independent supervisor evidence is supplied. The
+  persisted max_attempts budget applies to explicitly authorized requeues.
 - Content-addressed JSON artifacts (same id formula as runtime_v06) and an
   append-only event journal live in the same store.
 - A fail-closed release gate re-verifies record integrity and QA verdicts
@@ -24,8 +28,11 @@ networked multi-host store is a later task. stdlib only.
 from __future__ import annotations
 
 from contextlib import closing
+from datetime import datetime, timezone
 import json
+import math
 import sqlite3
+import secrets
 import sys
 from pathlib import Path
 from time import monotonic, sleep, time
@@ -33,6 +40,7 @@ from typing import Callable
 
 from engine_v0_2 import canonical, digest
 from runtime_v06 import ExecutionEngine, WorkerRegistry
+from execution_supervisor_v01 import evaluate_failover
 
 STORE_SCHEMA = "GENESIS-DISTRIBUTED-STORE-1"
 RUN_SCHEMA = "GENESIS-RUNTIME-RUN-0.9"
@@ -52,6 +60,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   attempt      INTEGER NOT NULL DEFAULT 0,
   max_attempts INTEGER NOT NULL,
   claim_owner  TEXT,
+  claim_token  TEXT,
   claim_expires REAL,
   last_error   TEXT,
   created_at   REAL NOT NULL,
@@ -100,6 +109,9 @@ class DistributedStore:
         with closing(_connect(self.db_path)) as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(_SCHEMA_SQL)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(tasks)")}
+            if "claim_token" not in columns:
+                conn.execute("ALTER TABLE tasks ADD COLUMN claim_token TEXT")
             created = conn.execute(
                 "SELECT COUNT(*) FROM events WHERE event='STORE_CREATED'"
             ).fetchone()[0]
@@ -277,30 +289,26 @@ class DistributedStore:
 
     # ------------------------------------------------------------- claiming
     def claim(self, owner: str, ttl_seconds: float = 60.0) -> dict | None:
-        """Atomically claim one runnable task; expired leases are taken over."""
-        if not owner.strip() or ttl_seconds <= 0:
-            raise ValueError("owner and positive ttl_seconds are required")
+        """Atomically claim queued work; stale RUNNING work requires supervision."""
+        if (not isinstance(owner, str) or not owner.strip()
+                or not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool)
+                or not math.isfinite(ttl_seconds) or ttl_seconds <= 0):
+            raise ValueError("owner and finite positive ttl_seconds are required")
         now = time()
         chosen = None
-        takeover = False
-        attempt = 0
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 latest = dict(conn.execute("SELECT name, artifact_id FROM latest"))
                 rows = conn.execute(
-                    "SELECT process_id, capability, requires, produces, status,"
-                    " claim_owner, claim_expires FROM tasks"
-                    " ORDER BY created_at, process_id"
+                    "SELECT process_id, capability, requires, produces, status"
+                    " FROM tasks ORDER BY created_at, process_id"
                 ).fetchall()
-                for (pid, cap, req_json, prod_json, status,
-                     lease_owner, claim_expires) in rows:
-                    if status in {"DONE", "FAILED"}:
+                for (pid, cap, req_json, prod_json, status) in rows:
+                    if status != "QUEUED":
+                        # An expired RUNNING lease is not proof the previous
+                        # worker did not execute its side effect.
                         continue
-                    if status == "RUNNING":
-                        if claim_expires is not None and float(claim_expires) >= now:
-                            continue  # someone else holds a live lease
-                        takeover = True
                     requires = json.loads(req_json)
                     if any(name not in latest for name in requires):
                         continue
@@ -312,13 +320,12 @@ class DistributedStore:
                 if chosen is None:
                     conn.rollback()
                     return None
+                claim_token = secrets.token_urlsafe(32)
                 updated = conn.execute(
-                    "UPDATE tasks SET status='RUNNING', claim_owner=?,"
+                    "UPDATE tasks SET status='RUNNING', claim_owner=?, claim_token=?,"
                     " claim_expires=?, attempt=attempt+1, updated_at=?"
-                    " WHERE process_id=? AND (status='QUEUED' OR status='RUNNING')"
-                    " AND (claim_owner IS ? OR claim_expires IS NULL"
-                    "      OR claim_expires < ?)",
-                    (owner, now + ttl_seconds, now, chosen["task_id"], owner, now),
+                    " WHERE process_id=? AND status='QUEUED' AND claim_owner IS NULL",
+                    (owner, claim_token, now + ttl_seconds, now, chosen["task_id"]),
                 ).rowcount
                 if updated != 1:
                     conn.rollback()
@@ -328,27 +335,132 @@ class DistributedStore:
                     (chosen["task_id"],),
                 ).fetchone()[0]
                 self._event(conn, "TASK_CLAIMED", task_id=chosen["task_id"],
-                            owner=owner, takeover=takeover, attempt=attempt,
+                            owner=owner, claim_token_sha256=digest(claim_token),
+                            takeover=False, attempt=attempt,
                             ttl_seconds=ttl_seconds)
                 conn.commit()
             except Exception:
                 conn.rollback()
                 raise
         chosen["attempt"] = attempt
-        chosen["takeover"] = takeover
+        chosen["claim_token"] = claim_token
+        chosen["takeover"] = False
         chosen["lease_expires_at"] = now + ttl_seconds
         return chosen
 
-    def heartbeat(self, task_id: str, owner: str, ttl_seconds: float) -> bool:
-        if ttl_seconds <= 0:
-            raise ValueError("ttl_seconds must be positive")
+    def authorize_failover(
+        self,
+        task_id: str,
+        observation: dict | None,
+        *,
+        policy: dict | None,
+        evidence_verifier: Callable | None,
+        now: datetime | None = None,
+    ) -> dict:
+        """Requeue stale work only after independent, exact-attempt NOT_EXECUTED proof.
+
+        Verification runs outside the SQLite write transaction. A compare-and-swap
+        then ensures the lease and attempt did not change during verification.
+        The persisted task retry budget is authoritative.
+        """
+        if not isinstance(task_id, str) or not task_id.strip():
+            return {"status": "FAIL", "decision": "NO_RETRY", "reason": "task_id_invalid"}
+        current = now or datetime.now(timezone.utc)
+        with closing(_connect(self.db_path)) as conn:
+            row = conn.execute(
+                "SELECT status, claim_owner, claim_expires, attempt, max_attempts, claim_token"
+                " FROM tasks WHERE process_id=?", (task_id,),
+            ).fetchone()
+        if row is None:
+            return {"status": "ABSENT", "decision": "NO_RETRY", "reason": "task_not_found"}
+        status, previous_worker, lease_expires, attempt, max_attempts, claim_token = row
+        if status != "RUNNING":
+            return {"status": "BLOCKED", "decision": "NO_RETRY", "reason": "task_not_running"}
+        if not previous_worker or lease_expires is None:
+            return {"status": "FAIL", "decision": "NO_RETRY",
+                    "reason": "running_task_has_no_valid_lease"}
+        invocation = {
+            "execution_id": f"{task_id}:{attempt}",
+            "worker_id": previous_worker,
+            "attempt": attempt,
+            "lease_expires_at": datetime.fromtimestamp(
+                float(lease_expires), timezone.utc
+            ).isoformat().replace("+00:00", "Z"),
+        }
+        effective_policy = dict(policy) if isinstance(policy, dict) else policy
+        if isinstance(effective_policy, dict):
+            effective_policy["max_attempts"] = max_attempts
+        decision = evaluate_failover(
+            invocation, observation, policy=effective_policy,
+            evidence_verifier=evidence_verifier, now=current,
+        )
+        with closing(_connect(self.db_path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                current_row = conn.execute(
+                    "SELECT status, claim_owner, claim_expires, attempt, max_attempts, claim_token"
+                    " FROM tasks WHERE process_id=?", (task_id,),
+                ).fetchone()
+                if current_row != row:
+                    result = {"status": "BLOCKED", "decision": "NO_RETRY",
+                              "reason": "task_lease_changed_during_verification"}
+                    self._event(conn, "TASK_FAILOVER_BLOCKED", task_id=task_id,
+                                status=result["status"], reason=result["reason"])
+                    conn.commit()
+                    return result
+                if decision.get("decision") != "RETRY_ALLOWED":
+                    self._event(
+                        conn, "TASK_FAILOVER_BLOCKED", task_id=task_id,
+                        status=decision.get("status"), reason=decision.get("reason"),
+                        previous_worker=previous_worker, previous_attempt=attempt,
+                    )
+                    conn.commit()
+                    return decision
+                updated = conn.execute(
+                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL, claim_token=NULL,"
+                    " claim_expires=NULL, updated_at=?"
+                    " WHERE process_id=? AND status='RUNNING' AND claim_owner=?"
+                    " AND attempt=? AND claim_expires=? AND claim_token=?",
+                    (time(), task_id, previous_worker, attempt, lease_expires, claim_token),
+                ).rowcount
+                if updated != 1:
+                    conn.rollback()
+                    return {"status": "BLOCKED", "decision": "NO_RETRY",
+                            "reason": "task_lease_changed_before_requeue"}
+                self._event(
+                    conn, "TASK_FAILOVER_AUTHORIZED", task_id=task_id,
+                    execution_id=invocation["execution_id"],
+                    previous_worker=previous_worker, previous_attempt=attempt,
+                    next_attempt=attempt + 1,
+                    observer_id=decision["observer_id"],
+                    evidence_sha256=decision["evidence_sha256"],
+                )
+                self._event(
+                    conn, "TASK_REQUEUED", task_id=task_id,
+                    owner=previous_worker, attempt=attempt,
+                    reason="independent_not_executed_evidence",
+                )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+        return dict(decision, task_id=task_id, queue_status="QUEUED")
+
+    def heartbeat(self, task_id: str, owner: str, ttl_seconds: float, *, claim_token: str | None = None) -> bool:
+        if (not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool)
+                or not math.isfinite(ttl_seconds) or ttl_seconds <= 0):
+            raise ValueError("ttl_seconds must be finite and positive")
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
+        now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 updated = conn.execute(
                     "UPDATE tasks SET claim_expires=?, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'",
-                    (time() + ttl_seconds, time(), task_id, owner),
+                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'"
+                    " AND claim_expires IS NOT NULL AND claim_expires >= ?",
+                    (now + ttl_seconds, now, task_id, owner, claim_token, now),
                 ).rowcount
                 conn.commit()
             except Exception:
@@ -356,15 +468,17 @@ class DistributedStore:
                 raise
         return updated == 1
 
-    def complete(self, task_id: str, owner: str, outputs: dict) -> bool:
+    def complete(self, task_id: str, owner: str, outputs: dict, *, claim_token: str | None = None) -> bool:
         """Publish outputs and finish the task; only the live lease owner wins."""
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
                     "SELECT status, claim_owner, claim_expires, requires,"
-                    " produces, acceptance FROM tasks WHERE process_id=?",
+                    " produces, acceptance, claim_token FROM tasks WHERE process_id=?",
                     (task_id,),
                 ).fetchone()
                 if row is None:
@@ -372,6 +486,7 @@ class DistributedStore:
                     return False
                 status, lease_owner, claim_expires = row[0], row[1], row[2]
                 if (status != "RUNNING" or lease_owner != owner
+                        or row[6] != claim_token
                         or claim_expires is None or float(claim_expires) < now):
                     self._event(conn, "TASK_COMPLETION_REJECTED", task_id=task_id,
                                 owner=owner, reason="stale_or_foreign_lease")
@@ -393,10 +508,10 @@ class DistributedStore:
                 self._publish_locked(conn, outputs, producer=task_id,
                                      task_id=task_id, parent_artifacts=parents)
                 updated = conn.execute(
-                    "UPDATE tasks SET status='DONE', claim_owner=NULL,"
+                    "UPDATE tasks SET status='DONE', claim_owner=NULL, claim_token=NULL,"
                     " claim_expires=NULL, last_error=NULL, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'",
-                    (now, task_id, owner),
+                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'",
+                    (now, task_id, owner, claim_token),
                 ).rowcount
                 if updated != 1:
                     conn.rollback()
@@ -408,63 +523,64 @@ class DistributedStore:
                 raise
         return True
 
-    def fail(self, task_id: str, owner: str, error: str) -> bool:
-        """Record a failure: requeue within the attempt budget, else FAILED."""
+    def fail(self, task_id: str, owner: str, error: str, *, claim_token: str | None = None) -> bool:
+        """Record a worker exception without assuming its side effects did not occur.
+
+        The lease is expired immediately so the run becomes BLOCKED and can be
+        considered by the independent supervisor. No automatic retry is safe
+        without an exact-attempt NOT_EXECUTED observation.
+        """
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
-                    "SELECT status, claim_owner, claim_expires, attempt,"
-                    " max_attempts FROM tasks WHERE process_id=?", (task_id,)
+                    "SELECT status, claim_owner, claim_expires, attempt, claim_token"
+                    " FROM tasks WHERE process_id=?", (task_id,)
                 ).fetchone()
                 if row is None:
                     conn.rollback()
                     return False
-                status, lease_owner, claim_expires, attempt, max_attempts = row
-                if (status != "RUNNING" or lease_owner != owner
+                status, lease_owner, claim_expires, attempt, current_token = row
+                if (status != "RUNNING" or lease_owner != owner or current_token != claim_token
                         or claim_expires is None or float(claim_expires) < now):
                     self._event(conn, "TASK_FAILURE_REJECTED", task_id=task_id,
                                 owner=owner, reason="stale_or_foreign_lease")
                     conn.commit()
                     return False
-                if attempt >= max_attempts:
-                    conn.execute(
-                        "UPDATE tasks SET status='FAILED', claim_owner=NULL,"
-                        " claim_expires=NULL, last_error=?, updated_at=?"
-                        " WHERE process_id=?",
-                        (str(error)[:2000], now, task_id),
-                    )
-                    self._event(conn, "TASK_FAILED_FINAL", task_id=task_id,
-                                owner=owner, attempt=attempt,
-                                error=str(error)[:2000])
-                else:
-                    conn.execute(
-                        "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
-                        " claim_expires=NULL, last_error=?, updated_at=?"
-                        " WHERE process_id=?",
-                        (str(error)[:2000], now, task_id),
-                    )
-                    self._event(conn, "TASK_REQUEUED", task_id=task_id,
-                                owner=owner, attempt=attempt,
-                                error=str(error)[:2000])
+                conn.execute(
+                    "UPDATE tasks SET claim_expires=?, last_error=?, updated_at=?"
+                    " WHERE process_id=? AND status='RUNNING' AND claim_owner=?"
+                    " AND attempt=? AND claim_token=?",
+                    (now, str(error)[:2000], now, task_id, owner, attempt, claim_token),
+                )
+                self._event(
+                    conn, "TASK_FAILURE_REPORTED", task_id=task_id,
+                    owner=owner, attempt=attempt, error=str(error)[:2000],
+                    retry_requires="independent_NOT_EXECUTED_evidence",
+                )
                 conn.commit()
             except Exception:
                 conn.rollback()
                 raise
         return True
 
-    def abandon(self, task_id: str, owner: str, reason: str) -> bool:
-        """Release a claim without counting a failure (e.g. missing capability)."""
+    def abandon(self, task_id: str, owner: str, reason: str, *, claim_token: str | None = None) -> bool:
+        """Release an unstarted claim only while its lease is still live."""
+        if not isinstance(claim_token, str) or not claim_token:
+            return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 updated = conn.execute(
-                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
+                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL, claim_token=NULL,"
                     " claim_expires=NULL, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'",
-                    (now, task_id, owner),
+                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'"
+                    " AND claim_expires IS NOT NULL AND claim_expires >= ?",
+                    (now, task_id, owner, claim_token, now),
                 ).rowcount
                 if updated:
                     self._event(conn, "TASK_ABANDONED", task_id=task_id,
@@ -501,17 +617,19 @@ class DistributedStore:
         active_running = counts["RUNNING"] - len(stale_running)
         nothing_executable = (not active_running and not stale_running
                               and not runnable)
+        supervision_blocked = bool(stale_running) and not active_running and not runnable
         if total == 0:
             final, terminal = "EMPTY", True
         elif counts["DONE"] == total:
             final, terminal = "ACCEPTED", True
         elif counts["DONE"] + counts["FAILED"] == total:
             final, terminal = "FAILED", True
+        elif supervision_blocked:
+            # An expired lease requires independent NOT_EXECUTED evidence.
+            final, terminal = "BLOCKED", True
         elif counts["FAILED"] and nothing_executable:
-            # A terminal failure blocks its dependents: the run failed.
             final, terminal = "FAILED", True
         elif nothing_executable:
-            # Nothing failed, yet no task can run (e.g. capability missing).
             final, terminal = "STUCK", True
         else:
             final, terminal = "RUNNING", False
@@ -523,6 +641,7 @@ class DistributedStore:
             "done": counts["DONE"], "failed": counts["FAILED"],
             "queued": counts["QUEUED"], "running": counts["RUNNING"],
             "stale_running": stale_running,
+            "supervision_required": stale_running,
             "runnable_now": runnable,
             "errors": errors,
             "published": sorted(latest),
@@ -538,10 +657,39 @@ class DistributedStore:
 
     # ---------------------------------------------------------- release gate
     def build_release_manifest(self, goal_id: str, required_outputs: list[str],
-                               *, require_qa_pass: bool = True) -> dict:
-        """Fail-closed gate: verify integrity and QA verdicts before release."""
+                               *, require_qa_pass: bool = True,
+                               required_qa_outputs: list[str] | None = None,
+                               qa_subjects: dict[str, str] | None = None) -> dict:
+        """Verify integrity and explicitly require QA verdicts for selected outputs.
+
+        required_qa_outputs names artifacts whose value must carry an
+        explicit {"status": "PASS"} verdict. This keeps ordinary build
+        outputs distinct from QA attestations and prevents absent verdicts
+        from being mistaken for passing verdicts.
+        """
+        if not isinstance(required_outputs, list) or not required_outputs or any(
+            not isinstance(name, str) or not name for name in required_outputs
+        ):
+            raise ValueError("required_outputs must be a non-empty list of names")
+        if not isinstance(require_qa_pass, bool):
+            raise TypeError("require_qa_pass must be boolean")
+        qa_required = required_qa_outputs or []
+        if (not isinstance(qa_required, list)
+                or any(not isinstance(name, str) or not name for name in qa_required)
+                or len(set(qa_required)) != len(qa_required)
+                or not set(qa_required).issubset(set(required_outputs))):
+            raise ValueError("required_qa_outputs must be unique names included in required_outputs")
+        if qa_required and not require_qa_pass:
+            raise ValueError("required_qa_outputs require require_qa_pass=True")
+        subject_map = qa_subjects or {}
+        if (not isinstance(subject_map, dict)
+                or any(not isinstance(key, str) or not key for key in subject_map)
+                or any(not isinstance(value, str) or not value for value in subject_map.values())
+                or set(subject_map) != set(qa_required)
+                or not set(subject_map.values()).issubset(set(required_outputs))):
+            raise ValueError("qa_subjects must map every required QA output to a required subject output")
         failures = list(self.verify_integrity(names=required_outputs))
-        outputs, qa = {}, {}
+        outputs, qa, qa_subject_bindings = {}, {}, {}
         latest = self.latest_artifacts()
         for name in required_outputs:
             if name not in latest:
@@ -559,8 +707,48 @@ class DistributedStore:
             value = record["value"]
             if isinstance(value, dict) and "status" in value:
                 qa[name] = value.get("status")
-                if require_qa_pass and value.get("status") != "PASS":
-                    failures.append(f"qa verdict for {name}: {value.get('status')}")
+            if require_qa_pass and name in qa_required:
+                verdict = qa.get(name)
+                if verdict != "PASS":
+                    failures.append(f"required qa verdict for {name}: {verdict if verdict is not None else 'MISSING'}")
+                try:
+                    subject_record = self.get_value(subject_map[name])
+                except (KeyError, ValueError) as exc:
+                    failures.append(f"required qa subject unavailable for {name}: {exc}")
+                    continue
+                subject_value = subject_record.get("value")
+                # Binary descriptors have their own content-addressed identity
+                # (artifact_id == sha256), distinct from the JSON envelope
+                # record ID held by DistributedStore. QA must attest the bytes,
+                # while the release manifest records both identities.
+                if isinstance(subject_value, dict) and (
+                    "artifact_id" in subject_value or "sha256" in subject_value
+                ):
+                    expected_subject_id = subject_value.get("artifact_id")
+                    expected_subject_sha = subject_value.get("sha256")
+                    if (not isinstance(expected_subject_id, str)
+                            or not isinstance(expected_subject_sha, str)
+                            or expected_subject_id != expected_subject_sha):
+                        failures.append(f"required subject binary descriptor identity invalid for {subject_map[name]}")
+                else:
+                    expected_subject_id = subject_record.get("artifact_id")
+                    expected_subject_sha = subject_record.get("content_sha256")
+                attested_sha = value.get("artifact_sha256", value.get("subject_sha256")) if isinstance(value, dict) else None
+                attested_id = value.get("artifact_id", value.get("subject_artifact_id")) if isinstance(value, dict) else None
+                if attested_id != expected_subject_id:
+                    failures.append(f"required qa subject artifact id mismatch for {name}")
+                if attested_sha != expected_subject_sha:
+                    failures.append(f"required qa subject digest mismatch for {name}")
+                qa_subject_bindings[name] = {
+                    "subject_output": subject_map[name],
+                    "artifact_id": expected_subject_id,
+                    "record_id": subject_record.get("artifact_id"),
+                    "sha256": expected_subject_sha,
+                    "attested_artifact_id": attested_id,
+                    "attested_sha256": attested_sha,
+                }
+            elif require_qa_pass and name in qa and qa[name] != "PASS":
+                failures.append(f"qa verdict for {name}: {qa[name]}")
         status = "RELEASED" if not failures else "REJECTED"
         manifest = {
             "schema": RELEASE_SCHEMA,
@@ -568,6 +756,7 @@ class DistributedStore:
             "status": status,
             "outputs": outputs,
             "qa": qa,
+            "qa_subjects": qa_subject_bindings,
             "failures": failures,
             "built_at": time(),
         }
@@ -588,8 +777,11 @@ class DistributedWorker:
     def __init__(self, owner_id: str, store: DistributedStore,
                  registry: WorkerRegistry, *, ttl_seconds: float = 60.0,
                  poll_interval: float = 0.05):
-        if ttl_seconds <= 0 or poll_interval <= 0:
-            raise ValueError("ttl_seconds and poll_interval must be positive")
+        if (not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool)
+                or not math.isfinite(ttl_seconds) or ttl_seconds <= 0
+                or not isinstance(poll_interval, (int, float)) or isinstance(poll_interval, bool)
+                or not math.isfinite(poll_interval) or poll_interval <= 0):
+            raise ValueError("ttl_seconds and poll_interval must be finite and positive")
         self.owner = owner_id
         self.store = store
         self.registry = registry
@@ -601,24 +793,26 @@ class DistributedWorker:
         if task is None:
             return None
         task_id, capability = task["task_id"], task["capability"]
+        claim_token = task["claim_token"]
         worker = self.registry.get(capability)
         if worker is None:
             self.store.abandon(
                 task_id, self.owner,
                 reason=f"capability not registered locally: {capability}",
+                claim_token=claim_token,
             )
             return dict(task, result="ABANDONED")
-        inputs = {}
-        for name in task["requires"]:
-            inputs[name] = self.store.get_value(name)["value"]
         try:
+            inputs = {}
+            for name in task["requires"]:
+                inputs[name] = self.store.get_value(name)["value"]
             outputs = worker(dict(inputs))
             if not isinstance(outputs, dict):
                 raise TypeError("worker must return a dict of named outputs")
-            accepted = self.store.complete(task_id, self.owner, outputs)
+            accepted = self.store.complete(task_id, self.owner, outputs, claim_token=claim_token)
             return dict(task, result="COMPLETED" if accepted else "LOST_LEASE")
         except Exception as exc:
-            self.store.fail(task_id, self.owner, f"{type(exc).__name__}: {exc}")
+            self.store.fail(task_id, self.owner, f"{type(exc).__name__}: {exc}", claim_token=claim_token)
             return dict(task, result="FAILED")
 
     def run_until_terminal(self, timeout: float = 120.0) -> dict:

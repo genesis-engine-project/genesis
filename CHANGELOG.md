@@ -153,3 +153,45 @@
   `[m` — GitHub видел ветку-несуществующую, CI не запускался на push в
   main) в `production-cycle-212` и `apo-chemu-production-validation`;
   исправление доставлено коммитом 6235baf8 и merge f6ef55bb.
+
+
+## Unreleased — agreement implementation wave 1
+
+- Added GENESIS Constitution and a requirement-by-requirement implementation matrix derived from `REPO.txt` v1.0.
+- Added account atlas, lineage, dependency graph, capability registry, canonical contract documentation, threat model, migration log/acceptance, limitations and rollback records.
+- Added per-mechanism provenance records.
+- Added canonical contract primitives v0.1 with explicit non-boolean states, fail-closed authority callback, evidence-to-subject hash binding and event-chain verification.
+- Added regression tests and wired them into the main CI workflow.
+- Clarified that the episode-specific GEN-PROD sequence is local to that production domain, not a universal GENESIS chronology.
+- Clarified that technical autonomy does not replace human sign-off, rights or publication authority.
+
+- Added structural validators for the 92-repository source baseline and capability registry.
+- Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
+- CI now keeps only the latest run per branch to avoid redundant queued runs.
+
+- Added structural validators for the 92-repository source baseline and capability registry.
+- Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
+- CI now keeps only the latest run per branch to avoid redundant queued runs.
+
+- Preserved the canonical attached `РЕПО(1).txt` plan v1.0 in `docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md`, recording the exact source SHA-256 and size; historical root `REPO.txt` remains untouched.
+- Added a read-only GitHub source-account audit tool and workflow to capture branches, tags, releases, workflows, recent Actions runs, recursive trees, dependency-manifest paths, submodules and Git LFS markers for all 92 repositories.
+- Expanded canonical contracts v0.1 to cover Plan DAG, Execution, State, Capability, Run Manifest and Release, and bound deterministic event IDs into event hashes.
+- Captured and committed a read-only 92-repository source audit snapshot: 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent Actions runs and 22,957 tree entries; 0 truncated trees. Full compressed repository/tree ledgers are preserved with SHA-256 checksums; overall Gate A remains PARTIAL for uncollected dependency, secret, license and historical dimensions.
+
+- Gate D v0.1 increment: added fail-closed Decree verification, deterministic event-to-state reconstruction, and safe failover decision contracts with independent evidence requirements; added dedicated regression suites and CI steps. These are contract-level mechanisms; runtime/process integration remains PARTIAL.
+
+- Hardened independent media verification: reject non-finite/negative duration policy and non-finite probe durations; stream SHA-256 over large master files. Added exact-binding and numeric-boundary tests to `genesis-v05-watch`.
+- Fixed isolated-worker bind-mount identity defaults: non-root host runner UID/GID are used unless explicitly overridden, avoiding owner-only temp workspace/output permission failures; added default/override tests.
+
+- Hardened episode contract preflight against audio/jingle symlinks resolving outside the production root; added regression coverage. Existing production-validation workflow discovers the full `test_real_video_engine_*.py` suite.
+
+- Added the independent media Witness and isolated-worker adapter regression suites to the PR-triggered production-validation workflow so these cross-cutting media boundaries receive exact-head CI coverage even when the broad watch workflow is queued/cancelled.
+
+- Added GENESIS recovery replay/checkpoint/symlink regression tests to the PR-triggered production-validation workflow, alongside the independent media Witness and sandbox adapter tests.
+
+- Hardened Planner v0.6 plan serialization: READY and BLOCKED DAG results now retain the exact sorted initial-artifact set, including the project brief.
+- Hardened distributed release binding: binary QA attestations bind to the media descriptor's content identity while the release manifest separately records the enclosing registry record ID. Fixed heartbeat regression fixture and expanded PR CI to run the distributed media QA/release suite.
+
+- Prevented the long-running GENESIS watch audit from being cancelled by every new same-branch commit; active exact-SHA verification now finishes while only pending work is superseded.
+
+- Tightened criteria-ledger replay diagnostics so non-increasing versions are rejected before duplicate-revision classification; added a separate rehashed downgrade test using an unseen older version.

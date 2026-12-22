@@ -25,6 +25,62 @@ class TestDAGPlanner(unittest.TestCase):
         for row in rows:
             self.catalog.upsert(row, "test catalog setup")
 
+
+    def test_project_brief_covers_project_setup_fields_and_preferences_survive(self):
+        raw = {
+            "intent_id": "brief-001",
+            "objective": "Produce a short educational animation",
+            "required_outputs": ["master_video"],
+            "preferences": {"visual_style": "clear and playful"},
+            "project_brief": {
+                "work_type": "educational animation",
+                "primary_goal": "explain a science concept",
+                "target_audience": "children",
+                "age_group": "6-9",
+                "viewing_platform": "web",
+                "distribution_format": "16:9 video",
+                "genre": "educational",
+                "emotional_impact": "curiosity",
+                "duration_seconds": 260,
+                "technical_specs": {"resolution": "1280x720", "fps": 24},
+                "production_method": "hybrid 2D/3D",
+                "production_constraints": ["child-safe", "no dense text"],
+                "budget": {"currency": "EUR", "amount": 0},
+                "schedule": {"deadline": "2027-01-15"},
+                "team_model": "multi-agent with human approval",
+                "team": ["director", "animator", "sound"],
+                "decision_owners": ["creative-director", "technical-director"],
+                "production_regulations": ["version every approved asset"],
+                "project_structure": {"root": "project"},
+                "task_management": {"parallelism": 4},
+                "versioning_policy": {"immutable_approved_assets": True},
+                "storage_policy": {"content_addressed": True},
+                "approval_policy": {"final_release_requires_human": True},
+                "quality_policy": {"independent_qa": True},
+                "change_control_policy": {"append_only": True},
+                "acceptance_policy": {"required_output": "master_video"},
+            },
+        }
+        spec = IntentSpec.from_mapping(raw)
+        plan = self.planner.plan_intent(spec, CAPS)
+        self.assertEqual(plan["status"], "READY")
+        self.assertIn("project_brief", plan["initial_artifacts"])
+        self.assertEqual(plan["project_brief"]["work_type"], "educational animation")
+        self.assertEqual(plan["preferences"]["visual_style"], "clear and playful")
+        self.assertEqual(spec.project_brief.duration_seconds, 260)
+
+    def test_project_brief_rejects_unknown_and_non_finite_fields(self):
+        raw = {
+            "intent_id": "brief-002", "objective": "Create a film",
+            "required_outputs": ["master_video"],
+            "project_brief": {"invented_field": "not allowed"},
+        }
+        with self.assertRaisesRegex(ValueError, "unknown project_brief fields"):
+            IntentSpec.from_mapping(raw)
+        raw["project_brief"] = {"duration_seconds": float("inf")}
+        with self.assertRaisesRegex(ValueError, "finite and positive"):
+            IntentSpec.from_mapping(raw)
+
     def test_builds_dag_and_parallel_frontier(self):
         plan = self.planner.plan(
             GoalSpec("cartoon-master", ("master_video",)), CAPS,
@@ -56,9 +112,11 @@ class TestDAGPlanner(unittest.TestCase):
         plan = self.planner.plan(
             GoalSpec("cartoon-master", ("master_video",)),
             CAPS - {"render"},
+            initial_artifacts={"project_brief"},
         )
         self.assertEqual(plan["status"], "BLOCKED")
         self.assertIn("missing capability", plan["capability_gaps"][0]["reason"])
+        self.assertEqual(plan["initial_artifacts"], ["project_brief"])
 
     def test_failed_process_triggers_alternative_replan(self):
         self.catalog.upsert(
