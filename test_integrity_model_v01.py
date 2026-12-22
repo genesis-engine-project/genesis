@@ -64,6 +64,34 @@ class IntegrityModelTests(unittest.TestCase):
         self.assertEqual(result.identity, Finding.CONFIRMED_WITHIN_BOUNDS)
         self.assertEqual(result.continuity, Finding.CONFIRMED_WITHIN_BOUNDS)
 
+    def test_identity_loss_is_reported_separately_from_integrity_and_continuity(self):
+        end = {**self.start, "system_id": "g-2", "journal_seq": 2}
+        result = evaluate(self.criteria, [Transition(
+            self.start, end, {"resource_limit": 5}, transition_id="identity-loss"
+        )], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.identity, Finding.IDENTITY_LOST)
+        self.assertEqual(result.continuity, Finding.CONFIRMED_WITHIN_BOUNDS)
+
+    def test_continuity_failure_does_not_imply_identity_loss(self):
+        criteria = Criteria(
+            criteria_id=self.criteria.criteria_id,
+            version=self.criteria.version,
+            boundary=self.criteria.boundary,
+            identity_rule=self.criteria.identity_rule,
+            continuity_rule=lambda before, after: False,
+            conditions=self.criteria.conditions,
+            model_scope=self.criteria.model_scope,
+            allowed_environment=self.criteria.allowed_environment,
+        )
+        end = {**self.start, "journal_seq": 2}
+        result = evaluate(criteria, [Transition(
+            self.start, end, {"resource_limit": 5}, transition_id="continuity-break"
+        )], initial_state=self.start, final_state=end)
+        self.assertEqual(result.integrity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.identity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.continuity, Finding.CONTINUITY_NOT_ESTABLISHED)
+
     def test_incomplete_observation_is_not_accepted(self):
         end = {**self.start, "journal_seq": 2}
         result = evaluate(self.criteria, [Transition(
