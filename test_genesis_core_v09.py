@@ -97,6 +97,14 @@ class GenesisCoreV09Tests(unittest.TestCase):
     def test_one_intent_reaches_independently_witnessed_release(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.execute(tmp)
+            # The bundle lives under the temporary run directory, so inspect it
+            # before TemporaryDirectory cleans it up.
+            bundle = Path(result["evidence_bundle_path"])
+            self.assertTrue((bundle / "evidence_bundle.json").is_file())
+            self.assertTrue((bundle / "run_manifest.json").is_file())
+            self.assertTrue((bundle / "release.json").is_file())
+            self.assertTrue((bundle / "state.json").is_file())
+            self.assertEqual(len(list((bundle / "evidence").glob("*.json"))), 1)
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["decree"]["status"], "PASS")
         self.assertEqual(result["authority"]["status"], "PASS")
@@ -106,12 +114,6 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["manifest"]["status"], "PASS")
         self.assertEqual(result["state"]["external_checkpoint"], "PASS")
         self.assertEqual(len(result["evidence"]), 1)
-        bundle = Path(result["evidence_bundle_path"])
-        self.assertTrue((bundle / "evidence_bundle.json").is_file())
-        self.assertTrue((bundle / "run_manifest.json").is_file())
-        self.assertTrue((bundle / "release.json").is_file())
-        self.assertTrue((bundle / "state.json").is_file())
-        self.assertEqual(len(list((bundle / "evidence").glob("*.json"))), 1)
         self.assertNotEqual(
             result["evidence"][0]["producer_id"],
             result["evidence"][0]["verifier_id"],
