@@ -635,8 +635,25 @@ class DistributedStore:
 
     # ---------------------------------------------------------- release gate
     def build_release_manifest(self, goal_id: str, required_outputs: list[str],
-                               *, require_qa_pass: bool = True) -> dict:
-        """Fail-closed gate: verify integrity and QA verdicts before release."""
+                               *, require_qa_pass: bool = True,
+                               required_qa_outputs: list[str] | None = None) -> dict:
+        """Verify integrity and explicitly require QA verdicts for selected outputs.
+
+        required_qa_outputs names artifacts whose value must carry an
+        explicit {"status": "PASS"} verdict. This keeps ordinary build
+        outputs distinct from QA attestations and prevents absent verdicts
+        from being mistaken for passing verdicts.
+        """
+        if not isinstance(required_outputs, list) or not required_outputs or any(
+            not isinstance(name, str) or not name for name in required_outputs
+        ):
+            raise ValueError("required_outputs must be a non-empty list of names")
+        qa_required = required_qa_outputs or []
+        if (not isinstance(qa_required, list)
+                or any(not isinstance(name, str) or not name for name in qa_required)
+                or len(set(qa_required)) != len(qa_required)
+                or not set(qa_required).issubset(set(required_outputs))):
+            raise ValueError("required_qa_outputs must be unique names included in required_outputs")
         failures = list(self.verify_integrity(names=required_outputs))
         outputs, qa = {}, {}
         latest = self.latest_artifacts()
@@ -656,8 +673,12 @@ class DistributedStore:
             value = record["value"]
             if isinstance(value, dict) and "status" in value:
                 qa[name] = value.get("status")
-                if require_qa_pass and value.get("status") != "PASS":
-                    failures.append(f"qa verdict for {name}: {value.get('status')}")
+            if require_qa_pass and name in qa_required:
+                verdict = qa.get(name)
+                if verdict != "PASS":
+                    failures.append(f"required qa verdict for {name}: {verdict if verdict is not None else 'MISSING'}")
+            elif require_qa_pass and name in qa and qa[name] != "PASS":
+                failures.append(f"qa verdict for {name}: {qa[name]}")
         status = "RELEASED" if not failures else "REJECTED"
         manifest = {
             "schema": RELEASE_SCHEMA,
