@@ -717,20 +717,32 @@ class DistributedStore:
                     failures.append(f"required qa subject unavailable for {name}: {exc}")
                     continue
                 subject_value = subject_record.get("value")
-                expected_subject_sha = (
-                    subject_value.get("sha256")
-                    if isinstance(subject_value, dict) and isinstance(subject_value.get("sha256"), str)
-                    else subject_record.get("content_sha256")
-                )
+                # Binary descriptors have their own content-addressed identity
+                # (artifact_id == sha256), distinct from the JSON envelope
+                # record ID held by DistributedStore. QA must attest the bytes,
+                # while the release manifest records both identities.
+                if isinstance(subject_value, dict) and (
+                    "artifact_id" in subject_value or "sha256" in subject_value
+                ):
+                    expected_subject_id = subject_value.get("artifact_id")
+                    expected_subject_sha = subject_value.get("sha256")
+                    if (not isinstance(expected_subject_id, str)
+                            or not isinstance(expected_subject_sha, str)
+                            or expected_subject_id != expected_subject_sha):
+                        failures.append(f"required subject binary descriptor identity invalid for {subject_map[name]}")
+                else:
+                    expected_subject_id = subject_record.get("artifact_id")
+                    expected_subject_sha = subject_record.get("content_sha256")
                 attested_sha = value.get("artifact_sha256", value.get("subject_sha256")) if isinstance(value, dict) else None
                 attested_id = value.get("artifact_id", value.get("subject_artifact_id")) if isinstance(value, dict) else None
-                if attested_id != subject_record.get("artifact_id"):
+                if attested_id != expected_subject_id:
                     failures.append(f"required qa subject artifact id mismatch for {name}")
                 if attested_sha != expected_subject_sha:
                     failures.append(f"required qa subject digest mismatch for {name}")
                 qa_subject_bindings[name] = {
                     "subject_output": subject_map[name],
-                    "artifact_id": subject_record.get("artifact_id"),
+                    "artifact_id": expected_subject_id,
+                    "record_id": subject_record.get("artifact_id"),
                     "sha256": expected_subject_sha,
                     "attested_artifact_id": attested_id,
                     "attested_sha256": attested_sha,
