@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Adversarial unit tests for exact artifact-to-Witness release binding."""
+import hashlib
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from subprocess import CompletedProcess
+from unittest.mock import patch
 
 from independent_witness_v01 import VERIFIER_ID, _evidence_binds_artifact
 
@@ -56,6 +62,47 @@ class ExactArtifactWitnessBindingTests(unittest.TestCase):
             self.assertFalse(_evidence_binds_artifact(
                 changed, "artifact-video", "a" * 64,
             ))
+
+
+
+class MediaWitnessNumericBoundaryTests(unittest.TestCase):
+    def verify(self, *, duration="1.0", min_duration=0.1, require_audio=True):
+        from independent_witness_v01 import verify_media_file
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            media = root / "master.mp4"
+            media.write_bytes(b"synthetic-media-bytes")
+            probe = {"streams": [{"codec_type": "video"}, {"codec_type": "audio"}],
+                     "format": {"duration": duration}}
+            completed = CompletedProcess(args=["ffprobe"], returncode=0,
+                                         stdout=json.dumps(probe), stderr="")
+            with patch("independent_witness_v01.subprocess.run", return_value=completed):
+                return verify_media_file(
+                    media, hashlib.sha256(media.read_bytes()).hexdigest(),
+                    min_duration=min_duration, require_audio=require_audio,
+                )
+
+    def test_valid_finite_duration_passes(self):
+        self.assertEqual(self.verify(duration="1.25")["status"], "PASS")
+
+    def test_nan_and_infinite_media_durations_fail(self):
+        for duration in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(duration=duration):
+                result = self.verify(duration=duration)
+                self.assertEqual(result["status"], "FAIL")
+                self.assertEqual(result["reason"], "final_master_duration_invalid")
+
+    def test_nan_infinite_and_negative_minimum_duration_fail_closed(self):
+        for minimum in (float("nan"), float("inf"), float("-inf"), -0.1, True):
+            with self.subTest(minimum=minimum):
+                result = self.verify(min_duration=minimum)
+                self.assertEqual(result["status"], "FAIL")
+                self.assertEqual(result["reason"], "media_verification_policy_invalid")
+
+    def test_non_boolean_audio_requirement_fails_closed(self):
+        result = self.verify(require_audio=1)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "media_verification_policy_invalid")
 
 
 if __name__ == "__main__":
