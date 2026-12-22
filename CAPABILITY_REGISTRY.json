@@ -1,0 +1,95 @@
+{
+  "schema": "genesis.capability-registry",
+  "version": "0.1.0",
+  "status": "BOOTSTRAP_INCOMPLETE",
+  "lifecycle": [
+    "DISCOVERED",
+    "MAPPED",
+    "ADAPTED",
+    "TESTED",
+    "INTEGRATED",
+    "INDEPENDENTLY_ACCEPTED",
+    "REJECTED",
+    "BLOCKED",
+    "UNKNOWN"
+  ],
+  "rules": {
+    "immutable_source_revision_required": true,
+    "source_digest_required": true,
+    "unknowns_explicit": true,
+    "sha256_is_not_authorship": true,
+    "copy_is_not_migration": true,
+    "tests_do_not_imply_acceptance": true
+  },
+  "capabilities": [
+    {
+      "id": "genesis.core.intent-to-release",
+      "name": "Intent-to-Release governed execution",
+      "status": "IMPLEMENTED_IN_REPOSITORY_UNVERIFIED_HERE",
+      "source": {
+        "repository": "genesis-engine-project/genesis",
+        "revision": "main@d116d65755e9dbddc6add0d52617906982ed76e3d84ef58b13dfcc62575d5aeb",
+        "paths": [
+          "GENESIS/production/full-cycle-1585/ALGORITHM_CONTRACT_1585.md"
+        ],
+        "sha256": null
+      },
+      "contract": "CONTRACTS.md#run-contract",
+      "tests": [],
+      "integration": "Repository contains related runtime/production artifacts; exact end-to-end acceptance not asserted by this registry entry.",
+      "limitations": [
+        "Registry bootstrap record only; needs source-level evidence and independent acceptance."
+      ]
+    },
+    {
+      "id": "genesis.production.cycle-212.asset-contract",
+      "name": "Cycle 212 asset contract",
+      "status": "SOURCE_PRESENT_NOT_ACCEPTED",
+      "source": {
+        "repository": "genesis-engine-project/genesis",
+        "revision": "main@d116d65755e9dbddc6add0d52617906982ed76e3d84ef58b13dfcc62575d5aeb",
+        "paths": [
+          "GENESIS/production/cycle-212/asset_contract_v1.py",
+          "GENESIS/production/cycle-212/test_asset_contract_v1.py"
+        ],
+        "sha256": null
+      },
+      "contract": "Per-source contract file; exact behavior to be inspected and mapped.",
+      "tests": [
+        "GENESIS/production/cycle-212/test_asset_contract_v1.py"
+      ],
+      "integration": "UNKNOWN",
+      "limitations": [
+        "No independent acceptance evidence linked."
+      ]
+    },
+    {
+      "id": "genesis.evidence.manifest-verifier",
+      "name": "Manifest evidence verifier",
+      "status": "SOURCE_PRESENT_NOT_ACCEPTED",
+      "source": {
+        "repository": "genesis-engine-project/genesis",
+        "revision": "main@d116d65755e9dbddc6add0d52617906982ed76e3d84ef58b13dfcc62575d5aeb",
+        "paths": [
+          "AAPS/integrations/genesis/verify_manifest_evidence.py",
+          "AAPS/integrations/genesis/test_verify_manifest_evidence.py"
+        ],
+        "sha256": null
+      },
+      "contract": "Verifier module and companion tests; exact interface to be inspected.",
+      "tests": [
+        "AAPS/integrations/genesis/test_verify_manifest_evidence.py"
+      ],
+      "integration": "SOURCE_PRESENT",
+      "limitations": [
+        "Source presence does not establish operational integration or trust independence."
+      ]
+    }
+  ],
+  "migration_policy": {
+    "source_repositories_immutable": true,
+    "copying_prohibited_as_acceptance_basis": true,
+    "each_capability_requires_lineage_contract_tests_integration_and_independent_acceptance": true,
+    "parallel_operation_before_cutover": true
+  }
+}
