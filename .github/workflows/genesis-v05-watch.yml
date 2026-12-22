@@ -1,6 +1,22 @@
 name: genesis-v05-watch
 on:
   push:
+  pull_request:
+    paths:
+      - "source_event_import_v01.py"
+      - "state_reconstruction_v01.py"
+      - "test_state_reconstruction_v01.py"
+      - "admitted_worker_registry_v01.py"
+      - "test_admitted_worker_registry_v01.py"
+      - "runtime_v06.py"
+      - "distributed_v09.py"
+      - "test_distributed_v09.py"
+      - "worker_admission_v01.py"
+      - "test_worker_admission_v01.py"
+      - "planner_v06.py"
+      - "test_planner_v06.py"
+      - "docs/assurance/REVIEW_PACKAGE.json"
+      - ".github/workflows/genesis-v05-watch.yml"
   workflow_dispatch:
   schedule:
     - cron: "35 5 * * 1"
