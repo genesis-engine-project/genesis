@@ -13,25 +13,25 @@ class VisualQAHardeningTests(unittest.TestCase):
 
     def test_parse_binary_ppm_with_lf_and_crlf_separator(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for index, separator in enumerate((b"\\n", b"\\r\\n")):
+            for index, separator in enumerate((b"\n", b"\r\n")):
                 path = Path(tmp) / f"frame-{index}.ppm"
-                path.write_bytes(self._ppm(b"P6\\n1 1\\n255" + separator))
+                path.write_bytes(self._ppm(b"P6\n1 1\n255" + separator))
                 width, height, pixels = parse_ppm(path)
                 self.assertEqual((width, height), (1, 1))
                 self.assertEqual(pixels, bytes((255, 0, 0)))
 
     def test_rejects_truncated_and_trailing_pixel_payload(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for index, payload in enumerate((b"\\x00\\x01", b"\\x00\\x01\\x02\\x03")):
+            for index, payload in enumerate((b"\x00\x01", b"\x00\x01\x02\x03")):
                 path = Path(tmp) / f"bad-{index}.ppm"
-                path.write_bytes(b"P6\\n1 1\\n255\\n" + payload)
+                path.write_bytes(b"P6\n1 1\n255\n" + payload)
                 with self.assertRaises(ValueError):
                     parse_ppm(path)
 
     def test_rejects_unbounded_frame_geometry_before_pixel_processing(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "huge.ppm"
-            path.write_bytes(b"P6\\n5000 5000\\n255\\n")
+            path.write_bytes(b"P6\n5000 5000\n255\n")
             with self.assertRaisesRegex(ValueError, "pixel limit"):
                 parse_ppm(path)
 
