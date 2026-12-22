@@ -21,7 +21,7 @@
 ## 1. Критический путь (порядок жёсткий)
 
 ```
-S0. Billing/CI unlock
+S0. Diagnose and unlock CI
  → S1. Exact-head green evidence on wave-1
  → S2. Human review package for PR #7
  → S3. Merge PR #7 → main
@@ -38,15 +38,15 @@ S0. Billing/CI unlock
 
 ## 2. Work packages (первый поток)
 
-### S0 — CI unlock (платформа, owner: account admin)
+### S0 — CI failure diagnosis and unlock (owner: engineering + account admin if billing evidence confirms)
 
 | ID | Задача | Done when | Evidence |
 |----|--------|-----------|----------|
-| S0.1 | Восстановить GitHub Actions billing / spending limit для org или payer account | jobs стартуют без annotation про payments/spending limit | screenshot Billing + successful workflow run URL |
+| S0.1 | Установить точную причину, по которой GitHub Actions jobs завершаются до первого шага; исправить billing только если это подтверждено | причина подтверждена артефактом/annotation; после исправления exact-head job доходит до шагов | screenshot Billing + successful workflow run URL |
 | S0.2 | Re-run failed checks на head PR #7 | все required jobs `completed` (success или явно skipped по правилу) | Actions run links на exact SHA |
 | S0.3 | Зафиксировать SHA head, на котором получен green | `PR7_GREEN_SHA=<40hex>` в closeout note | commit SHA + run IDs |
 
-**Блокер типа:** внешний (деньги/лимит). Без S0 формальный closeout CI невозможен; локальный unittest — только вспомогательный evidence, не замена Actions.
+**Статус причины на 2026-12-23: НЕ УСТАНОВЛЕН.** Exact-head run `51192194647` завершился `failure`; GitHub вернул для `integrity-contracts` пустой список steps, а скачивание job log вернуло `BlobNotFound`. Это подтверждает отсутствие доступного execution evidence, но само по себе НЕ доказывает billing/spending-limit причину. Billing остаётся гипотезой до получения GitHub annotation / billing evidence. Ранее записанный `local PASS observed` также не подтверждён воспроизводимым логом в этом пакете.
 
 ### S1 — Exact-head verification (инженерный)
 
@@ -90,7 +90,7 @@ S0. Billing/CI unlock
 |----|--------|-----------|----------|
 | S5.1 | Включить branch protection **или** org ruleset на `main` | API/UI shows active | screenshot/API JSON |
 | S5.2 | Required checks: минимум `agent-pr-gate` + `selftest` + `integrity-contracts` (или актуальный набор после rename) | list recorded | protection config |
-| S5.3 | Если private free → 403 Pro/Team: статус **BLOCKED_PLATFORM** | записано в open-questions с owner и option (upgrade / public / external gate) | CLOSEOUT note |
+| S5.3 | Если GitHub API/UI возвращает 403 для настройки protection на данном тарифе: статус **BLOCKED_PLATFORM** | записано в open-questions с owner и option (upgrade / public / external gate) | CLOSEOUT note |
 | S5.4 | Запрет force-push на main | enabled or BLOCKED_PLATFORM documented | config |
 
 ### S6 — Ratification (human decision)
@@ -182,10 +182,18 @@ STREAM-0 считается **закрытым** только если одно�
 |---------|--------|
 | Wave-1 content | EXISTS (Constitution, Law, contracts, MCR, provenance, integrity registry) |
 | PR #7 | OPEN → main (critical merge) |
-| Local unittest | PASS observed on tip |
-| GitHub Actions | FAIL/NOT STARTED due to **billing/spending limit** |
-| Branch protection | UNAVAILABLE on private free (403) |
+| Local unittest | UNVERIFIED (reproducible log/artifact not present in this closeout package) |
+| GitHub Actions | FAILURE before any job step; root cause UNVERIFIED (billing hypothesis not yet evidenced) |
+| Branch protection | UNVERIFIED in this evidence package (403 claim requires API/UI evidence) |
 | Ratification | NOT DONE |
 | Release auth | NOT GRANTED (correct default) |
 
-**Следующий единый шаг:** S0.1 billing unlock → иначе весь evidence-контур Actions остаётся BLOCKED.
+**Следующий шаг:** получить точную причину failure из GitHub check annotation / Actions UI; не менять workflow и не ослаблять проверки до установления причины. Затем исправить установленную причину и повторить проверки на неизменном exact SHA.
+
+
+## 8. Evidence correction — 2026-12-23
+
+This closeout record is deliberately stricter than the initial draft. The exact-head Actions run `51192194647` targets PR #7 head `36b95e7fef57b86642ea6d304f2cb30729aa4390390d046dd72085a1eda4c5f7`. GitHub reports the `integrity-contracts` job as failed, but the job-steps endpoint returns an empty list and the job-log download is unavailable (`BlobNotFound`). Therefore we know that no usable job execution evidence is currently available; we do **not** know from these responses alone that billing caused the failure. The billing explanation in the earlier draft is retained only as an unverified hypothesis until a GitHub annotation or account billing record substantiates it.
+
+Likewise, the earlier statement that local `unittest discover` passed is not accepted as verified without a reproducible command transcript or retained artifact. The branch-protection 403 claim also remains unverified here until its response or screenshot is attached. This is not a downgrade of actual results; it is correction of evidence classification so that unknowns are not reported as facts.
+
