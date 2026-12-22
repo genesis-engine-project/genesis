@@ -306,17 +306,30 @@
       "id": "CAP-SUPERVISOR-001",
       "name": "Process supervisor and isolation",
       "domain": "supervisor",
-      "target": [],
+      "target": [
+        "execution_supervisor_v01.py",
+        "sandbox_execution_v01.py",
+        "sandbox_worker_adapter_v01.py",
+        "genesis_core_v09.py"
+      ],
       "source_candidates": [
         "rtynbirf/agryp",
         "rtynbirf/polymath-multiagent — in-process PID1 and optional Docker runner; not admitted until fail-closed"
       ],
-      "implementation_status": "ABSENT",
-      "runtime_use": "NOT_ESTABLISHED",
-      "tests": [],
+      "implementation_status": "PARTIAL",
+      "runtime_use": "TESTED_IN_SANDBOX_CI",
+      "tests": [
+        "test_execution_supervisor_v01.py",
+        "test_sandbox_execution_v01.py",
+        "test_sandbox_worker_adapter_v01.py",
+        "test_genesis_core_v09.py"
+      ],
       "provenance": "docs/provenance/supervisor.md",
       "limitations": [
-        "source candidates not admitted or compared"
+        "container command execution is isolated through a pinned Docker image with no network, read-only root filesystem, dropped capabilities, non-root UID, and resource limits",
+        "after timeout, container termination is independently queried before cleanup; unverified termination returns UNKNOWN and never authorizes retry",
+        "no durable host-level process supervisor service, multi-host lease authority, OS-level restart manager, or production container runtime has been independently deployed",
+        "automatic retry remains disabled in Core until independent NOT_EXECUTED evidence is integrated into the execution lifecycle"
       ],
       "source_evidence_ids": [
         "SRC-SUPERVISOR-AGRYP-001",

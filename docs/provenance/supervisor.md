@@ -48,3 +48,12 @@ A candidate becomes CORE only after exact source pinning, license review, contra
 The runner requires an immutable SHA-256 image reference, local digest verification, no network, read-only root, dropped capabilities, no-new-privileges, non-root UID/GID, CPU/RAM/PID limits, read-only input mount and isolated writable output mount. Docker or image preflight failure blocks execution; there is no local fallback. Timeout returns UNKNOWN and never authorizes retry. Container exit PASS is not artifact or release acceptance.
 
 - The caller must supply an explicit approved-image digest allowlist; a merely pinned but unapproved image is BLOCKED. The runner overrides the image ENTRYPOINT with the declared command and uses Docker init to reap child processes.
+
+
+## Container process supervision — implementation update
+
+The isolated worker boundary now checks container termination independently before cleanup. After a timeout it requests termination, queries the Docker daemon for the container running state, and records `termination_status`, `termination_verified`, `container_running_before_cleanup` and `kill_status`. If the daemon cannot prove that the container stopped, the result remains `UNKNOWN`; retry is never authorized. A successful kill request or forced removal is not treated as proof of termination.
+
+The test suite includes a failure-injection case where the container remains running after the kill request. The expected result is UNKNOWN, termination_status FAIL, termination_verified false and retry_authorized false.
+
+This is a bounded container lifecycle control, not a deployed host supervisor or distributed lease authority. Core automatic retry remains disabled pending independently verified NOT_EXECUTED evidence.
