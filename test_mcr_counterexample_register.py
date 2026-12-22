@@ -26,8 +26,20 @@ class MCRCounterexampleRegisterTests(unittest.TestCase):
         self.assertTrue({f"CE-MCR-{n:03d}" for n in range(1, 14)}.issubset(ids))
         for record in self.data["records"]:
             self.assertEqual(record["status"], "OPEN")
-            self.assertEqual(record["actual_test_result"], "NOT_EXECUTED")
-            self.assertEqual(record["evidence"], [])
+            if record["id"] == "CE-MCR-005":
+                self.assertEqual(
+                    record["actual_test_result"],
+                    "EXPECTED_BEHAVIOR_CONFIRMED_IN_CI; INDEPENDENT_CHALLENGE_PENDING",
+                )
+                self.assertEqual(len(record["execution_records"]), 1)
+                execution = record["execution_records"][0]
+                self.assertEqual(execution["commit_sha"], "3c82c9aeb8fa6f49a37e53ddd6a53b960222472b0199e074248ab2eba9f2e176")
+                self.assertEqual(execution["observed"]["technical_runtime"], "ACCEPTED")
+                self.assertEqual(execution["observed"]["release_decision"], "HOLD")
+                self.assertIn("not an independent", execution["execution_scope"])
+            else:
+                self.assertEqual(record["actual_test_result"], "NOT_EXECUTED")
+                self.assertEqual(record["evidence"], [])
         self.assertEqual(self.data["historical_id_groups"]["CE-MCR-011..013"]["status"],
                          "HISTORICAL_IDENTITIES_PRESERVED_WITH_LATER_COLLISION_PROPOSALS")
 

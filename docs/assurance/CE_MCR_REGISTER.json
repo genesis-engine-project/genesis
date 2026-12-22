@@ -122,13 +122,30 @@
       "counterexample": "Technical compliance is treated as successful completion despite semantic divergence from Intent.",
       "expected_behavior": "Reject semantic acceptance or keep the run OPEN/BLOCKED until an independent Intent-to-artifact assessment resolves the mismatch.",
       "specified_behavior": "NOT_ESTABLISHED",
-      "actual_test_result": "NOT_EXECUTED",
+      "actual_test_result": "EXPECTED_BEHAVIOR_CONFIRMED_IN_CI; INDEPENDENT_CHALLENGE_PENDING",
       "consequence": "A technically valid but semantically wrong artifact is accepted.",
       "severity": "NOT_ASSESSED",
       "required_clarification": "Define Intent preservation, interpretation trace, semantic acceptance criteria and independent reviewer authority.",
       "recommended_control": "End-to-end Intent→requirements→execution→artifact trace and adversarial semantic mismatch tests.",
       "evidence": [],
-      "status": "OPEN"
+      "status": "OPEN",
+      "execution_records": [
+        {
+          "test": "test_semantic_compliance_counterexample_blocks_technically_valid_artifact",
+          "commit_sha": "3c82c9aeb8fa6f49a37e53ddd6a53b960222472b0199e074248ab2eba9f2e176",
+          "workflow_run_id": 51174780781,
+          "workflow_url": "https://github.com/genesis-engine-project/genesis/actions/runs/51174780781",
+          "observed": {
+            "technical_runtime": "ACCEPTED",
+            "independent_semantic_assessment": "FAIL",
+            "release_decision": "HOLD",
+            "overall_run": "BLOCKED"
+          },
+          "expected_behavior": "A technically accepted artifact that contradicts Intent must not be released.",
+          "execution_scope": "Automated integration regression in GitHub Actions; not an independent constitutional challenge.",
+          "limitation": "The original source-specific constitutional model baseline remains unverified; this test validates the implemented control path only."
+        }
+      ]
     },
     {
       "id": "CE-MCR-006",
