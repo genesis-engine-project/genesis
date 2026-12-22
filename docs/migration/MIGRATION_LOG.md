@@ -52,3 +52,10 @@
 - Runtime comparison found SINGULYAR state-machine invariants and an untested SQLite ledger implementation; runtime-protocol was reclassified as a mathematical model rather than an execution runtime; NOUS ledger was retained as a differential candidate with Git-history anchor and no signature.
 - Source-account writes: none. Donor code copied: none. Donor admission: none.
 - Status: DISCOVERY INCREMENT RECORDED; exact-head CI for this batch is pending.
+
+## 2026-12-22 — Source evidence pin correction
+
+- The batch-002 CI run exposed a one-character truncation in the recorded NOUS LICENSE blob SHA.
+- Corrected it to the API-observed full blob SHA `d4b1ac95245743370d7763dab4f21fc07dd3356c`.
+- The validator correctly rejected the malformed pin; no validation rule was weakened.
+- New exact-head CI is required before this batch can be marked green.
