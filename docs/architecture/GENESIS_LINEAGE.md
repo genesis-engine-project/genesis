@@ -38,3 +38,10 @@ The history-format conversion SHA-1 → SHA-256 and tree reconstruction are docu
 - Compare alternatives under identical contract tests.
 - Record dropped, transformed and retained behavior with rationale.
 - Verify that normal target operation no longer fetches or depends on the source account.
+
+## Runtime candidate reclassification (2026-12-22)
+
+- `polymath-os` and `singulyar` remain runtime state-machine comparison candidates; neither is admitted without target Authority/Decree compatibility and differential failure/recovery tests.
+- `runtime-protocol` is not a production executor candidate. Its pinned source is a numerical phase-transition model with demo-scale Euler integration and explicitly non-operationalized coefficients. It remains a research/model source only.
+- `nous` is an evidence-ledger comparison candidate, not an external signing/checkpoint service.
+- Exact evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json`.
