@@ -8,7 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 
 LEDGER = Path(__file__).resolve().parents[1] / "docs/assurance/IDENTIFIER_LEDGER.jsonl"
-ID_RE = re.compile(r"^(?:MCR-\\d{3}(?:\\.\\d{2})?|CE-MCR-\\d{3}|CI-\\d{3}|IR-\\d{3})$")
+ID_RE = re.compile(r"^(?:MCR-\d{3}(?:\.\d{2})?|CE-MCR-\d{3}|CI-\d{3}|IR-\d{3})$")
 
 def load_ledger(path: Path = LEDGER) -> list[dict]:
     records=[]
