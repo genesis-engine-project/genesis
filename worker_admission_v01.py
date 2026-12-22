@@ -183,7 +183,11 @@ def evaluate_worker_admission(
         verified = signature_verifier(verifier_input)
     except Exception as exc:
         return {"status": Status.UNKNOWN.value, "reason": f"admission_signature_error: {type(exc).__name__}"}
-    if sha256_value(verifier_input) != candidate_digest:
+    try:
+        unchanged = sha256_value(verifier_input) == candidate_digest
+    except (TypeError, ValueError):
+        unchanged = False
+    if not unchanged:
         return {"status": Status.FAIL.value, "reason": "admission_signature_verifier_mutated_candidate"}
     if verified is not True:
         return {"status": Status.FAIL.value, "reason": "admission_signature_invalid"}
