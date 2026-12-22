@@ -178,6 +178,12 @@ def inspect_run(
     artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
 ) -> dict:
     """Check execution prerequisites and mint artifact-bound evidence records."""
+    if (not isinstance(required_outputs, list) or not required_outputs
+            or any(not isinstance(name, str) or not name for name in required_outputs)
+            or len(set(required_outputs)) != len(required_outputs)):
+        return {"status": "FAIL", "reason": "required_outputs_invalid", "evidence": []}
+    if not isinstance(artifact_snapshot, Mapping):
+        return {"status": "FAIL", "reason": "artifact_snapshot_invalid", "evidence": []}
     chain = verify_event_chain(events)
     if chain["status"] != "PASS":
         return {"status": chain["status"], "reason": chain.get("reason"), "evidence": []}
@@ -328,6 +334,10 @@ def verify_final_release(
     artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
 ) -> dict:
     """Verify final release bindings and independently held checkpoint receipt."""
+    if not all(isinstance(value, Mapping) for value in (artifact_snapshot, manifest, release)):
+        return {"status": "FAIL", "reason": "release_input_invalid"}
+    if not isinstance(evidence_records, list):
+        return {"status": "FAIL", "reason": "evidence_records_invalid"}
     chain = verify_event_chain(events)
     if chain["status"] != "PASS":
         return {"status": chain["status"], "reason": chain.get("reason")}
