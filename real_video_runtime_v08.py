@@ -28,7 +28,7 @@ def _safe_episode_dir(value: object) -> bool:
         and value == value.strip()
         and value not in {".", ".."}
         and "/" not in value
-        and "\\\\" not in value
+        and chr(92) not in value
         and "\x00" not in value
         and Path(value).name == value
     )
