@@ -194,6 +194,7 @@ CI использует реальные ffmpeg/ffprobe для синтетич�
 The agreed system-wide architecture and its implementation evidence are maintained separately from the inherited production workload:
 
 - [GENESIS Constitution](GENESIS_CONSTITUTION.md)
+- [Canonical migration plan v1.0 from the attached source file](docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md)
 - [Agreement implementation matrix](docs/migration/AGREEMENT_IMPLEMENTATION_MATRIX.md)
 - [Account atlas](docs/migration/ACCOUNT_ATLAS.md)
 - [Source baseline](docs/migration/SOURCE_BASELINE.md)
