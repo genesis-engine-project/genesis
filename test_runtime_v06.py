@@ -105,7 +105,7 @@ class TestRuntimeV06(unittest.TestCase):
         self.assertEqual(run["tasks"]["animate"]["status"], "BLOCKED")
         self.assertEqual(run["status"], "PARTIAL")
 
-    def test_failed_renderer_replans_to_alternative(self):
+    def test_failed_renderer_does_not_replan_without_not_executed_proof(self):
         self.catalog.upsert(
             ProcessSpec("render-fallback", ("animatic",), ("master_video",), "render_fallback", 3),
             "register fallback renderer",
@@ -115,6 +115,29 @@ class TestRuntimeV06(unittest.TestCase):
         result = ExecutionEngine(self.catalog, self.workers).execute_with_recovery(
             self.planner, self.goal, max_replans=1, max_retries=0
         )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(len(result["attempts"]), 1)
+        self.assertFalse(result["retry_executed"])
+        self.assertIn("NOT_EXECUTED", result["reason"])
+
+    def test_failed_renderer_replans_only_with_exact_supervisor_authorization(self):
+        from unittest.mock import patch
+        self.catalog.upsert(
+            ProcessSpec("render-fallback", ("animatic",), ("master_video",), "render_fallback", 3),
+            "register fallback renderer",
+        )
+        self.workers.register("render", lambda _: (_ for _ in ()).throw(RuntimeError("renderer failed")))
+        self.workers.register("render_fallback", lambda x: {"master_video": {"fallback": x["animatic"]}})
+        authorization = {
+            "status": "PASS", "decision": "RETRY_ALLOWED",
+            "execution_id": "run-safe-001", "previous_worker_id": "render",
+            "previous_attempt": 1, "next_attempt": 2,
+        }
+        with patch("runtime_v06.uuid4", return_value="run-safe-001"):
+            result = ExecutionEngine(self.catalog, self.workers).execute_with_recovery(
+                self.planner, self.goal, max_replans=1, max_retries=0,
+                failover_authorizations=[authorization],
+            )
         self.assertEqual(result["status"], "ACCEPTED")
         self.assertEqual(len(result["attempts"]), 2)
         final_run = result["attempts"][-1]["run"]
