@@ -36,18 +36,18 @@
     },
     {
       "id": "sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:sandbox_worker_adapter_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "14d0fad71c1264c2497ee422578b3d006f30165ba9b1bc012f99a58cf5160c83"
+      "uri": "repo-file:sandbox_worker_adapter_v01.py@7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f",
+      "sha256": "1c704c0acc006a86b45064fd7adca6e142c1a0fc1a1617e7c96ca3f50668da34"
     },
     {
       "id": "runtime_v06.py",
-      "uri": "repo-file:runtime_v06.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "06b921b180eb60d57ccfb5ec985b61e976394e9c44e93ea2947f81f556727c5d"
+      "uri": "repo-file:runtime_v06.py@7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f",
+      "sha256": "eb888e0a16a36e868177ef16bf54e68f0d451032f80963bec3739cad97818b92"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "d4e4542670b4d7129e54550954904d3e9a5891f331873bc8fd45b4b1cbe311f4"
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f",
+      "sha256": "f32c87b77e32696298182df4f6e226ecea492af849b977f5fdd985dacf66d683"
     },
     {
       "id": "CORE_MANIFEST.md",
@@ -61,8 +61,8 @@
     },
     {
       "id": "CAPABILITY_REGISTRY.json",
-      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "d58fda0d05ca586ae84bc9531b954370f892f8a4c29471ec53991aa8aaf8b5e6"
+      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f",
+      "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
@@ -96,13 +96,13 @@
     },
     {
       "id": "independent_witness_v01.py",
-      "uri": "repo-file:independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "38cad5e2ad7ebd58299d2f473c943b60d1f1356fca23a8c20a64439f82df0546"
+      "uri": "repo-file:independent_witness_v01.py@7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f",
+      "sha256": "072b2eeff1c4b456fe036035825acc8adc2a7550425c3d96d62068eea2302f28"
     },
     {
       "id": "test_independent_witness_v01.py",
-      "uri": "repo-file:test_independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "88d10ec250e1f1125682a9b07c15e876275bc992e54f9b54cfc43848467c77f1"
+      "uri": "repo-file:test_independent_witness_v01.py@7b756392cb6e090bedb6079286347d91ea4843c9bfa9937003638e732d6cea4f",
+      "sha256": "f08722b13d5ea1f3c7a327dcd01b8caaa30828ad100c62ebfdc13e85fbea37ec"
     },
     {
       "id": "test_genesis_core_v09.py",
