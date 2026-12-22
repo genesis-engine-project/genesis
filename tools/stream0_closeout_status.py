@@ -26,6 +26,29 @@ def evaluate() -> dict:
     questions = load_json("docs/migration/STREAM0_OPEN_QUESTIONS.json")
     errors: list[str] = []
     notes: list[str] = []
+    checklist_items = checklist.get("items", []) if isinstance(checklist, dict) else []
+    question_items = questions.get("questions", []) if isinstance(questions, dict) else []
+    if not isinstance(checklist_items, list):
+        errors.append("closeout_checklist_items_must_be_list")
+        checklist_items = []
+    if not isinstance(question_items, list):
+        errors.append("open_questions_must_be_list")
+        question_items = []
+    valid_terminal = {"CLOSED", "DEFERRED"}
+    invalid_checklist = []
+    for item in checklist_items:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            invalid_checklist.append("malformed_item")
+            continue
+        if item.get("status") not in valid_terminal:
+            invalid_checklist.append(item["id"])
+        elif item.get("status") == "DEFERRED" and not all(
+            isinstance(item.get(k), str) and item[k].strip()
+            for k in ("owner", "due_date", "backlog_id")
+        ):
+            invalid_checklist.append(item["id"] + ":deferred_metadata_missing")
+    if invalid_checklist:
+        notes.append("nonterminal_checklist_items=" + ",".join(invalid_checklist))
 
     if checklist.get("_missing"):
         errors.append("missing_closeout_checklist")
@@ -57,20 +80,37 @@ def evaluate() -> dict:
 
     open_q = []
     deferred = []
+    nonterminal_q = []
     answered = []
     if not questions.get("_missing"):
-        for q in questions.get("questions", []):
+        for q in question_items:
+            if not isinstance(q, dict) or not isinstance(q.get("id"), str):
+                errors.append("malformed_open_question_record")
+                continue
             st = q.get("status")
-            if st in ("OPEN",):
-                open_q.append(q.get("id"))
-            elif st == "DEFERRED":
-                deferred.append(q.get("id"))
+            if st == "DEFERRED":
+                if not all(isinstance(q.get(k), str) and q[k].strip()
+                           for k in ("owner", "due_date", "backlog_id")):
+                    nonterminal_q.append(q["id"] + ":deferred_metadata_missing")
+                else:
+                    deferred.append(q["id"])
+            elif st == "CLOSED":
+                answered.append(q["id"])
             else:
-                answered.append(q.get("id"))
+                # ANSWERED_BLOCKED / ANSWERED_DENY describe an outcome,
+                # not closure of the required action or decision.
+                open_q.append(q["id"])
+                nonterminal_q.append(q["id"] + ":" + str(st))
 
     # Mechanism pack readiness (process artifacts), not stream closed
     mechanism_ready = not errors
-    stream_closed = mechanism_ready and not open_q and constitution_mainish and law
+    stream_closed = (
+        mechanism_ready and not open_q and not nonterminal_q
+        and not invalid_checklist
+        and all(item.get("status") in valid_terminal for item in checklist_items
+                if isinstance(item, dict))
+        and constitution_mainish and law
+    )
     # stream_closed still false while Q-MERGE-7 / Q-RATIFICATION open — correct
 
     status = "PASS" if mechanism_ready else "FAIL"
@@ -80,6 +120,8 @@ def evaluate() -> dict:
         "mechanism_pack_ready": mechanism_ready,
         "stream0_closed": stream_closed,
         "open_question_ids": open_q,
+        "nonterminal_question_details": nonterminal_q,
+        "nonterminal_checklist_ids": invalid_checklist,
         "deferred_question_ids": deferred,
         "answered_question_ids": answered,
         "errors": errors,
