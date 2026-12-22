@@ -1,0 +1,98 @@
+{
+  "kind": "verify",
+  "owner": "rtynbirf",
+  "timestamp_utc": "2026-12-22T23:46:02.937707+00:00",
+  "baseline_source": "РЕПО.txt:2704-2746",
+  "results": [
+    {
+      "repo": "rtynbirf/polymath-os",
+      "pinned_sha": "aadacbd29a04509e71194c76288daac963c61029",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "95f9486c9ae7430a6988e843b77bfd487ce348d8",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/singulyar",
+      "pinned_sha": "6adf289315330004cfcb8ddd2b022d869f95553d",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "7f7a19d5237ab095c3ffba9630a61ce7075ea40e",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/commons",
+      "pinned_sha": "5f0d1ebb1c3128fa9327c9fc98da3d55b58e87a8",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "865b67bae919be7c50b2f96c1d793fd875dd7cca",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/genesis-v05",
+      "pinned_sha": "fa064e74d168beecfed1614256a07dd1f926143d",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "5a7d6e7f32d04bc1141327013d029d5e7b0aba83",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/nemoy-svidetel",
+      "pinned_sha": "895cce12e09a31d99a92e71ad951a8e59c8d7f0b",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "afe79659fb24d7e92cce1b147413c2f2d60e8ab5",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/nous",
+      "pinned_sha": "02bf56f43149a8305015e9bd7866d8da410daa22",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "09dfbc1cd73520bd27d4a773ee07d17617113a01",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/runtime-protocol",
+      "pinned_sha": "4e8ad4ff11f77fc5d962353e956d510af1d144d6",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "79f13f1f24c15b1277871c80f5b3672cd7861180",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/cell-swarm",
+      "pinned_sha": "7d1e082d512d6d3a30fa8a37ff6dfda07e34525f",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "a53c4803c2443b2be38a189342627c75697483b1",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/agryp",
+      "pinned_sha": "d42fc3111f35f2286ac9118d551f36c5ab8982d5",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "dcd727a88d30d6758b9f3bf4d39968dff33fad9a",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    },
+    {
+      "repo": "rtynbirf/cell-rs",
+      "pinned_sha": "343ca2b39e676820ecc15e1e15b71bdf933fabca",
+      "pinned_reachable": "PASS",
+      "default_branch": "main",
+      "current_head_sha": "e20c3862b3556dd56bc0c5c384b26d4a34db611f",
+      "head_matches_pinned": false,
+      "head_check": "PASS"
+    }
+  ]
+}
