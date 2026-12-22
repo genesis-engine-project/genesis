@@ -16,6 +16,7 @@
 
 - Workflow run: [51151928255](https://github.com/genesis-engine-project/genesis/actions/runs/51151928255) — SUCCESS.
 - Artifact ID: `17587220869`; ZIP SHA-256: `a527a092f6f6f81e6578f477d5f2420dd5bec2c8077a2766de6fe6e585f042b5`.
-- Durable target snapshot commit: `0eb7e9090d910da8d46cbf452153d3ca5327c304416f3a6153a6359f6294687e`.
+- Initial durable snapshot commit: `0eb7e9090d910da8d46cbf452153d3ca5327c304416f3a6153a6359f6294687e`.
+- Final snapshot-folder head after README scope clarification and matching SHA256SUMS update: `c3f764e46c55666f1dee1a5e9d6a4445e80c66f8a68f49cbe1b69c848901ad41`.
 - The committed compressed ledger/tree checksums were independently recomputed from the downloaded artifact and match `SHA256SUMS`.
 - Residual gaps include dependency graph resolution, secret scanning, file/dependency-level license audit, complete Actions/commit history, historical trees, Git LFS object verification and source branch rulesets.
