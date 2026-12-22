@@ -10,6 +10,27 @@ from planner_v06 import ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, WorkerRegistry
 
 
+class RacingArtifactRegistry(ArtifactRegistry):
+    """Simulate another run publishing after this run has returned."""
+    def __init__(self):
+        super().__init__()
+        self.snapshot_calls = 0
+
+    def snapshot(self):
+        result = super().snapshot()
+        self.snapshot_calls += 1
+        if self.snapshot_calls == 2:
+            foreign = {
+                "artifact_id": "foreign-run-artifact",
+                "name": "final_movie",
+                "content_sha256": "foreign",
+                "value": {"sha256": "foreign"},
+            }
+            result["artifacts"].append(foreign)
+            result["latest"]["final_movie"] = "foreign-run-artifact"
+        return result
+
+
 class IntentRuntimeV08Tests(unittest.TestCase):
     def _system(self, qa_status="PASS"):
         catalog = ProcessCatalog()
@@ -94,6 +115,28 @@ class IntentRuntimeV08Tests(unittest.TestCase):
         self.assertNotEqual(result["status"], "ACCEPTED")
         self.assertEqual(result["final_artifacts"], {})
         self.assertIsNone(result["run"]["artifacts"]["latest"].get("final_movie"))
+
+
+    def test_final_outputs_use_the_runtime_snapshot_not_a_later_registry_read(self):
+        catalog, workers = self._system()
+        registry = RacingArtifactRegistry()
+        result = execute_intent(
+            {
+                "intent_id": "movie-race",
+                "objective": "Bind final outputs to this execution only",
+                "required_outputs": ["final_movie"],
+                "acceptance_criteria": {
+                    "qa_report": {"type": "object", "field_equals": {"status": "PASS"}}
+                },
+            },
+            catalog, workers, artifacts=registry,
+        )
+        self.assertEqual(result["status"], "ACCEPTED")
+        self.assertNotEqual(
+            result["final_artifacts"]["final_movie"]["artifact_id"],
+            "foreign-run-artifact",
+        )
+        self.assertEqual(registry.snapshot_calls, 1)
 
     def test_missing_capability_is_blocked_before_execution(self):
         catalog, workers = self._system()
