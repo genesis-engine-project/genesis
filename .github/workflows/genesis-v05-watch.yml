@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Let the active exact-SHA audit finish; newer pushes replace only the pending run.
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
