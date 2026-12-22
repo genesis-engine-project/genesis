@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "eb888e0a16a36e868177ef16bf54e68f0d451032f80963bec3739cad97818b92"
+      "sha256": "5f9e859064410051fbcbfe71511bcf366313326d2c98a8cbfe4af90f930fa2ac"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
@@ -97,12 +97,12 @@
     {
       "id": "independent_witness_v01.py",
       "uri": "repo-file:independent_witness_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "072b2eeff1c4b456fe036035825acc8adc2a7550425c3d96d62068eea2302f28"
+      "sha256": "c596b9703c9115923ada83231f03990e7839ee1b380746d96f0ebad5f4ae5a62"
     },
     {
       "id": "test_independent_witness_v01.py",
       "uri": "repo-file:test_independent_witness_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "f08722b13d5ea1f3c7a327dcd01b8caaa30828ad100c62ebfdc13e85fbea37ec"
+      "sha256": "dcf383e5d25cb8c49c3c5681635a1bbebfb5e9799fa41209523c0e642934e50d"
     },
     {
       "id": "test_genesis_core_v09.py",
