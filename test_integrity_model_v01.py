@@ -2,7 +2,7 @@ import unittest
 
 from integrity_model_v01 import (
     Condition, ConditionKind, Criteria, Finding, Transition,
-    evaluate, robustly_invariant,
+    controlled_invariant, evaluate, robustly_invariant,
 )
 
 
@@ -128,6 +128,41 @@ class IntegrityModelTests(unittest.TestCase):
     def test_empty_trace_cannot_confirm_integrity(self):
         result = evaluate(self.criteria, [], initial_state=self.start, final_state=self.start)
         self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
+
+    def test_controlled_invariance_is_distinct_from_robust_invariance(self):
+        states = [{"x": -1}, {"x": 0}, {"x": 1}]
+        disturbances = lambda state: [{"d": -1}, {"d": 1}]
+        controls = lambda state: [{"u": -state["x"]}]
+        post = lambda state, control, disturbance: [
+            {"x": state["x"] + control["u"] + disturbance["d"]}
+        ]
+        admissible = lambda state: -1 <= state["x"] <= 1
+
+        # Without control, the +1 state can leave C under disturbance +1.
+        self.assertFalse(robustly_invariant(
+            states, disturbances,
+            lambda state, disturbance: [{"x": state["x"] + disturbance["d"]}],
+            admissible,
+        ))
+        # A causal control selected from the current state before the
+        # disturbance keeps every successor in C for the finite horizon.
+        self.assertTrue(controlled_invariant(
+            states, disturbances, controls, post, admissible, horizon=3
+        ))
+
+    def test_controlled_invariance_rejects_unavailable_future_dependent_escape(self):
+        states = [{"x": 0}, {"x": 1}]
+        result = controlled_invariant(
+            states,
+            lambda state: [{"d": -1}, {"d": 1}],
+            lambda state: [{"u": 0}],
+            lambda state, control, disturbance: [
+                {"x": state["x"] + control["u"] + disturbance["d"]}
+            ],
+            lambda state: 0 <= state["x"] <= 1,
+            horizon=1,
+        )
+        self.assertFalse(result)
 
     def test_robust_invariance_checks_every_successor(self):
         ok = robustly_invariant(
