@@ -39,10 +39,11 @@ def validate_ledger(path: Path = LEDGER) -> dict:
     for identifier,items in groups.items():
         labels={x["label"] for x in items}
         if len(labels)>1:
-            if not all("CONFLICTED" in x["status"] or "NOT_CANONICAL" in x["status"] for x in items if x["entry_id"].startswith(("MCR012-SUBCLAUSE-SET-B","v021-later-"))):
-                # Multiple proposals are retained as history; no record can grant itself canonicality.
-                if any(x.get("canonical") is not False for x in items):
-                    raise ValueError(f"{identifier}: conflicting entries cannot be canonical")
+            unresolved_markers = ("CONFLICTED", "NOT_CANONICAL", "UNRESOLVED")
+            if not all(any(marker in item["status"] for marker in unresolved_markers) for item in items):
+                raise ValueError(f"{identifier}: conflicting proposals must remain explicitly unresolved")
+            if any(item.get("canonical") is not False for item in items):
+                raise ValueError(f"{identifier}: conflicting entries cannot be canonical")
             conflicts.append(identifier)
     required={*(f"MCR-{n:03d}" for n in range(1,19)),*(f"CE-MCR-{n:03d}" for n in range(1,19)),*(f"CI-{n:03d}" for n in range(1,9)),*(f"IR-{n:03d}" for n in range(1,11))}
     missing=required-set(groups)

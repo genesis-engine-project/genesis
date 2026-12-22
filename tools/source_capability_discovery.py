@@ -174,11 +174,17 @@ def _source_candidates(record: dict, max_files: int) -> list[dict]:
         parts = {part.lower() for part in Path(path).parts}
         if parts & ignored or Path(path).suffix.lower() not in CODE_EXTENSIONS:
             continue
-        if any(part.lower() in {"tests", "test", "fixtures", "examples", "docs"} for part in Path(path).parts):
+        filename = Path(path).name.lower()
+        if (
+            any(part.lower() in {"tests", "test", "fixtures", "examples", "docs"} for part in Path(path).parts)
+            or filename.startswith(("test_", "tests_"))
+            or ".spec." in filename
+            or filename.endswith(("_test.py", ".test.js", ".test.ts"))
+        ):
             continue
         candidates.append(item)
     candidates.sort(key=lambda item: (
-        1 if re.search(r"(^|/)(src|core|runtime|engine|lib|app)/", item.get("path", ""), re.I) else 0,
+        0 if re.search(r"(^|/)(src|core|runtime|engine|lib|app)/", item.get("path", ""), re.I) else 1,
         1 if re.search(r"(test|spec|fixture)", item.get("path", ""), re.I) else 0,
         item.get("path", ""),
     ))
