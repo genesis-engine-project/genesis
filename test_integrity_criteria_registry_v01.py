@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from integrity_criteria_registry_v01 import CriteriaRegistry, validate_criteria
+from integrity_criteria_registry_v01 import CriteriaRegistry, digest, validate_criteria
 
 
 def criteria(version="1.0.0", description="Authority cannot change"):
@@ -44,6 +44,30 @@ class CriteriaRegistryTests(unittest.TestCase):
         mismatch = registry.verify(expected_head_sha256="f" * 64)
         self.assertEqual(mismatch["status"], "FAIL")
         self.assertEqual(mismatch["reason"], "external_checkpoint_mismatch")
+
+    def test_rehashed_ledger_cannot_reintroduce_an_old_criteria_version(self):
+        registry = CriteriaRegistry()
+        registry.append(criteria("1.0.0"))
+        registry.append(criteria("1.1.0"))
+        forged = list(registry.entries)
+        forged_entry = dict(forged[1])
+        forged_criteria = dict(forged_entry["criteria"])
+        forged_criteria["version"] = "1.0.0"
+        forged_entry["criteria"] = forged_criteria
+        forged_entry["version"] = "1.0.0"
+        forged_entry["criteria_sha256"] = digest(forged_criteria)
+        body = {key: value for key, value in forged_entry.items() if key != "entry_hash"}
+        forged_entry["entry_hash"] = digest(body)
+        registry._entries[1] = forged_entry
+        result = registry.verify()
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "criteria_version_not_monotonic")
+
+    def test_external_checkpoint_must_be_a_sha256_digest(self):
+        registry = CriteriaRegistry()
+        result = registry.verify(expected_head_sha256="not-a-digest")
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "external_checkpoint_format_invalid")
 
     def test_same_version_cannot_be_redefined(self):
         registry = CriteriaRegistry()
