@@ -70,4 +70,30 @@ class FullCycleRegistryTests(unittest.TestCase):
         d=copy.deepcopy(self.data); d["item_registry"].pop(); self.write(d)
         with self.assertRaises(CatalogueError): validate(self.source,self.registry)
 
+
+    def test_qa_independence_is_not_claimed_without_independent_evidence(self):
+        self.write()
+        result=validate(self.source,self.registry)
+        self.assertEqual(result["status"],"PASS")
+        qa=next(x for x in self.data["global_owners"] if x["id"]=="QA")
+        self.assertEqual(qa["independence_status"],"NOT_ESTABLISHED")
+        self.assertFalse(qa["independence_claim_permitted"])
+
+    def test_qa_separation_controls_cannot_be_removed(self):
+        data=copy.deepcopy(self.data)
+        qa=next(x for x in data["global_owners"] if x["id"]=="QA")
+        qa["separation_requirements"]=[]
+        self.write(data)
+        with self.assertRaisesRegex(CatalogueError,"QA separation requirements are incomplete"):
+            validate(self.source,self.registry)
+
+    def test_qa_independence_cannot_be_self_declared(self):
+        data=copy.deepcopy(self.data)
+        qa=next(x for x in data["global_owners"] if x["id"]=="QA")
+        qa["independence_status"]="ESTABLISHED"
+        qa["independence_claim_permitted"]=True
+        self.write(data)
+        with self.assertRaisesRegex(CatalogueError,"NOT_ESTABLISHED"):
+            validate(self.source,self.registry)
+
 if __name__=="__main__": unittest.main()

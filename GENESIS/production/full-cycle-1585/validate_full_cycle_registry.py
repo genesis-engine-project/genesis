@@ -150,6 +150,20 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
         errors.append("every global owner requires a positive issue number")
     global_owners=set(owner_ids)
     if not {"INT","QA"}.issubset(global_owners): errors.append("global INT and QA owners are required")
+    qa_owner=next((x for x in owner_rows if x.get("id")=="QA"),{})
+    required_separation={
+        "reviewer identity must differ from producer and implementer",
+        "separate credentials and signing authority",
+        "independent hashing and verification of the exact final artifact",
+        "disclose shared controllers, administrators, infrastructure, data, algorithms and recovery mechanisms",
+        "independent evidence custody and reproducible review decision",
+    }
+    if qa_owner.get("independence_status")!="NOT_ESTABLISHED":
+        errors.append("QA independence must remain NOT_ESTABLISHED until independently evidenced")
+    if qa_owner.get("independence_claim_permitted") is not False:
+        errors.append("QA independence claim must remain disabled until evidence is accepted")
+    if not required_separation.issubset(set(qa_owner.get("separation_requirements",[]))):
+        errors.append("QA separation requirements are incomplete")
     if errors: raise CatalogueError("\n".join(errors))
     return {"status":"PASS","source_items":len(titles),"stage_items":STAGE_ITEMS,"stages":len(source_stages),"cross_cutting_systems":25,"work_packages":len(packages),"global_owners":sorted(global_owners),"registry_statuses":{s:sum(1 for r in rows if r[4]==s) for s in sorted({r[4] for r in rows})}}
 
