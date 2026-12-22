@@ -130,21 +130,6 @@
       "sha256": "b0da135538e18d12cce734c750ae65cd3fdffd24ff85090a921781d82a8233fd"
     },
     {
-      "id": "full_cycle_registry_1585.json",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
-      "sha256": "21b72266f0ec452be7b47fc27219ba1eaeb7a92dc2554cbdc1d1952eb327dcbf"
-    },
-    {
-      "id": "validate_full_cycle_registry.py",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
-      "sha256": "f1f63a340b40c94295979c4a4ef9eb8b882f3e2663faa7e0cf2ee7d3bae9b6b2"
-    },
-    {
-      "id": "test_validate_full_cycle_registry.py",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
-      "sha256": "b0da135538e18d12cce734c750ae65cd3fdffd24ff85090a921781d82a8233fd"
-    },
-    {
       "id": "full-cycle-1585-validation.yml",
       "uri": "repo-file:.github/workflows/full-cycle-1585-validation.yml@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
       "sha256": "553a8e7dbc6ad246545753dc44f624fa09455b9fc3df7cd1f370f72a15b03eb4"
