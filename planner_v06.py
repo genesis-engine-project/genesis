@@ -368,14 +368,14 @@ class DAGPlanner:
                 gaps.append({"output": output, "reason": str(exc)})
 
         if gaps:
-            return self._blocked(goal, selected, gaps, "capability_or_dependency_gap")
+            return self._blocked(goal, selected, gaps, "capability_or_dependency_gap", initial)
 
         total_cost = sum(p.cost for p in selected.values())
         if total_cost > max_cost:
             return self._blocked(
                 goal, selected,
                 [{"output": None, "reason": f"budget exceeded: {total_cost}>{max_cost}"}],
-                "budget_exceeded",
+                "budget_exceeded", initial,
             )
 
         producer = {}
@@ -394,7 +394,7 @@ class DAGPlanner:
             return self._blocked(
                 goal, selected,
                 [{"output": None, "reason": "dependency graph contains a cycle"}],
-                "cycle_detected",
+                "cycle_detected", initial,
             )
 
         return {
@@ -402,6 +402,7 @@ class DAGPlanner:
             "status": "READY",
             "goal_id": goal.goal_id,
             "catalog_version": len(self.catalog.history) - 1,
+            "initial_artifacts": sorted(initial),
             "nodes": [
                 {"process_id": pid, **asdict(selected[pid]),
                  "depends_on": sorted(dependencies[pid])}
@@ -479,12 +480,14 @@ class DAGPlanner:
         return batches
 
     def _blocked(self, goal: GoalSpec, selected: dict[str, ProcessSpec],
-                 gaps: list[dict], reason: str) -> dict:
+                 gaps: list[dict], reason: str,
+                 initial_artifacts: Iterable[str] = ()) -> dict:
         return {
             "schema": "GENESIS-EXECUTION-DAG-0.6",
             "status": "BLOCKED",
             "goal_id": goal.goal_id,
             "catalog_version": len(self.catalog.history) - 1,
+            "initial_artifacts": sorted(set(initial_artifacts)),
             "partial_processes": sorted(selected),
             "total_cost": sum(p.cost for p in selected.values()),
             "capability_gaps": gaps,
