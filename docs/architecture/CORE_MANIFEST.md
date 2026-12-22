@@ -15,6 +15,7 @@
 | Real video engine bridge | `real_video_runtime_v08.py` | PRESENT; real production execution not accepted |
 | Visual statistical QA | `visual_qa_v09.py` | PRESENT; not aesthetic/semantic QA |
 | Operator witness | `witness_v05.py` | PRESENT; independence limited by shared imports |
+| Worker admission | `worker_admission_v01.py` | PRESENT; evaluates evidence and authority, but does not build or sandbox workers |
 | Canonical contract primitives | `genesis_contracts_v01.py` | FIRST IMPLEMENTATION in this change set; integration pending |
 
 ## Candidate mechanisms not yet admitted
