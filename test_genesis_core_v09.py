@@ -9,9 +9,9 @@ from pathlib import Path
 
 from genesis_core_v09 import HashChainedJournal, execute_genesis
 from genesis_contracts_v01 import sha256_value
-from independent_witness_v01 import verify_event_chain
+from independent_witness_v01 import verify_event_chain, verify_final_release
 from planner_v06 import ProcessCatalog, ProcessSpec
-from runtime_v06 import WorkerRegistry
+from runtime_v06 import ArtifactRegistry, WorkerRegistry
 
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
@@ -135,6 +135,24 @@ class GenesisCoreV09Tests(unittest.TestCase):
         ]
         self.assertEqual(worker_phases, ["QUEUED", "STARTED", "ACCEPTED"])
 
+
+    def test_witness_rejects_release_evidence_refs_that_disagree_with_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp)
+            tampered_release = dict(result["release"], evidence_refs=[])
+            checkpoint_verifier = lambda receipt, payload: (
+                isinstance(receipt, dict)
+                and receipt.get("stored_payload") == dict(payload)
+                and receipt.get("test_receipt") == "fixture-only"
+            )
+            witness = verify_final_release(
+                result["events"], ArtifactRegistry(Path(tmp) / "artifacts").snapshot(),
+                result["evidence"], result["manifest"], tampered_release,
+                result["checkpoint_receipt"], checkpoint_verifier,
+                state_sha256=result["state"]["state_sha256"],
+            )
+        self.assertEqual(witness["status"], "FAIL")
+        self.assertEqual(witness["reason"], "release_evidence_binding_mismatch")
 
     def test_semantic_review_is_mandatory_when_intent_requires_it(self):
         semantic_intent = dict(INTENT, acceptance_criteria={"semantic_review_required": True})

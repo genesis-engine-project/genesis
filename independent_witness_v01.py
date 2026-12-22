@@ -365,7 +365,13 @@ def verify_final_release(
     if anchored is not True:
         return {"status": "FAIL", "reason": "external_checkpoint_invalid"}
 
-    artifact_records = artifact_snapshot.get("artifacts", [])
+    if manifest.get("run_id") != chain["run_id"] or release.get("run_id") != chain["run_id"]:
+        return {"status": "FAIL", "reason": "release_run_id_mismatch"}
+    if release.get("intent_id") != manifest.get("intent_id") or manifest.get("status") != "PASS":
+        return {"status": "FAIL", "reason": "release_manifest_identity_or_status_mismatch"}
+    artifact_records = artifact_snapshot.get("artifacts")
+    if not isinstance(artifact_records, list):
+        return {"status": "FAIL", "reason": "artifact_snapshot_records_invalid"}
     by_id = {
         item.get("artifact_id"): item for item in artifact_records
         if isinstance(item, Mapping)
@@ -414,6 +420,7 @@ def verify_final_release(
     if expected != observed or not expected:
         return {"status": "FAIL", "reason": "release_artifact_set_mismatch"}
     evidence_by_artifact = {}
+    seen_evidence_ids = set()
     for item in evidence_records:
         if not isinstance(item, Mapping):
             return {"status": "FAIL", "reason": "evidence_record_invalid"}
@@ -421,6 +428,10 @@ def verify_final_release(
             return {"status": "FAIL", "reason": "evidence_schema_invalid"}
         if item.get("status") not in VALID_STATUSES:
             return {"status": "FAIL", "reason": "evidence_status_invalid"}
+        evidence_id = item.get("evidence_id")
+        if not isinstance(evidence_id, str) or not evidence_id or evidence_id in seen_evidence_ids:
+            return {"status": "FAIL", "reason": "evidence_id_missing_or_duplicate"}
+        seen_evidence_ids.add(evidence_id)
         if item.get("status") == "PASS":
             artifact_id = item.get("artifact_id")
             if not isinstance(artifact_id, str) or artifact_id in evidence_by_artifact:
@@ -435,10 +446,22 @@ def verify_final_release(
          event.get("payload", {}).get("subject_sha256"))
         for event in events if event.get("kind") == "EVIDENCE_REGISTERED"
     }
+    manifest_evidence_refs = manifest.get("evidence_refs")
+    release_evidence_refs = release.get("evidence_refs")
+    if not isinstance(manifest_evidence_refs, list) or not isinstance(release_evidence_refs, list):
+        return {"status": "FAIL", "reason": "release_evidence_refs_invalid"}
     manifest_evidence = {
         (item.get("evidence_id"), item.get("subject_sha256"))
-        for item in manifest.get("evidence_refs", []) if isinstance(item, Mapping)
+        for item in manifest_evidence_refs if isinstance(item, Mapping)
     }
+    release_evidence = {
+        (item.get("evidence_id"), item.get("subject_sha256"))
+        for item in release_evidence_refs if isinstance(item, Mapping)
+    }
+    if (len(manifest_evidence) != len(manifest_evidence_refs)
+            or len(release_evidence) != len(release_evidence_refs)
+            or manifest_evidence != release_evidence):
+        return {"status": "FAIL", "reason": "release_evidence_binding_mismatch"}
     supplied_evidence = {
         (item.get("evidence_id"), item.get("subject_sha256"))
         for item in evidence_records if isinstance(item, Mapping)
