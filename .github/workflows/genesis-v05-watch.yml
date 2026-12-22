@@ -48,6 +48,8 @@ jobs:
         run: python3 -m unittest -v test_mcr_counterexample_register
       - name: Append-only constitutional identifier ledger
         run: python3 -m unittest -v test_identifier_ledger
+      - name: Emit exact current review-package blob digests (read-only diagnostics)
+        run: python3 tools/emit_review_package_digest_report.py
       - name: Validate GENESIS review package manifest and artifact digests
         run: python3 -m unittest -v test_review_package_manifest
       - name: GENESIS MCR v0.3.0 package and method invariants
