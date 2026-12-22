@@ -95,6 +95,40 @@ class EpisodeContractPreflightTests(unittest.TestCase):
             self.assertEqual(updated["images"][0]["status"], "generated")
             self.assertEqual(updated["images"][0]["sha256"], ENGINE.sha256(out))
 
+    def test_art_cache_rebuilds_tampered_upscale_without_regenerating_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = json.loads(json.dumps(self.valid))
+            cfg["art"] = cfg["art"][:1]
+            art_dir = root / "assets" / "video" / cfg["episode_dir"] / "art"
+            art_dir.mkdir(parents=True)
+            out = art_dir / "s1_a.png"
+            big = art_dir / "s1_a_3840.png"
+            out.write_bytes(b"source-image")
+            big.write_bytes(b"tampered-upscale")
+            cast = " ".join(ENGINE.CHAR_PROMPTS[x] for x in cfg["art"][0]["spec"].get("cast", []))
+            prompt = f"{ENGINE.STYLE_PREFIX} {cfg['art'][0]['spec']['composition']} {cast}.{ENGINE.SAFETY_SUFFIX}"
+            manifest = {
+                "schema": "genesis-art-cache",
+                "images": [{"file": out.name, "prompt": prompt,
+                            "sha256": ENGINE.sha256(out), "upscaled": big.name,
+                            "upscaled_sha256": "0" * 64}],
+            }
+            (art_dir / "art_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            def fake_ff(*args, **kwargs):
+                return Path(args[-1])
+            def fake_run_ok(output_path, what):
+                output_path.write_bytes(b"rebuilt-upscale")
+            with patch.object(ENGINE, "APO", root), \
+                 patch.object(ENGINE, "z_ai_image", side_effect=AssertionError("source image is still valid")), \
+                 patch.object(ENGINE, "ff", side_effect=fake_ff), \
+                 patch.object(ENGINE, "run_ok", side_effect=fake_run_ok):
+                ENGINE.stage_art(cfg)
+            updated = json.loads((art_dir / "art_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(updated["images"][0]["status"], "cache")
+            self.assertEqual(updated["images"][0]["upscaled_sha256"], ENGINE.sha256(big))
+            self.assertNotEqual(updated["images"][0]["upscaled_sha256"], "0" * 64)
+
     def test_art_cache_hit_requires_matching_prompt_and_both_hashes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
