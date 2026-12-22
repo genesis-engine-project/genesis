@@ -279,7 +279,6 @@
         "rtynbirf/lex-naturae",
         "rtynbirf/disciplina-myshleniya",
         "rtynbirf/lex-domus",
-        "rtynbirf/factum",
         "rtynbirf/polymath-multiagent"
       ],
       "implementation_status": "PARTIAL",
@@ -295,8 +294,10 @@
         "SRC-EVIDENCE-LEX-NATURAE-001",
         "SRC-EVENT-DISCIPLINA-001",
         "SRC-EVIDENCE-LEX-DOMUS-001",
-        "SRC-WITNESS-FACTUM-001",
         "SRC-ORCH-POLYMATH-MULTIAGENT-001"
+      ],
+      "related_monitoring_sources": [
+        "rtynbirf/factum — repository-health monitoring only, not an epistemic claim validator"
       ]
     },
     {
@@ -351,6 +352,9 @@
       ],
       "reclassified_sources": [
         "rtynbirf/polymath-gen — creative prompt-pattern evolution from run reports; not autonomous worker/capability admission"
+      ],
+      "source_evidence_ids": [
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
       ]
     },
     {
