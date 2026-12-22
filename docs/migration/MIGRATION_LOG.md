@@ -96,3 +96,5 @@
 - Added Polymath-Multiagent, Factum, Lex-Domus, cell65-host and os-forge source records; updated capability cross-references.
 - Findings: Docker sandbox fallback is fail-open and mutable image tags are not pinned; USE strict evidence is opt-in; Lex-Domus hashes data but not event metadata; Factum is repository-health monitoring with a 48-bit chain; cell65-host and os-forge are not generic worker supervisors.
 - Source repositories remained read-only; no donor code was copied; no donor was admitted.
+
+| 2026-12-22 | Independent Witness numeric-boundary and sandbox bind-mount permission hardening | target-native | `independent_witness_v01.py`, `test_independent_witness_v01.py`, `sandbox_worker_adapter_v01.py`, `test_sandbox_worker_adapter_v01.py`, `.github/workflows/genesis-v05-watch.yml` | Implemented on PR #7 branch; exact-head CI pending at time of record |
