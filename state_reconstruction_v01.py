@@ -11,9 +11,9 @@ from genesis_contracts_v01 import (
 )
 
 SUPPORTED_EVENTS = {
-    "RUN_STARTED", "RUN_STATUS_CHANGED", "AUTHORITY_STATUS_CHANGED",
-    "WORKER_STATUS_CHANGED", "ARTIFACT_REGISTERED", "EVIDENCE_REGISTERED",
-    "RELEASE_DECIDED",
+    "RUN_STARTED", "RUN_STATUS_CHANGED", "DECREE_STATUS_CHANGED",
+    "AUTHORITY_STATUS_CHANGED", "WORKER_STATUS_CHANGED",
+    "ARTIFACT_REGISTERED", "EVIDENCE_REGISTERED", "RELEASE_DECIDED",
 }
 
 
@@ -47,6 +47,7 @@ def reconstruct_state(
         "run_id": run_id,
         "started": False,
         "run_status": Status.NOT_RUN.value,
+        "decree_status": Status.UNKNOWN.value,
         "authority_status": Status.UNKNOWN.value,
         "workers": {},
         "artifacts": {},
@@ -70,6 +71,8 @@ def reconstruct_state(
                 if not state["started"]:
                     raise ValueError("run status cannot change before RUN_STARTED")
                 state["run_status"] = validate_status(payload.get("status"))
+            elif kind == "DECREE_STATUS_CHANGED":
+                state["decree_status"] = validate_status(payload.get("status"))
             elif kind == "AUTHORITY_STATUS_CHANGED":
                 state["authority_status"] = validate_status(payload.get("status"))
             elif kind == "WORKER_STATUS_CHANGED":
@@ -103,6 +106,8 @@ def reconstruct_state(
                 if decision not in {"RELEASE", "REJECT", "HOLD"}:
                     raise ValueError("release decision must be RELEASE, REJECT or HOLD")
                 if decision == "RELEASE":
+                    if state["decree_status"] != Status.PASS.value:
+                        raise ValueError("release requires PASS Decree")
                     if state["authority_status"] != Status.PASS.value:
                         raise ValueError("release requires PASS authority")
                     artifact_hashes = set(state["artifacts"].values())
