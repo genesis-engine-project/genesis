@@ -101,3 +101,33 @@ The second batch is discovery-only. It changes candidate classification, not run
 | `disciplina-myshleniya/thinking_engine/store.py` → `automaton.py` | SQLite WAL/FULL event store with append-only triggers, full SHA-256 event chain, content-addressed blobs and event-folded finite-state machine. | Candidate for state-replay/context tests; domain automaton is not a generic GENESIS runtime and needs an external anchor. |
 
 The five records are pinned in `SOURCE_CAPABILITY_EVIDENCE.json`. No source code was copied; source repositories remain read-only.
+
+
+## GENESIS Core v0.9 — implemented execution dependencies
+
+```text
+Canonical Intent
+  ├─> Decree Verification ─┐
+  └─> Authority Decision ─┴─> DAG Planner
+                                  │
+                                  v
+                            Runtime / Workers
+                                  │
+                    ┌─────────────┴────────────┐
+                    v                          v
+             Hash-chained Journal       Artifact Registry
+                    │                          │
+                    └─────────────┬────────────┘
+                                  v
+                         Independent Witness
+                                  │
+                       Evidence Bundle + State
+                                  │
+                    External Checkpoint Adapter
+                                  │
+                             Release Gate
+```
+
+Media path: `GENESIS Core → genesis_pipeline_v07 → media_adapters_v07 → BinaryArtifactStore → final master → independent_witness_v01.verify_media_file (SHA-256 + ffprobe)`.
+
+External checkpoint and signature/key services are interfaces only; production implementations remain ABSENT. Media path is test-only while production pause is active.

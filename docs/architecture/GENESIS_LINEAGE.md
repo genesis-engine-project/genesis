@@ -45,3 +45,13 @@ The history-format conversion SHA-1 → SHA-256 and tree reconstruction are docu
 - `runtime-protocol` is not a production executor candidate. Its pinned source is a numerical phase-transition model with demo-scale Euler integration and explicitly non-operationalized coefficients. It remains a research/model source only.
 - `nous` is an evidence-ledger comparison candidate, not an external signing/checkpoint service.
 - Exact evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json`.
+
+
+## Target-native Core v0.9 integration
+
+- Implementation commit: `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`.
+- New orchestration: `genesis_core_v09.py`; independent verifier: `independent_witness_v01.py`.
+- Integrated target mechanisms: canonical contracts, Decree verifier, planner/DAG, Runtime/Artifact Registry, State reconstruction, existing media pipeline and binary media adapters.
+- No external donor implementation was selected or copied for this increment.
+- CI: [run 51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS at the exact code revision above.
+- Scope: generic JSON artifact path and sandbox-only real-media path. This is not full Gate D/F/H acceptance.

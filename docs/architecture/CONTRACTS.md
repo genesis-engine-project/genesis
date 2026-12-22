@@ -2,7 +2,7 @@
 
 **Implementation:** `genesis_contracts_v01.py`  
 **Tests:** `test_genesis_contracts_v01.py`  
-**Status:** foundational structural contract library; integration across all subsystems remains open.
+**Status:** foundational contracts are exercised by GENESIS Core v0.9 generic and media integration paths; full cross-subsystem contract freeze remains open.
 
 ## Canonical causal chain
 
@@ -60,6 +60,20 @@ The validator checks record structure and independence identifiers; it does not 
 ## Event and history semantics
 
 The event hash chain detects accidental or partial modification when the chain head is trusted. The implementation explicitly reports `external_checkpoint: ABSENT`. A full-history rewrite remains possible without an independently held checkpoint.
+
+## GENESIS Core v0.9 integration boundary
+
+`genesis_core_v09.py` connects `Intent → Decree → Authority → Planning/DAG → Runtime → Hash-chained Events → Artifact Store → Independent Evidence → Witness → Release Gate`.
+
+- Decree is mandatory and fail-closed; its scope covers release and every required output.
+- Authority is checked separately; release requires explicit `execute` and `release` in the decision and policy.
+- Runtime outputs are accepted only after worker state, output contract and artifact registration pass.
+- The canonical journal is exclusive-created, append-only and fsyncs each event. State reconstruction requires Decree PASS as well as Authority PASS for RELEASE.
+- The Witness independently recomputes event and artifact hashes. For media, it independently hashes the exact final file and runs ffprobe; it does not reuse the producer QA verdict.
+- Evidence, Run Manifest, Release and State are persisted in an Evidence Bundle.
+- Release requires an external checkpoint writer/verifier binding run ID, event head, state hash and manifest hash.
+
+The media adapter is path-confined to a sandbox root but is not an OS process/network sandbox. Production mode is blocked while the pause is active. Automatic retries are disabled until independently verified `NOT_EXECUTED` evidence is integrated. Signature/key lifecycle and external checkpoint custody remain injected interfaces, not deployed services.
 
 ## Compatibility and migration
 

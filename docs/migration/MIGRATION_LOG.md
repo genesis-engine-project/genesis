@@ -59,3 +59,15 @@
 - Corrected it to the API-observed full blob SHA `d4b1ac95245743370d7763dab4f21fc07dd3356c`.
 - The validator correctly rejected the malformed pin; no validation rule was weakened.
 - New exact-head CI is required before this batch can be marked green.
+
+
+## 2026-12-22 — GENESIS Core v0.9 and real-media sandbox integration
+
+- Code revision: `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`.
+- Added Core orchestration: mandatory Decree/Authority preflight, DAG/Runtime integration, exclusive append-only hash-chained journal, durable Artifact Registry, Evidence Bundle, State reconstruction and fail-closed Release Gate.
+- Added independent event/artifact Witness and exact final-media SHA-256 + ffprobe verification.
+- Added sandbox-only media adapter; production mode is blocked and canonical production release remains HOLD.
+- Retry safety: nonzero automatic retries are blocked until independently verified `NOT_EXECUTED` evidence is integrated.
+- Full workflow [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) completed SUCCESS, including real ffmpeg synthetic-media tests.
+- No production material was processed or released. No source-account repository was modified. No donor was admitted.
+- Status: Gate D advanced to PARTIAL integrated execution; Gate F remains BLOCKED; Gate H remains NOT_RUN.

@@ -21,16 +21,16 @@
 
 | ID | Agreement | Current status | Evidence / gap |
 |---|---|---|---|
-| C-01 | One intent produces one real independently verified result | PARTIAL | `intent_runtime_v08.py`, `genesis_pipeline_v07.py`, `real_video_runtime_v08.py`; synthetic real-media CI exists, no completed real production run with full evidence |
+| C-01 | One intent produces one real independently verified result | PARTIAL | `genesis_core_v09.py` now connects Decree/Authority/DAG/Runtime/Events/Artifacts/Witness/Release; sandbox adapter creates and independently checks a real synthetic H.264/AAC master. Production pause remains active; no real project film released |
 | C-02 | Meaning/semantic core is central, but claims are evidence-tested | PARTIAL | Creative Discovery and narrative/event contracts exist; unified claim/meaning/evidence contract is not integrated |
 | C-03 | No universal fixed production chronology; branch/loop/revise/merge/revert | PARTIAL | `planner_v06.py` builds intent-specific DAGs; creative revision/branch merge model is not yet unified. Existing episode-specific order remains local |
 | C-04 | World practices are orientation, not authority | PARTIAL | Research documents cite practices; constitution now records the boundary; systematic source-to-decision provenance remains incomplete |
-| C-05 | Integrity survives transformation; changed bytes invalidate evidence | PARTIAL | SHA-256 artifact store and QA binding exist; cross-system invalidation and external checkpoints are not complete |
-| C-06 | Preserve causal memory and decision history | PARTIAL | JSONL journal and run manifest exist; durable cross-system memory and external anchoring are incomplete |
+| C-05 | Integrity survives transformation; changed bytes invalidate evidence | PARTIAL | Core Witness independently hashes the exact final media file and binds Evidence/Manifest to that digest; external checkpoints and cross-system invalidation remain open |
+| C-06 | Preserve causal memory and decision history | PARTIAL | Core writes exclusive append-only hash-chained events and persists Evidence Bundle, Run Manifest, Release and State; external anchor and cross-system memory remain open |
 | C-07 | Source account remains untouched | PASS for this workstream | No write operations were made to `rtynbirf`; ongoing enforcement requires audit |
 | C-08 | Only target repository is `genesis-engine-project/genesis` | PASS | Confirmed target and branch operations are scoped to this repository |
 | C-09 | No donor is preselected as the final core | PASS as a decision rule | Candidate set retained; comparative acceptance remains open |
-| C-10 | Autonomous gap discovery and safe worker admission | ABSENT | Operator-space experiments exist; no complete discover→build→sandbox→independent-admit worker lifecycle |
+| C-10 | Autonomous gap discovery and safe worker admission | PARTIAL | Worker admission contract and discovery experiments exist; full discover→build→OS-sandbox→independent-admit lifecycle remains absent |
 
 ## Migration stages and gates
 
@@ -39,8 +39,8 @@
 | 0 — Preserve | Full source inventory, default heads, branches/tags/releases/workflows, hashes, licenses | PARTIAL | `SOURCE_BASELINE.md` structurally validates 92 default heads. `tools/source_account_audit.py` and the read-only workflow now capture refs, releases, workflows, recent runs and recursive trees; first audit run 51149783681 is in progress. Dependency graph, secret scanning and file/dependency-level license audit remain open |
 | 1 — Discover | Capability registry, source lineage, real dependency/call graph, duplicates and alternatives | PARTIAL | AAPS-MI-005/007/008/013/017 and source role matrix are bounded studies, not a full 92-repository code/runtime audit |
 | 2 — Contract | Canonical Intent/Authority/Execution/Event/Artifact/Evidence/Release contracts; property tests | PARTIAL | `genesis_contracts_v01.py` and tests establish first contract primitives; integration, schemas and compatibility mappings remain |
-| 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | Target-native Decree verification, state reconstruction and failover-supervision contracts now have regression suites; runtime integration and donor admission remain open |
-| 4 — Integration | Positive/negative end-to-end paths, worker loss, unknown result, journal tampering, process recovery | PARTIAL | Existing runtime/distributed tests cover subsets; a single complete cross-layer fault-injection suite is absent |
+| 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | Core v0.9 composes Decree, Authority, DAG, Runtime, journal, artifacts, independent Witness and Release Gate; external checkpoint custody, key lifecycle and full process supervision remain open |
+| 4 — Integration | Positive/negative end-to-end paths, worker loss, unknown result, journal tampering, process recovery | PARTIAL | Generic Core and real-ffmpeg sandbox paths pass positive/negative integration tests; interruption/resume, process-kill recovery and multi-host recovery remain unproven |
 | 5 — Real production | Real artifact, technical + semantic + artistic QA, complete Evidence Bundle | BLOCKED / PARTIAL | Project-wide production pause is active; synthetic FFmpeg/FFprobe tests are not a real production artifact |
 | 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | ABSENT | No end-to-end self-expansion admission proof |
 | 7 — Parallel operation and switch | Compare old/new, verified rollback, independent acceptance, autonomy from source account | NOT_RUN | No accepted parallel-operation dossier or rollback drill |
@@ -130,3 +130,15 @@ The compact stages 0–7 in the earlier matrix map to these detailed gates: A–
 - Classification correction: `runtime-protocol` is a mathematical phase-transition model, not an operational execution runtime; removed it from CAP-RUNTIME source candidates and retained it as a research/model source.
 - Ledger comparison: NOUS has a full SHA-256 canonical-JSON chain and tamper/deletion tests; its trust anchor is Git history and signing is deferred.
 - No source repository was modified; no code was copied; no donor was admitted. Gate B remains PARTIAL.
+
+
+## Gate D implementation increment — integrated Core v0.9 (2026-12-22)
+
+- `genesis_core_v09.py` composes canonical Intent, mandatory Decree, separate Authority, intent-specific DAG, Runtime, hash-chained journal, persistent Artifact Registry, independent Witness, State reconstruction, Run Manifest and Release Gate.
+- `independent_witness_v01.py` independently recomputes event hashes and artifact content hashes; `verify_media_file` separately re-hashes the exact final file and checks streams/duration with ffprobe.
+- `execute_genesis_media` connects Core to `genesis_pipeline_v07.py`; it is restricted to sandbox mode and checks persistent paths under the supplied sandbox root.
+- Release requires execute/release scopes, valid injected signature verifiers, persistent artifact storage, PASS evidence and an external checkpoint receipt.
+- Automatic retry requests above zero are blocked until independently verified `NOT_EXECUTED` evidence is integrated.
+- Tests: `test_genesis_core_v09.py`, `test_genesis_core_media_v09.py`, `test_one_run_real_media_v07.py`, existing distributed/Witness suite.
+- Exact code revision: `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`; CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS. Media is synthetic test media; production release remains HOLD.
+- Gate D remains PARTIAL: production key lifecycle, external checkpoint backend, OS-level worker sandbox and controlled process-interruption restore proof remain open.

@@ -211,3 +211,19 @@ The agreed system-wide architecture and its implementation evidence are maintain
 - [Per-mechanism provenance](docs/provenance/index.md)
 
 These records distinguish existing implementation, observed runtime use, tests, independent evidence and unresolved limitations. A document or passing CI job alone does not close a migration gate.
+
+
+## GENESIS CORE v0.9 — one intent, one verified sandbox result
+
+`genesis_core_v09.py` connects mandatory Decree and Authority gates, intent-specific DAG planning, Runtime, hash-chained Events, persistent Artifacts, independent Witness and Release Gate.
+
+`execute_genesis_media(...)` connects the Core to the existing media pipeline. In sandbox mode it generates a real synthetic H.264/AAC master with ffmpeg, independently re-hashes the final file and checks it with ffprobe. Production mode is blocked while the project pause is active; the canonical production release remains HOLD.
+
+A release requires explicit execute/release scopes, injected signature verification, persistent artifact storage, PASS evidence and an external checkpoint adapter. Automatic retries are disabled until independently verified `NOT_EXECUTED` evidence is integrated.
+
+```bash
+python3 -m unittest -v test_genesis_core_v09
+python3 -m unittest -v test_genesis_core_media_v09  # requires ffmpeg + ffprobe
+```
+
+CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) passed at code revision `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`. Synthetic media is not a production film.

@@ -16,7 +16,9 @@
 | Visual statistical QA | `visual_qa_v09.py` | PRESENT; not aesthetic/semantic QA |
 | Operator witness | `witness_v05.py` | PRESENT; independence limited by shared imports |
 | Worker admission | `worker_admission_v01.py` | PRESENT; evaluates evidence and authority, but does not build or sandbox workers |
-| Canonical contract primitives | `genesis_contracts_v01.py` | FIRST IMPLEMENTATION in this change set; integration pending |
+| Canonical contract primitives | `genesis_contracts_v01.py` | FIRST IMPLEMENTATION; exercised by Core v0.9, full subsystem integration remains open |
+| GENESIS Core orchestrator | `genesis_core_v09.py` | IMPLEMENTED / PARTIAL; generic and sandbox-media end-to-end paths tested; external checkpoint and production release remain gated |
+| Independent artifact Witness | `independent_witness_v01.py` | IMPLEMENTED / PARTIAL; separate hash implementation and real-file ffprobe check; same process/trust domain, no independent checkpoint custody |
 
 ## Candidate mechanisms not yet admitted
 
