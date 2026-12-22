@@ -45,3 +45,8 @@
 `independent_witness_v01.py` now indexes PASS attestations by `artifact_id`, not only by content digest. Final release verification requires each manifest artifact to have one unique PASS evidence record binding the exact artifact ID, `artifact-integrity:<artifact_id>` claim, SHA-256, producer/verifier separation and the expected evidence identifier recomputed from run ID + artifact ID + digest + verifier ID. A matching digest from a different artifact identity is rejected. Input containers and manifest artifact references are validated before use.
 
 Regression coverage: `test_independent_witness_v01.py` exercises artifact substitution, digest/claim mutation, self-verification and missing identity fields. This is still an in-process verifier; it does not create independent host custody or an external checkpoint service.
+
+
+## Bounded visual evidence parsing
+
+`visual_qa_v09.parse_ppm` bounds input bytes and pixel geometry, handles LF/CRLF header separators, and requires the exact RGB payload length. Sampling parameters reject booleans, non-finite rates and invalid frame counts before invoking FFmpeg. Frame luminance statistics use streaming moments rather than allocating a Python float per pixel. This is a resource-safety improvement, not semantic or aesthetic QA.
