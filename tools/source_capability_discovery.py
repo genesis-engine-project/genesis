@@ -50,6 +50,15 @@ def load_ledger(path: Path) -> list[dict]:
 def build_discovery(records: list[dict]) -> dict:
     repositories = []
     domain_hits = {name: [] for name in DOMAINS}
+    blob_repositories = {}
+    for record in records:
+        repository_name = record["repository"].get("full_name", "UNKNOWN")
+        for entry in (record.get("tree") or {}).get("entries", []):
+            path = entry.get("path", "")
+            if entry.get("type") == "blob" and entry.get("sha") and (
+                Path(path).suffix.lower() in CODE_EXTENSIONS | SCHEMA_EXTENSIONS
+            ):
+                blob_repositories.setdefault(entry["sha"], set()).add(repository_name)
     for record in records:
         meta = record["repository"]
         full_name = meta.get("full_name", "UNKNOWN")
@@ -90,20 +99,37 @@ def build_discovery(records: list[dict]) -> dict:
                 if rx.search(Path(path).stem)
             ]
             if matches:
+                path_to_sha = {
+                    item.get("path"): item.get("sha")
+                    for item in entries if isinstance(item, dict)
+                }
+                unique_matches = [
+                    path for path in matches
+                    if len(blob_repositories.get(path_to_sha.get(path), set())) == 1
+                ]
+                shared_matches = [
+                    path for path in matches
+                    if len(blob_repositories.get(path_to_sha.get(path), set())) > 1
+                ]
                 repository_record["path_signals"][domain] = {
                     "count": len(matches),
-                    "examples": matches[:8],
+                    "unique_blob_count": len({path_to_sha.get(path) for path in unique_matches}),
+                    "shared_blob_count": len({path_to_sha.get(path) for path in shared_matches}),
+                    "unique_examples": unique_matches[:5],
+                    "shared_examples": shared_matches[:5],
                 }
                 domain_hits[domain].append({
                     "repository": full_name,
                     "head_sha": repository_record["head_sha"],
                     "match_count": len(matches),
-                    "examples": matches[:8],
+                    "unique_blob_count": len({path_to_sha.get(path) for path in unique_matches}),
+                    "shared_blob_count": len({path_to_sha.get(path) for path in shared_matches}),
+                    "examples": (unique_matches[:4] + shared_matches[:4])[:8],
                 })
         repositories.append(repository_record)
 
     ranked = {
-        domain: sorted(items, key=lambda x: (-x["match_count"], x["repository"]))
+        domain: sorted(items, key=lambda x: (-x["unique_blob_count"], -x["match_count"], x["repository"]))
         for domain, items in domain_hits.items()
     }
     return {
@@ -120,6 +146,7 @@ def build_discovery(records: list[dict]) -> dict:
             "tests and CI outcomes are not functionally assessed by this index",
             "source licenses and dependency obligations are not fully audited",
             "candidate rankings do not select or admit a donor implementation",
+            "shared blobs may be copied templates and require provenance/lineage resolution",
         ],
     }
 
