@@ -432,14 +432,34 @@ class ExecutionEngine:
         }
 
     def execute_with_recovery(self, planner: DAGPlanner, goal: GoalSpec,
-                              max_replans: int = 1, max_retries: int = 1,
+                              max_replans: int = 1, max_retries: int = 0,
                               max_cost: float = float("inf"),
                               max_parallel: int = 4,
                               initial_artifacts: dict[str, object] | None = None,
-                              approval_evidence: set[str] | None = None) -> dict:
-        """Execute, then exclude failed implementations and replan within a bounded loop."""
+                              approval_evidence: set[str] | None = None,
+                              failover_authorizations: list[dict] | None = None) -> dict:
+        """Replan only when every failed side-effecting attempt has exact NOT_EXECUTED proof.
+
+        Authorizations must be produced by the independent execution supervisor.
+        This method never infers non-execution from a worker exception or timeout.
+        """
         if max_replans < 0:
             raise ValueError("max_replans must be non-negative")
+        if max_retries != 0:
+            raise ValueError("recovery replanning requires max_retries=0; each attempt must be separately supervised")
+        authorization_by_task = {}
+        for authorization in failover_authorizations or []:
+            if not isinstance(authorization, dict):
+                raise ValueError("failover authorizations must be objects")
+            task_id = authorization.get("previous_worker_id")
+            if not isinstance(task_id, str) or not task_id or task_id in authorization_by_task:
+                raise ValueError("failover authorization worker binding is missing or duplicated")
+            if authorization.get("status") != "PASS" or authorization.get("decision") != "RETRY_ALLOWED":
+                raise ValueError(f"failover authorization for {task_id} is not RETRY_ALLOWED")
+            if authorization.get("next_attempt") != 2 or authorization.get("previous_attempt") != 1:
+                raise ValueError("only a single, independently supervised first attempt can be replanned")
+            authorization_by_task[task_id] = authorization
+
         seed = dict(initial_artifacts or {})
         self.artifacts.seed(seed)
         excluded: set[str] = set()
@@ -452,17 +472,28 @@ class ExecutionEngine:
                 max_cost=max_cost, max_parallel=max_parallel,
                 excluded_processes=excluded,
             )
-            run = self.execute(plan, max_retries=max_retries,
+            run = self.execute(plan, max_retries=0,
                                approval_evidence=approval_evidence)
             attempts.append({"plan": plan, "run": run, "excluded_processes": sorted(excluded)})
             if run["status"] == "ACCEPTED":
                 return {"status": "ACCEPTED", "attempts": attempts}
             failed = {
-                pid for pid, task in run.get("tasks", {}).items()
+                pid: task for pid, task in run.get("tasks", {}).items()
                 if task.get("status") == "FAILED"
             }
             if not failed or revision >= max_replans:
                 break
-            excluded |= failed
+            run_id = run.get("run_id")
+            for task_id, task in failed.items():
+                authorization = authorization_by_task.get(task_id)
+                if (authorization is None
+                        or authorization.get("execution_id") != run_id
+                        or authorization.get("previous_attempt") != task.get("attempts")):
+                    return {
+                        "status": "BLOCKED", "attempts": attempts,
+                        "reason": f"independent_NOT_EXECUTED_authorization_missing_or_mismatched:{task_id}",
+                        "retry_executed": False,
+                    }
+            excluded |= set(failed)
         final_status = attempts[-1]["run"]["status"] if attempts else "BLOCKED"
-        return {"status": final_status, "attempts": attempts}
+        return {"status": final_status, "attempts": attempts, "retry_executed": len(attempts) > 1}
