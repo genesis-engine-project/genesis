@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+import re
 import stat
 import tempfile
 from pathlib import Path
@@ -66,8 +68,17 @@ def register_isolated_worker(
         raise ValueError("trusted workspace_builder and command_builder are required")
     if not isinstance(output_name, str) or not output_name.strip():
         raise ValueError("output_name is required")
+    digest_pattern = re.compile(r"^[^\\s@]+@sha256:[0-9a-f]{64}$")
     if not isinstance(approved_images, (list, tuple)) or not approved_images:
         raise ValueError("an explicit approved image digest allowlist is required")
+    if any(not isinstance(item, str) or not digest_pattern.fullmatch(item) for item in approved_images):
+        raise ValueError("approved image allowlist contains a non-digest reference")
+    if image not in approved_images:
+        raise ValueError("selected image is not in the approved digest allowlist")
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError("worker version is required")
+    if not isinstance(require_outputs, bool):
+        raise TypeError("require_outputs must be boolean")
     if not isinstance(limits or {}, Mapping):
         raise TypeError("limits must be a mapping")
     allowed_limits = {"uid", "gid", "memory", "cpus", "pids_limit", "timeout_seconds", "stdout_limit"}
@@ -78,6 +89,18 @@ def register_isolated_worker(
     root = Path(output_root).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     fixed_limits = dict(limits or {})
+    policy = {
+        "caller_version": version, "image": image,
+        "approved_images": sorted(set(approved_images)),
+        "output_root": str(root), "limits": fixed_limits,
+        "require_outputs": require_outputs,
+    }
+    try:
+        policy_bytes = json.dumps(policy, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"sandbox policy must be JSON-serializable: {exc}") from exc
+    policy_sha256 = hashlib.sha256(policy_bytes).hexdigest()
+    effective_version = f"{version}+sha256:{policy_sha256}"
 
     def worker(inputs: dict) -> dict:
         if not isinstance(inputs, dict):
@@ -106,11 +129,12 @@ def register_isolated_worker(
         return {
             output_name: {
                 "schema": "genesis.isolated-worker-output.v0.1",
-                "status": "PASS",
+                "status": "PASS", "sandbox_policy_sha256": policy_sha256,
+                "worker_version": effective_version,
                 "output_dir": str(output_dir),
                 "execution": result,
                 "files": files,
             }
         }
 
-    registry.register(capability, worker, version=version)
+    registry.register(capability, worker, version=effective_version)

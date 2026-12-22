@@ -64,7 +64,7 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
         self.assertEqual(payload["status"], "PASS")
         self.assertEqual(payload["files"][0]["path"], "artifact.bin")
         self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"approved").hexdigest())
-        self.assertEqual(registry.version("isolated-cap"), "sandbox-1")
+        self.assertTrue(registry.version("isolated-cap").startswith("sandbox-1+sha256:"))
 
     def test_nonretryable_unknown_stops_runtime_retries_after_one_attempt(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -89,6 +89,26 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
         self.assertEqual(outcome["status"], "FAILED")
         self.assertEqual(outcome["attempts"], 1)
         self.assertIn("NonRetryableWorkerError", outcome["errors"][0])
+
+    def test_worker_version_fingerprint_changes_with_sandbox_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"; workspace.mkdir()
+            output_root = root / "outputs"; output_root.mkdir()
+            docker, _ = fake_docker(root)
+            first = WorkerRegistry()
+            second = WorkerRegistry()
+            other_image = "registry.example.invalid/genesis/worker@sha256:" + "b" * 64
+            common = dict(
+                workspace_builder=lambda inputs: workspace,
+                command_builder=lambda inputs, src, dst: ["python", "-c", "pass"],
+                output_root=output_root, output_name="result", docker_bin=str(docker),
+            )
+            register_isolated_worker(first, "isolated-cap", image=IMAGE,
+                                     approved_images=[IMAGE], version="v1", **common)
+            register_isolated_worker(second, "isolated-cap", image=other_image,
+                                     approved_images=[other_image], version="v1", **common)
+        self.assertNotEqual(first.version("isolated-cap"), second.version("isolated-cap"))
 
     def test_existing_capability_cannot_be_silently_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:
