@@ -205,6 +205,57 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(len(result["evidence"]), 2)
         self.assertEqual(verify_event_chain(result["events"])["status"], "PASS")
 
+    def test_semantic_compliance_counterexample_blocks_technically_valid_artifact(self):
+        semantic_intent = dict(INTENT, acceptance_criteria={"semantic_review_required": True})
+        def assessor(intent, expected_artifacts):
+            item = expected_artifacts["master"]
+            evidence_id = "semantic-evidence-counterexample-001"
+            evidence = {
+                "schema": "genesis.evidence", "schema_version": "0.1.0",
+                "evidence_id": evidence_id, "claim_id": "semantic-claim-counterexample-001",
+                "subject_ref": "artifact://" + item["artifact_id"],
+                "subject_sha256": item["content_sha256"],
+                "producer_id": item["producer_id"], "verifier_id": "independent-semantic-witness",
+                "method": "adversarial intent-to-artifact comparison",
+                "observed_at": "2026-12-22T12:00:00Z", "status": "PASS",
+                "raw_evidence_refs": ["review-record://counterexample/001"],
+            }
+            assessment = {
+                "schema": "genesis.semantic-assessment", "schema_version": "0.1.0",
+                "assessment_id": "semantic-assessment-counterexample-001",
+                "intent_id": intent["intent_id"], "intent_sha256": sha256_value(intent),
+                "reviewer_id": "independent-semantic-witness",
+                "method": "adversarial semantic comparison", "reviewed_at": "2026-12-22T12:00:00Z",
+                "status": "REJECTED",
+                "interpretation": {
+                    "statement": "The artifact is technically valid but violates the requested intent.",
+                    "assumptions": [], "constraints_preserved": [],
+                    "unresolved_ambiguities": [],
+                },
+                "claims": [{
+                    "claim_id": "semantic-claim-counterexample-001", "kind": "ARTIFACT_MEANING",
+                    "statement": "The produced artifact contradicts the original intent.",
+                    "status": "CONTRADICTED", "sequence": 1,
+                    "derived_from": ["intent:" + intent["intent_id"]],
+                    "evidence_refs": [evidence_id],
+                }],
+                "artifact_reviews": [{
+                    "output_name": "master", "artifact_id": item["artifact_id"],
+                    "sha256": item["content_sha256"], "verdict": "REJECTED",
+                    "claim_ids": ["semantic-claim-counterexample-001"],
+                    "evidence_refs": [evidence_id],
+                }],
+                "transformations": [], "contradictions": [],
+            }
+            return {"assessment": assessment, "evidence": [evidence]}
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp, intent=semantic_intent, semantic_assessor=assessor)
+        self.assertEqual(result["run"]["status"], "ACCEPTED")
+        self.assertEqual(result["semantic_verification"]["status"], "FAIL")
+        self.assertEqual(result["release"]["decision"], "HOLD")
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertNotEqual(result["witness"]["status"], "PASS")
+
     def test_missing_decree_blocks_before_any_worker_execution(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.execute(tmp, decree=None)
