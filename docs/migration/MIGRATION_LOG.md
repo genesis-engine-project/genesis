@@ -176,3 +176,9 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - Decision **DEC-RAT-20261223-01**: Constitution + Integrity Law **ADOPTED_AS_OPERATIONAL_BASELINE** on main.
 - Release policy remains **DENY** (REL-POL-1.0.0).
 - Branch protection: native API may be plan-blocked; manual main merge gate recorded.
+
+## 2026-12-23 — STREAM-0 registers terminal + event witness
+
+- STREAM0 open questions / checklist marked CLOSED (donors DEFERRED with metadata).
+- `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
+- Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
