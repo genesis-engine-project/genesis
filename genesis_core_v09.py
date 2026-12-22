@@ -350,9 +350,9 @@ def _blocked_run(
         "evidence": [], "state": state,
         "witness": witness, "blockers": blockers,
         "evidence_bundle_path": bundle_path,
-        "checkpoint_receipt": checkpoint_receipt,
-        "checkpoint_payload": checkpoint_payload,
-        "checkpoint_status": checkpoint_status,
+        "checkpoint_receipt": None,
+        "checkpoint_payload": None,
+        "checkpoint_status": "ABSENT",
         "journal_checkpoint_status": journal.checkpoint_status,
     }
 
@@ -688,6 +688,10 @@ def execute_genesis(
         "state": state,
         "witness": witness,
         "blockers": blockers,
+        "checkpoint_receipt": checkpoint_receipt,
+        "checkpoint_payload": checkpoint_payload,
+        "checkpoint_status": checkpoint_status,
+        "journal_checkpoint_status": journal.checkpoint_status,
         "decree": decree_result,
         "authority": authority_result,
         "evidence_bundle_path": bundle_path,
