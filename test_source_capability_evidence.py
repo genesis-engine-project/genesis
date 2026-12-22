@@ -21,7 +21,8 @@ class SourceCapabilityEvidenceTests(unittest.TestCase):
         self.assertEqual(result["structural_status"], "PASS", result["errors"])
         self.assertEqual(result["record_count"], 19)
         self.assertEqual(result["unique_ids"], 19)
-        self.assertGreaterEqual(result["source_blob_pin_count"], 60)\n        self.assertGreaterEqual(result["source_commit_pin_count"], 19)
+        self.assertGreaterEqual(result["source_blob_pin_count"], 60)
+        self.assertGreaterEqual(result["source_commit_pin_count"], 19)
         self.assertGreaterEqual(result["registry_referenced_ids"], 19)
         self.assertEqual(result["scope_status"], "PARTIAL")
 
@@ -56,7 +57,8 @@ class SourceCapabilityEvidenceTests(unittest.TestCase):
     def test_scope_never_claims_full_audit(self):
         result = validate_source_evidence(self.evidence, self.registry, ROOT)
         self.assertEqual(result["scope_status"], "PARTIAL")
-        self.assertIn("does not prove source behavior", result["scope_note"])\n        self.assertIn("does not retrieve remote Git objects", result["scope_note"])
+        self.assertIn("does not prove source behavior", result["scope_note"])
+        self.assertIn("does not retrieve remote Git objects", result["scope_note"])
 
 
 if __name__ == "__main__":
