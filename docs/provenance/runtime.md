@@ -57,3 +57,8 @@
 ### Content-addressed binary publication
 
 `register_isolated_worker(..., artifact_store=BinaryArtifactStore(...))` publishes each sandbox output file through the existing v0.7 content-addressed media store. The adapter checks the store descriptor SHA-256 against its independently generated output manifest and returns both records. This is additive to the existing media boundary; it does not duplicate the store implementation. The store is optional for compatibility, so deployments that omit it retain only the external output directory and must not claim durable custody.
+
+
+## Run-scoped final artifact attribution
+
+`intent_runtime_v08.execute_intent` now consumes the artifact snapshot captured inside the completed runtime result. It does not re-read a shared mutable registry after execution, preventing a concurrent run from publishing a newer artifact under the same output name and having that foreign artifact attributed to the current intent.
