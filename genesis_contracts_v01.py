@@ -473,6 +473,7 @@ def build_event(*, run_id: str, sequence: int, kind: str, actor: str,
     body = {
         "schema": EVENT_SCHEMA,
         "schema_version": SCHEMA_VERSION,
+        "event_id": f"{run_id}:{sequence}",
         "run_id": run_id,
         "sequence": sequence,
         "kind": kind,
@@ -493,13 +494,7 @@ def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
     for index, event in enumerate(events):
         if not isinstance(event, Mapping):
             return {"status": Status.FAIL.value, "index": index, "reason": "event_not_object"}
-        body = {key: event.get(key) for key in (
-            "schema", "schema_version", "run_id", "sequence", "kind", "actor",
-            "occurred_at", "payload", "previous_event_hash",
-        )}
-        if event.get("schema") != EVENT_SCHEMA or event.get("schema_version") != SCHEMA_VERSION:
-            return {"status": Status.FAIL.value, "index": index, "reason": "schema_mismatch"}
-        if event.get("sequence") != index:
+        if event.get("sequence") != index or isinstance(event.get("sequence"), bool):
             return {"status": Status.FAIL.value, "index": index, "reason": "sequence_gap"}
         if not isinstance(event.get("run_id"), str) or not event.get("run_id").strip():
             return {"status": Status.FAIL.value, "index": index, "reason": "run_id_missing"}
@@ -509,7 +504,23 @@ def verify_event_chain(events: list[Mapping[str, Any]]) -> dict:
             return {"status": Status.FAIL.value, "index": index, "reason": "run_id_mismatch"}
         if event.get("previous_event_hash") != previous:
             return {"status": Status.FAIL.value, "index": index, "reason": "chain_link_mismatch"}
-        if event.get("event_hash") != sha256_value(body):
+        try:
+            expected = build_event(
+                run_id=event["run_id"],
+                sequence=event["sequence"],
+                kind=event["kind"],
+                actor=event["actor"],
+                occurred_at=event["occurred_at"],
+                payload=event["payload"],
+                previous_event_hash=event.get("previous_event_hash"),
+            )
+        except (KeyError, TypeError, ValueError):
+            return {"status": Status.FAIL.value, "index": index, "reason": "event_invalid"}
+        if event.get("event_id") != expected["event_id"]:
+            return {"status": Status.FAIL.value, "index": index, "reason": "event_id_mismatch"}
+        if event.get("schema") != EVENT_SCHEMA or event.get("schema_version") != SCHEMA_VERSION:
+            return {"status": Status.FAIL.value, "index": index, "reason": "schema_mismatch"}
+        if event.get("event_hash") != expected["event_hash"]:
             return {"status": Status.FAIL.value, "index": index, "reason": "event_hash_mismatch"}
         previous = event["event_hash"]
     return {
