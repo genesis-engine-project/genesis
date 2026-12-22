@@ -64,15 +64,17 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
                 docker_bin=str(docker), version="sandbox-1", artifact_store=artifact_store,
             )
             result = registry.get("isolated-cap")({"request": "run"})
-        payload = result["result"]
-        self.assertEqual(payload["status"], "PASS")
-        self.assertEqual(payload["files"][0]["path"], "artifact.bin")
-        self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"approved").hexdigest())
-        self.assertEqual(len(payload["binary_artifacts"]), 1)
-        self.assertTrue(artifact_store.verify(payload["binary_artifacts"][0]))
-        self.assertEqual(artifact_store.resolve(payload["binary_artifacts"][0]).read_bytes(), b"approved")
-        self.assertTrue(registry.version("isolated-cap").startswith("sandbox-1+sha256:"))
-        self.assertFalse(registry.get("isolated-cap").cacheable)
+            payload = result["result"]
+            self.assertEqual(payload["status"], "PASS")
+            self.assertEqual(payload["files"][0]["path"], "artifact.bin")
+            self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"approved").hexdigest())
+            self.assertEqual(len(payload["binary_artifacts"]), 1)
+            # Verify while the temporary store is still alive; its directory is
+            # intentionally scoped to this test and is removed on context exit.
+            self.assertTrue(artifact_store.verify(payload["binary_artifacts"][0]))
+            self.assertEqual(artifact_store.resolve(payload["binary_artifacts"][0]).read_bytes(), b"approved")
+            self.assertTrue(registry.version("isolated-cap").startswith("sandbox-1+sha256:"))
+            self.assertFalse(registry.get("isolated-cap").cacheable)
 
     def test_nonretryable_unknown_stops_runtime_retries_after_one_attempt(self):
         with tempfile.TemporaryDirectory() as tmp:
