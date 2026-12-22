@@ -479,6 +479,7 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
         # 4 red pixels (luma 54.213) + 4 green pixels (luma 182.376)
         self.assertAlmostEqual(metrics["mean_luma"], 118.294, delta=0.01)
 
+    @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
     def test_moving_picture_passes_black_and_flat_fail(self):
         from visual_qa_v09 import verify_visual
         with tempfile.TemporaryDirectory() as tmp:
@@ -508,6 +509,7 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
                 for item in invalid["failures"]
             ))
 
+    @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
     def test_end_to_end_distributed_pipeline_with_visual_qa_and_release(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
