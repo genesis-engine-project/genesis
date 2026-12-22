@@ -129,6 +129,108 @@ def master_filename(cfg: dict) -> str:
     return name
 
 
+def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
+    """Validate an episode contract before any stage can mutate production files."""
+    import math
+    import re
+
+    if not isinstance(cfg, dict) or cfg.get("schema") != "genesis-episode-contract":
+        raise ValueError("unsupported episode contract schema")
+    episode_dir = cfg.get("episode_dir")
+    if not isinstance(episode_dir, str) or not re.fullmatch(r"ep[0-9]{3,}", episode_dir):
+        raise ValueError("episode_dir must match epNNN and cannot contain path components")
+    episode_no = cfg.get("episode_no")
+    if isinstance(episode_no, bool) or not isinstance(episode_no, int) or episode_no < 1:
+        raise ValueError("episode_no must be a positive integer")
+    if episode_dir != f"ep{episode_no:03d}":
+        raise ValueError("episode_dir and episode_no disagree")
+    duration = cfg.get("duration_s")
+    if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
+        raise ValueError("duration_s must be finite and positive")
+    master_filename(cfg)
+
+    art = cfg.get("art")
+    if not isinstance(art, list) or not art:
+        raise ValueError("art must be a non-empty list")
+    art_ids = set()
+    for index, item in enumerate(art):
+        if not isinstance(item, dict):
+            raise ValueError(f"art[{index}] must be an object")
+        name, spec = item.get("file"), item.get("spec")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
+            raise ValueError(f"art[{index}].file must be a safe asset identifier")
+        if name in art_ids:
+            raise ValueError(f"duplicate art identifier: {name}")
+        art_ids.add(name)
+        if not isinstance(spec, dict) or not isinstance(spec.get("composition"), str) or not spec["composition"].strip():
+            raise ValueError(f"art[{index}].spec.composition is required")
+        cast = spec.get("cast", [])
+        if not isinstance(cast, list) or any(person not in CHAR_PROMPTS for person in cast):
+            raise ValueError(f"art[{index}].spec.cast contains an unknown character")
+
+    scenes = cfg.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        raise ValueError("scenes must be a non-empty list")
+    for index, scene in enumerate(scenes):
+        if not isinstance(scene, dict):
+            raise ValueError(f"scenes[{index}] must be an object")
+        if scene.get("art") not in art_ids and scene.get("art") != "brand_card":
+            raise ValueError(f"scenes[{index}] references unknown art: {scene.get('art')!r}")
+        span = scene.get("span")
+        if isinstance(span, bool) or not isinstance(span, (int, float)) or not math.isfinite(span) or span <= 0:
+            raise ValueError(f"scenes[{index}].span must be finite and positive")
+        if not isinstance(scene.get("name"), str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", scene["name"]):
+            raise ValueError(f"scenes[{index}].name must be a safe identifier")
+        if scene.get("chip") is not None and not isinstance(scene.get("chip"), str):
+            raise ValueError(f"scenes[{index}].chip must be a string or null")
+
+    audio_items = []
+    for group in ("dubs", "sfx", "beds"):
+        entries = cfg.get(group, [])
+        if not isinstance(entries, list):
+            raise ValueError(f"{group} must be a list")
+        for index, item in enumerate(entries):
+            if not isinstance(item, dict) or not isinstance(item.get("file"), str):
+                raise ValueError(f"{group}[{index}].file is required")
+            rel = Path(item["file"])
+            if rel.is_absolute() or ".." in rel.parts:
+                raise ValueError(f"{group}[{index}].file must stay inside production root")
+            audio_items.append(item["file"])
+    jingle = cfg.get("jingle")
+    if jingle:
+        if not isinstance(jingle, dict) or not isinstance(jingle.get("file"), str):
+            raise ValueError("jingle.file is required")
+        rel = Path(jingle["file"])
+        if rel.is_absolute() or ".." in rel.parts:
+            raise ValueError("jingle.file must stay inside production root")
+        audio_items.append(jingle["file"])
+
+    shorts = cfg.get("shorts", {})
+    if not isinstance(shorts, dict):
+        raise ValueError("shorts must be an object")
+    for key in ("hook_s", "discovery_from_s", "discovery_s"):
+        value = shorts.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"shorts.{key} must be finite numeric")
+    if shorts["hook_s"] <= 0 or shorts["discovery_from_s"] < 0 or shorts["discovery_s"] <= 0:
+        raise ValueError("shorts windows must be positive and start non-negative")
+    if shorts["hook_s"] > duration or shorts["discovery_from_s"] + shorts["discovery_s"] > duration + 0.02:
+        raise ValueError("shorts windows exceed episode duration")
+
+    missing = []
+    if check_inputs:
+        for relative in audio_items:
+            path = APO / relative
+            if not path.is_file() or path.stat().st_size <= 44:
+                missing.append(relative)
+    if missing:
+        raise FileNotFoundError("missing or empty production audio inputs: " + ", ".join(missing))
+    return {"episode": cfg.get("episode"), "episode_dir": episode_dir,
+            "duration_s": float(duration), "art_count": len(art),
+            "scene_count": len(scenes), "audio_input_count": len(audio_items),
+            "missing_audio_inputs": missing, "status": "READY"}
+
+
 def z_ai_image(prompt: str, out: Path, size: str = "1344x768", retries: int = 3) -> None:
     """Генерация ключевого кадра через платформенный T2I. W6: фикс. ретраи."""
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -818,11 +920,16 @@ def stage_verify(cfg: dict, mode: str) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Real Video Engine «А ПОЧЕМУ?»")
     ap.add_argument("config", type=Path)
-    ap.add_argument("--stage", required=True, choices=["art", "mix", "assemble", "package", "verify", "all"])
+    ap.add_argument("--stage", required=True, choices=["preflight", "art", "mix", "assemble", "package", "verify", "all"])
     ap.add_argument("--mode", default="master", choices=["animatic", "master"])
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     cfg = json.loads(a.config.read_text(encoding="utf-8"))
+    preflight = validate_contract(cfg, check_inputs=a.stage in ("mix", "assemble", "package", "all"))
+    if a.stage == "preflight":
+        print("[preflight] " + json.dumps(preflight, ensure_ascii=False, indent=2))
+        return
+    print("[preflight] contract valid: " + cfg["episode_dir"])
     if a.stage in ("art", "all"):
         stage_art(cfg, a.force)
     if a.stage in ("assemble", "all"):
