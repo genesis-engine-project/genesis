@@ -19,3 +19,4 @@
 - No write operation to `rtynbirf` is authorized by this log.
 | 2026-12-22 | Read-only full source-account audit tool and workflow added | `tools/source_account_audit.py` + `.github/workflows/source-account-audit.yml` | Workflow run `51149783681`; output artifact will contain repository ledger, tree manifest and summary | IN PROGRESS |
 | 2026-12-22 | Canonical contract set expanded | `genesis_contracts_v01.py` | Added Plan DAG, Execution, State, Capability, Run Manifest and Release validators; event IDs now bound into event hashes | IMPLEMENTED IN BRANCH; CI pending |
+| 2026-12-22 | Target-home governance files inspected | `CODEOWNERS`, `.github/CODEOWNERS`, `.github/workflows/apo-chemu-agent-pr-gate.yml` | Owner assignment and agent PR gate exist; branch protection/rulesets and environments were not verified through the available read interface | PARTIAL |
