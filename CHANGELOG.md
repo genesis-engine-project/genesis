@@ -175,3 +175,4 @@
 
 - Preserved the canonical attached `РЕПО(1).txt` plan v1.0 in `docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md`, recording the exact source SHA-256 and size; historical root `REPO.txt` remains untouched.
 - Added a read-only GitHub source-account audit tool and workflow to capture branches, tags, releases, workflows, recent Actions runs, recursive trees, dependency-manifest paths, submodules and Git LFS markers for all 92 repositories.
+- Expanded canonical contracts v0.1 to cover Plan DAG, Execution, State, Capability, Run Manifest and Release, and bound deterministic event IDs into event hashes.
