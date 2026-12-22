@@ -153,10 +153,15 @@ def load_wav(path: Path) -> np.ndarray:
     with wave.open(str(path), "rb") as w:
         rate, nch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
         raw = w.readframes(w.getnframes())
-    assert sw == 2, f"16-bit PCM ожидается: {path}"
+    if sw != 2:
+        raise ValueError(f"16-bit PCM expected, got {sw * 8}-bit audio: {path}")
+    if rate <= 0 or nch <= 0 or not raw or len(raw) % (sw * nch):
+        raise ValueError(f"invalid or empty PCM WAV stream: {path}")
     data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
     if nch > 1:
         data = data.reshape(-1, nch).mean(axis=1)
+    if not len(data) or not np.isfinite(data).all():
+        raise ValueError(f"audio contains no usable finite samples: {path}")
     if rate != SR:
         t_old = np.arange(len(data), dtype=np.float64) / rate
         t_new = np.arange(int(len(data) * SR / rate), dtype=np.float64) / SR
@@ -239,36 +244,71 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
 # ================================================================ СТАДИЯ MIX (только утверждённые G4-фонограммы)
 
 def stage_mix(cfg: dict, mode: str) -> Path:
-    total = int(round(cfg["duration_s"] * SR))
+    duration_s = float(cfg["duration_s"])
+    if not np.isfinite(duration_s) or duration_s <= 0:
+        raise ValueError(f"duration_s must be finite and positive, got {duration_s!r}")
+    total = int(round(duration_s * SR))
     tracks = {k: np.zeros(total, dtype=np.float32) for k in ("dialogue", "effects", "music")}
 
-    for d in cfg["dubs"]:
+    def checked_window(label: str, start: float, length: float, gain: float) -> None:
+        if not np.isfinite(start) or not np.isfinite(length) or not np.isfinite(gain):
+            raise ValueError(f"{label}: start, duration and gain must be finite")
+        if start < 0 or length <= 0 or start + length > duration_s + 0.02:
+            raise ValueError(
+                f"{label}: audio window [{start:.3f}, {start + length:.3f}]s "
+                f"falls outside episode duration {duration_s:.3f}s"
+            )
+
+    for index, d in enumerate(cfg["dubs"]):
         data = load_wav(APO / d["file"])
-        place(tracks["dialogue"], data, d["at_s"], d.get("gain", 1.0))
-        print(f"[mix] {Path(d['file']).name} @ {d['at_s']:.2f}s ({len(data)/SR:.2f}s)")
-    for s in cfg["sfx"]:
+        at = float(d["at_s"])
+        gain = float(d.get("gain", 1.0))
+        declared = float(d.get("dur_s", len(data) / SR))
+        checked_window(f"dialogue[{index}] {d['file']}", at, declared, gain)
+        if abs(len(data) / SR - declared) > 0.25:
+            raise ValueError(
+                f"dialogue[{index}] duration mismatch: contract={declared:.3f}s, "
+                f"source={len(data) / SR:.3f}s ({d['file']})"
+            )
+        place(tracks["dialogue"], data, at, gain)
+        print(f"[mix] {Path(d['file']).name} @ {at:.2f}s ({len(data)/SR:.2f}s)")
+    for index, s in enumerate(cfg["sfx"]):
         data = load_wav(APO / s["file"])
+        at = float(s["at_s"])
+        gain = float(s.get("gain", 0.6))
+        checked_window(f"sfx[{index}] {s['file']}", at, len(data) / SR, gain)
         if s.get("fade_out"):
-            k = int(s["fade_out"] * SR)
-            if k < len(data):
+            fade = float(s["fade_out"])
+            if not np.isfinite(fade) or fade < 0:
+                raise ValueError(f"sfx[{index}] fade_out must be finite and non-negative")
+            k = min(int(fade * SR), len(data))
+            if k:
                 data = data.copy()
                 data[-k:] *= np.linspace(1, 0, k, dtype=np.float32)
-        place(tracks["effects"], data, s["at_s"], s.get("gain", 0.6))
-        print(f"[mix] sfx {Path(s['file']).name} @ {s['at_s']:.2f}s g={s.get('gain', 0.6)}")
-    for b in cfg.get("beds", []):
+        place(tracks["effects"], data, at, gain)
+        print(f"[mix] sfx {Path(s['file']).name} @ {at:.2f}s g={gain}")
+    for index, b in enumerate(cfg.get("beds", [])):
         data = load_wav(APO / b["file"])
-        t = b["from_s"]
-        while t < b["to_s"] - 0.5:
-            span = min(len(data) / SR, b["to_s"] - t)
-            place(tracks["music"], data[:int(span * SR)], t, b.get("gain", 0.28),
-                  fade_in=1.2 if t == b["from_s"] else 0.4,
-                  fade_out=1.5 if t + len(data) / SR >= b["to_s"] else 0.4)
-            t += len(data) / SR
-        print(f"[mix] bed {Path(b['file']).name} {b['from_s']}-{b['to_s']}s g={b.get('gain')}")
+        start, end = float(b["from_s"]), float(b["to_s"])
+        gain = float(b.get("gain", 0.28))
+        checked_window(f"bed[{index}] {b['file']}", start, end - start, gain)
+        cursor = start
+        while cursor < end - 1e-9:
+            remaining = end - cursor
+            count = min(len(data), max(1, int(round(remaining * SR))))
+            chunk = data[:count]
+            place(tracks["music"], chunk, cursor, gain,
+                  fade_in=1.2 if cursor == start else 0.4,
+                  fade_out=1.5 if count < len(data) or cursor + count / SR >= end else 0.4)
+            cursor += count / SR
+        print(f"[mix] bed {Path(b['file']).name} {start}-{end}s g={gain}")
     j = cfg.get("jingle")
     if j:
-        place(tracks["effects"], load_wav(APO / j["file"]), j["at_s"], j.get("gain", 0.85))
-        print(f"[mix] jingle @ {j['at_s']}s")
+        data = load_wav(APO / j["file"])
+        at, gain = float(j["at_s"]), float(j.get("gain", 0.85))
+        checked_window(f"jingle {j['file']}", at, len(data) / SR, gain)
+        place(tracks["effects"], data, at, gain)
+        print(f"[mix] jingle @ {at}s")
 
     mix = norm_peak(tracks["dialogue"] + tracks["effects"] + tracks["music"])
     if mode == "animatic":
