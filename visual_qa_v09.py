@@ -21,7 +21,6 @@ Verdicts: PASS / FAIL. stdlib only (ffmpeg/ffprobe are external commands).
 from __future__ import annotations
 
 import math
-import statistics
 import subprocess
 import tempfile
 from pathlib import Path
@@ -89,18 +88,25 @@ def parse_ppm(path: str | Path) -> tuple[int, int, bytes]:
 def frame_metrics(pixels: bytes) -> dict:
     """Luminance statistics of one RGB frame (8-bit scale)."""
     n = len(pixels) // 3
-    if n == 0:
-        raise ValueError("empty frame")
-    luma = []
+    if n == 0 or len(pixels) % 3:
+        raise ValueError("empty or malformed RGB frame")
+    # Streaming moments avoid allocating one Python float per pixel; 4K
+    # frames remain bounded by the raw RGB buffer rather than list overhead.
+    total = total_sq = 0.0
+    minimum, maximum = float("inf"), float("-inf")
     for i in range(0, len(pixels), 3):
         r, g, b = pixels[i], pixels[i + 1], pixels[i + 2]
-        luma.append(0.2126 * r + 0.7152 * g + 0.0722 * b)
-    mean = sum(luma) / n
+        value = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        total += value
+        total_sq += value * value
+        minimum, maximum = min(minimum, value), max(maximum, value)
+    mean = total / n
+    variance = max(0.0, total_sq / n - mean * mean)
     return {
         "mean_luma": round(mean, 3),
-        "stddev_luma": round(statistics.pstdev(luma), 3) if n > 1 else 0.0,
-        "min_luma": round(min(luma), 3),
-        "max_luma": round(max(luma), 3),
+        "stddev_luma": round(math.sqrt(variance), 3),
+        "min_luma": round(minimum, 3),
+        "max_luma": round(maximum, 3),
     }
 
 
