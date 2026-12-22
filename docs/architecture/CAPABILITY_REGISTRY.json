@@ -39,6 +39,10 @@
       "provenance": "docs/provenance/intent.md",
       "limitations": [
         "canonical contract adapter not yet wired through all runtime entry points"
+      ],
+      "source_evidence_ids": [
+        "SRC-DECREE-RUNTIME-001",
+        "SRC-PRODUCTION-GENESIS-001"
       ]
     },
     {
@@ -64,6 +68,9 @@
       "limitations": [
         "legacy approval strings are not authenticated signatures",
         "trusted key policy and revocation are not implemented"
+      ],
+      "source_evidence_ids": [
+        "SRC-DECREE-RUNTIME-001"
       ]
     },
     {
@@ -88,6 +95,10 @@
       "provenance": "docs/provenance/runtime.md",
       "limitations": [
         "distributed execution is on one shared filesystem; multi-host behavior not demonstrated"
+      ],
+      "source_evidence_ids": [
+        "SRC-DECREE-RUNTIME-001",
+        "SRC-PRODUCTION-GENESIS-001"
       ]
     },
     {
@@ -113,6 +124,10 @@
       "provenance": "docs/provenance/organism.md",
       "limitations": [
         "no independent external checkpoint; no unified cross-system memory model"
+      ],
+      "source_evidence_ids": [
+        "SRC-ORGANISM-COMMONS-001",
+        "SRC-WITNESS-NEMOY-001"
       ]
     },
     {
@@ -139,6 +154,9 @@
       "provenance": "docs/provenance/orchestration.md",
       "limitations": [
         "worker discovery and admission not implemented; COMMONS adapter is read-only"
+      ],
+      "source_evidence_ids": [
+        "SRC-ORGANISM-COMMONS-001"
       ]
     },
     {
@@ -162,6 +180,9 @@
       "provenance": "docs/provenance/production.md",
       "limitations": [
         "project-wide pause blocks real production; synthetic test media is not a finished film"
+      ],
+      "source_evidence_ids": [
+        "SRC-PRODUCTION-GENESIS-001"
       ]
     },
     {
@@ -190,6 +211,10 @@
       "provenance": "docs/provenance/witness.md",
       "limitations": [
         "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review"
+      ],
+      "source_evidence_ids": [
+        "SRC-WITNESS-NEMOY-001",
+        "SRC-INTEGRITY-CELL-RS-001"
       ]
     },
     {
@@ -231,6 +256,9 @@
       "provenance": "docs/provenance/supervisor.md",
       "limitations": [
         "source candidates not admitted or compared"
+      ],
+      "source_evidence_ids": [
+        "SRC-SUPERVISOR-AGRYP-001"
       ]
     },
     {
@@ -258,5 +286,6 @@
         "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle"
       ]
     }
-  ]
+  ],
+  "source_evidence_register": "docs/migration/SOURCE_CAPABILITY_EVIDENCE.json"
 }
