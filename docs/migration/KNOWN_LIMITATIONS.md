@@ -61,3 +61,6 @@ These findings are discovery evidence only. They do not authorize copying or adm
 | L-42 | Attached `РЕПО.txt` (1,030,566 bytes) differs from repository-root `REPO.txt` (554,691 characters) | PARTIAL | Perform byte-preserving source sync and verify exact digest; do not silently substitute either file |
 
 | L-43 | The isolated-worker adapter can publish outputs to the existing content-addressed media store, but the store is optional and no retention/GC or replication policy is enforced by the adapter | PARTIAL / NOT ADMITTED | Require the store for admitted production workers; define retention/GC, replication and downstream re-verification; real Docker daemon and approved image acceptance still required |
+
+
+| L-29 | Host OS-process supervisor is a local lifecycle adapter only; a restarted supervisor cannot reattach to or reap an existing child, and invocation hashes are unkeyed | PARTIAL | Deploy a separately controlled host service/process manager, add authenticated external checkpoint custody, and prove restart/reattach/kill/recovery with fault injection before claiming production supervision |
