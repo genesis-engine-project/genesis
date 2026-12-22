@@ -30,6 +30,29 @@ class EventChainSchemaBoundaryTests(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["reason"], "event_field_set_mismatch")
 
+    def test_event_timestamp_without_timezone_is_rejected(self):
+        event = self.make_event()
+        event["occurred_at"] = "2026-12-22T12:00:00"
+        body = {key: value for key, value in event.items() if key != "event_hash"}
+        event["event_hash"] = _digest(body)
+        result = verify_event_chain([event])
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "event_timestamp_invalid")
+
+    def test_event_timestamp_regression_is_rejected_even_with_valid_hashes(self):
+        first = self.make_event()
+        second_body = {
+            "schema": "genesis.event", "schema_version": SCHEMA_VERSION,
+            "event_id": "run-1:1", "run_id": "run-1", "sequence": 1,
+            "kind": "ARTIFACT_CREATED", "actor": "worker",
+            "occurred_at": "2026-12-22T11:59:59Z", "payload": {},
+            "previous_event_hash": first["event_hash"],
+        }
+        second = {**second_body, "event_hash": _digest(second_body)}
+        result = verify_event_chain([first, second])
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "event_timestamp_regression")
+
     def test_event_with_empty_actor_is_rejected(self):
         event = self.make_event()
         event["actor"] = ""
