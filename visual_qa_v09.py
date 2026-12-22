@@ -78,7 +78,7 @@ def parse_ppm(path: str | Path) -> tuple[int, int, bytes]:
     if pos >= len(data) or not data[pos:pos + 1].isspace():
         raise ValueError("PPM maxval must be followed by whitespace")
     separator = data[pos:pos + 2]
-    pos += 2 if separator == b"\\r\\n" else 1
+    pos += 2 if separator == b"\r\n" else 1
     expected = width * height * 3
     pixels = data[pos:]
     if len(pixels) != expected:
