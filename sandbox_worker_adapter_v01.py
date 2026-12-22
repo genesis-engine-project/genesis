@@ -95,6 +95,14 @@ def register_isolated_worker(
         raise TypeError("artifact_store must implement put_file")
     store_root = str(Path(artifact_store.root).resolve()) if artifact_store is not None else None
     fixed_limits = dict(limits or {})
+    # Bind the default container identity to the non-root host runner identity.
+    # Otherwise tempfile.mkdtemp() creates owner-only output directories that
+    # UID 65532 cannot write, and private workspaces may be unreadable. Callers
+    # can still supply an explicit least-privilege uid/gid in limits.
+    host_uid = os.getuid() if callable(getattr(os, "getuid", None)) else 0
+    host_gid = os.getgid() if callable(getattr(os, "getgid", None)) else 0
+    fixed_limits.setdefault("uid", host_uid if host_uid > 0 else 65532)
+    fixed_limits.setdefault("gid", host_gid if host_gid > 0 else 65532)
     policy = {
         "caller_version": version, "image": image,
         "approved_images": sorted(set(approved_images)),
