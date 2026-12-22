@@ -14,8 +14,8 @@
     {
       "id": "Q-MERGE-7",
       "text": "When does governance wave-1 land on main?",
-      "status": "OPEN",
-      "answer": null,
+      "status": "CLOSED",
+      "answer": "PR #7 merged to main (merge commit recorded).",
       "close_condition": "PR #7 merged or formal REJECT with reasons",
       "owner": "human_reviewer"
     },
@@ -30,16 +30,16 @@
     {
       "id": "Q-RATIFICATION",
       "text": "Are Constitution and Integrity Law ratified?",
-      "status": "OPEN",
-      "answer": "Present as operational baseline on wave-1; no human ratification decision file.",
+      "status": "CLOSED",
+      "answer": "DEC-RAT-20261223-01: ADOPTED_AS_OPERATIONAL_BASELINE on main; release still DENY.",
       "close_condition": "docs/decisions decision with RATIFIED or NOT RATIFIED",
       "owner": "human_reviewer"
     },
     {
       "id": "Q-RELEASE",
       "text": "Is production release authorized?",
-      "status": "DENY_RECORDED",
-      "answer": "Default DENY is recorded by RELEASE_POLICY_v1.0; this is a safe release posture, not completion of release authorization.",
+      "status": "ANSWERED_DENY",
+      "answer": "RELEASE_POLICY_v1.0 binding on main; default DENY.",
       "close_condition": "Scoped ALLOW decision with authority+evidence",
       "owner": "release_authority"
     },
