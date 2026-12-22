@@ -41,3 +41,10 @@
 - Recovery replay is tested against completed and synthetic interrupted journals; controlled OS-process kill/restart and continuation of a real media run remain unproven.
 - Semantic, editorial, rights and aesthetic QA are not implemented by the technical Witness.
 - Production release remains HOLD while the project pause is active.
+
+
+## Conditional semantic release gate
+
+When the canonical Intent declares `acceptance_criteria.semantic_review_required=true`, Core v0.9 requires an independent semantic assessment bound to every required final artifact. The assessment and its verification result are preserved in the Evidence Bundle and journal. Missing, invalid, unknown, inconclusive or rejected assessment cannot authorize release. The gate is conditional: Intent without this requirement does not silently acquire a new semantic policy.
+
+The gate does not replace the independent technical Witness, does not certify artistic quality, and does not claim that a producer or validator can establish universal truth. A real semantic assessor must provide independently reviewable evidence.

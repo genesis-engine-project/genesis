@@ -15,3 +15,19 @@
 - `factum` observes repository health via GitHub API; it does not verify claims or evidence semantics and its witness link is 12 hex characters.
 - Decision: USE is an evidence-pipeline candidate only after strict mode is mandatory; Lex-Domus requires full-record hashing; Factum is monitoring, not epistemic validation.
 - Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORCH-POLYMATH-MULTIAGENT-001`, `#SRC-EVIDENCE-LEX-DOMUS-001`, `#SRC-WITNESS-FACTUM-001`.
+
+
+## Semantic evidence gate — implementation update
+
+`semantic_core_v01.py` now validates a versioned Intent-to-artifact semantic assessment:
+- canonical Intent digest and preserved declared constraints;
+- explicit assumptions and unresolved ambiguities;
+- claim graph with causal parent references, including branch and merge;
+- claim evidence references validated against the canonical evidence contract;
+- exact required-output artifact IDs and SHA-256 digests;
+- independent reviewer identity, distinct from artifact producer;
+- contradiction and uncertainty states that cannot silently become PASS.
+
+GENESIS Core v0.9 records the assessment in the append-only event journal and Evidence Bundle. If the Intent requires semantic review, absence or non-PASS blocks release. This is a bounded evidence/decision contract, not an engine that determines universal truth. The proposition “meaning = truth” remains a hypothesis, not a hard-coded axiom.
+
+Verified CI regression: `test_semantic_compliance_counterexample_blocks_technically_valid_artifact`, commit `3c82c9aeb8fa6f49a37e53ddd6a53b960222472b0199e074248ab2eba9f2e176`, run [51174780781](https://github.com/genesis-engine-project/genesis/actions/runs/51174780781). The test confirms technical runtime ACCEPTED + semantic FAIL ⇒ release HOLD + overall BLOCKED. Independent constitutional challenge remains pending.

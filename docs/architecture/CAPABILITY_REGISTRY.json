@@ -282,13 +282,15 @@
         "rtynbirf/polymath-multiagent"
       ],
       "implementation_status": "PARTIAL",
-      "runtime_use": "NOT_ESTABLISHED",
+      "runtime_use": "PARTIAL",
       "tests": [
         "test_genesis_contracts_v01.py"
       ],
       "provenance": "docs/provenance/epistemics.md",
       "limitations": [
-        "no canonical epistemic engine integrated; meaning=truth proposition remains a hypothesis"
+        "semantic_core_v01.py validates Intent-rooted claims, assumptions, preserved constraints, contradiction state, branching/merging provenance and independent evidence bound to exact artifact digests",
+        "not a general-purpose truth engine; meaning=truth remains an experimentally testable hypothesis",
+        "no production-grade independent semantic assessor or artistic/aesthetic QA service is admitted"
       ],
       "source_evidence_ids": [
         "SRC-EVIDENCE-LEX-NATURAE-001",
@@ -389,7 +391,7 @@
         "media execution is path-confined but not OS-sandboxed",
         "production pause forces canonical release HOLD",
         "automatic retries remain disabled until NOT_EXECUTED supervisor proof is integrated",
-        "semantic and artistic QA are separate and not part of this technical Witness"
+        "semantic assessment is now a conditional Core release gate when required by Intent; artistic/aesthetic QA remains separate and no production-grade assessor is admitted"
       ],
       "source_evidence_ids": [
         "SRC-PRODUCTION-GENESIS-001",
