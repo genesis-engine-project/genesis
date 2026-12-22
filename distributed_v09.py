@@ -11,8 +11,9 @@ processes that share one storage root:
   a lease with TTL. Lease expiry alone never proves that a worker stopped.
   An expired task remains blocked until an independent NOT_EXECUTED observation
   is verified by the execution supervisor and explicitly authorizes requeue.
-- Exactly-once completion: only the live lease owner can complete a task;
-  stale or foreign completions are rejected and journalled.
+- Fenced completion: only the live lease holder with the exact per-claim
+  capability token can heartbeat, complete, fail or abandon; stale processes
+  remain fenced even when a worker identity is reused.
 - Worker-reported exceptions never auto-retry: they expire the current lease and
   leave the run BLOCKED until independent supervisor evidence is supplied. The
   persisted max_attempts budget applies to explicitly authorized requeues.
