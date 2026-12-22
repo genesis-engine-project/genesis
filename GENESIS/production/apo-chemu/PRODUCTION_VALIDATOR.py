@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+from episode_registry_contract import validate_episode_registry
+
 BASE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
 
 results = []
@@ -167,17 +169,10 @@ gates = [f"G{i}" for i in range(8) if re.search(rf"\|\s*G{i}\s*\|", tz)]
 add("V09 ворота G0–G7", "PASS" if len(gates) == 8 else "FAIL",
     f"найдено ворот {len(gates)}/8: {gates}")
 
-# V10 — JSON-реестры парсятся и содержат ключевые поля
-json_ok, json_err = [], []
-for f in ("episodes/apo-chemu-001.json", "episodes/apo-chemu-002.json", "episodes/apo-chemu-003.json"):
-    try:
-        d = json.loads(read(BASE / f))
-        assert "episode_id" in d or "canonical_subject" in d
-        json_ok.append(f)
-    except Exception as e:
-        json_err.append(f"{f}: {e}")
+# V10 — dynamically discover and validate every registered episode JSON.
+json_ok, json_err = validate_episode_registry(BASE)
 add("V10 JSON-реестры эпизодов", "FAIL" if json_err else "PASS",
-    "; ".join(json_err) if json_err else f"{len(json_ok)}/3 парсятся")
+    "; ".join(json_err) if json_err else f"{len(json_ok)}/{len(json_ok)} реестров найдены и проверены")
 
 # V11 — сверка дорожной карты с фактическими статусами pipeline (8 ворот на каждый зарегистрированный эпизод)
 try:
