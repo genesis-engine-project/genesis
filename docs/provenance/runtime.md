@@ -44,3 +44,12 @@
 ## Isolated worker execution integration
 
 `sandbox_worker_adapter_v01.py` registers a worker into the existing `WorkerRegistry`; it does not create a parallel registry or execution engine. The adapter runs through `sandbox_execution_v01.py`, hashes every regular output file, rejects symlinks/special files and emits a manifest artifact. `NonRetryableWorkerError` stops runtime retry loops after one attempt when the container outcome is BLOCKED, FAIL or UNKNOWN. This prevents a timeout/unknown side effect from being replayed automatically.
+
+
+## Failover-gated runtime replanning
+
+- `ExecutionEngine.execute_with_recovery` no longer treats a worker exception as evidence that side effects did not occur.
+- Alternative-process replanning is blocked unless each failed task has an exact supervisor authorization: `status=PASS`, `decision=RETRY_ALLOWED`, matching execution/run ID, task ID, and first-attempt binding.
+- Recovery replanning requires `max_retries=0` so one failed task cannot hide multiple unobserved side-effect attempts behind a single authorization.
+- Regression tests cover both the no-proof blocked path and an exact authorization path.
+- This is a local runtime failover guard; it does not prove exactly-once behavior for arbitrary external side effects.
