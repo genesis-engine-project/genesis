@@ -86,6 +86,8 @@ class CheckResult:
     unknown_conditions: tuple[str, ...]
     assumptions: tuple[str, ...]
     evidence_sha256: str
+    failed_continuity_conditions: tuple[str, ...] = ()
+    unknown_continuity_conditions: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -98,6 +100,8 @@ class CheckResult:
             "checked_transitions": self.checked_transitions,
             "failed_conditions": list(self.failed_conditions),
             "unknown_conditions": list(self.unknown_conditions),
+            "failed_continuity_conditions": list(self.failed_continuity_conditions),
+            "unknown_continuity_conditions": list(self.unknown_continuity_conditions),
             "assumptions": list(self.assumptions),
             "evidence_sha256": self.evidence_sha256,
         }
@@ -121,6 +125,8 @@ def evaluate(
     states: list[Mapping[str, Any]] = [_snapshot(initial_state)]
     failed: list[str] = []
     unknown: list[str] = []
+    continuity_failed: list[str] = []
+    continuity_unknown: list[str] = []
     outside = False
 
     for index, transition in enumerate(trace):
@@ -140,17 +146,26 @@ def evaluate(
         if source != states[-1]:
             failed.append(f"{index}:transition_chain_discontinuity")
         for condition in criteria.conditions:
-            if condition.kind in (ConditionKind.OPTIONAL, ConditionKind.CONTINUITY_ONLY):
+            if condition.kind == ConditionKind.OPTIONAL:
+                continue
+            if condition.kind == ConditionKind.CONTINUITY_ONLY:
+                try:
+                    passed = condition.predicate(source, {"target": target, "environment": environment})
+                    if passed is False:
+                        continuity_failed.append(f"{index}:{condition.condition_id}")
+                    elif passed is not True:
+                        continuity_unknown.append(f"{index}:{condition.condition_id}:non_boolean")
+                except Exception:
+                    continuity_unknown.append(f"{index}:{condition.condition_id}:evaluation_error")
+                if not transition.observation_complete:
+                    continuity_unknown.append(f"{index}:{condition.condition_id}:incomplete_observation")
                 continue
             try:
                 passed = condition.predicate(source, {"target": target, "environment": environment})
                 if passed is not True:
                     if passed is False:
-                        if condition.kind == ConditionKind.MANDATORY:
-                            failed.append(f"{index}:{condition.condition_id}")
-                        # A bounded-change condition is also binding by definition.
-                        else:
-                            failed.append(f"{index}:{condition.condition_id}")
+                        # Mandatory and bounded-change conditions both bind integrity.
+                        failed.append(f"{index}:{condition.condition_id}")
                     else:
                         unknown.append(f"{index}:{condition.condition_id}:non_boolean")
             except Exception:
@@ -185,10 +200,15 @@ def evaluate(
     # Continuity is a separate relation between the declared boundary's endpoints.
     try:
         continuity_ok = criteria.continuity_rule(_snapshot(initial_state), _snapshot(final_state))
-        continuity = (Finding.CONFIRMED_WITHIN_BOUNDS if continuity_ok is True
-                      else Finding.CONTINUITY_NOT_ESTABLISHED)
+        if continuity_ok is False:
+            continuity_failed.append("endpoint_continuity_rule")
+        elif continuity_ok is not True:
+            continuity_unknown.append("endpoint_continuity_rule:non_boolean")
     except Exception:
-        continuity = Finding.CONTINUITY_NOT_ESTABLISHED
+        continuity_unknown.append("endpoint_continuity_rule:evaluation_error")
+    continuity = (Finding.CONFIRMED_WITHIN_BOUNDS
+                  if not continuity_failed and not continuity_unknown
+                  else Finding.CONTINUITY_NOT_ESTABLISHED)
 
     evidence = {
         "criteria_id": criteria.criteria_id,
@@ -208,6 +228,8 @@ def evaluate(
         ],
         "failed": sorted(failed),
         "unknown": sorted(unknown),
+        "continuity_failed": sorted(continuity_failed),
+        "continuity_unknown": sorted(continuity_unknown),
         "assumptions": list(assumptions),
     }
     digest = hashlib.sha256(
@@ -217,6 +239,7 @@ def evaluate(
         integrity, identity, continuity, criteria.criteria_id, criteria.version,
         criteria.boundary, len(trace), tuple(sorted(failed)), tuple(sorted(unknown)),
         tuple(assumptions), digest,
+        tuple(sorted(continuity_failed)), tuple(sorted(continuity_unknown)),
     )
 
 
