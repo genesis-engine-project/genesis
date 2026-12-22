@@ -57,3 +57,9 @@ The isolated worker boundary now checks container termination independently befo
 The test suite includes a failure-injection case where the container remains running after the kill request. The expected result is UNKNOWN, termination_status FAIL, termination_verified false and retry_authorized false.
 
 This is a bounded container lifecycle control, not a deployed host supervisor or distributed lease authority. Core automatic retry remains disabled pending independently verified NOT_EXECUTED evidence.
+
+## Runtime adapter and binary artifact custody
+
+The adapter `sandbox_worker_adapter_v01.py` registers into the existing `runtime_v06.WorkerRegistry`; it does not create a second runtime. When the caller supplies the existing `media_adapters_v07.BinaryArtifactStore`, every sandbox output is atomically copied into content-addressed storage and the returned descriptor SHA-256 is checked against the adapter's output manifest. The integration test resolves the stored descriptor and verifies the exact bytes.
+
+This is a storage integration capability, not a production admission decision. The store is optional for compatibility, retention/GC and replication are not configured here, and fake Docker tests do not establish kernel isolation. Automatic retry remains prohibited unless the separate supervisor produces exact, independently verified NOT_EXECUTED evidence.

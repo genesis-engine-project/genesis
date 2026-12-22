@@ -310,7 +310,8 @@
         "execution_supervisor_v01.py",
         "sandbox_execution_v01.py",
         "sandbox_worker_adapter_v01.py",
-        "genesis_core_v09.py"
+        "genesis_core_v09.py",
+        "media_adapters_v07.py"
       ],
       "source_candidates": [
         "rtynbirf/agryp",
@@ -329,7 +330,7 @@
         "container command execution is isolated through a pinned Docker image with no network, read-only root filesystem, dropped capabilities, non-root UID, and resource limits",
         "after timeout, container termination is independently queried before cleanup; unverified termination returns UNKNOWN and never authorizes retry",
         "no durable host-level process supervisor service, multi-host lease authority, OS-level restart manager, or production container runtime has been independently deployed",
-        "automatic retry remains disabled in Core until independent NOT_EXECUTED evidence is integrated into the execution lifecycle"
+        "isolated worker output can be published through the existing BinaryArtifactStore when configured; the store is optional and retention/GC, replication and real-daemon acceptance remain open"
       ],
       "source_evidence_ids": [
         "SRC-SUPERVISOR-AGRYP-001",

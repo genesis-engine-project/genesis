@@ -48,6 +48,31 @@
       "id": "test_sandbox_worker_adapter_v01.py",
       "uri": "repo-file:test_sandbox_worker_adapter_v01.py@b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133",
       "sha256": "6c025140594f9834f62fd60c15284ac3d9b91a8ea846c7b0b36fa872ea3be73a"
+    },
+    {
+      "id": "CORE_MANIFEST.md",
+      "uri": "repo-file:docs/architecture/CORE_MANIFEST.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
+      "sha256": "bd4eaffd4b337f712418f88fa45cd076f73fc2d4f06ec4f3a9595d3c13cec8e2"
+    },
+    {
+      "id": "DEPENDENCY_GRAPH.md",
+      "uri": "repo-file:docs/architecture/DEPENDENCY_GRAPH.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
+      "sha256": "2a7a0fd76ccdebe0f9e04ece4c1e8f4657f8dac94005feb49d80a5f38366cbe1"
+    },
+    {
+      "id": "CAPABILITY_REGISTRY.json",
+      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
+      "sha256": "3d265682c027dfe78443b8c3f599bec0bc7898618b12a1cbd5e0b8dc01061e5b"
+    },
+    {
+      "id": "REQUIREMENT_TRACEABILITY.md",
+      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
+      "sha256": "ec52f19804c4ce578fe11fec0dc6d5f6fe6d1b77573cbc7384f1c960bc18ef4c"
+    },
+    {
+      "id": "supervisor.md",
+      "uri": "repo-file:docs/provenance/supervisor.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
+      "sha256": "fa2854ef73fb19b57a6eeba415c883d84ef8ead54626a45017444be071d0a3aa"
     }
   ],
   "registers": [

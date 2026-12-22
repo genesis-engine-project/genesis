@@ -46,6 +46,8 @@ flowchart LR
 | `commons_taskgraph_adapter → COMMONS` | Adapter + MI-007 pinned integration test record | Read-only graph construction; does not transfer COMMONS runtime ownership |
 | `singulyar_intent_adapter → SINGULYAR` | Adapter source and tests | Review intent only; no transport, consent or release grant |
 
+| `sandbox_worker_adapter_v01 → runtime_v06 → media_adapters_v07.BinaryArtifactStore` | Runtime adapter imports, registration tests and content-addressed store verification test | Isolated output files can be published to the existing binary store when explicitly configured; the store is optional and does not prove real Docker isolation or production admission |
+
 ## Prohibited inferences
 
 - A graph edge reconstructed from a registry is not an executable dependency until its contract and call path are verified.
