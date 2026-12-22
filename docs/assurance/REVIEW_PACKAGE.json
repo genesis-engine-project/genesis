@@ -58,8 +58,8 @@
     },
     {
       "id": "CE_MCR_REGISTER.json",
-      "uri": "repo-file:docs/assurance/CE_MCR_REGISTER.json@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
-      "sha256": "e5b7797e45fc03ea570ab7766bbe099161077be61967baaedb222e4072447796"
+      "uri": "repo-file:docs/assurance/CE_MCR_REGISTER.json@1ca272b2211cbb1c4447263d4ebd557bb34a3500287bcd8d6f277214244a3582",
+      "sha256": "36e20e0afa643bfe554c54077b03b9ac86b5130f45c9f98c526ffb21db43b162"
     },
     {
       "id": "IDENTIFIER_LEDGER.jsonl",
