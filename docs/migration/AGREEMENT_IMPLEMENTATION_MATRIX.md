@@ -36,7 +36,7 @@
 
 | Stage | Required outcome | Current status | Evidence / next closure condition |
 |---|---|---|---|
-| 0 — Preserve | Full source inventory, default heads, branches/tags/releases/workflows, hashes, licenses | PARTIAL | `docs/migration/SOURCE_BASELINE.md` lists 92 default-branch heads. Non-default refs, tags, releases, workflow histories, license audit and content fingerprints are not complete |
+| 0 — Preserve | Full source inventory, default heads, branches/tags/releases/workflows, hashes, licenses | PARTIAL | `SOURCE_BASELINE.md` structurally validates 92 default heads. `tools/source_account_audit.py` and the read-only workflow now capture refs, releases, workflows, recent runs and recursive trees; first audit run 51149783681 is in progress. Dependency graph, secret scanning and file/dependency-level license audit remain open |
 | 1 — Discover | Capability registry, source lineage, real dependency/call graph, duplicates and alternatives | PARTIAL | AAPS-MI-005/007/008/013/017 and source role matrix are bounded studies, not a full 92-repository code/runtime audit |
 | 2 — Contract | Canonical Intent/Authority/Execution/Event/Artifact/Evidence/Release contracts; property tests | PARTIAL | `genesis_contracts_v01.py` and tests establish first contract primitives; integration, schemas and compatibility mappings remain |
 | 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | genesis-v05 history was imported; read-only adapters exist; donor mechanisms from COMMONS, POLYMATH OS, SINGULYAR, Witness, Supervisor and epistemic projects are not all admitted |
