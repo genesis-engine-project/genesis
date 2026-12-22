@@ -12,6 +12,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+from pathlib import Path
+import subprocess
 from typing import Any, Callable, Mapping
 
 
@@ -98,12 +100,82 @@ def _artifact_integrity(record: Mapping[str, Any]) -> dict:
     return {"status": "PASS", "sha256": value_hash}
 
 
+def verify_media_file(
+    path: str | Path, expected_sha256: str, *, ffprobe: str = "ffprobe",
+    require_audio: bool = False, min_duration: float = 0.1,
+    allowed_root: str | Path | None = None,
+) -> dict:
+    """Independently hash and structurally inspect the exact final media file.
+
+    This is technical verification only. It does not assess story, semantics,
+    aesthetics, rights, loudness policy or production authorization.
+    """
+    try:
+        target = Path(path).resolve(strict=True)
+        if allowed_root is not None:
+            root = Path(allowed_root).resolve(strict=True)
+            if not target.is_relative_to(root):
+                return {"status": "FAIL", "reason": "media_path_outside_sandbox_root"}
+        if not target.is_file() or target.stat().st_size <= 0:
+            return {"status": "FAIL", "reason": "media_file_missing_or_empty"}
+        actual_sha256 = hashlib.sha256(target.read_bytes()).hexdigest()
+        if not isinstance(expected_sha256, str) or actual_sha256 != expected_sha256:
+            return {"status": "FAIL", "reason": "final_media_sha256_mismatch"}
+        completed = subprocess.run(
+            [ffprobe, "-v", "error", "-show_streams", "-show_format",
+             "-of", "json", str(target)],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+        if completed.returncode != 0:
+            return {
+                "status": "FAIL", "reason": "independent_ffprobe_failed",
+                "stderr_tail": completed.stderr[-1000:],
+            }
+        probe = json.loads(completed.stdout)
+        streams = probe.get("streams")
+        media_format = probe.get("format")
+        if not isinstance(streams, list) or not isinstance(media_format, Mapping):
+            return {"status": "FAIL", "reason": "ffprobe_schema_invalid"}
+        stream_types = [
+            item.get("codec_type") for item in streams if isinstance(item, Mapping)
+        ]
+        if "video" not in stream_types:
+            return {"status": "FAIL", "reason": "final_master_has_no_video_stream"}
+        if require_audio and "audio" not in stream_types:
+            return {"status": "FAIL", "reason": "final_master_has_no_audio_stream"}
+        try:
+            duration = float(media_format.get("duration"))
+        except (TypeError, ValueError):
+            return {"status": "FAIL", "reason": "final_master_duration_unavailable"}
+        if duration < min_duration:
+            return {"status": "FAIL", "reason": "final_master_duration_below_minimum"}
+        return {
+            "status": "PASS",
+            "sha256": actual_sha256,
+            "size_bytes": target.stat().st_size,
+            "duration_seconds": duration,
+            "stream_types": sorted(set(stream_types)),
+            "raw_evidence_refs": [
+                f"file://{target}",
+                f"ffprobe://{target.name}",
+            ],
+            "method": "independent-file-sha256-and-ffprobe-structure-v1",
+        }
+    except FileNotFoundError:
+        return {"status": "UNAVAILABLE", "reason": "media_file_or_ffprobe_unavailable"}
+    except subprocess.TimeoutExpired:
+        return {"status": "UNKNOWN", "reason": "independent_ffprobe_timeout"}
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        return {"status": "UNKNOWN", "reason": f"media_verification_error:{type(exc).__name__}"}
+
+
 def inspect_run(
     events: list[Mapping[str, Any]],
     artifact_snapshot: Mapping[str, Any],
     required_outputs: list[str],
     *,
     observed_at: str | None = None,
+    artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
 ) -> dict:
     """Check execution prerequisites and mint artifact-bound evidence records."""
     chain = verify_event_chain(events)
@@ -154,6 +226,22 @@ def inspect_run(
         if integrity["status"] != "PASS":
             return {"status": "FAIL", "reason": integrity["reason"], "evidence": []}
         digest = integrity["sha256"]
+        external_observation = None
+        if callable(artifact_verifier):
+            try:
+                external_observation = artifact_verifier(record.get("value", {}))
+            except Exception:
+                return {"status": "UNKNOWN", "reason": "artifact_verifier_error", "evidence": []}
+            if external_observation is True:
+                external_observation = {"status": "PASS"}
+            if not isinstance(external_observation, Mapping):
+                return {"status": "FAIL", "reason": "artifact_verifier_result_invalid", "evidence": []}
+            if external_observation.get("status") != "PASS":
+                return {
+                    "status": external_observation.get("status", "UNKNOWN"),
+                    "reason": external_observation.get("reason", "external_artifact_verification_failed"),
+                    "evidence": [],
+                }
         if artifact_events.get(artifact_id) != digest:
             return {"status": "FAIL", "reason": "artifact_event_binding_mismatch", "evidence": []}
         producer = record.get("producer")
@@ -171,12 +259,20 @@ def inspect_run(
             "subject_sha256": digest,
             "producer_id": producer,
             "verifier_id": VERIFIER_ID,
-            "method": "independent-json-content-hash-and-event-binding-v1",
+            "method": (
+                "independent-json-content-hash-event-binding-and-external-artifact-check-v1"
+                if external_observation is not None
+                else "independent-json-content-hash-and-event-binding-v1"
+            ),
             "observed_at": timestamp,
             "status": "PASS",
             "raw_evidence_refs": [
                 f"artifact://{artifact_id}",
                 f"event-chain://{chain['run_id']}/{chain['event_count'] - 1}",
+                *(
+                    list(external_observation.get("raw_evidence_refs", []))
+                    if isinstance(external_observation, Mapping) else []
+                ),
             ],
         })
     if missing:
@@ -200,6 +296,7 @@ def verify_final_release(
     checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None,
     *,
     state_sha256: str | None = None,
+    artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
 ) -> dict:
     """Verify final release bindings and independently held checkpoint receipt."""
     chain = verify_event_chain(events)
@@ -245,6 +342,18 @@ def verify_final_release(
         integrity = _artifact_integrity(record)
         if integrity.get("status") != "PASS" or integrity.get("sha256") != digest:
             return {"status": "FAIL", "reason": "artifact_store_hash_mismatch"}
+        if callable(artifact_verifier):
+            try:
+                observation = artifact_verifier(record.get("value", {}))
+            except Exception:
+                return {"status": "UNKNOWN", "reason": "final_artifact_verifier_error"}
+            if observation is True:
+                observation = {"status": "PASS"}
+            if not isinstance(observation, Mapping) or observation.get("status") != "PASS":
+                return {
+                    "status": observation.get("status", "UNKNOWN") if isinstance(observation, Mapping) else "FAIL",
+                    "reason": observation.get("reason", "final_artifact_external_check_failed") if isinstance(observation, Mapping) else "final_artifact_verifier_result_invalid",
+                }
     observed = {
         (item.get("artifact_id"), item.get("sha256"))
         for item in release.get("artifact_refs", []) if isinstance(item, Mapping)
