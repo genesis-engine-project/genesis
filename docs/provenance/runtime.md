@@ -53,3 +53,7 @@
 - Recovery replanning requires `max_retries=0` so one failed task cannot hide multiple unobserved side-effect attempts behind a single authorization.
 - Regression tests cover both the no-proof blocked path and an exact authorization path.
 - This is a local runtime failover guard; it does not prove exactly-once behavior for arbitrary external side effects.
+
+### Content-addressed binary publication
+
+`register_isolated_worker(..., artifact_store=BinaryArtifactStore(...))` publishes each sandbox output file through the existing v0.7 content-addressed media store. The adapter checks the store descriptor SHA-256 against its independently generated output manifest and returns both records. This is additive to the existing media boundary; it does not duplicate the store implementation. The store is optional for compatibility, so deployments that omit it retain only the external output directory and must not claim durable custody.

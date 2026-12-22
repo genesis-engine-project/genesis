@@ -35,3 +35,7 @@
 The allowlist is an explicit caller-supplied policy; no image is implicitly trusted because it is digest-pinned. The configured command replaces the image ENTRYPOINT so an image cannot silently wrap or intercept the worker command.
 
 The runtime-native adapter is `sandbox_worker_adapter_v01.py`: it registers a Docker-only worker in the existing `runtime_v06.WorkerRegistry`, produces a content-hashed output manifest and raises `NonRetryableWorkerError` on BLOCKED/FAIL/UNKNOWN. Runtime v0.6 stops automatic retries for this exception after one attempt. This does not admit a worker until its image digest is approved and real-daemon isolation acceptance passes.
+
+### Binary artifact store publication from isolated workers
+
+The runtime adapter accepts the existing `media_adapters_v07.BinaryArtifactStore` as an optional publication target. When supplied, every regular file from the isolated output directory is copied atomically into the SHA-256 content-addressed store; the returned descriptor is re-checked against the sandbox output manifest before being exposed to downstream GENESIS workers. The original output directory remains for diagnostics and is never treated as durable storage. Store integration is tested with the existing media store; real Docker daemon isolation and retention/GC policy remain separate acceptance gates.

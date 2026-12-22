@@ -36,8 +36,8 @@
     },
     {
       "id": "sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:sandbox_worker_adapter_v01.py@7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
-      "sha256": "09a953fb0aeee6f3ebffa4e769eab265c2d81386c258f283e19c2b1bb843dc72"
+      "uri": "repo-file:sandbox_worker_adapter_v01.py@b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133",
+      "sha256": "14d0fad71c1264c2497ee422578b3d006f30165ba9b1bc012f99a58cf5160c83"
     },
     {
       "id": "runtime_v06.py",
@@ -46,8 +46,8 @@
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@2c7583eb3e147ee7d91f34cb536970c7a2886db9803f053866b77496570bf319",
-      "sha256": "27ffaf463646cb4ceca8f774f2f9f23b088dbd00508f5843368015e396f1856c"
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133",
+      "sha256": "6c025140594f9834f62fd60c15284ac3d9b91a8ea846c7b0b36fa872ea3be73a"
     }
   ],
   "registers": [
@@ -139,15 +139,15 @@
       "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
     },
     {
-      "test_id": "RUNTIME-INTEGRATED-ISOLATED-WORKER",
-      "status": "NOT_RUN",
-      "subject_sha256": "7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0"
-    },
-    {
       "test_id": "CE-MCR-005-SEMANTIC-DIVERGENCE-RELEASE-BLOCK",
       "status": "PASS",
       "subject_sha256": "3c82c9aeb8fa6f49a37e53ddd6a53b960222472b0199e074248ab2eba9f2e176",
       "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51174780781"
+    },
+    {
+      "test_id": "RUNTIME-INTEGRATED-ISOLATED-WORKER",
+      "status": "NOT_RUN",
+      "subject_sha256": "b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133"
     }
   ],
   "evidence": [
@@ -160,6 +160,11 @@
       "id": "runtime-integration-subject",
       "uri": "git-commit:7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
       "sha256": "7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0"
+    },
+    {
+      "id": "runtime-isolated-output-store-subject",
+      "uri": "git-commit:b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133",
+      "sha256": "b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133"
     }
   ],
   "findings": [
