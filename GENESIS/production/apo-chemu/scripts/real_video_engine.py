@@ -415,25 +415,69 @@ def stage_assemble(cfg: dict, mode: str) -> Path:
     segs.append({"art": "brand_card", "span": cfg["duration_s"] - cfg["brand_start_s"],
                  "zoom": "subtle", "chip": None, "name": "brand"})
 
-    tmp = vdir / (".segs" if mode == "animatic" else ".segs_master")  # кэш по режимам: у аниматика свой тег
+    tmp = vdir / (".segs" if mode == "animatic" else ".segs_master")  # кэш по режимам
     tmp.mkdir(exist_ok=True)
+    manifest_path = tmp / "cache_manifest.json"
+    try:
+        cache_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if cache_manifest.get("schema") != "genesis-video-segment-cache-v1":
+            cache_manifest = {}
+    except (OSError, ValueError, AttributeError):
+        cache_manifest = {}
+    cache_entries = cache_manifest.get("segments", {})
+    if not isinstance(cache_entries, dict):
+        cache_entries = {}
+
+    def persist_cache_manifest() -> None:
+        payload = {"schema": "genesis-video-segment-cache-v1", "mode": mode,
+                   "engine": "real_video_engine-v1", "segments": cache_entries}
+        staged_manifest = manifest_path.with_suffix(".json.tmp")
+        staged_manifest.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        staged_manifest.replace(manifest_path)
+
     paths: list[Path] = []
     for i, s in enumerate(segs):
         raw = s["span"] + (XF if i < len(segs) - 1 else 0)
         seg = tmp / f"{i:02d}_{s['name']}.mp4"
-        if not (seg.exists() and seg.stat().st_size > 100000):  # возобновляемость: готовые сегменты не перекодируем
-            src = brand if s["art"] == "brand_card" else (art_dir / f"{s['art']}_3840.png")
+        src = brand if s["art"] == "brand_card" else (art_dir / f"{s['art']}_3840.png")
+        chip_path = ov_dir / f"{s['chip']}.png" if s["chip"] else None
+        tag_path = ov_dir / "_animatic_tag.png" if mode == "animatic" else None
+        # A cache hit is valid only for the exact source bytes and render recipe.
+        # This prevents old footage surviving an ART, chip, timing, or engine change.
+        fingerprint_data = {
+            "source_sha256": sha256(src),
+            "chip_sha256": sha256(chip_path) if chip_path else None,
+            "tag_sha256": sha256(tag_path) if tag_path else None,
+            "art": s["art"], "span": round(float(s["span"]), 6), "raw": round(float(raw), 6),
+            "zoom": s["zoom"], "mode": mode, "fps": FPS, "xf": XF,
+            "zoom_rate": ZOOM_RATE, "zoom_max": ZOOM_MAX,
+            "filter": _zoom_filter(s["zoom"]), "chip_position": [660, 985],
+            "codec": "libx264", "preset": "medium", "crf": 20, "pix_fmt": "yuv420p",
+            "overlay_pipeline": ["chip", "animatic_tag"] if mode == "animatic" else ["chip"],
+        }
+        fingerprint = hashlib.sha256(
+            json.dumps(fingerprint_data, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        cache_hit = (seg.is_file() and seg.stat().st_size > 100000
+                     and cache_entries.get(seg.name) == fingerprint)
+        if not cache_hit:
+            if seg.exists():
+                seg.unlink()
             run_ok(ff("-loop", "1", "-framerate", str(FPS), "-i", str(src),
                       "-filter_complex", f"[0:v]{_zoom_filter(s['zoom'])},trim=duration={raw:.3f},setpts=PTS-STARTPTS[v]",
                       "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "medium",
                       "-crf", "20", "-pix_fmt", "yuv420p", str(seg)), f"segment {s['name']}")
-            if s["chip"]:  # чип поверх, постоянный, в зоне 9:16 (W4/W2)
-                _over(seg, ov_dir / f"{s['chip']}.png", 660, 985, f"chip{i}")
+            if s["chip"]:
+                _over(seg, chip_path, 660, 985, f"chip{i}")
             if mode == "animatic":
-                _over(seg, ov_dir / "_animatic_tag.png", 1556, 34, f"tag{i}")
+                _over(seg, tag_path, 1556, 34, f"tag{i}")
+            if not seg.is_file() or seg.stat().st_size <= 100000:
+                raise RuntimeError(f"segment render produced an invalid artifact: {seg}")
+            cache_entries[seg.name] = fingerprint
+            persist_cache_manifest()
             print(f"[assemble] сегмент {i:02d} {s['name']}: {raw:.2f}s (encoded)")
         else:
-            print(f"[assemble] сегмент {i:02d} {s['name']}: cache")
+            print(f"[assemble] сегмент {i:02d} {s['name']}: cache (fingerprint match)")
         paths.append(seg)
 
     # xfade-цепочка: плавные кроссфейды (W3), затемнения только начало/конец
@@ -457,11 +501,30 @@ def stage_assemble(cfg: dict, mode: str) -> Path:
         out = vdir / "animatic_scratch_v1.mp4"
     else:
         out = APO / "assets/release" / cfg["episode_dir"] / master_filename(cfg)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    staged_out = out.with_name(f".{out.stem}.assembling{out.suffix}")
+    if staged_out.exists():
+        staged_out.unlink()
     run_ok(ff("-i", str(silent), "-i", str(mix),
               "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-              "-b:a", "112k", "-ar", "48000", "-movflags", "+faststart", str(out)), f"mux {out.name}")
-    shutil.rmtree(tmp)
-    print(f"[assemble] готово: {out} ({out.stat().st_size // 1048576} MiB)")
+              "-b:a", "112k", "-ar", "48000", "-movflags", "+faststart", str(staged_out)), f"mux {out.name}")
+    if not staged_out.is_file() or staged_out.stat().st_size <= 100000:
+        raise RuntimeError(f"mux produced an invalid master artifact: {staged_out}")
+    staged_info = ffprobe_json(staged_out)
+    staged_streams = staged_info.get("streams", [])
+    if not any(stream.get("codec_type") == "video" for stream in staged_streams):
+        raise RuntimeError("mux output has no video stream; preserving previous output")
+    if not any(stream.get("codec_type") == "audio" for stream in staged_streams):
+        raise RuntimeError("mux output has no audio stream; preserving previous output")
+    staged_duration = float(staged_info.get("format", {}).get("duration", 0) or 0)
+    if not np.isfinite(staged_duration) or abs(staged_duration - cfg["duration_s"]) > 1.0:
+        raise RuntimeError(f"mux output duration {staged_duration!r}s differs from contract")
+    # Replace the published file only after the new mux is structurally valid.
+    staged_out.replace(out)
+    # Keep segment files + manifest: the next run can resume safely. Only the
+    # large concatenated silent intermediate is disposable.
+    silent.unlink(missing_ok=True)
+    print(f"[assemble] готово: {out} ({out.stat().st_size // 1048576} MiB); segment cache retained at {tmp}")
     return out
 
 
