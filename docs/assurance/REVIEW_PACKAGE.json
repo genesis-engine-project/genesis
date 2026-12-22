@@ -36,17 +36,17 @@
     },
     {
       "id": "sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:sandbox_worker_adapter_v01.py@3ee1a9f4e4d36e9e6680429a28bea24ac6f9d912f5637f72fa4195040f825635",
+      "uri": "repo-file:sandbox_worker_adapter_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
       "sha256": "85a99e864189d466726116daf13cdd98b7a2c5db430f05530633bf80a527c2d2"
     },
     {
       "id": "runtime_v06.py",
-      "uri": "repo-file:runtime_v06.py@3ee1a9f4e4d36e9e6680429a28bea24ac6f9d912f5637f72fa4195040f825635",
+      "uri": "repo-file:runtime_v06.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
       "sha256": "eb888e0a16a36e868177ef16bf54e68f0d451032f80963bec3739cad97818b92"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@3ee1a9f4e4d36e9e6680429a28bea24ac6f9d912f5637f72fa4195040f825635",
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
       "sha256": "f32c87b77e32696298182df4f6e226ecea492af849b977f5fdd985dacf66d683"
     },
     {
@@ -61,7 +61,7 @@
     },
     {
       "id": "CAPABILITY_REGISTRY.json",
-      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
       "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
     },
     {
@@ -96,12 +96,12 @@
     },
     {
       "id": "independent_witness_v01.py",
-      "uri": "repo-file:independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "uri": "repo-file:independent_witness_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
       "sha256": "072b2eeff1c4b456fe036035825acc8adc2a7550425c3d96d62068eea2302f28"
     },
     {
       "id": "test_independent_witness_v01.py",
-      "uri": "repo-file:test_independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
+      "uri": "repo-file:test_independent_witness_v01.py@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
       "sha256": "f08722b13d5ea1f3c7a327dcd01b8caaa30828ad100c62ebfdc13e85fbea37ec"
     },
     {
