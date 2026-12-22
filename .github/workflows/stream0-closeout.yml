@@ -1,0 +1,44 @@
+name: GENESIS STREAM-0 closeout contract
+
+on:
+  pull_request:
+    paths:
+      - "tools/stream0_closeout_status.py"
+      - "test_stream0_closeout_status.py"
+      - "docs/migration/STREAM0_CLOSEOUT_CHECKLIST.json"
+      - "docs/migration/STREAM0_OPEN_QUESTIONS.json"
+      - "docs/governance/RELEASE_POLICY_v1.0.md"
+      - "docs/decisions/TEMPLATE_RATIFICATION_DECISION.md"
+      - ".github/workflows/stream0-closeout.yml"
+  push:
+    paths:
+      - "tools/stream0_closeout_status.py"
+      - "test_stream0_closeout_status.py"
+      - "docs/migration/STREAM0_CLOSEOUT_CHECKLIST.json"
+      - "docs/migration/STREAM0_OPEN_QUESTIONS.json"
+      - "docs/governance/RELEASE_POLICY_v1.0.md"
+      - "docs/decisions/TEMPLATE_RATIFICATION_DECISION.md"
+      - ".github/workflows/stream0-closeout.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stream0-closeout-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  closeout-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+      - name: Validate closeout evaluator syntax
+        run: python -m py_compile tools/stream0_closeout_status.py test_stream0_closeout_status.py
+      - name: Run closeout fail-closed regression tests
+        run: python -m unittest -v test_stream0_closeout_status
+      - name: Emit current closeout state (non-zero while gates remain open)
+        run: python tools/stream0_closeout_status.py
