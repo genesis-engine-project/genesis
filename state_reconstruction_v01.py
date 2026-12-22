@@ -15,6 +15,7 @@ SUPPORTED_EVENTS = {
     "AUTHORITY_STATUS_CHANGED", "WORKER_STATUS_CHANGED",
     "ARTIFACT_REGISTERED", "EVIDENCE_REGISTERED",
     "SEMANTIC_ASSESSMENT_REGISTERED", "RELEASE_DECIDED",
+    "SOURCE_EVENT_IMPORTED",
 }
 
 
@@ -22,6 +23,16 @@ def _mapping(value: Any, field: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise ValueError(f"{field} must be an object")
     return value
+
+
+def _require_git_object_id(value: Any, field: str) -> str:
+    if not isinstance(value, str) or len(value) not in {40, 64}:
+        raise ValueError(f"{field} must be a 40- or 64-character Git object ID")
+    try:
+        int(value, 16)
+    except ValueError as exc:
+        raise ValueError(f"{field} must be hexadecimal") from exc
+    return value.lower()
 
 
 def reconstruct_state(
@@ -57,6 +68,7 @@ def reconstruct_state(
         "semantic_required": False,
         "intent_sha256": None,
         "semantic_assessment": None,
+        "source_events": {},
     }
 
     try:
@@ -161,6 +173,37 @@ def reconstruct_state(
                     if seen_evidence_hashes != artifact_hashes:
                         raise ValueError("semantic evidence does not cover every required artifact")
                 state["semantic_assessment"] = record
+            elif kind == "SOURCE_EVENT_IMPORTED":
+                source_repository = require_text(payload.get("source_repository"), "source_repository")
+                if source_repository.count("/") != 1 or any(not part for part in source_repository.split("/")):
+                    raise ValueError("source_repository must be owner/repository")
+                source_commit_sha = _require_git_object_id(payload.get("source_commit_sha"), "source_commit_sha")
+                source_path = require_text(payload.get("source_path"), "source_path")
+                if source_path.startswith("/") or "\\" in source_path or ".." in source_path.split("/"):
+                    raise ValueError("source_path must be a normalized relative repository path")
+                source_blob_sha = _require_git_object_id(payload.get("source_blob_sha"), "source_blob_sha")
+                source_event_id = require_text(payload.get("source_event_id"), "source_event_id")
+                source_event_type = require_text(payload.get("source_event_type"), "source_event_type")
+                source_envelope = _mapping(payload.get("source_envelope"), "source_envelope")
+                source_envelope_sha256 = require_sha256(payload.get("source_envelope_sha256"), "source_envelope_sha256")
+                if sha256_value(dict(source_envelope)) != source_envelope_sha256:
+                    raise ValueError("source envelope digest mismatch")
+                if source_envelope.get("id") != source_event_id:
+                    raise ValueError("source event ID does not match preserved envelope")
+                if source_envelope.get("event_type") != source_event_type:
+                    raise ValueError("source event type does not match preserved envelope")
+                source_key = f"{source_repository}:{source_event_id}"
+                if source_key in state["source_events"]:
+                    raise ValueError("duplicate imported source event identity")
+                state["source_events"][source_key] = {
+                    "source_repository": source_repository,
+                    "source_commit_sha": source_commit_sha,
+                    "source_path": source_path,
+                    "source_blob_sha": source_blob_sha,
+                    "source_event_id": source_event_id,
+                    "source_event_type": source_event_type,
+                    "source_envelope_sha256": source_envelope_sha256,
+                }
             elif kind == "RELEASE_DECIDED":
                 decision = payload.get("decision")
                 if decision not in {"RELEASE", "REJECT", "HOLD"}:
