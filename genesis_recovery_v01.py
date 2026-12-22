@@ -106,6 +106,9 @@ def recover_genesis_run(
                 "state": state_before_anchor, "resume_allowed": False}
 
     bundle_dir = journal.with_name(journal.stem + ".bundle")
+    if bundle_dir.is_symlink():
+        return {"status": "FAIL", "reason": "evidence_bundle_directory_must_not_be_symlink",
+                "resume_allowed": False}
     manifest = None
     release = None
     bundle_index = None
