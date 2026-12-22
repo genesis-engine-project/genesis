@@ -188,3 +188,6 @@
 - Added the independent media Witness and isolated-worker adapter regression suites to the PR-triggered production-validation workflow so these cross-cutting media boundaries receive exact-head CI coverage even when the broad watch workflow is queued/cancelled.
 
 - Added GENESIS recovery replay/checkpoint/symlink regression tests to the PR-triggered production-validation workflow, alongside the independent media Witness and sandbox adapter tests.
+
+- Hardened Planner v0.6 plan serialization: READY and BLOCKED DAG results now retain the exact sorted initial-artifact set, including the project brief.
+- Hardened distributed release binding: binary QA attestations bind to the media descriptor's content identity while the release manifest separately records the enclosing registry record ID. Fixed heartbeat regression fixture and expanded PR CI to run the distributed media QA/release suite.

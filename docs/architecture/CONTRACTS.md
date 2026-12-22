@@ -90,3 +90,7 @@ The Semantic Core preserves a trace from the exact canonical Intent through inte
 A semantic PASS requires an independent reviewer, evidence bound to the exact artifact digest, every required output reviewed, an Intent-rooted claim path, all mandatory constraints represented, and no unresolved contradictions or ambiguities. Changed artifact bytes invalidate the review. Missing assessment returns BLOCKED. The module checks the evidence and trace contract; it does not claim that meaning or truth can be certified by the producer or by this validator alone.
 
 Core v0.9 release-gate integration is a separate step; until then the module is an independently tested capability, not a universal release gate.
+
+## Binary media identity versus registry-record identity
+
+A binary media descriptor uses `artifact_id == sha256` to identify the exact media bytes. The DistributedStore separately assigns an `artifact_id` to the JSON envelope record containing that descriptor. These identifiers are intentionally different. QA evidence must attest the binary descriptor identity and digest; the release manifest records both the media `artifact_id` and the enclosing `record_id`. This prevents a valid media-content attestation from being rejected because it was compared with the wrapper-record identifier, while preserving traceability to the exact registry record.
