@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from process_supervisor_v01 import launch, recover, wait_for_exit
+
+
+class OSProcessSupervisorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.record = self.root / "run.json"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_real_child_process_is_launched_and_terminal_receipt_is_durable(self):
+        result = launch([sys.executable, "-c", "print('GENESIS_CHILD_OK')"],
+                        record_path=self.record, execution_id="run-success", cwd=self.root)
+        self.assertEqual(result["status"], "RUNNING")
+        receipt = wait_for_exit(record_path=self.record, timeout=5)
+        self.assertEqual(receipt["status"], "SUCCEEDED")
+        persisted = json.loads(self.record.read_text(encoding="utf-8"))
+        self.assertEqual(persisted["terminal_receipt"]["receipt_sha256"], receipt["receipt_sha256"])
+        self.assertEqual(recover(record_path=self.record)["decision"], "NO_RETRY")
+
+    def test_nonzero_child_exit_is_failed_not_success(self):
+        launch([sys.executable, "-c", "raise SystemExit(7)"],
+               record_path=self.record, execution_id="run-failed", cwd=self.root)
+        receipt = wait_for_exit(record_path=self.record, timeout=5)
+        self.assertEqual(receipt["status"], "FAILED")
+        self.assertEqual(receipt["exit_code"], 7)
+
+    def test_live_child_is_classified_running_and_never_relaunched(self):
+        launch([sys.executable, "-c", "import time; time.sleep(2)"],
+               record_path=self.record, execution_id="run-live", cwd=self.root)
+        result = recover(record_path=self.record)
+        self.assertEqual(result["status"], "RUNNING")
+        self.assertEqual(result["decision"], "WAIT")
+
+    def test_supervisor_restart_without_terminal_receipt_is_unknown_not_retry(self):
+        launch([sys.executable, "-c", "print('side-effect-may-have-happened')"],
+               record_path=self.record, execution_id="run-uncertain", cwd=self.root)
+        record = json.loads(self.record.read_text(encoding="utf-8"))
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait()
+        # Simulate a durable invocation left behind by a crashed supervisor:
+        # remove any terminal receipt and ensure process identity is absent.
+        record["pid"] = child.pid
+        record["process_start_token"] = "impossible-start-token"
+        record["terminal_receipt"] = None
+        record["status"] = "RUNNING"
+        self.record.write_text(json.dumps(record), encoding="utf-8")
+        result = recover(record_path=self.record)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["decision"], "NO_RETRY")
+
+    def test_tampered_terminal_receipt_is_held(self):
+        launch([sys.executable, "-c", "pass"],
+               record_path=self.record, execution_id="run-tamper", cwd=self.root)
+        wait_for_exit(record_path=self.record, timeout=5)
+        record = json.loads(self.record.read_text(encoding="utf-8"))
+        record["terminal_receipt"]["exit_code"] = 99
+        self.record.write_text(json.dumps(record), encoding="utf-8")
+        result = recover(record_path=self.record)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["decision"], "HOLD")
+
+    def test_refuses_to_overwrite_an_existing_execution_record(self):
+        self.record.write_text("{}", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            launch([sys.executable, "-c", "pass"], record_path=self.record,
+                   execution_id="run-duplicate", cwd=self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()
