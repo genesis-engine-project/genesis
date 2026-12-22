@@ -42,7 +42,7 @@
 | 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | Core v0.9 composes Decree, Authority, DAG, Runtime, journal, artifacts, independent Witness and Release Gate; external checkpoint custody, key lifecycle and full process supervision remain open |
 | 4 — Integration | Positive/negative end-to-end paths, worker loss, unknown result, journal tampering, process recovery | PARTIAL | Generic Core and real-ffmpeg sandbox paths pass positive/negative integration tests; interruption/resume, process-kill recovery and multi-host recovery remain unproven |
 | 5 — Real production | Real artifact, technical + semantic + artistic QA, complete Evidence Bundle | BLOCKED / PARTIAL | Project-wide production pause is active; synthetic FFmpeg/FFprobe tests are not a real production artifact |
-| 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | ABSENT | No end-to-end self-expansion admission proof |
+| 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | PARTIAL | `worker_evolution_v01.py` now orchestrates proposal → candidate build → independent exact-source test → existing admission → process-local registration in PR #20. Five regression tests are wired into CI. CI rerun is pending; OS-isolated generated-code execution, durable deployment and autonomous authority remain unimplemented. |
 | 7 — Parallel operation and switch | Compare old/new, verified rollback, independent acceptance, autonomy from source account | NOT_RUN | No accepted parallel-operation dossier or rollback drill |
 
 ## Capability-level status
@@ -58,7 +58,7 @@
 | Witness | `witness_v05.py`, final-master QA, visual QA | PARTIAL | Some checks share implementation dependencies; pixel QA is not aesthetic review |
 | Epistemics | existing claim/evidence candidates in source repos | UNKNOWN / PARTIAL | Canonical cross-system epistemic model not admitted |
 | Supervisor | `execution_supervisor_v01.py` | PARTIAL | Failover decision contract is tested; process lifecycle, leases in a real store, resource enforcement and runtime integration remain open |
-| Evolution | `operator_space_v06.py`, Creative Discovery | PARTIAL | No independent worker admission protocol |
+| Evolution | `operator_space_v06.py`, `worker_admission_v01.py`, `admitted_worker_registry_v01.py`, `worker_evolution_v01.py` (PR #20) | PARTIAL | Orchestration and admission are composed, but code generation is injected, no OS sandbox is provisioned here, activation is process-local, and exact-head CI is pending |
 
 ## Gate D implementation increment — v0.1
 
@@ -162,3 +162,21 @@ The compact stages 0–7 in the earlier matrix map to these detailed gates: A–
 - The canonical apo-chemu project remains governed by PRODUCTION_PIPELINE.json and G0–G7. Its operational freeze is ACTIVE; project_status PAUSED, production_status BLOCKED, release_authorization SUSPENDED.
 - The generic adapter is not yet wired to the canonical `scripts/real_video_engine.py` episode contract; its path confinement is not OS-level process isolation and its generic media QA does not yet enforce the full episode acceptance record.
 - No production episode, master, package or release was generated or modified.
+
+
+## Worker evolution implementation increment — v0.1 (PR #20)
+
+The worker lifecycle is no longer represented only by separate discovery and admission components. `worker_evolution_v01.py` composes them into an explicit fail-closed orchestration boundary:
+
+1. Record the capability gap and proposal in the caller-supplied evolution journal.
+2. Build a candidate through an injected builder; verify candidate source metadata against the exact source bytes.
+3. Run an injected independent test function against those exact bytes.
+4. Reject FAIL/UNKNOWN outcomes, missing evidence references, producer/verifier identity collision, and evidence bound to a different source digest.
+5. Pass the resulting candidate to the existing `admit_and_register_worker` policy/signature/ledger boundary.
+6. Record the activation result. The returned scope explicitly limits success to process-local registration.
+
+Five regression tests cover successful admission, failed independent testing, wrong-subject evidence, missing journal, and producer/verifier collision. The tests are wired into `.github/workflows/genesis-v05-watch.yml`.
+
+**Verification state:** initial workflow run `51189943379` failed, but GitHub did not provide job steps or downloadable logs (the logs endpoint returned BlobNotFound). A job rerun was requested; the rerun is queued. No PASS is claimed until the rerun completes against the exact PR head.
+
+**Remaining Gate F/G boundary:** the injected builder and test runner are extension points, not autonomous code generation or a security sandbox. No generated source is executed by this orchestrator. OS/container isolation, resource quotas, durable worker deployment, revocation, restart recovery, and independent adversarial acceptance remain open.
