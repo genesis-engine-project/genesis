@@ -10,6 +10,7 @@ stdlib only.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime, timezone
 from enum import Enum
 import hashlib
@@ -145,7 +146,9 @@ def validate_authority_decision(record: Mapping[str, Any]) -> dict:
     expires = require_timestamp(record.get("expires_at"), "expires_at")
     if expires <= issued:
         raise ValueError("expires_at must be later than issued_at")
-    return dict(record)
+    detached = deepcopy(dict(record))
+    canonical_json(detached)  # Reject non-JSON and non-finite authority fields.
+    return detached
 
 
 def authorize_intent(
@@ -202,10 +205,14 @@ def authorize_intent(
         return {"status": Status.BLOCKED.value, "reason": "action_not_authorized"}
     if not callable(signature_verifier):
         return {"status": Status.UNAVAILABLE.value, "reason": "signature_verifier_unavailable"}
+    authority_digest = sha256_value(auth)
     try:
-        verified = signature_verifier(auth)
+        verifier_input = deepcopy(auth)
+        verified = signature_verifier(verifier_input)
     except Exception as exc:  # verifier failure is an epistemic outcome, not approval
         return {"status": Status.UNKNOWN.value, "reason": f"signature_verification_error: {type(exc).__name__}"}
+    if sha256_value(verifier_input) != authority_digest:
+        return {"status": Status.FAIL.value, "reason": "signature_verifier_mutated_authority"}
     if verified is not True:
         return {"status": Status.FAIL.value, "reason": "signature_invalid"}
     return {
