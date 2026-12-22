@@ -36,6 +36,8 @@ jobs:
         run: python3 -m unittest -v test_state_reconstruction_v01
       - name: Безопасный failover supervisor v0.1
         run: python3 -m unittest -v test_execution_supervisor_v01
+      - name: Сквозной GENESIS CORE v0.9 — Decree → Authority → Runtime → Witness → Release
+        run: python3 -m unittest -v test_genesis_core_v09
       - name: Read-only аудит исходного GitHub-аккаунта (unit tests)
         run: python3 -m unittest -v test_source_account_audit
       - name: Карта способностей по деревьям исходников (path signals)
