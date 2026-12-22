@@ -11,9 +11,9 @@ INVOCATION = {
     "lease_expires_at": "2026-12-22T11:59:00Z",
 }
 OBSERVATION = {
-    "execution_id": "exec-1", "attempt": 1, "outcome": "NOT_EXECUTED",
-    "observer_id": "independent-witness", "observed_at": "2026-12-22T12:00:00Z",
-    "evidence_sha256": "a" * 64,
+    "execution_id": "exec-1", "worker_id": "worker-1", "attempt": 1,
+    "outcome": "NOT_EXECUTED", "observer_id": "independent-witness",
+    "observed_at": "2026-12-22T12:00:00Z", "evidence_sha256": "a" * 64,
 }
 POLICY = {"allow_retry": True, "max_attempts": 3}
 
@@ -41,11 +41,16 @@ class ExecutionSupervisorTests(unittest.TestCase):
         self.assertEqual(self.evaluate(observation=executed)["decision"], "NO_RETRY")
         self.assertEqual(self.evaluate(observation=dict(OBSERVATION, observer_id="worker-1"))["status"], "FAIL")
 
-    def test_evidence_must_bind_exact_attempt(self):
-        mismatch = dict(OBSERVATION, attempt=2)
-        self.assertEqual(self.evaluate(observation=mismatch)["status"], "FAIL")
-        mismatch = dict(OBSERVATION, execution_id="other")
-        self.assertEqual(self.evaluate(observation=mismatch)["status"], "FAIL")
+    def test_evidence_must_bind_exact_attempt_and_worker(self):
+        self.assertEqual(self.evaluate(observation=dict(OBSERVATION, attempt=2))["status"], "FAIL")
+        self.assertEqual(self.evaluate(observation=dict(OBSERVATION, execution_id="other"))["status"], "FAIL")
+        self.assertEqual(self.evaluate(observation=dict(OBSERVATION, worker_id="other"))["status"], "FAIL")
+
+    def test_observation_must_follow_lease_expiry_and_not_be_future_dated(self):
+        early = dict(OBSERVATION, observed_at="2026-12-22T11:58:00Z")
+        future = dict(OBSERVATION, observed_at="2026-12-22T12:01:00Z")
+        self.assertEqual(self.evaluate(observation=early)["status"], "FAIL")
+        self.assertEqual(self.evaluate(observation=future)["status"], "FAIL")
 
     def test_missing_or_invalid_verifier_and_policy_fail_closed(self):
         self.assertEqual(self.evaluate(evidence_verifier=None)["status"], "UNAVAILABLE")
@@ -53,8 +58,7 @@ class ExecutionSupervisorTests(unittest.TestCase):
         self.assertEqual(self.evaluate(policy=None)["status"], "BLOCKED")
 
     def test_max_attempts_blocks_retry(self):
-        invocation = dict(INVOCATION, attempt=3)
-        self.assertEqual(self.evaluate(invocation=invocation)["decision"], "NO_RETRY")
+        self.assertEqual(self.evaluate(invocation=dict(INVOCATION, attempt=3))["decision"], "NO_RETRY")
 
     def test_verifier_error_is_unknown_not_approval(self):
         def broken(_):
