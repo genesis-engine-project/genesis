@@ -33,6 +33,13 @@ REGISTRY = {
 
 
 class CapabilityGapTests(unittest.TestCase):
+    def test_missing_intent_id_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "intent_id"):
+            discover_capability_gaps(
+                {"required_capabilities": ["a"]},
+                {"capabilities": []},
+            )
+
     def test_satisfied_capabilities_are_dependency_ordered_and_non_executable(self):
         result = discover_capability_gaps(
             INTENT, REGISTRY, dependency_graph={"media.qa": ["media.render"]}

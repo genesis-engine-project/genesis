@@ -24,6 +24,9 @@ def discover_capability_gaps(
 ) -> dict:
     if not isinstance(intent, Mapping) or not isinstance(registry, Mapping):
         raise ValueError("intent and registry must be objects")
+    intent_id = intent.get("intent_id")
+    if not isinstance(intent_id, str) or not intent_id.strip():
+        raise ValueError("intent.intent_id must be a non-empty string")
     required = intent.get("required_capabilities")
     if not isinstance(required, list) or not required:
         raise ValueError("intent.required_capabilities must be a non-empty list")
@@ -123,7 +126,7 @@ def discover_capability_gaps(
     return {
         "schema": "genesis.capability-gap-report",
         "schema_version": "0.1.0",
-        "intent_id": intent.get("intent_id"),
+        "intent_id": intent_id,
         "required_capabilities": list(required),
         "dependency_order": closure,
         "findings": findings,
