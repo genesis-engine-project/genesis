@@ -40,7 +40,7 @@ class VerifyFailClosedTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "assets" / "release" / "ep-test" / "master.mp4"
-            target.parent.mkdir(parents)
+            target.parent.mkdir(parents=True)
             target.write_bytes(b"not empty")
             with patch.object(ENGINE, "APO", root), patch.object(
                 ENGINE, "ffprobe_json", return_value={"streams": [{"codec_type": "audio"}],
