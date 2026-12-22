@@ -56,6 +56,29 @@ def discover_capability_gaps(
                 raise ValueError(f"{field} for {cid} must be a list of non-empty strings")
             if len(values) != len(set(values)):
                 raise ValueError(f"{field} for {cid} must not contain duplicates")
+        test_evidence = item.get("test_evidence", [])
+        if not isinstance(test_evidence, list):
+            raise ValueError(f"test_evidence for {cid} must be a list")
+        evidence_by_test = {}
+        for evidence in test_evidence:
+            if not isinstance(evidence, Mapping):
+                raise ValueError(f"test_evidence for {cid} must contain objects")
+            test_id = evidence.get("test_id")
+            evidence_status = evidence.get("status")
+            run_ref = evidence.get("run_ref")
+            subject_sha256 = evidence.get("subject_sha256")
+            if test_id not in item.get("tests", []):
+                raise ValueError(f"test_evidence for {cid} references an undeclared test")
+            if test_id in evidence_by_test:
+                raise ValueError(f"test_evidence for {cid} contains duplicate test IDs")
+            if evidence_status not in STATUSES:
+                raise ValueError(f"test_evidence for {cid} has an invalid status")
+            if evidence_status == "PASS":
+                if not isinstance(run_ref, str) or not run_ref.strip():
+                    raise ValueError(f"PASS test_evidence for {cid} requires run_ref")
+                if not isinstance(subject_sha256, str) or len(subject_sha256) != 64 or any(c not in "0123456789abcdef" for c in subject_sha256):
+                    raise ValueError(f"PASS test_evidence for {cid} requires a lowercase SHA-256 subject")
+            evidence_by_test[test_id] = evidence
         by_id[cid] = item
 
     graph = dependency_graph or {}
@@ -100,7 +123,12 @@ def discover_capability_gaps(
         status = item.get("implementation_status", "UNKNOWN")
         runtime = item.get("runtime_use", "UNKNOWN")
         tests = item.get("tests", [])
-        if status == "PASS" and runtime == "OBSERVED" and tests:
+        test_evidence = item.get("test_evidence", [])
+        evidence_by_test = {x["test_id"]: x for x in test_evidence}
+        tests_have_pass_evidence = bool(tests) and set(evidence_by_test) == set(tests) and all(
+            evidence_by_test[test_id]["status"] == "PASS" for test_id in tests
+        )
+        if status == "PASS" and runtime == "OBSERVED" and tests_have_pass_evidence:
             finding_status = "PASS"
         elif status == "PASS":
             finding_status = "PARTIAL"
@@ -117,7 +145,8 @@ def discover_capability_gaps(
         findings.append({
             "capability_id": cid, "status": finding_status,
             "implementation_status": status, "runtime_use": runtime,
-            "tests": list(tests), "target": list(item.get("target", [])),
+            "tests": list(tests), "test_evidence": list(test_evidence),
+            "target": list(item.get("target", [])),
             "limitations": list(item.get("limitations", [])),
             "source_evidence_ids": list(item.get("source_evidence_ids", [])),
         })

@@ -15,6 +15,7 @@ REGISTRY = {
             "implementation_status": "PASS",
             "runtime_use": "OBSERVED",
             "tests": ["test:render-001"],
+            "test_evidence": [{"test_id":"test:render-001","status":"PASS","run_ref":"https://ci.example.invalid/runs/101","subject_sha256":"a"*64}],
             "target": ["runtime_v06"],
             "limitations": [],
             "source_evidence_ids": ["source:genesis-v05"],
@@ -24,6 +25,7 @@ REGISTRY = {
             "implementation_status": "PASS",
             "runtime_use": "OBSERVED",
             "tests": ["test:qa-001"],
+            "test_evidence": [{"test_id":"test:qa-001","status":"PASS","run_ref":"https://ci.example.invalid/runs/102","subject_sha256":"b"*64}],
             "target": ["visual_qa_v09"],
             "limitations": [],
             "source_evidence_ids": ["source:visual-qa"],
@@ -130,6 +132,51 @@ class CapabilityGapTests(unittest.TestCase):
                 registry,
             )
 
+
+
+    def test_pass_requires_exact_test_run_and_subject_evidence(self):
+        registry = {"capabilities": [{
+            "id": "a", "implementation_status": "PASS",
+            "runtime_use": "OBSERVED", "tests": ["test-a"],
+            "test_evidence": [{
+                "test_id": "test-a", "status": "PASS",
+                "run_ref": "https://ci.example.invalid/run/1",
+                "subject_sha256": "c" * 64,
+            }],
+        }]}
+        result = discover_capability_gaps(
+            {"intent_id": "intent-10", "required_capabilities": ["a"]}, registry
+        )
+        self.assertEqual(result["summary"]["status"], "PASS")
+
+    def test_pass_without_one_evidence_record_per_test_is_partial(self):
+        registry = {"capabilities": [{
+            "id": "a", "implementation_status": "PASS",
+            "runtime_use": "OBSERVED", "tests": ["test-a", "test-b"],
+            "test_evidence": [{
+                "test_id": "test-a", "status": "PASS",
+                "run_ref": "https://ci.example.invalid/run/1",
+                "subject_sha256": "c" * 64,
+            }],
+        }]}
+        result = discover_capability_gaps(
+            {"intent_id": "intent-11", "required_capabilities": ["a"]}, registry
+        )
+        self.assertEqual(result["findings"][0]["status"], "PARTIAL")
+
+    def test_pass_test_evidence_requires_run_and_exact_subject(self):
+        registry = {"capabilities": [{
+            "id": "a", "implementation_status": "PASS",
+            "runtime_use": "OBSERVED", "tests": ["test-a"],
+            "test_evidence": [{
+                "test_id": "test-a", "status": "PASS",
+                "run_ref": "", "subject_sha256": "c" * 64,
+            }],
+        }]}
+        with self.assertRaisesRegex(ValueError, "requires run_ref"):
+            discover_capability_gaps(
+                {"intent_id": "intent-12", "required_capabilities": ["a"]}, registry
+            )
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
