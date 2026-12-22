@@ -1,0 +1,81 @@
+# REPO.txt v1.0 — agreement implementation matrix
+
+**Source:** root `REPO.txt` preserved in this repository.  
+**Target:** `genesis-engine-project/genesis` only.  
+**Baseline reviewed:** main at `17f416b3a39b514d9a970da1d962e770670af574ca4d8df2f7d55d4cfb4ace7c`; source account inventory 92 repositories.  
+**Rule:** status describes observed implementation, not intention or prose claims.
+
+## Status vocabulary
+
+- `PASS`: requirement has direct, current, reproducible evidence at the cited revision.
+- `PARTIAL`: some implementation/evidence exists; at least one required property is missing.
+- `ABSENT`: no implementation found in the inspected target.
+- `UNKNOWN`: insufficient evidence to determine.
+- `UNAVAILABLE`: evidence could not be obtained.
+- `NOT_RUN`: a required test or operation has not been executed.
+- `BLOCKED`: an explicit gate or missing authority prevents the operation.
+- `FAIL`: a reproducible counterexample disproves the claimed property.
+- `INCONCLUSIVE`: observations do not settle the claim.
+
+## Constitutional requirements
+
+| ID | Agreement | Current status | Evidence / gap |
+|---|---|---|---|
+| C-01 | One intent produces one real independently verified result | PARTIAL | `intent_runtime_v08.py`, `genesis_pipeline_v07.py`, `real_video_runtime_v08.py`; synthetic real-media CI exists, no completed real production run with full evidence |
+| C-02 | Meaning/semantic core is central, but claims are evidence-tested | PARTIAL | Creative Discovery and narrative/event contracts exist; unified claim/meaning/evidence contract is not integrated |
+| C-03 | No universal fixed production chronology; branch/loop/revise/merge/revert | PARTIAL | `planner_v06.py` builds intent-specific DAGs; creative revision/branch merge model is not yet unified. Existing episode-specific order remains local |
+| C-04 | World practices are orientation, not authority | PARTIAL | Research documents cite practices; constitution now records the boundary; systematic source-to-decision provenance remains incomplete |
+| C-05 | Integrity survives transformation; changed bytes invalidate evidence | PARTIAL | SHA-256 artifact store and QA binding exist; cross-system invalidation and external checkpoints are not complete |
+| C-06 | Preserve causal memory and decision history | PARTIAL | JSONL journal and run manifest exist; durable cross-system memory and external anchoring are incomplete |
+| C-07 | Source account remains untouched | PASS for this workstream | No write operations were made to `rtynbirf`; ongoing enforcement requires audit |
+| C-08 | Only target repository is `genesis-engine-project/genesis` | PASS | Confirmed target and branch operations are scoped to this repository |
+| C-09 | No donor is preselected as the final core | PASS as a decision rule | Candidate set retained; comparative acceptance remains open |
+| C-10 | Autonomous gap discovery and safe worker admission | ABSENT | Operator-space experiments exist; no complete discover→build→sandbox→independent-admit worker lifecycle |
+
+## Migration stages and gates
+
+| Stage | Required outcome | Current status | Evidence / next closure condition |
+|---|---|---|---|
+| 0 — Preserve | Full source inventory, default heads, branches/tags/releases/workflows, hashes, licenses | PARTIAL | `docs/migration/SOURCE_BASELINE.md` lists 92 default-branch heads. Non-default refs, tags, releases, workflow histories, license audit and content fingerprints are not complete |
+| 1 — Discover | Capability registry, source lineage, real dependency/call graph, duplicates and alternatives | PARTIAL | AAPS-MI-005/007/008/013/017 and source role matrix are bounded studies, not a full 92-repository code/runtime audit |
+| 2 — Contract | Canonical Intent/Authority/Execution/Event/Artifact/Evidence/Release contracts; property tests | PARTIAL | `genesis_contracts_v01.py` and tests establish first contract primitives; integration, schemas and compatibility mappings remain |
+| 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | genesis-v05 history was imported; read-only adapters exist; donor mechanisms from COMMONS, POLYMATH OS, SINGULYAR, Witness, Supervisor and epistemic projects are not all admitted |
+| 4 — Integration | Positive/negative end-to-end paths, worker loss, unknown result, journal tampering, process recovery | PARTIAL | Existing runtime/distributed tests cover subsets; a single complete cross-layer fault-injection suite is absent |
+| 5 — Real production | Real artifact, technical + semantic + artistic QA, complete Evidence Bundle | BLOCKED / PARTIAL | Project-wide production pause is active; synthetic FFmpeg/FFprobe tests are not a real production artifact |
+| 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | ABSENT | No end-to-end self-expansion admission proof |
+| 7 — Parallel operation and switch | Compare old/new, verified rollback, independent acceptance, autonomy from source account | NOT_RUN | No accepted parallel-operation dossier or rollback drill |
+
+## Capability-level status
+
+| Capability | Target implementation | Status | Principal limitation |
+|---|---|---|---|
+| Intent / planner | `intent_runtime_v08.py`, `planner_v06.py` | PARTIAL | No unified semantic resolver and fully canonical intent contract integration |
+| Authority / Decree | `required_approvals` in runtime and production manifests | PARTIAL | Approval strings are not authenticated authority signatures; policy/key lifecycle absent |
+| Runtime | `runtime_v06.py`, `distributed_v09.py` | PARTIAL | Shared-filesystem multi-process coordination; no demonstrated multi-host deployment |
+| Event journal / memory | JSONL journal, local snapshots, SQLite event journal | PARTIAL | Hash-linked data is not externally anchored; cross-system causal memory not unified |
+| Orchestration | `planner_v06.py`, `distributed_v09.py` | PARTIAL | Worker discovery/admission and remote execution remain incomplete |
+| Production | `genesis_pipeline_v07.py`, `real_video_runtime_v08.py` | PARTIAL | Real production remains paused; no full creative/production master run |
+| Witness | `witness_v05.py`, final-master QA, visual QA | PARTIAL | Some checks share implementation dependencies; pixel QA is not aesthetic review |
+| Epistemics | existing claim/evidence candidates in source repos | UNKNOWN / PARTIAL | Canonical cross-system epistemic model not admitted |
+| Supervisor | source candidate `agryp` | ABSENT in target | No admitted supervisor module |
+| Evolution | `operator_space_v06.py`, Creative Discovery | PARTIAL | No independent worker admission protocol |
+
+## Required artifact checklist
+
+| Artifact | Required location | Status |
+|---|---|---|
+| Account atlas | `docs/migration/ACCOUNT_ATLAS.md` | PARTIAL |
+| Source baseline | `docs/migration/SOURCE_BASELINE.md` | PARTIAL |
+| Lineage | `docs/architecture/GENESIS_LINEAGE.md` | PARTIAL |
+| Dependency graph | `docs/architecture/DEPENDENCY_GRAPH.md` | PARTIAL |
+| Capability registry | `docs/architecture/CAPABILITY_REGISTRY.json` | PARTIAL |
+| Contracts | `docs/architecture/CONTRACTS.md` | PARTIAL |
+| Core manifest | `docs/architecture/CORE_MANIFEST.md` | PARTIAL |
+| Threat model | `docs/security/THREAT_MODEL.md` | PARTIAL |
+| Migration log | `docs/migration/MIGRATION_LOG.md` | PARTIAL |
+| Migration acceptance | `docs/migration/MIGRATION_ACCEPTANCE.md` | PARTIAL |
+| Known limitations | `docs/migration/KNOWN_LIMITATIONS.md` | PARTIAL |
+| Rollback plan | `docs/migration/ROLLBACK_PLAN.md` | PARTIAL |
+| Per-mechanism provenance | `docs/provenance/` | PARTIAL |
+
+**No stage is declared complete solely because its document exists.** Each row must be closed by code, exact source/target revisions, tests, raw evidence and independent review.
