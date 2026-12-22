@@ -345,6 +345,29 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             self.assertEqual(rejected["status"], "REJECTED")
             self.assertTrue(any("subject digest mismatch" in item for item in rejected["failures"]))
 
+    def test_release_qa_missing_subject_is_rejected_without_exception(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"visual_qa": {
+                "status": "PASS", "artifact_id": "missing-video",
+                "artifact_sha256": "a" * 64,
+            }})
+            manifest = store.build_release_manifest(
+                "qa-missing-subject", ["video", "visual_qa"],
+                required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"},
+            )
+        self.assertEqual(manifest["status"], "REJECTED")
+        self.assertTrue(any("required qa subject unavailable" in item for item in manifest["failures"]))
+
+    def test_required_qa_cannot_be_silently_disabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            with self.assertRaisesRegex(ValueError, "require_qa_pass=True"):
+                store.build_release_manifest(
+                    "qa-disabled", ["video"], require_qa_pass=False,
+                    required_qa_outputs=["video"], qa_subjects={"video": "video"},
+                )
+
     def test_release_qa_requires_explicit_subject_binding(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)

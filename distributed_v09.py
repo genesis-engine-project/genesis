@@ -649,12 +649,16 @@ class DistributedStore:
             not isinstance(name, str) or not name for name in required_outputs
         ):
             raise ValueError("required_outputs must be a non-empty list of names")
+        if not isinstance(require_qa_pass, bool):
+            raise TypeError("require_qa_pass must be boolean")
         qa_required = required_qa_outputs or []
         if (not isinstance(qa_required, list)
                 or any(not isinstance(name, str) or not name for name in qa_required)
                 or len(set(qa_required)) != len(qa_required)
                 or not set(qa_required).issubset(set(required_outputs))):
             raise ValueError("required_qa_outputs must be unique names included in required_outputs")
+        if qa_required and not require_qa_pass:
+            raise ValueError("required_qa_outputs require require_qa_pass=True")
         subject_map = qa_subjects or {}
         if (not isinstance(subject_map, dict)
                 or any(not isinstance(key, str) or not key for key in subject_map)
@@ -685,7 +689,11 @@ class DistributedStore:
                 verdict = qa.get(name)
                 if verdict != "PASS":
                     failures.append(f"required qa verdict for {name}: {verdict if verdict is not None else 'MISSING'}")
-                subject_record = self.get_value(subject_map[name])
+                try:
+                    subject_record = self.get_value(subject_map[name])
+                except (KeyError, ValueError) as exc:
+                    failures.append(f"required qa subject unavailable for {name}: {exc}")
+                    continue
                 subject_value = subject_record.get("value")
                 expected_subject_sha = (
                     subject_value.get("sha256")
