@@ -38,7 +38,7 @@ def validate_criteria(document: Mapping[str, Any]) -> dict:
                   "falsification_conditions"):
         if not isinstance(document.get(field), str) or not document[field].strip():
             raise ValueError(f"{field} must be a non-empty string")
-    if not re.fullmatch(r"0|[1-9][0-9]*\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", document["version"]):
+    if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", document["version"]):
         raise ValueError("version must be semantic MAJOR.MINOR.PATCH")
     conditions = document.get("conditions")
     if not isinstance(conditions, list) or not conditions:
