@@ -16,7 +16,7 @@ IMAGE = "registry.example.invalid/genesis/worker@sha256:" + "a" * 64
 
 class SandboxExecutionV01Tests(unittest.TestCase):
     def fixture(self, root: Path, *, run_exit=0, daemon_exit=0, inspect_digests=None, run_sleep=0,
-                running_after_kill=False):
+                running_after_kill=False, rm_exit=0):
         workspace = root / "workspace"
         output = root / "output"
         workspace.mkdir()
@@ -46,8 +46,10 @@ class SandboxExecutionV01Tests(unittest.TestCase):
                 time.sleep({run_sleep})
                 print("worker-output")
                 raise SystemExit({run_exit})
-            if args[:1] in (["kill"], ["rm"]):
+            if args[:1] == ["kill"]:
                 raise SystemExit(0)
+            if args[:1] == ["rm"]:
+                raise SystemExit({rm_exit})
             raise SystemExit(2)
         """), encoding="utf-8")
         script.chmod(0o755)
@@ -175,6 +177,31 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             )
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["exit_code"], 7)
+
+
+    def test_non_finite_timeout_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, log = self.fixture(root)
+            result = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace, output_dir=output,
+                docker_bin=str(docker), approved_images=[IMAGE], timeout_seconds=float("nan"),
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["execution_started"])
+        self.assertFalse(log.exists())
+
+    def test_cleanup_failure_never_reports_pass_or_retry_authorization(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, _ = self.fixture(root, rm_exit=17)
+            result = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace, output_dir=output,
+                docker_bin=str(docker), approved_images=[IMAGE],
+            )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["cleanup_status"], "FAIL")
+        self.assertFalse(result["retry_authorized"])
 
 
 if __name__ == "__main__":
