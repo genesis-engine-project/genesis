@@ -13,6 +13,22 @@ SPEC.loader.exec_module(ENGINE)
 CONTRACT = SCRIPT.parent / "episodes" / "apo-chemu-002.json"
 
 
+class DialogueDurationContractTests(unittest.TestCase):
+    def test_exact_source_duration_is_accepted(self):
+        ENGINE._validate_declared_audio_duration("dialogue[0]", 12.0, 12.0)
+
+    def test_small_codec_rounding_difference_is_accepted(self):
+        ENGINE._validate_declared_audio_duration("dialogue[0]", 12.0, 12.015)
+
+    def test_long_source_cannot_spill_past_declared_cue(self):
+        with self.assertRaisesRegex(ValueError, "duration mismatch exceeds"):
+            ENGINE._validate_declared_audio_duration("dialogue[0]", 12.0, 12.10)
+
+    def test_non_finite_source_duration_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "must be finite"):
+            ENGINE._validate_declared_audio_duration("dialogue[0]", 12.0, float("nan"))
+
+
 class EpisodeContractPreflightTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
