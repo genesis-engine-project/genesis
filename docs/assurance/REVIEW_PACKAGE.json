@@ -1,0 +1,152 @@
+{
+  "schema": "genesis.review-package-manifest.v0.1",
+  "package_id": "GENESIS-MCR-REVIEW-PACKAGE-2026-12-22-001",
+  "method_version": "0.3.0",
+  "source_baseline_status": "NOT_ESTABLISHED",
+  "artifacts": [
+    {
+      "id": "source-REPO-txt-attachment",
+      "uri": "external-attachment:РЕПО.txt",
+      "sha256": "ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6"
+    },
+    {
+      "id": "REPO.txt",
+      "uri": "repo-file:REPO.txt@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "b2357b78aa5c32645fb2da169571e8b53eaa924954ce3621d9f480312de2de48"
+    },
+    {
+      "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.2.1.md",
+      "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.2.1.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "95281f6273836fe7083a74a89180295d93c5e173e88680778e64d094c1fb8247"
+    },
+    {
+      "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
+      "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+    }
+  ],
+  "registers": [
+    {
+      "id": "MCR_REGISTER.json",
+      "uri": "repo-file:docs/assurance/MCR_REGISTER.json@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "8f5c453e748e7103098748c7a4541edb83f3211ee0f03714865149e89a4354ed"
+    },
+    {
+      "id": "CE_MCR_REGISTER.json",
+      "uri": "repo-file:docs/assurance/CE_MCR_REGISTER.json@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "e5b7797e45fc03ea570ab7766bbe099161077be61967baaedb222e4072447796"
+    },
+    {
+      "id": "IDENTIFIER_LEDGER.jsonl",
+      "uri": "repo-file:docs/assurance/IDENTIFIER_LEDGER.jsonl@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "b3650a88cd47932ac935c602fb54b2e2e2c30aa0edcc4b2d7cae241f3411984f"
+    },
+    {
+      "id": "INTERNAL_REVIEW_FINDINGS.json",
+      "uri": "repo-file:docs/assurance/INTERNAL_REVIEW_FINDINGS.json@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "6431ed20f4f770f1f2f2336a1c3cb803ccbf6cb9be9af4d17560c60e8286d924"
+    },
+    {
+      "id": "REVIEW_PROTOCOL_v0.1.md",
+      "uri": "repo-file:docs/assurance/REVIEW_PROTOCOL_v0.1.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "8152868f7ce9564bfc2b0c751aee835c7a2a53307de18411804ad5fb74440865"
+    },
+    {
+      "id": "REQUIREMENT_TRACEABILITY.md",
+      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "e598b2ca5815506ce4a46ab07c515aa441d475f258eba189b5e326e6b562a191"
+    },
+    {
+      "id": "REVIEW_PACKAGE_MANIFEST.schema.json",
+      "uri": "repo-file:docs/assurance/REVIEW_PACKAGE_MANIFEST.schema.json@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "93566cd798379fe2ab2b08e4acf6a61de5a52fb4351816f27084712ed990a4f4"
+    },
+    {
+      "id": "MIGRATION_ACCEPTANCE.md",
+      "uri": "repo-file:docs/migration/MIGRATION_ACCEPTANCE.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "8bd486705920f3c3391ed1e1d72fdacfce42e06f83ffb5f78e1925f020a06182"
+    },
+    {
+      "id": "KNOWN_LIMITATIONS.md",
+      "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "587b50becc4f545cfad67bc6ae025beaffcc35756c534c251f24ccaee5762edb"
+    },
+    {
+      "id": "THREAT_MODEL.md",
+      "uri": "repo-file:docs/security/THREAT_MODEL.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "da8328814848f7b992285e7da02571411343137c97b3718841ee215b5db8303b"
+    }
+  ],
+  "tests": [
+    {
+      "test_id": "MCR-REGISTER-INTEGRITY",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "CE-MCR-IDENTITY-AND-EPISTEMIC-STATUS",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "MCR-V0.3.0-METHOD-INVARIANTS",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "APPEND-ONLY-IDENTIFIER-LEDGER",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "FAIL-CLOSED-CONTAINER-SANDBOX",
+      "status": "PASS",
+      "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "tested-source-commit",
+      "uri": "git-commit:6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+      "sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff"
+    }
+  ],
+  "findings": [
+    "IR-001",
+    "IR-002",
+    "IR-003",
+    "IR-004",
+    "IR-005",
+    "IR-006",
+    "IR-007",
+    "IR-008",
+    "IR-009",
+    "IR-010"
+  ],
+  "decisions": [
+    "MCR v0.3.0 remains METHOD DRAFT; no ratification requested.",
+    "Original 22-section Constitutional Model source baseline remains NOT ESTABLISHED.",
+    "MCR-009–MCR-011 remain unresolved historical placeholders.",
+    "MCR-012.11–MCR-012.13 remain conflicted and non-canonical.",
+    "CE-MCR-014–CE-MCR-018 remain proposals pending historical reconciliation.",
+    "No production generation, editing, QC, packaging or release is authorized under the active apo-chemu freeze."
+  ],
+  "environment": {
+    "tool_versions": {
+      "python": "3.12.16",
+      "git": "2.56.1",
+      "workflow": "genesis-v05-watch"
+    },
+    "captured_at": "2026-12-22T21:09:46Z"
+  },
+  "report": {
+    "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
+    "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
+    "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+  }
+}
