@@ -1,0 +1,229 @@
+"""Operational integrity, identity and continuity checks for GENESIS.
+
+This module deliberately separates:
+* integrity of a state/transition against pre-declared mandatory predicates;
+* identity of one system across a transition history;
+* continuity between distinct systems.
+
+It reports only what the supplied model and observations establish. It is not
+a universal physical law and does not infer unobserved behaviour.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Callable, Iterable, Mapping, Sequence
+import hashlib
+import json
+
+
+class Finding(str, Enum):
+    CONFIRMED_WITHIN_BOUNDS = "ПОДТВЕРЖДЕНО В ЗАДАННЫХ ГРАНИЦАХ"
+    VIOLATED = "НАРУШЕНО"
+    NOT_ESTABLISHED = "НЕ УСТАНОВЛЕНО"
+    OUTSIDE_MODEL = "ВНЕ ОБЛАСТИ МОДЕЛИ"
+    IDENTITY_NOT_ESTABLISHED = "ИДЕНТИЧНОСТЬ НЕ УСТАНОВЛЕНА"
+    CONTINUITY_NOT_ESTABLISHED = "ПРЕЕМСТВЕННОСТЬ НЕ УСТАНОВЛЕНА"
+
+
+class ConditionKind(str, Enum):
+    MANDATORY = "mandatory"
+    CHANGE_WITHIN_LIMITS = "change_within_limits"
+    OPTIONAL = "optional"
+    CONTINUITY_ONLY = "continuity_only"
+
+
+@dataclass(frozen=True)
+class Condition:
+    condition_id: str
+    kind: ConditionKind
+    predicate: Callable[[Mapping[str, Any], Mapping[str, Any]], bool]
+    description: str
+
+
+@dataclass(frozen=True)
+class Criteria:
+    criteria_id: str
+    version: str
+    boundary: str
+    identity_rule: Callable[[Sequence[Mapping[str, Any]]], bool]
+    continuity_rule: Callable[[Mapping[str, Any], Mapping[str, Any]], bool]
+    conditions: tuple[Condition, ...]
+    model_scope: str
+    allowed_environment: str
+
+    def __post_init__(self) -> None:
+        if not self.criteria_id or not self.version or not self.boundary:
+            raise ValueError("criteria id, version and system boundary are required")
+        ids = [c.condition_id for c in self.conditions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("condition ids must be unique")
+        if not any(c.kind == ConditionKind.MANDATORY for c in self.conditions):
+            raise ValueError("at least one mandatory integrity condition is required")
+
+
+@dataclass(frozen=True)
+class Transition:
+    source: Mapping[str, Any]
+    target: Mapping[str, Any]
+    environment: Mapping[str, Any]
+    in_model: bool = True
+    observation_complete: bool = True
+    transition_id: str = ""
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    integrity: Finding
+    identity: Finding
+    continuity: Finding
+    criteria_id: str
+    criteria_version: str
+    boundary: str
+    checked_transitions: int
+    failed_conditions: tuple[str, ...]
+    unknown_conditions: tuple[str, ...]
+    assumptions: tuple[str, ...]
+    evidence_sha256: str
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "integrity": self.integrity.value,
+            "identity": self.identity.value,
+            "continuity": self.continuity.value,
+            "criteria_id": self.criteria_id,
+            "criteria_version": self.criteria_version,
+            "boundary": self.boundary,
+            "checked_transitions": self.checked_transitions,
+            "failed_conditions": list(self.failed_conditions),
+            "unknown_conditions": list(self.unknown_conditions),
+            "assumptions": list(self.assumptions),
+            "evidence_sha256": self.evidence_sha256,
+        }
+
+
+def _snapshot(value: Mapping[str, Any]) -> dict[str, Any]:
+    """Take a detached JSON-compatible snapshot; reject opaque mutable objects."""
+    return json.loads(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False))
+
+
+def evaluate(
+    criteria: Criteria,
+    transitions: Iterable[Transition],
+    *,
+    initial_state: Mapping[str, Any],
+    final_state: Mapping[str, Any],
+    assumptions: Sequence[str] = (),
+) -> CheckResult:
+    """Evaluate the supplied finite trace; no claim is made beyond its coverage."""
+    trace = list(transitions)
+    states: list[Mapping[str, Any]] = [_snapshot(initial_state)]
+    failed: list[str] = []
+    unknown: list[str] = []
+    outside = False
+
+    for index, transition in enumerate(trace):
+        if not transition.in_model:
+            outside = True
+            unknown.append(f"transition[{index}]:outside_model")
+            states.append(_snapshot(transition.target))
+            continue
+        if not transition.observation_complete:
+            unknown.append(f"transition[{index}]:incomplete_observation")
+        source = _snapshot(transition.source)
+        target = _snapshot(transition.target)
+        environment = _snapshot(transition.environment)
+        for condition in criteria.conditions:
+            if condition.kind in (ConditionKind.OPTIONAL, ConditionKind.CONTINUITY_ONLY):
+                continue
+            try:
+                passed = condition.predicate(source, {"target": target, "environment": environment})
+                if passed is not True:
+                    if passed is False:
+                        if condition.kind == ConditionKind.MANDATORY:
+                            failed.append(f"{index}:{condition.condition_id}")
+                        # A bounded-change condition is also binding by definition.
+                        else:
+                            failed.append(f"{index}:{condition.condition_id}")
+                    else:
+                        unknown.append(f"{index}:{condition.condition_id}:non_boolean")
+            except Exception:
+                unknown.append(f"{index}:{condition.condition_id}:evaluation_error")
+        if not transition.observation_complete:
+            # Missing observations cannot be treated as proof of predicate success.
+            unknown.append(f"transition[{index}]:conditions_may_be_unobserved")
+        states.append(target)
+
+    if not trace:
+        unknown.append("no_transitions_observed")
+    if failed:
+        integrity = Finding.VIOLATED
+    elif outside:
+        integrity = Finding.OUTSIDE_MODEL
+    elif unknown:
+        integrity = Finding.NOT_ESTABLISHED
+    else:
+        integrity = Finding.CONFIRMED_WITHIN_BOUNDS
+
+    # Identity is evaluated on the ordered history, never inferred from a state label.
+    try:
+        identity_ok = criteria.identity_rule(states)
+        identity = (Finding.CONFIRMED_WITHIN_BOUNDS if identity_ok is True
+                    else Finding.VIOLATED if identity_ok is False
+                    else Finding.IDENTITY_NOT_ESTABLISHED)
+    except Exception:
+        identity = Finding.IDENTITY_NOT_ESTABLISHED
+
+    # Continuity is a separate relation between the declared boundary's endpoints.
+    try:
+        continuity_ok = criteria.continuity_rule(_snapshot(initial_state), _snapshot(final_state))
+        continuity = (Finding.CONFIRMED_WITHIN_BOUNDS if continuity_ok is True
+                      else Finding.CONTINUITY_NOT_ESTABLISHED)
+    except Exception:
+        continuity = Finding.CONTINUITY_NOT_ESTABLISHED
+
+    evidence = {
+        "criteria_id": criteria.criteria_id,
+        "criteria_version": criteria.version,
+        "boundary": criteria.boundary,
+        "model_scope": criteria.model_scope,
+        "allowed_environment": criteria.allowed_environment,
+        "transitions": [
+            {
+                "id": t.transition_id,
+                "source": _snapshot(t.source),
+                "target": _snapshot(t.target),
+                "environment": _snapshot(t.environment),
+                "in_model": t.in_model,
+                "observation_complete": t.observation_complete,
+            } for t in trace
+        ],
+        "failed": sorted(failed),
+        "unknown": sorted(unknown),
+        "assumptions": list(assumptions),
+    }
+    digest = hashlib.sha256(
+        json.dumps(evidence, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+    return CheckResult(
+        integrity, identity, continuity, criteria.criteria_id, criteria.version,
+        criteria.boundary, len(trace), tuple(sorted(failed)), tuple(sorted(unknown)),
+        tuple(assumptions), digest,
+    )
+
+
+def robustly_invariant(
+    states: Iterable[Mapping[str, Any]],
+    allowed_environment: Callable[[Mapping[str, Any]], Iterable[Mapping[str, Any]]],
+    post: Callable[[Mapping[str, Any], Mapping[str, Any]], Iterable[Mapping[str, Any]]],
+    admissible: Callable[[Mapping[str, Any]], bool],
+) -> bool:
+    """Finite robust-invariance check: every supplied admissible post-state stays in C."""
+    for state in states:
+        if not admissible(state):
+            return False
+        for disturbance in allowed_environment(state):
+            successors = list(post(state, disturbance))
+            if not successors or any(not admissible(successor) for successor in successors):
+                return False
+    return True
