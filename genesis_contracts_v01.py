@@ -211,7 +211,11 @@ def authorize_intent(
         verified = signature_verifier(verifier_input)
     except Exception as exc:  # verifier failure is an epistemic outcome, not approval
         return {"status": Status.UNKNOWN.value, "reason": f"signature_verification_error: {type(exc).__name__}"}
-    if sha256_value(verifier_input) != authority_digest:
+    try:
+        unchanged = sha256_value(verifier_input) == authority_digest
+    except (TypeError, ValueError):
+        unchanged = False
+    if not unchanged:
         return {"status": Status.FAIL.value, "reason": "signature_verifier_mutated_authority"}
     if verified is not True:
         return {"status": Status.FAIL.value, "reason": "signature_invalid"}
