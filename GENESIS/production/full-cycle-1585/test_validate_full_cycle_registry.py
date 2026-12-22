@@ -54,6 +54,14 @@ class FullCycleRegistryTests(unittest.TestCase):
         d=copy.deepcopy(self.data); d["item_registry"][0][4]=["PASS"]; self.write(d)
         with self.assertRaises(CatalogueError): validate(self.source,self.registry)
 
+    def test_unhashable_work_package_range_stage_fails_closed(self):
+        d=copy.deepcopy(self.data); d["work_packages"][0]["ranges"][0]["stage"]=[1]; self.write(d)
+        with self.assertRaises(CatalogueError): validate(self.source,self.registry)
+
+    def test_global_owner_requires_positive_issue_number(self):
+        d=copy.deepcopy(self.data); d["global_owners"][0]["issue"]=0; self.write(d)
+        with self.assertRaisesRegex(CatalogueError,"positive issue number"): validate(self.source,self.registry)
+
     def test_registry_root_must_be_an_object(self):
         self.registry.write_text("[]",encoding="utf-8")
         with self.assertRaisesRegex(CatalogueError,"root must be an object"): validate(self.source,self.registry)

@@ -103,6 +103,7 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
     package_ids=[p.get("id") for p in packages if isinstance(p,dict)]
     if len(package_ids)!=len(packages) or any(not isinstance(pid,str) or not pid.strip() for pid in package_ids):
         errors.append("every work package requires a non-empty string ID")
+    if len(packages)!=17: errors.append("exactly 17 work packages are required")
     if len(package_ids)!=len(set(package_ids)): errors.append("work package IDs are not unique")
     owners={}
     for p in packages:
@@ -118,18 +119,23 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
         if not isinstance(ranges,list):
             errors.append(f"{pid} ranges must be a list"); ranges=[]
         range_stage_ids=[x.get("stage") for x in ranges if isinstance(x,dict)]
-        if len(range_stage_ids)!=len(ranges) or len(range_stage_ids)!=len(set(range_stage_ids)) or set(range_stage_ids)!=set(stage_list):
+        valid_range_stage_ids=all(isinstance(s,int) and not isinstance(s,bool) for s in range_stage_ids)
+        if (len(range_stage_ids)!=len(ranges) or not valid_range_stage_ids
+                or len(range_stage_ids)!=len(set(range_stage_ids)) or set(range_stage_ids)!=set(stage_list)):
             errors.append(f"{pid} stage list and range ownership differ")
         for s in stage_list:
             if s in owners: errors.append(f"stage {s} assigned to both {owners[s]} and {pid}")
             owners[s]=pid
         for scope in ranges:
             if not isinstance(scope,dict): continue
-            s=scope.get("stage"); src=source_stages.get(s)
+            s=scope.get("stage")
+            if not isinstance(s,int) or isinstance(s,bool):
+                errors.append(f"{pid} range stage must be an integer"); continue
+            src=source_stages.get(s)
             if not src or (scope.get("first"),scope.get("last"),scope.get("title"))!=(src[1],src[2],src[0]):
                 errors.append(f"{pid} range does not match source stage {s}")
     if set(owners)!=set(range(1,TOTAL_STAGES+1)): errors.append("work packages must own every stage 1..71 exactly once")
-    wp17=[p for p in packages if p.get("id")=="WP17"]
+    wp17=[p for p in packages if isinstance(p,dict) and p.get("id")=="WP17"]
     if len(wp17)!=1 or wp17[0].get("cross_cutting_range")!=list(CROSS_CUTTING):
         errors.append("WP17 must explicitly own cross-cutting items 1561..1585")
     owner_rows=reg.get("global_owners",[])
@@ -140,6 +146,8 @@ def validate(source_path: Path, registry_path: Path) -> dict[str, Any]:
         errors.append("global owner IDs must be unique non-empty strings")
     if any(not isinstance(x.get("role"),str) or not x.get("role").strip() for x in owner_rows):
         errors.append("every global owner requires a role")
+    if any(not isinstance(x.get("issue"),int) or isinstance(x.get("issue"),bool) or x.get("issue")<1 for x in owner_rows):
+        errors.append("every global owner requires a positive issue number")
     global_owners=set(owner_ids)
     if not {"INT","QA"}.issubset(global_owners): errors.append("global INT and QA owners are required")
     if errors: raise CatalogueError("\n".join(errors))
