@@ -179,3 +179,6 @@
 - Captured and committed a read-only 92-repository source audit snapshot: 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent Actions runs and 22,957 tree entries; 0 truncated trees. Full compressed repository/tree ledgers are preserved with SHA-256 checksums; overall Gate A remains PARTIAL for uncollected dependency, secret, license and historical dimensions.
 
 - Gate D v0.1 increment: added fail-closed Decree verification, deterministic event-to-state reconstruction, and safe failover decision contracts with independent evidence requirements; added dedicated regression suites and CI steps. These are contract-level mechanisms; runtime/process integration remains PARTIAL.
+
+- Hardened independent media verification: reject non-finite/negative duration policy and non-finite probe durations; stream SHA-256 over large master files. Added exact-binding and numeric-boundary tests to `genesis-v05-watch`.
+- Fixed isolated-worker bind-mount identity defaults: non-root host runner UID/GID are used unless explicitly overridden, avoiding owner-only temp workspace/output permission failures; added default/override tests.
