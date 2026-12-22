@@ -12,7 +12,8 @@ class ConstitutionalReviewRegisterTests(unittest.TestCase):
         self.assertEqual([x["id"] for x in data["records"]], [
             "MCR-001", "MCR-002", "MCR-003", "MCR-004", "MCR-005", "MCR-006",
             "MCR-007", "MCR-008", "MCR-012", "MCR-013", "MCR-014", "MCR-015",
-            "MCR-016", "MCR-017", "MCR-018", "MCR-009", "MCR-010", "MCR-011",
+            "MCR-009", "MCR-010", "MCR-011", "MCR-012", "MCR-013", "MCR-014",
+            "MCR-015", "MCR-016", "MCR-017", "MCR-018",
         ])
         self.assertEqual(data["reserved_ids"], ["MCR-009", "MCR-010", "MCR-011"])
         self.assertEqual(data["ci_invariants"]["ids"], [

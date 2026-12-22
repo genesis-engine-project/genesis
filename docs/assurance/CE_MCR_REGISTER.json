@@ -593,12 +593,12 @@
       "source": "РЕПО(1).txt lines 12,519–12,523"
     },
     "CE-MCR-011..013": {
-      "status": "HISTORICAL_IDENTITIES_PRESERVED_BUT_LATER_REUSED",
+      "status": "HISTORICAL_IDENTITIES_PRESERVED",
       "execution_status": "NOT_EXECUTED",
       "source": "РЕПО(1).txt lines 7,172–7,175; later conflicting proposals at 12,731–12,749"
     },
     "CE-MCR-014..018": {
-      "status": "PROPOSED_ALLOCATION_NOT_CANONICAL",
+      "status": "CONFLICTED_ALLOCATION_NOT_CANONICAL",
       "execution_status": "NOT_EXECUTED",
       "source": "РЕПО(1).txt lines 7,271–7,276; conflicting draft allocation at 12,755–12,767"
     }

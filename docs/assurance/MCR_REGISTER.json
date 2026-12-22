@@ -84,6 +84,24 @@
       "status": "AGREED_REVIEW_REQUIREMENT_NOT_TESTED"
     },
     {
+      "id": "MCR-009",
+      "title": "UNRESOLVED HISTORICAL DEFINITION",
+      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
+    },
+    {
+      "id": "MCR-010",
+      "title": "UNRESOLVED HISTORICAL DEFINITION",
+      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
+    },
+    {
+      "id": "MCR-011",
+      "title": "UNRESOLVED HISTORICAL DEFINITION",
+      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
+    },
+    {
       "id": "MCR-012",
       "title": "Temporal Integrity, Identity and Continuity Consistency",
       "question": "Preserve and assess actual history of states/transitions, violations, observation gaps, restoration and criteria changes.",
@@ -216,24 +234,6 @@
       "title": "Independent Law Verification",
       "question": "Whether assessment of the Law of Integrity Preservation is bounded, contestable, evidence-based and not self-certified.",
       "status": "OPEN_NOT_SOURCE_VERIFIED"
-    },
-    {
-      "id": "MCR-009",
-      "title": "UNRESOLVED HISTORICAL DEFINITION",
-      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
-      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
-    },
-    {
-      "id": "MCR-010",
-      "title": "UNRESOLVED HISTORICAL DEFINITION",
-      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
-      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
-    },
-    {
-      "id": "MCR-011",
-      "title": "UNRESOLVED HISTORICAL DEFINITION",
-      "question": "Historical identifier is referenced but its original definition is unavailable in the verified source material. Do not infer or assign a meaning.",
-      "status": "UNRESOLVED_HISTORICAL_DEFINITION"
     }
   ],
   "ci_invariants": {
