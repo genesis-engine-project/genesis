@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -44,17 +43,15 @@ class OSProcessSupervisorTests(unittest.TestCase):
         self.assertEqual(result["decision"], "WAIT")
 
     def test_supervisor_restart_without_terminal_receipt_is_unknown_not_retry(self):
-        launch([sys.executable, "-c", "print('side-effect-may-have-happened')"],
-               record_path=self.record, execution_id="run-uncertain", cwd=self.root)
-        record = json.loads(self.record.read_text(encoding="utf-8"))
-        child = subprocess.Popen([sys.executable, "-c", "pass"])
-        child.wait()
-        # Simulate a durable invocation left behind by a crashed supervisor:
-        # remove any terminal receipt and ensure process identity is absent.
-        record["pid"] = child.pid
-        record["process_start_token"] = "impossible-start-token"
-        record["terminal_receipt"] = None
-        record["status"] = "RUNNING"
+        # Simulate a durable invocation left behind by a crashed supervisor.
+        # A dead/unverifiable PID cannot establish whether side effects occurred.
+        record = {
+            "schema": "genesis.os-process-supervisor", "version": "0.1.0",
+            "execution_id": "run-uncertain", "argv": [sys.executable, "-c", "pass"],
+            "cwd": str(self.root), "pid": 2**30, "process_start_token": "unknown",
+            "started_at_unix": 1.0, "status": "RUNNING", "record_sha256": "0" * 64,
+            "terminal_receipt": None,
+        }
         self.record.write_text(json.dumps(record), encoding="utf-8")
         result = recover(record_path=self.record)
         self.assertEqual(result["status"], "UNKNOWN")
