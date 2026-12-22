@@ -62,7 +62,7 @@
     {
       "id": "CAPABILITY_REGISTRY.json",
       "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "d58fda0d05ca586ae84bc9531b954370f892f8a4c29471ec53991aa8aaf8b5e6"
+      "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
@@ -97,12 +97,12 @@
     {
       "id": "independent_witness_v01.py",
       "uri": "repo-file:independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "38cad5e2ad7ebd58299d2f473c943b60d1f1356fca23a8c20a64439f82df0546"
+      "sha256": "072b2eeff1c4b456fe036035825acc8adc2a7550425c3d96d62068eea2302f28"
     },
     {
       "id": "test_independent_witness_v01.py",
       "uri": "repo-file:test_independent_witness_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "88d10ec250e1f1125682a9b07c15e876275bc992e54f9b54cfc43848467c77f1"
+      "sha256": "f08722b13d5ea1f3c7a327dcd01b8caaa30828ad100c62ebfdc13e85fbea37ec"
     },
     {
       "id": "test_genesis_core_v09.py",
