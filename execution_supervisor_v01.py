@@ -8,10 +8,11 @@ verified evidence that the prior attempt did not execute.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any, Callable, Mapping
 
-from genesis_contracts_v01 import Status, require_sha256, require_text, require_timestamp
+from genesis_contracts_v01 import Status, require_sha256, require_text, require_timestamp, sha256_value
 
 
 OBSERVATIONS = {"NOT_EXECUTED", "EXECUTED", "UNKNOWN"}
@@ -75,10 +76,18 @@ def evaluate_failover(
         return {"status": Status.BLOCKED.value, "decision": "NO_RETRY", "reason": "retry_policy_unavailable_or_denied"}
     if not callable(evidence_verifier):
         return {"status": Status.UNAVAILABLE.value, "decision": "NO_RETRY", "reason": "independent_evidence_verifier_unavailable"}
+    # A verifier is an extension point, not an authority to rewrite the
+    # observation being authorized. Verify a detached snapshot and reject
+    # callbacks that mutate it (including mutations to nested evidence).
     try:
-        verified = evidence_verifier(observation)
+        verifier_input = deepcopy(dict(observation))
+        observation_digest = sha256_value(verifier_input)
+        verified = evidence_verifier(verifier_input)
+        unchanged = __import__("genesis_contracts_v01").sha256_value(verifier_input) == observation_digest
     except Exception as exc:
         return {"status": Status.UNKNOWN.value, "decision": "NO_RETRY", "reason": f"evidence_verification_error: {type(exc).__name__}"}
+    if not unchanged:
+        return {"status": Status.FAIL.value, "decision": "NO_RETRY", "reason": "evidence_verifier_mutated_observation"}
     if verified is not True:
         return {"status": Status.FAIL.value, "decision": "NO_RETRY", "reason": "not_executed_evidence_invalid"}
     max_attempts = policy.get("max_attempts")
