@@ -57,6 +57,24 @@ class ExecutionSupervisorTests(unittest.TestCase):
         self.assertEqual(self.evaluate(evidence_verifier=lambda _: False)["status"], "FAIL")
         self.assertEqual(self.evaluate(policy=None)["status"], "BLOCKED")
 
+    def test_verifier_cannot_mutate_not_executed_observation(self):
+        def mutating_verifier(record):
+            record["outcome"] = "EXECUTED"
+            record["nested"] = {"forged": True}
+            return True
+        result = self.evaluate(evidence_verifier=mutating_verifier)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "evidence_verifier_mutated_observation")
+
+    def test_verifier_receives_detached_observation(self):
+        original = dict(OBSERVATION, nested={"value": 1})
+        def mutating_verifier(record):
+            record["nested"]["value"] = 2
+            return True
+        result = self.evaluate(observation=original, evidence_verifier=mutating_verifier)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(original["nested"]["value"], 1)
+
     def test_max_attempts_blocks_retry(self):
         self.assertEqual(self.evaluate(invocation=dict(INVOCATION, attempt=3))["decision"], "NO_RETRY")
 
