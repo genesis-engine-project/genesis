@@ -52,6 +52,7 @@ def register_isolated_worker(
     docker_bin: str = "docker",
     limits: Mapping | None = None,
     require_outputs: bool = True,
+    artifact_store=None,
 ) -> None:
     """Register a worker whose side effects can occur only inside the Docker boundary.
 
@@ -90,11 +91,14 @@ def register_isolated_worker(
 
     root = Path(output_root).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
+    if artifact_store is not None and not callable(getattr(artifact_store, "put_file", None)):
+        raise TypeError("artifact_store must implement put_file")
+    store_root = str(Path(artifact_store.root).resolve()) if artifact_store is not None else None
     fixed_limits = dict(limits or {})
     policy = {
         "caller_version": version, "image": image,
         "approved_images": sorted(set(approved_images)),
-        "output_root": str(root), "limits": fixed_limits,
+        "output_root": str(root), "artifact_store_root": store_root, "limits": fixed_limits,
         "require_outputs": require_outputs,
     }
     try:
@@ -128,6 +132,17 @@ def register_isolated_worker(
             raise
         if require_outputs and not files:
             raise NonRetryableWorkerError(f"isolated worker produced no output files: {output_dir}")
+        binary_artifacts = []
+        if artifact_store is not None:
+            for item in files:
+                descriptor = artifact_store.put_file(
+                    output_dir / item["path"], artifact_type="isolated-worker-output",
+                    producer=f"isolated-worker:{capability}",
+                    inputs={"sandbox_policy_sha256": policy_sha256},
+                )
+                if descriptor.get("sha256") != item["sha256"]:
+                    raise NonRetryableWorkerError("binary artifact store digest differs from sandbox output manifest")
+                binary_artifacts.append(descriptor)
         return {
             output_name: {
                 "schema": "genesis.isolated-worker-output.v0.1",
@@ -135,7 +150,7 @@ def register_isolated_worker(
                 "worker_version": effective_version,
                 "output_dir": str(output_dir),
                 "execution": result,
-                "files": files,
+                "files": files, "binary_artifacts": binary_artifacts,
             }
         }
 

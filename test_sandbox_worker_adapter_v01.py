@@ -11,6 +11,7 @@ from pathlib import Path
 from planner_v06 import ProcessSpec
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, NonRetryableWorkerError, WorkerRegistry
 from sandbox_worker_adapter_v01 import register_isolated_worker
+from media_adapters_v07 import BinaryArtifactStore
 
 IMAGE = "registry.example.invalid/genesis/worker@sha256:" + "a" * 64
 
@@ -52,6 +53,7 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
             workspace = root / "workspace"; workspace.mkdir()
             (workspace / "input.txt").write_text("input", encoding="utf-8")
             output_root = root / "outputs"; output_root.mkdir()
+            artifact_store = BinaryArtifactStore(root / "binary-store")
             docker, _ = fake_docker(root)
             registry = WorkerRegistry()
             register_isolated_worker(
@@ -59,13 +61,16 @@ class SandboxWorkerAdapterTests(unittest.TestCase):
                 workspace_builder=lambda inputs: workspace,
                 command_builder=lambda inputs, src, dst: ["python", "-c", "pass"],
                 output_root=output_root, output_name="result",
-                docker_bin=str(docker), version="sandbox-1",
+                docker_bin=str(docker), version="sandbox-1", artifact_store=artifact_store,
             )
             result = registry.get("isolated-cap")({"request": "run"})
         payload = result["result"]
         self.assertEqual(payload["status"], "PASS")
         self.assertEqual(payload["files"][0]["path"], "artifact.bin")
         self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"approved").hexdigest())
+        self.assertEqual(len(payload["binary_artifacts"]), 1)
+        self.assertTrue(artifact_store.verify(payload["binary_artifacts"][0]))
+        self.assertEqual(artifact_store.resolve(payload["binary_artifacts"][0]).read_bytes(), b"approved")
         self.assertTrue(registry.version("isolated-cap").startswith("sandbox-1+sha256:"))
         self.assertFalse(registry.get("isolated-cap").cacheable)
 
