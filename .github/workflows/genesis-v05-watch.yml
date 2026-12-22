@@ -51,6 +51,8 @@ jobs:
         run: python3 -m unittest -v test_worker_admission_v01
       - name: Активация worker только после admission и hash-chain receipt
         run: python3 -m unittest -v test_admitted_worker_registry_v01
+      - name: Полный цикл обнаружения, создания, независимого тестирования и допуска worker
+        run: python3 -m unittest -v test_worker_evolution_v01
       - name: Проверка source-pinned capability evidence
         run: python3 -m unittest -v test_source_capability_evidence
       - name: Fail-closed проверка Decree v0.1
