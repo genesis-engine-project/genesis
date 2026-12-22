@@ -46,7 +46,7 @@ S0. Diagnose and unlock CI
 | S0.2 | Re-run failed checks на head PR #7 | все required jobs `completed` (success или явно skipped по правилу) | Actions run links на exact SHA |
 | S0.3 | Зафиксировать SHA head, на котором получен green | `PR7_GREEN_SHA=<40hex>` в closeout note | commit SHA + run IDs |
 
-**Статус причины на 2026-12-23: НЕ УСТАНОВЛЕН.** Exact-head run `51192194647` завершился `failure`; GitHub вернул для `integrity-contracts` пустой список steps, а скачивание job log вернуло `BlobNotFound`. Это подтверждает отсутствие доступного execution evidence, но само по себе НЕ доказывает billing/spending-limit причину. Billing остаётся гипотезой до получения GitHub annotation / billing evidence. Ранее записанный `local PASS observed` также не подтверждён воспроизводимым логом в этом пакете.
+**Статус причины на 2026-12-23: BLOCKED_EXTERNAL — BILLING/SPENDING LIMIT.** Существующий операторский комментарий PR #7 (`issuecomment-7970724292`) приводит точное сообщение GitHub: `The job was not started because recent account payments have failed or your spending limit needs to be increased.` Exact-head run `51192194647` завершился `failure`; job-steps endpoint вернул пустой список, а скачивание job log — `BlobNotFound`, что согласуется с отказом запуска до выполнения шагов. Это внешний блокер Actions, а не свидетельство провала тестовых assertions. Операторский комментарий также сообщает о локальном прогоне 367+ тестов на wave-1 tip и 371 на более ранней ветке PR #16; без сохранённого exact-head transcript эти числа не закрывают S1.1.
 
 ### S1 — Exact-head verification (инженерный)
 
@@ -183,12 +183,12 @@ STREAM-0 считается **закрытым** только если одно�
 | Wave-1 content | EXISTS (Constitution, Law, contracts, MCR, provenance, integrity registry) |
 | PR #7 | OPEN → main (critical merge) |
 | Local unittest | UNVERIFIED (reproducible log/artifact not present in this closeout package) |
-| GitHub Actions | FAILURE before any job step; root cause UNVERIFIED (billing hypothesis not yet evidenced) |
+| GitHub Actions | BLOCKED_EXTERNAL: billing/spending-limit denial explicitly recorded in PR #7 operator comment `issuecomment-7970724292`; blocked jobs did not execute test assertions |
 | Branch protection | UNVERIFIED in this evidence package (403 claim requires API/UI evidence) |
 | Ratification | NOT DONE |
 | Release auth | NOT GRANTED (correct default) |
 
-**Следующий шаг:** получить точную причину failure из GitHub check annotation / Actions UI; не менять workflow и не ослаблять проверки до установления причины. Затем исправить установленную причину и повторить проверки на неизменном exact SHA.
+**Следующий шаг:** account owner restores billing/spending capacity; then rerun all required workflows on the exact current PR #7 SHA. Do not change workflows or weaken checks to bypass the external block.
 
 
 ## 8. Evidence correction — 2026-12-23
