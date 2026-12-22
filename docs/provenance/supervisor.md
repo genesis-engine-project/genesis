@@ -63,3 +63,12 @@ This is a bounded container lifecycle control, not a deployed host supervisor or
 The adapter `sandbox_worker_adapter_v01.py` registers into the existing `runtime_v06.WorkerRegistry`; it does not create a second runtime. When the caller supplies the existing `media_adapters_v07.BinaryArtifactStore`, every sandbox output is atomically copied into content-addressed storage and the returned descriptor SHA-256 is checked against the adapter's output manifest. The integration test resolves the stored descriptor and verifies the exact bytes.
 
 This is a storage integration capability, not a production admission decision. The store is optional for compatibility, retention/GC and replication are not configured here, and fake Docker tests do not establish kernel isolation. Automatic retry remains prohibited unless the separate supervisor produces exact, independently verified NOT_EXECUTED evidence.
+
+
+## Per-claim fencing tokens
+
+`distributed_v09.py` now creates a cryptographically random capability token for every successful queue claim. Heartbeat, completion, failure reporting and abandonment require the exact token in addition to the worker identity; the token is rotated on every claim and cleared on completion/requeue. The event journal records only its SHA-256 digest, not the bearer token. A stale process reusing the same worker ID therefore cannot publish after a later claim has been granted.
+
+- Schema migration adds `tasks.claim_token` to existing SQLite stores without deleting queue data.
+- Regression coverage includes same-owner stale completion after independently authorized requeue, missing-token mutation attempts and invalid lease durations.
+- Scope remains a single SQLite database/shared filesystem. This fencing token is not a distributed consensus protocol and does not by itself fence arbitrary external systems that do not validate the token.
