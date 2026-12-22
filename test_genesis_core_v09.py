@@ -194,7 +194,11 @@ class GenesisCoreV09Tests(unittest.TestCase):
             bundle = Path(result["evidence_bundle_path"])
             self.assertTrue((bundle / "semantic_assessment.json").is_file())
             self.assertTrue((bundle / "semantic_verification.json").is_file())
-        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(
+            result["status"], "PASS",
+            f"semantic={result.get('semantic_verification')} release={result.get('release')} "
+            f"witness={result.get('witness')} blockers={result.get('blockers')}",
+        )
         self.assertEqual(result["semantic_verification"]["status"], "PASS")
         self.assertEqual(result["release"]["decision"], "RELEASE")
         self.assertEqual(result["state"]["state"]["semantic_assessment"]["status"], "PASS")
