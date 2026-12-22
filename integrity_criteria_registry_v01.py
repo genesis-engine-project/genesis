@@ -112,21 +112,44 @@ class CriteriaRegistry:
         return deepcopy(entry)
 
     def verify(self, *, expected_head_sha256: str | None = None) -> dict:
-        """Verify the internal chain and, when supplied, an external trust anchor."""
+        """Verify hash integrity, schema, per-criteria version history and trust anchor."""
+        if expected_head_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_head_sha256):
+            return {"status": "FAIL", "reason": "external_checkpoint_format_invalid"}
         previous = GENESIS
+        latest_versions: dict[str, tuple[int, int, int]] = {}
+        seen_revisions: set[tuple[str, str]] = set()
         for index, entry in enumerate(self._entries):
+            if not isinstance(entry, Mapping):
+                return {"status": "FAIL", "index": index, "reason": "ledger_entry_invalid"}
             body = {k: v for k, v in entry.items() if k != "entry_hash"}
-            if entry.get("sequence") != index or entry.get("previous_entry_hash") != previous:
+            sequence = entry.get("sequence")
+            if (isinstance(sequence, bool) or sequence != index
+                    or entry.get("previous_entry_hash") != previous):
                 return {"status": "FAIL", "index": index, "reason": "ledger_chain_discontinuity"}
-            if digest(entry.get("criteria")) != entry.get("criteria_sha256"):
+            criteria = entry.get("criteria")
+            if not isinstance(criteria, Mapping):
+                return {"status": "FAIL", "index": index, "reason": "criteria_schema_invalid"}
+            if digest(criteria) != entry.get("criteria_sha256"):
                 return {"status": "FAIL", "index": index, "reason": "criteria_digest_mismatch"}
             if digest(body) != entry.get("entry_hash"):
                 return {"status": "FAIL", "index": index, "reason": "ledger_entry_hash_mismatch"}
             try:
-                if validate_criteria(entry["criteria"]) != entry["criteria"]:
+                normalized = validate_criteria(criteria)
+                if normalized != criteria:
                     raise ValueError("noncanonical criteria")
             except (KeyError, TypeError, ValueError):
                 return {"status": "FAIL", "index": index, "reason": "criteria_schema_invalid"}
+            criteria_id, version = criteria["criteria_id"], criteria["version"]
+            if entry.get("criteria_id") != criteria_id or entry.get("version") != version:
+                return {"status": "FAIL", "index": index, "reason": "ledger_criteria_metadata_mismatch"}
+            revision = (criteria_id, version)
+            if revision in seen_revisions:
+                return {"status": "FAIL", "index": index, "reason": "criteria_revision_duplicate"}
+            current = tuple(int(part) for part in version.split("."))
+            if criteria_id in latest_versions and current <= latest_versions[criteria_id]:
+                return {"status": "FAIL", "index": index, "reason": "criteria_version_not_monotonic"}
+            seen_revisions.add(revision)
+            latest_versions[criteria_id] = current
             previous = entry["entry_hash"]
         if expected_head_sha256 is not None and previous != expected_head_sha256:
             return {"status": "FAIL", "reason": "external_checkpoint_mismatch",
