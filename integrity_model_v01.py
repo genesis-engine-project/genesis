@@ -133,6 +133,7 @@ def evaluate(
         if not transition.in_model:
             outside = True
             unknown.append(f"transition[{index}]:outside_model")
+            continuity_unknown.append(f"transition[{index}]:outside_model")
             states.append(_snapshot(transition.target))
             continue
         if not transition.observation_complete:
