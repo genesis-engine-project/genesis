@@ -218,6 +218,53 @@ def audit_repository(metadata: dict, token: str, *, get=api_get) -> dict:
     record["tags"] = collect_optional(f"{prefix}/tags", token, get=get)
     record["releases"] = collect_optional(f"{prefix}/releases", token, get=get)
     record["workflows"] = collect_optional(f"{prefix}/actions/workflows", token, key="workflows", get=get)
+    issue_result = collect_optional(f"{prefix}/issues?state=all", token, get=get)
+    if issue_result["status"] == "PASS":
+        issue_items = [
+            {
+                "number": item.get("number"),
+                "title": item.get("title"),
+                "state": item.get("state"),
+                "created_at": item.get("created_at"),
+                "updated_at": item.get("updated_at"),
+                "closed_at": item.get("closed_at"),
+                "html_url": item.get("html_url"),
+                "labels": [label.get("name") for label in item.get("labels", []) if isinstance(label, dict)],
+            }
+            for item in issue_result["items"]
+            if isinstance(item, dict) and "pull_request" not in item
+        ]
+        record["issues"] = {
+            "status": "PASS", "count": len(issue_items), "items": issue_items,
+            "discussion_bodies_and_comments": "NOT_EXPORTED",
+        }
+    else:
+        record["issues"] = issue_result
+
+    pull_result = collect_optional(f"{prefix}/pulls?state=all", token, get=get)
+    if pull_result["status"] == "PASS":
+        pull_items = [
+            {
+                "number": item.get("number"),
+                "title": item.get("title"),
+                "state": item.get("state"),
+                "created_at": item.get("created_at"),
+                "updated_at": item.get("updated_at"),
+                "closed_at": item.get("closed_at"),
+                "merged_at": item.get("merged_at"),
+                "html_url": item.get("html_url"),
+                "head_sha": (item.get("head") or {}).get("sha"),
+                "base_sha": (item.get("base") or {}).get("sha"),
+            }
+            for item in pull_result["items"] if isinstance(item, dict)
+        ]
+        record["pull_requests"] = {
+            "status": "PASS", "count": len(pull_items), "items": pull_items,
+            "reviews_and_discussion_comments": "NOT_EXPORTED",
+        }
+    else:
+        record["pull_requests"] = pull_result
+
     runs_path = f"{prefix}/actions/runs?{urlencode({'per_page': RECENT_RUNS})}"
     try:
         runs = get(runs_path, token)
@@ -322,6 +369,8 @@ def audit_repository(metadata: dict, token: str, *, get=api_get) -> dict:
         record["releases"]["status"],
         record["workflows"]["status"],
         record["recent_actions_runs"]["status"],
+        record["issues"]["status"],
+        record["pull_requests"]["status"],
         record["tree"]["status"],
         record["license_file_audit"]["status"],
         record["dependency_manifest_inventory"]["status"],
@@ -370,6 +419,8 @@ def write_outputs(records: list[dict], output_dir: Path, owner: str) -> dict:
                 "releases": len(item["releases"]["items"]),
                 "workflows": len(item["workflows"]["items"]),
                 "recent_runs": len(item["recent_actions_runs"]["items"]),
+                "issues": (item.get("issues") or {}).get("count", 0),
+                "pull_requests": (item.get("pull_requests") or {}).get("count", 0),
                 "tree_entries": (item.get("tree") or {}).get("entry_count", 0),
                 "tree_truncated": (item.get("tree") or {}).get("truncated"),
                 "license_spdx": item["repository"]["license_spdx"],
@@ -388,6 +439,7 @@ def write_outputs(records: list[dict], output_dir: Path, owner: str) -> dict:
             "license text and dependency license obligations (paths and blob pins are inventoried only)",
             "secret scanning when GitHub permissions or feature availability return UNAVAILABLE/ABSENT",
             "full commit history and historical trees across all commits",
+            "issue/PR bodies, comments, reviews, review threads and attachments (metadata references only)",
             "Git LFS object inventory and object verification",
             "full Actions history beyond the bounded recent window",
         ],

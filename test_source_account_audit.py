@@ -76,6 +76,10 @@ class SourceAccountAuditTests(unittest.TestCase):
                 return []
             if path.endswith("/actions/workflows?per_page=100&page=1"):
                 return {"workflows": [{"id": 1, "name": "CI", "path": ".github/workflows/ci.yml"}]}
+            if path.endswith("/issues?state=all&per_page=100&page=1"):
+                return [{"number": 2, "title": "Issue", "state": "open", "labels": [], "html_url": "https://example.test/issues/2"}]
+            if path.endswith("/pulls?state=all&per_page=100&page=1"):
+                return [{"number": 3, "title": "PR", "state": "closed", "head": {"sha": "8" * 40}, "base": {"sha": "9" * 40}, "html_url": "https://example.test/pulls/3"}]
             if path.endswith("/actions/runs?per_page=10"):
                 return {"total_count": 1, "workflow_runs": [{
                     "id": 9, "name": "CI", "event": "push", "status": "completed",
@@ -111,6 +115,9 @@ class SourceAccountAuditTests(unittest.TestCase):
         self.assertEqual(record["license_file_audit"]["status"], "PASS")
         self.assertEqual(record["branch_protection"]["status"], "PASS")
         self.assertEqual(record["rulesets"]["status"], "PASS")
+        self.assertEqual(record["issues"]["count"], 1)
+        self.assertEqual(record["pull_requests"]["count"], 1)
+        self.assertEqual(record["pull_requests"]["items"][0]["head_sha"], "8" * 40)
 
     def test_outputs_are_machine_readable_and_scope_remains_partial(self):
         record = {

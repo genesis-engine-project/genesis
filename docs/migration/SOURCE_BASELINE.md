@@ -160,3 +160,6 @@ The SHA-256 values in `SHA256SUMS` were recomputed from the downloaded workflow 
 The read-only audit now also records, per source repository, Git-tree-pinned license-file paths and dependency-manifest paths, GitHub dependency-graph SBOM metadata when available, redacted secret-scanning alert metadata, branch protection and ruleset availability. Secret values are never stored. A 404 is recorded as ABSENT; permission or feature restrictions are UNAVAILABLE, not a clean result.
 
 Git LFS object verification remains NOT_RUN: presence of `.gitattributes` is only a signal and does not prove that pointer objects or remote LFS payloads were retrieved. License-file and dependency-manifest inventories are not a full legal/dependency-license review. The inventory is still a snapshot, not a complete historical Git/Actions archive.
+
+
+The source inventory now also records issue and pull-request metadata (number, title, state, timestamps, labels and PR head/base SHAs). It deliberately does not export discussion bodies, comments, reviews, attachments or review threads; those remain a separate fidelity task and are explicitly marked NOT_EXPORTED.
