@@ -79,9 +79,14 @@ jobs:
       - name: Final Artifact Gate и Run Manifest v0.7.1
         run: python3 -m unittest -v test_final_artifact_gate_v07
       - name: Install real media tools
+        timeout-minutes: 5
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
       - name: GENESIS Core v0.9 → real media → independent final-master witness (sandbox only)
         run: python3 -m unittest -v test_genesis_core_media_v09
       - name: GENESIS One Run на реальном ffmpeg
