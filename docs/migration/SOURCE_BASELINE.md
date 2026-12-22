@@ -153,3 +153,10 @@ Durable snapshot:
 - Compressed full records: `source_repository_ledger.jsonl.gz` and `source_tree_manifest.jsonl.gz`.
 
 The SHA-256 values in `SHA256SUMS` were recomputed from the downloaded workflow artifact and match the committed compressed files. The final refresh run is `51151928255`; artifact `17587220869` has ZIP SHA-256 `a527a092f6f6f81e6578f477d5f2420dd5bec2c8077a2766de6fe6e585f042b5`; initial snapshot commit is `0eb7e9090d910da8d46cbf452153d3ca5327c304416f3a6153a6359f6294687e`; final snapshot-folder head after README/checksum correction is `c3f764e46c55666f1dee1a5e9d6a4445e80c66f8a68f49cbe1b69c848901ad41`.
+
+
+## Extended Gate A inventory — 2026-12-23
+
+The read-only audit now also records, per source repository, Git-tree-pinned license-file paths and dependency-manifest paths, GitHub dependency-graph SBOM metadata when available, redacted secret-scanning alert metadata, branch protection and ruleset availability. Secret values are never stored. A 404 is recorded as ABSENT; permission or feature restrictions are UNAVAILABLE, not a clean result.
+
+Git LFS object verification remains NOT_RUN: presence of `.gitattributes` is only a signal and does not prove that pointer objects or remote LFS payloads were retrieved. License-file and dependency-manifest inventories are not a full legal/dependency-license review. The inventory is still a snapshot, not a complete historical Git/Actions archive.

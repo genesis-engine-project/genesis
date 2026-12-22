@@ -30,12 +30,15 @@ class SourceAccountAuditTests(unittest.TestCase):
             "sha": TREE_SHA, "truncated": False,
             "tree": [
                 {"path": "pyproject.toml", "mode": "100644", "type": "blob", "sha": "1" * 40, "size": 20},
+                {"path": "LICENSE", "mode": "100644", "type": "blob", "sha": "6" * 40, "size": 500},
                 {"path": ".gitmodules", "mode": "100644", "type": "blob", "sha": "2" * 40, "size": 10},
                 {"path": ".gitattributes", "mode": "100644", "type": "blob", "sha": "3" * 40, "size": 10},
                 {"path": "vendor/sub", "mode": "160000", "type": "commit", "sha": "4" * 40},
             ],
         })
         self.assertEqual(result["dependency_manifests"], ["pyproject.toml"])
+        self.assertEqual(result["dependency_manifest_files"][0]["git_blob_sha"], "1" * 40)
+        self.assertEqual(result["license_files"][0]["path"], "LICENSE")
         self.assertTrue(result["gitmodules_present"])
         self.assertTrue(result["gitattributes_present"])
         self.assertEqual(result["submodules"][0]["path"], "vendor/sub")
@@ -81,16 +84,33 @@ class SourceAccountAuditTests(unittest.TestCase):
                 }]}
             if path.endswith("/git/trees/" + TREE_SHA + "?recursive=1"):
                 return {"sha": TREE_SHA, "truncated": False, "tree": [
-                    {"path": "README.md", "mode": "100644", "type": "blob", "sha": "5" * 40, "size": 10}
+                    {"path": "README.md", "mode": "100644", "type": "blob", "sha": "5" * 40, "size": 10},
+                    {"path": "LICENSE", "mode": "100644", "type": "blob", "sha": "6" * 40, "size": 500},
+                    {"path": "pyproject.toml", "mode": "100644", "type": "blob", "sha": "7" * 40, "size": 100}
                 ]}
+            if path.endswith("/dependency-graph/sbom"):
+                return {"sbom": {"spdxVersion": "SPDX-2.3", "packages": [
+                    {"name": "sample", "versionInfo": "1.0", "licenseConcluded": "MIT", "externalRefs": []}
+                ]}}
+            if path.endswith("/secret-scanning/alerts?state=open&per_page=100&page=1"):
+                return []
+            if path.endswith("/branches/main/protection"):
+                return {"required_status_checks": {"strict": True}}
+            if path.endswith("/rulesets?includes_parents=true&per_page=100&page=1"):
+                return []
             raise AssertionError("unexpected API path: " + path)
 
         record = audit_repository(metadata, "fake-token", get=fake_get)
         self.assertEqual(record["capture_status"], "PASS")
         self.assertEqual(record["default_branch_head"]["sha"], COMMIT_SHA)
-        self.assertEqual(record["tree"]["entry_count"], 1)
+        self.assertEqual(record["tree"]["entry_count"], 3)
         self.assertTrue(record["read_only"])
-        self.assertEqual(record["secret_scanning"]["status"], "NOT_RUN")
+        self.assertEqual(record["secret_scanning"]["status"], "PASS")
+        self.assertFalse(record["secret_scanning"]["secret_values_included"])
+        self.assertEqual(record["dependency_graph_api"]["package_count"], 1)
+        self.assertEqual(record["license_file_audit"]["status"], "PASS")
+        self.assertEqual(record["branch_protection"]["status"], "PASS")
+        self.assertEqual(record["rulesets"]["status"], "PASS")
 
     def test_outputs_are_machine_readable_and_scope_remains_partial(self):
         record = {

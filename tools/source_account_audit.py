@@ -103,6 +103,21 @@ def summarize_tree(tree_payload: dict) -> dict:
         path for path in paths
         if Path(path).name in DEPENDENCY_FILES
     })
+    dependency_files = [
+        {"path": item.get("path"), "git_blob_sha": item.get("sha"), "size": item.get("size")}
+        for item in entries
+        if isinstance(item, dict) and Path(item.get("path", "")).name in DEPENDENCY_FILES
+        and item.get("type") == "blob"
+    ]
+    license_files = [
+        {"path": item.get("path"), "git_blob_sha": item.get("sha"), "size": item.get("size")}
+        for item in entries
+        if isinstance(item, dict) and item.get("type") == "blob"
+        and (
+            Path(item.get("path", "")).name.lower() in {"license", "copying", "notice", "patents"}
+            or Path(item.get("path", "")).name.lower().startswith(("license.", "copying.", "notice."))
+        )
+    ]
     submodules = [
         {"path": item.get("path"), "sha": item.get("sha")}
         for item in entries
@@ -123,9 +138,39 @@ def summarize_tree(tree_payload: dict) -> dict:
             for item in entries if isinstance(item, dict)
         ],
         "dependency_manifests": dependencies,
+        "dependency_manifest_files": dependency_files,
+        "license_files": license_files,
         "submodules": submodules,
         "gitmodules_present": ".gitmodules" in paths,
         "gitattributes_present": ".gitattributes" in paths,
+    }
+
+
+def collect_optional_object(path: str, token: str, *, get=api_get) -> dict:
+    try:
+        payload = get(path, token)
+        if not isinstance(payload, dict):
+            raise AuditError(f"expected object response at {path}")
+        return {"status": "PASS", "item": payload}
+    except AuditError as exc:
+        return {"status": classify_error(exc), "item": None, "error": str(exc)}
+
+
+def summarize_secret_alerts(result: dict) -> dict:
+    if result.get("status") != "PASS":
+        return result
+    safe_fields = (
+        "number", "state", "secret_type", "secret_type_display_name",
+        "validity", "resolution", "created_at", "resolved_at", "html_url",
+    )
+    return {
+        "status": "PASS",
+        "count": len(result.get("items", [])),
+        "items": [
+            {key: item.get(key) for key in safe_fields if key in item}
+            for item in result.get("items", []) if isinstance(item, dict)
+        ],
+        "secret_values_included": False,
     }
 
 
@@ -210,10 +255,65 @@ def audit_repository(metadata: dict, token: str, *, get=api_get) -> dict:
     else:
         record["tree"] = {"status": "UNAVAILABLE", "error": "default branch tree SHA unavailable"}
 
-    # These require separate permission-bearing or content-level audits.
-    record["dependency_graph_api"] = {"status": "NOT_RUN"}
-    record["secret_scanning"] = {"status": "NOT_RUN"}
-    record["license_file_audit"] = {"status": "NOT_RUN"}
+    tree_data = record.get("tree") or {}
+    license_files = tree_data.get("license_files", [])
+    dependency_files = tree_data.get("dependency_manifest_files", [])
+    record["license_file_audit"] = {
+        "status": "PASS" if license_files else ("ABSENT" if record["tree"]["status"] == "PASS" else "UNKNOWN"),
+        "files": license_files,
+        "content_review": "NOT_RUN",
+        "dependency_license_review": "NOT_RUN",
+    }
+    record["dependency_manifest_inventory"] = {
+        "status": "PASS" if dependency_files else ("ABSENT" if record["tree"]["status"] == "PASS" else "UNKNOWN"),
+        "files": dependency_files,
+        "resolution": "NOT_RUN",
+    }
+    record["lfs_inventory"] = {
+        "status": "PARTIAL" if tree_data.get("gitattributes_present") else ("ABSENT" if record["tree"]["status"] == "PASS" else "UNKNOWN"),
+        "gitattributes_present": bool(tree_data.get("gitattributes_present")),
+        "pointer_objects_verified": False,
+        "object_verification": "NOT_RUN",
+    }
+
+    sbom = collect_optional_object(f"{prefix}/dependency-graph/sbom", token, get=get)
+    if sbom["status"] == "PASS":
+        raw_sbom = sbom.get("item") or {}
+        packages = raw_sbom.get("sbom", {}).get("packages", []) if isinstance(raw_sbom.get("sbom"), dict) else []
+        record["dependency_graph_api"] = {
+            "status": "PASS",
+            "spdx_version": raw_sbom.get("sbom", {}).get("spdxVersion") if isinstance(raw_sbom.get("sbom"), dict) else None,
+            "package_count": len(packages),
+            "packages": [
+                {
+                    "name": item.get("name"),
+                    "version": item.get("versionInfo"),
+                    "license": item.get("licenseConcluded") or item.get("licenseDeclared"),
+                    "purls": [
+                        ref.get("referenceLocator") for ref in item.get("externalRefs", [])
+                        if isinstance(ref, dict) and ref.get("referenceType") == "purl"
+                    ],
+                }
+                for item in packages if isinstance(item, dict)
+            ],
+        }
+    else:
+        record["dependency_graph_api"] = {"status": sbom["status"], "error": sbom.get("error")}
+
+    alerts = collect_optional(f"{prefix}/secret-scanning/alerts?state=open", token, get=get)
+    record["secret_scanning"] = summarize_secret_alerts(alerts)
+
+    protection = collect_optional_object(
+        f"{prefix}/branches/{metadata.get('default_branch')}/protection", token, get=get
+    )
+    record["branch_protection"] = {
+        "status": protection["status"],
+        "protected": protection["status"] == "PASS",
+        "details": protection.get("item") if protection["status"] == "PASS" else None,
+        "error": protection.get("error"),
+    }
+    rulesets = collect_optional(f"{prefix}/rulesets?includes_parents=true", token, get=get)
+    record["rulesets"] = rulesets
 
     dimensions = [
         record["default_branch_head"]["status"],
@@ -223,6 +323,12 @@ def audit_repository(metadata: dict, token: str, *, get=api_get) -> dict:
         record["workflows"]["status"],
         record["recent_actions_runs"]["status"],
         record["tree"]["status"],
+        record["license_file_audit"]["status"],
+        record["dependency_manifest_inventory"]["status"],
+        record["dependency_graph_api"]["status"],
+        record["secret_scanning"]["status"],
+        record["branch_protection"]["status"],
+        record["rulesets"]["status"],
     ]
     record["capture_status"] = "PASS" if all(x in {"PASS", "ABSENT"} for x in dimensions) else "PARTIAL"
     return record
@@ -267,17 +373,23 @@ def write_outputs(records: list[dict], output_dir: Path, owner: str) -> dict:
                 "tree_entries": (item.get("tree") or {}).get("entry_count", 0),
                 "tree_truncated": (item.get("tree") or {}).get("truncated"),
                 "license_spdx": item["repository"]["license_spdx"],
+                "license_files": len((item.get("license_file_audit") or {}).get("files", [])),
+                "dependency_manifests": len((item.get("dependency_manifest_inventory") or {}).get("files", [])),
+                "dependency_graph_status": (item.get("dependency_graph_api") or {}).get("status", "NOT_RUN"),
+                "secret_scanning_status": (item.get("secret_scanning") or {}).get("status", "NOT_RUN"),
+                "branch_protection_status": (item.get("branch_protection") or {}).get("status", "NOT_RUN"),
+                "rulesets_status": (item.get("rulesets") or {}).get("status", "NOT_RUN"),
+                "lfs_status": (item.get("lfs_inventory") or {}).get("status", "NOT_RUN"),
             }
             for item in records
         ],
         "not_proven": [
-            "dependency graph API and full dependency resolution",
-            "secret scanning results",
-            "license obligations at file/dependency level",
-            "full Actions history beyond the bounded recent window",
+            "dependency graph completeness beyond the GitHub-generated SBOM",
+            "license text and dependency license obligations (paths and blob pins are inventoried only)",
+            "secret scanning when GitHub permissions or feature availability return UNAVAILABLE/ABSENT",
             "full commit history and historical trees across all commits",
             "Git LFS object inventory and object verification",
-            "branch protection and rulesets for all source repositories",
+            "full Actions history beyond the bounded recent window",
         ],
     }
     (output_dir / "source_account_manifest.json").write_text(
