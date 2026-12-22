@@ -19,10 +19,10 @@ class SourceCapabilityEvidenceTests(unittest.TestCase):
     def test_committed_source_evidence_is_pinned_and_cross_referenced(self):
         result = validate_source_evidence(self.evidence, self.registry, ROOT)
         self.assertEqual(result["structural_status"], "PASS", result["errors"])
-        self.assertEqual(result["record_count"], 14)
-        self.assertEqual(result["unique_ids"], 14)
-        self.assertGreaterEqual(result["source_blobs_checked"], 40)
-        self.assertGreaterEqual(result["registry_referenced_ids"], 14)
+        self.assertEqual(result["record_count"], 19)
+        self.assertEqual(result["unique_ids"], 19)
+        self.assertGreaterEqual(result["source_blobs_checked"], 60)
+        self.assertGreaterEqual(result["registry_referenced_ids"], 19)
         self.assertEqual(result["scope_status"], "PARTIAL")
 
     def test_duplicate_source_ids_fail(self):
