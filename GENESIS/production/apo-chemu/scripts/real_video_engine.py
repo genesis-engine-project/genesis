@@ -129,6 +129,16 @@ def master_filename(cfg: dict) -> str:
     return name
 
 
+def _validate_production_relative_path(relative: Path, label: str) -> None:
+    """Reject lexical traversal and symlinks that resolve outside the production root."""
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"{label} must stay inside production root")
+    root = APO.resolve(strict=True)
+    candidate = (root / relative).resolve(strict=False)
+    if candidate != root and not candidate.is_relative_to(root):
+        raise ValueError(f"{label} resolves outside production root")
+
+
 def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
     """Validate an episode contract before any stage can mutate production files."""
     import math
@@ -212,16 +222,14 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
             if not isinstance(item, dict) or not isinstance(item.get("file"), str):
                 raise ValueError(f"{group}[{index}].file is required")
             rel = Path(item["file"])
-            if rel.is_absolute() or ".." in rel.parts:
-                raise ValueError(f"{group}[{index}].file must stay inside production root")
+            _validate_production_relative_path(rel, f"{group}[{index}].file")
             audio_items.append(item["file"])
     jingle = cfg.get("jingle")
     if jingle:
         if not isinstance(jingle, dict) or not isinstance(jingle.get("file"), str):
             raise ValueError("jingle.file is required")
         rel = Path(jingle["file"])
-        if rel.is_absolute() or ".." in rel.parts:
-            raise ValueError("jingle.file must stay inside production root")
+        _validate_production_relative_path(rel, "jingle.file")
         audio_items.append(jingle["file"])
 
     shorts = cfg.get("shorts", {})
