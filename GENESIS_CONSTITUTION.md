@@ -42,6 +42,12 @@ Integrity means preservation of defining relations through transformation, not p
 **Coverage map:** `docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md`.  
 Integrity, Identity and Continuity remain **three independent** assessment outcomes; none may substitute for another.
 
+Before each material transformation, the assessment scope must freeze the system boundary, identity criterion (J), continuity criterion (L) where applicable, mandatory/change-bounded/optional/continuity-only conditions, model scope, environment and disturbance range, observation interval, evidence method, uncertainty and falsification conditions. These criteria must not be selected or weakened because a desired result has already occurred.
+
+After the transformation, evaluate the observed ordered transition history and report Integrity, Identity and Continuity separately, together with the criteria version/timeline, interval, evidence sufficiency, assessor and challenge state. A successful build, passing component test, matching name, preserved purpose or lineage record cannot by itself establish all three outcomes.
+
+If a criterion or system boundary must change, create a new versioned assessment and preserve the old verdict and its evidence. Never reclassify a violation under the new criterion as a pass under the old one. If observations or model coverage are insufficient, report UNKNOWN / NOT ESTABLISHED / OUTSIDE MODEL rather than infer success. Review the criteria, model and verifier themselves for counterexamples; none is self-certifying.
+
 Every material transformation must preserve or explicitly account for:
 - identity and origin;
 - intent and constraints;
