@@ -1,0 +1,37 @@
+name: GENESIS read-only source-account audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - agent/implement-agreements-wave-1
+    paths:
+      - .github/workflows/source-account-audit.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: genesis-source-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Capture source account (read-only)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/source_account_audit.py --owner rtynbirf --output-dir source-audit-output
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: genesis-source-account-audit
+          path: source-audit-output/
+          if-no-files-found: error
+          retention-days: 30
