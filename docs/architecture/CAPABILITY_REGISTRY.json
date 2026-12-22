@@ -129,7 +129,11 @@
       ],
       "source_candidates": [
         "rtynbirf/commons",
-        "rtynbirf/nemoy-svidetel"
+        "rtynbirf/nemoy-svidetel",
+        "rtynbirf/polymath-multiagent",
+        "rtynbirf/disciplina-myshleniya",
+        "rtynbirf/singulyar",
+        "rtynbirf/nous"
       ],
       "implementation_status": "PARTIAL",
       "runtime_use": "OBSERVED",
@@ -150,7 +154,8 @@
         "SRC-RUNTIME-SINGULAR-001",
         "SRC-LEDGER-NOUS-001",
         "SRC-CONSENT-SWARM-001",
-        "SRC-EVENT-DISCIPLINA-001"
+        "SRC-EVENT-DISCIPLINA-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
       ]
     },
     {
@@ -165,7 +170,8 @@
       "source_candidates": [
         "rtynbirf/commons",
         "rtynbirf/task-graph-propagator",
-        "rtynbirf/cell-swarm"
+        "rtynbirf/cell-swarm",
+        "rtynbirf/polymath-multiagent"
       ],
       "implementation_status": "PARTIAL",
       "runtime_use": "OBSERVED",
@@ -181,7 +187,8 @@
       "source_evidence_ids": [
         "SRC-ORGANISM-COMMONS-001",
         "SRC-PLANNER-TASKGRAPH-001",
-        "SRC-CONSENT-SWARM-001"
+        "SRC-CONSENT-SWARM-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
       ]
     },
     {
@@ -253,7 +260,12 @@
         "SRC-INTEGRITY-CELL-RS-001",
         "SRC-LEDGER-NOUS-001",
         "SRC-CONSENT-SWARM-001",
-        "SRC-EVIDENCE-LEX-NATURAE-001"
+        "SRC-EVIDENCE-LEX-NATURAE-001",
+        "SRC-WITNESS-FACTUM-001",
+        "SRC-EVIDENCE-LEX-DOMUS-001"
+      ],
+      "related_monitoring_sources": [
+        "rtynbirf/factum — repository-health monitoring only; not release witness"
       ]
     },
     {
@@ -267,7 +279,8 @@
         "rtynbirf/lex-naturae",
         "rtynbirf/disciplina-myshleniya",
         "rtynbirf/lex-domus",
-        "rtynbirf/factum"
+        "rtynbirf/factum",
+        "rtynbirf/polymath-multiagent"
       ],
       "implementation_status": "PARTIAL",
       "runtime_use": "NOT_ESTABLISHED",
@@ -280,7 +293,10 @@
       ],
       "source_evidence_ids": [
         "SRC-EVIDENCE-LEX-NATURAE-001",
-        "SRC-EVENT-DISCIPLINA-001"
+        "SRC-EVENT-DISCIPLINA-001",
+        "SRC-EVIDENCE-LEX-DOMUS-001",
+        "SRC-WITNESS-FACTUM-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001"
       ]
     },
     {
@@ -290,8 +306,7 @@
       "target": [],
       "source_candidates": [
         "rtynbirf/agryp",
-        "rtynbirf/cell65-host",
-        "rtynbirf/os-forge"
+        "rtynbirf/polymath-multiagent — in-process PID1 and optional Docker runner; not admitted until fail-closed"
       ],
       "implementation_status": "ABSENT",
       "runtime_use": "NOT_ESTABLISHED",
@@ -301,7 +316,14 @@
         "source candidates not admitted or compared"
       ],
       "source_evidence_ids": [
-        "SRC-SUPERVISOR-AGRYP-001"
+        "SRC-SUPERVISOR-AGRYP-001",
+        "SRC-ORCH-POLYMATH-MULTIAGENT-001",
+        "SRC-RECLASSIFIED-CELL65-HOST-001",
+        "SRC-RECLASSIFIED-OS-FORGE-001"
+      ],
+      "reclassified_sources": [
+        "rtynbirf/cell65-host — network proxy/Codespaces node, not worker supervisor",
+        "rtynbirf/os-forge — OS image builder, not process sandbox"
       ]
     },
     {
