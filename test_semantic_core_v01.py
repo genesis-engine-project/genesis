@@ -15,8 +15,12 @@ ARTIFACTS = {"master": {
     "producer_id": "renderer",
 }}
 EVIDENCE = [{
-    "evidence_id": "semantic-evidence-1", "subject_sha256": "a" * 64,
-    "producer_id": "renderer", "verifier_id": "independent-reviewer", "status": "PASS",
+    "schema": "genesis.evidence", "schema_version": "0.1.0",
+    "evidence_id": "semantic-evidence-1", "claim_id": "claim-intent-1",
+    "subject_ref": "artifact://artifact-master", "subject_sha256": "a" * 64,
+    "producer_id": "renderer", "verifier_id": "independent-reviewer",
+    "method": "independent semantic inspection", "observed_at": "2026-12-23T12:00:00Z",
+    "status": "PASS", "raw_evidence_refs": ["review-record://semantic/1"],
 }]
 ASSESSMENT = {
     "schema": "genesis.semantic-assessment", "schema_version": "0.1.0",

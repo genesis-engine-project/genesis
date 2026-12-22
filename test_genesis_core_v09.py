@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from genesis_core_v09 import HashChainedJournal, execute_genesis
+from genesis_contracts_v01 import sha256_value
 from independent_witness_v01 import verify_event_chain
 from planner_v06 import ProcessCatalog, ProcessSpec
 from runtime_v06 import WorkerRegistry
@@ -80,11 +81,12 @@ class GenesisCoreV09Tests(unittest.TestCase):
         return catalog, workers
 
     def execute(self, root, *, worker_status="ok", checkpoint=True,
-                decree=DECREE, authority=AUTHORITY):
+                decree=DECREE, authority=AUTHORITY, intent=INTENT,
+                semantic_assessor=None):
         catalog, workers = self.system(worker_status=worker_status)
         writer, verifier = test_checkpoint_adapter() if checkpoint else (None, None)
         return execute_genesis(
-            INTENT, catalog, workers,
+            intent, catalog, workers,
             decree=decree, decree_policy=DECREE_POLICY,
             decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
             authority_decision=authority, authority_policy=AUTHORITY_POLICY,
@@ -92,6 +94,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
             journal_path=Path(root) / "events.jsonl",
             artifact_store_path=Path(root) / "artifacts",
             checkpoint_writer=writer, checkpoint_verifier=verifier,
+            semantic_assessor=semantic_assessor,
             now=NOW,
         )
 
@@ -131,6 +134,72 @@ class GenesisCoreV09Tests(unittest.TestCase):
             if event["kind"] == "WORKER_STATUS_CHANGED"
         ]
         self.assertEqual(worker_phases, ["QUEUED", "STARTED", "ACCEPTED"])
+
+
+    def test_semantic_review_is_mandatory_when_intent_requires_it(self):
+        semantic_intent = dict(INTENT, acceptance_criteria={"semantic_review_required": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp, intent=semantic_intent)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["semantic_verification"]["status"], "BLOCKED")
+        self.assertEqual(result["release"]["decision"], "HOLD")
+        self.assertIn("SEMANTIC_ASSESSMENT_REGISTERED", [x["kind"] for x in result["events"]])
+        self.assertEqual(result["state"]["state"]["semantic_required"], True)
+        self.assertEqual(result["state"]["state"]["semantic_assessment"]["status"], "BLOCKED")
+
+    def test_independent_semantic_assessor_is_bound_to_exact_final_artifact(self):
+        semantic_intent = dict(INTENT, acceptance_criteria={"semantic_review_required": True})
+        def assessor(intent, expected_artifacts):
+            item = expected_artifacts["master"]
+            evidence_id = "semantic-evidence-core-001"
+            evidence = {
+                "schema": "genesis.evidence", "schema_version": "0.1.0",
+                "evidence_id": evidence_id, "claim_id": "semantic-claim-core-001",
+                "subject_ref": "artifact://" + item["artifact_id"],
+                "subject_sha256": item["content_sha256"],
+                "producer_id": item["producer_id"], "verifier_id": "independent-semantic-witness",
+                "method": "independent semantic comparison fixture",
+                "observed_at": "2026-12-22T12:00:00Z", "status": "PASS",
+                "raw_evidence_refs": ["review-record://core/001"],
+            }
+            assessment = {
+                "schema": "genesis.semantic-assessment", "schema_version": "0.1.0",
+                "assessment_id": "semantic-assessment-core-001",
+                "intent_id": intent["intent_id"], "intent_sha256": sha256_value(intent),
+                "reviewer_id": "independent-semantic-witness",
+                "method": "intent-to-master independent review",
+                "reviewed_at": "2026-12-22T12:00:00Z", "status": "ACCEPTED",
+                "interpretation": {
+                    "statement": "The produced master satisfies the declared intent.",
+                    "assumptions": [], "constraints_preserved": [],
+                    "unresolved_ambiguities": [],
+                },
+                "claims": [{
+                    "claim_id": "semantic-claim-core-001", "kind": "INTENT_INTERPRETATION",
+                    "statement": "The final master preserves the original intent.",
+                    "status": "SUPPORTED", "sequence": 1,
+                    "derived_from": ["intent:" + intent["intent_id"]],
+                    "evidence_refs": [evidence_id],
+                }],
+                "artifact_reviews": [{
+                    "output_name": "master", "artifact_id": item["artifact_id"],
+                    "sha256": item["content_sha256"], "verdict": "ACCEPTED",
+                    "claim_ids": ["semantic-claim-core-001"], "evidence_refs": [evidence_id],
+                }],
+                "transformations": [], "contradictions": [],
+            }
+            return {"assessment": assessment, "evidence": [evidence]}
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp, intent=semantic_intent, semantic_assessor=assessor)
+            bundle = Path(result["evidence_bundle_path"])
+            self.assertTrue((bundle / "semantic_assessment.json").is_file())
+            self.assertTrue((bundle / "semantic_verification.json").is_file())
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["semantic_verification"]["status"], "PASS")
+        self.assertEqual(result["release"]["decision"], "RELEASE")
+        self.assertEqual(result["state"]["state"]["semantic_assessment"]["status"], "PASS")
+        self.assertEqual(len(result["evidence"]), 2)
+        self.assertEqual(verify_event_chain(result["events"])["status"], "PASS")
 
     def test_missing_decree_blocks_before_any_worker_execution(self):
         with tempfile.TemporaryDirectory() as tmp:

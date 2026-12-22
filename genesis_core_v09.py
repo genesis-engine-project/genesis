@@ -30,6 +30,7 @@ from independent_witness_v01 import (
 from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
 from state_reconstruction_v01 import reconstruct_state
+from semantic_core_v01 import validate_semantic_assessment
 
 
 def _utc_now() -> str:
@@ -109,6 +110,7 @@ class _JournaledExecutionEngine(ExecutionEngine):
         self, catalog: ProcessCatalog, workers: WorkerRegistry,
         artifacts: ArtifactRegistry, journal_path: str | Path,
         *, intent_id: str, decree_status: str, authority_status: str,
+        intent_sha256: str, semantic_required: bool = False,
         checkpoint_writer=None, checkpoint_verifier=None,
     ):
         super().__init__(catalog, workers, artifacts, journal_path=None)
@@ -116,6 +118,8 @@ class _JournaledExecutionEngine(ExecutionEngine):
         self._intent_id = intent_id
         self._decree_status = decree_status
         self._authority_status = authority_status
+        self._intent_sha256 = intent_sha256
+        self._semantic_required = semantic_required
         self._checkpoint_writer = checkpoint_writer
         self._checkpoint_verifier = checkpoint_verifier
         self.canonical_journal: HashChainedJournal | None = None
@@ -129,7 +133,9 @@ class _JournaledExecutionEngine(ExecutionEngine):
             )
             self.canonical_journal.append(
                 "RUN_STARTED",
-                {"intent_id": self._intent_id, "goal_id": fields.get("goal_id")},
+                {"intent_id": self._intent_id, "goal_id": fields.get("goal_id"),
+                 "intent_sha256": self._intent_sha256,
+                 "semantic_required": self._semantic_required},
                 "runtime",
             )
             self.canonical_journal.append(
@@ -273,6 +279,8 @@ def _persist_evidence_bundle(
     blockers: list[dict], checkpoint_receipt: Mapping[str, Any] | None = None,
     checkpoint_payload: Mapping[str, Any] | None = None,
     checkpoint_status: str = "ABSENT",
+    semantic_assessment: Mapping[str, Any] | None = None,
+    semantic_verification: Mapping[str, Any] | None = None,
 ) -> str:
     journal = Path(journal_path)
     bundle_dir = journal.with_name(journal.stem + ".bundle")
@@ -296,6 +304,10 @@ def _persist_evidence_bundle(
     _write_json_exclusive(bundle_dir / "release.json", release)
     _write_json_exclusive(bundle_dir / "state.json", state)
     _write_json_exclusive(bundle_dir / "witness.json", witness)
+    if semantic_assessment is not None:
+        _write_json_exclusive(bundle_dir / "semantic_assessment.json", semantic_assessment)
+    if semantic_verification is not None:
+        _write_json_exclusive(bundle_dir / "semantic_verification.json", semantic_verification)
     if checkpoint_payload is not None or checkpoint_receipt is not None:
         _write_json_exclusive(bundle_dir / "checkpoint.json", {
             "schema": "genesis.external-checkpoint-record",
@@ -376,6 +388,7 @@ def execute_genesis(
     checkpoint_writer: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
     checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None = None,
     artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
+    semantic_assessor: Callable[[Mapping[str, Any], Mapping[str, Any]], Mapping[str, Any]] | None = None,
     now: datetime | None = None,
 ) -> dict:
     """Run one intent through Decree, Authority, Runtime, Witness and Release.
@@ -461,11 +474,16 @@ def execute_genesis(
             authority_refs=authority_refs, plan_id=str(plan.get("goal_id") or "plan"),
         )
 
+    semantic_required = bool(
+        (canonical_intent.get("acceptance_criteria") or {}).get("semantic_review_required", False)
+    )
     artifacts = ArtifactRegistry(artifact_store_path)
     engine = _JournaledExecutionEngine(
         catalog, workers, artifacts, journal_path,
         intent_id=canonical_intent["intent_id"],
         decree_status="PASS", authority_status="PASS",
+        intent_sha256=sha256_value(canonical_intent),
+        semantic_required=semantic_required,
         checkpoint_writer=checkpoint_writer,
         checkpoint_verifier=checkpoint_verifier,
     )
@@ -500,6 +518,95 @@ def execute_genesis(
             VERIFIER_ID,
         )
 
+    semantic_assessment_record = None
+    semantic_result = {"status": "NOT_REQUIRED"}
+    expected_semantic_artifacts = {}
+    if semantic_required:
+        artifact_by_id_for_semantic = {item["artifact_id"]: item for item in snapshot["artifacts"]}
+        for output_name in canonical_intent["required_outputs"]:
+            artifact_id = snapshot["latest"].get(output_name)
+            record = artifact_by_id_for_semantic.get(artifact_id)
+            if record is not None:
+                expected_semantic_artifacts[output_name] = {
+                    "artifact_id": artifact_id,
+                    "content_sha256": record["content_sha256"],
+                    "producer_id": record.get("producer_id"),
+                }
+        if not callable(semantic_assessor):
+            semantic_result = {"status": "BLOCKED", "reason": "independent_semantic_assessor_unavailable"}
+        else:
+            try:
+                assessor_response = semantic_assessor(canonical_intent, expected_semantic_artifacts)
+            except Exception as exc:
+                assessor_response = None
+                semantic_result = {"status": "UNKNOWN", "reason": f"semantic_assessor_error:{type(exc).__name__}"}
+            if isinstance(assessor_response, Mapping):
+                assessment = assessor_response.get("assessment")
+                raw_semantic_evidence = assessor_response.get("evidence", [])
+                valid_semantic_evidence = []
+                if isinstance(raw_semantic_evidence, list):
+                    for item in raw_semantic_evidence:
+                        try:
+                            valid_semantic_evidence.append(validate_evidence(item))
+                        except (TypeError, ValueError):
+                            semantic_result = {"status": "FAIL", "reason": "semantic_evidence_contract_invalid"}
+                            valid_semantic_evidence = []
+                            break
+                else:
+                    semantic_result = {"status": "FAIL", "reason": "semantic_evidence_must_be_a_list"}
+                if semantic_result.get("status") not in {"FAIL"}:
+                    semantic_result = validate_semantic_assessment(
+                        canonical_intent, assessment,
+                        expected_artifacts=expected_semantic_artifacts,
+                        evidence_records=valid_semantic_evidence,
+                    )
+                semantic_assessment_record = {
+                    "assessment": dict(assessment) if isinstance(assessment, Mapping) else None,
+                    "evidence": valid_semantic_evidence,
+                }
+                if semantic_result.get("status") == "PASS":
+                    for item in valid_semantic_evidence:
+                        evidence.append(item)
+                        journal.append(
+                            "EVIDENCE_REGISTERED",
+                            {
+                                "evidence_id": item["evidence_id"],
+                                "subject_sha256": item["subject_sha256"],
+                                "status": item["status"],
+                                "verifier_id": item["verifier_id"],
+                                "producer_id": item["producer_id"],
+                            },
+                            item["verifier_id"],
+                        )
+            elif semantic_result.get("status") not in {"UNKNOWN"}:
+                semantic_result = {"status": "BLOCKED", "reason": "semantic_assessor_returned_no_assessment"}
+
+        assessment_obj = semantic_assessment_record.get("assessment") if semantic_assessment_record else None
+        try:
+            semantic_digest = sha256_value(semantic_assessment_record) if semantic_assessment_record else None
+        except (TypeError, ValueError):
+            semantic_digest = None
+        semantic_artifact_refs = [
+            {"output_name": name, "artifact_id": item["artifact_id"], "sha256": item["content_sha256"]}
+            for name, item in expected_semantic_artifacts.items()
+        ]
+        journal.append(
+            "SEMANTIC_ASSESSMENT_REGISTERED",
+            {
+                "required": True,
+                "status": semantic_result.get("status", "UNKNOWN"),
+                "assessment_id": assessment_obj.get("assessment_id") if isinstance(assessment_obj, Mapping) else None,
+                "assessment_sha256": semantic_digest,
+                "reviewer_id": assessment_obj.get("reviewer_id") if isinstance(assessment_obj, Mapping) else None,
+                "intent_sha256": sha256_value(canonical_intent),
+                "artifact_refs": semantic_artifact_refs,
+                "evidence_ids": [
+                    item["evidence_id"] for item in (semantic_assessment_record or {}).get("evidence", [])
+                ],
+            },
+            "semantic-gate",
+        )
+
     has_checkpoint = callable(checkpoint_writer) and callable(checkpoint_verifier)
     authority_scopes = authority_decision.get("scope", []) if isinstance(authority_decision, Mapping) else []
     authority_record = authority_decision.get("authority", {}) if isinstance(authority_decision, Mapping) else {}
@@ -507,8 +614,9 @@ def execute_genesis(
     principal_policy = principals.get(authority_record.get("principal_id"), {}) if isinstance(principals, Mapping) else {}
     principal_actions = principal_policy.get("actions", []) if isinstance(principal_policy, Mapping) else []
     release_authorized = "release" in authority_scopes and "release" in principal_actions
+    semantic_pass = not semantic_required or semantic_result.get("status") == "PASS"
     can_attempt_release = (
-        preliminary.get("status") == "PASS" and has_checkpoint and release_authorized
+        preliminary.get("status") == "PASS" and has_checkpoint and release_authorized and semantic_pass
     )
     decision = "RELEASE" if can_attempt_release else "HOLD"
     journal.append(
@@ -517,7 +625,8 @@ def execute_genesis(
             "decision": decision,
             "reason": "independent_checks_passed" if can_attempt_release else (
                 preliminary.get("reason") or (
-                "external_checkpoint_unavailable" if not has_checkpoint
+                f"semantic_gate_{semantic_result.get('status')}" if not semantic_pass
+                else "external_checkpoint_unavailable" if not has_checkpoint
                 else "release_authority_scope_missing" if not release_authorized
                 else "release_gate_blocked"
             )
@@ -547,7 +656,8 @@ def execute_genesis(
     } for item in evidence]
     plan_id = str(plan.get("goal_id") or plan.get("plan_id") or "plan")
     manifest_status = "PASS" if can_attempt_release else (
-        "PARTIAL" if run.get("status") == "ACCEPTED" else "BLOCKED"
+        "BLOCKED" if semantic_required and not semantic_pass
+        else "PARTIAL" if run.get("status") == "ACCEPTED" else "BLOCKED"
     )
     manifest = _manifest(
         run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
@@ -627,6 +737,7 @@ def execute_genesis(
             state_sha256=state["state_sha256"],
             artifact_verifier=artifact_verifier,
         )
+        witness["semantic_verification"] = semantic_result
         if witness.get("status") != "PASS":
             journal.append(
                 "RELEASE_DECIDED",
@@ -656,13 +767,19 @@ def execute_genesis(
             authority_refs=authority_refs,
         )
         witness = {
-            "status": preliminary.get("status", "UNKNOWN"),
-            "reason": preliminary.get("reason", "external_checkpoint_unavailable"),
+            "status": "BLOCKED" if semantic_required and not semantic_pass else preliminary.get("status", "UNKNOWN"),
+            "reason": (
+                semantic_result.get("reason") or f"semantic_gate_{semantic_result.get('status')}"
+                if semantic_required and not semantic_pass
+                else preliminary.get("reason", "external_checkpoint_unavailable")
+            ),
             "external_checkpoint": checkpoint_status,
+            "semantic_verification": semantic_result,
         }
 
     final_status = "PASS" if decision == "RELEASE" and witness.get("status") == "PASS" else (
-        "PARTIAL" if run.get("status") == "ACCEPTED" else "BLOCKED"
+        "BLOCKED" if semantic_required and not semantic_pass
+        else "PARTIAL" if run.get("status") == "ACCEPTED" else "BLOCKED"
     )
     blockers = [] if final_status == "PASS" else [{
         "kind": "release_gate",
@@ -674,6 +791,8 @@ def execute_genesis(
         state=state, witness=witness, status=final_status, blockers=blockers,
         checkpoint_receipt=checkpoint_receipt, checkpoint_payload=checkpoint_payload,
         checkpoint_status=checkpoint_status,
+        semantic_assessment=semantic_assessment_record,
+        semantic_verification=semantic_result,
     )
     return {
         "schema": "genesis.core-run.v0.9",
@@ -692,6 +811,8 @@ def execute_genesis(
         "checkpoint_payload": checkpoint_payload,
         "checkpoint_status": checkpoint_status,
         "journal_checkpoint_status": journal.checkpoint_status,
+        "semantic_assessment": semantic_assessment_record,
+        "semantic_verification": semantic_result,
         "decree": decree_result,
         "authority": authority_result,
         "evidence_bundle_path": bundle_path,

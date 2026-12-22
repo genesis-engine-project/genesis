@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from genesis_contracts_v01 import sha256_value, validate_intent
+from genesis_contracts_v01 import sha256_value, validate_intent, validate_evidence
 
 SCHEMA = "genesis.semantic-assessment"
 VERSION = "0.1.0"
@@ -134,8 +134,21 @@ def validate_semantic_assessment(
 
         evidence_by_id = {}
         for evidence in evidence_records:
-            if isinstance(evidence, Mapping) and isinstance(evidence.get("evidence_id"), str):
-                evidence_by_id[evidence["evidence_id"]] = evidence
+            if not isinstance(evidence, Mapping):
+                raise ValueError("semantic evidence record must be an object")
+            validated_evidence = validate_evidence(evidence)
+            evidence_id = validated_evidence["evidence_id"]
+            if evidence_id in evidence_by_id:
+                raise ValueError(f"duplicate_semantic_evidence_id:{evidence_id}")
+            evidence_by_id[evidence_id] = validated_evidence
+
+        for claim_id, claim in claim_by_id.items():
+            for evidence_id in claim["evidence_refs"]:
+                evidence = evidence_by_id.get(evidence_id)
+                if evidence is None:
+                    unresolved_evidence.append(f"missing_claim_evidence:{claim_id}:{evidence_id}")
+                elif claim["status"] == "SUPPORTED" and evidence.get("status") != "PASS":
+                    unresolved_evidence.append(f"claim_evidence_not_pass:{claim_id}:{evidence_id}")
 
         artifact_reviews = assessment.get("artifact_reviews")
         if not isinstance(artifact_reviews, list):
@@ -180,6 +193,9 @@ def validate_semantic_assessment(
                     raise ValueError(f"semantic_evidence_reviewer_mismatch:{evidence_id}")
                 if evidence.get("producer_id") == reviewer:
                     raise ValueError(f"semantic_evidence_not_independent:{evidence_id}")
+                expected_producer = expected.get("producer_id")
+                if expected_producer is not None and evidence.get("producer_id") != expected_producer:
+                    raise ValueError(f"semantic_evidence_producer_mismatch:{evidence_id}")
                 if evidence.get("status") == "PASS":
                     matched = True
             if not matched:

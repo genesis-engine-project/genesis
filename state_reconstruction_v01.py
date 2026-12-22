@@ -13,7 +13,8 @@ from genesis_contracts_v01 import (
 SUPPORTED_EVENTS = {
     "RUN_STARTED", "RUN_STATUS_CHANGED", "DECREE_STATUS_CHANGED",
     "AUTHORITY_STATUS_CHANGED", "WORKER_STATUS_CHANGED",
-    "ARTIFACT_REGISTERED", "EVIDENCE_REGISTERED", "RELEASE_DECIDED",
+    "ARTIFACT_REGISTERED", "EVIDENCE_REGISTERED",
+    "SEMANTIC_ASSESSMENT_REGISTERED", "RELEASE_DECIDED",
 }
 
 
@@ -53,6 +54,9 @@ def reconstruct_state(
         "artifacts": {},
         "evidence": {},
         "release_decision": "HOLD",
+        "semantic_required": False,
+        "intent_sha256": None,
+        "semantic_assessment": None,
     }
 
     try:
@@ -67,6 +71,12 @@ def reconstruct_state(
                     raise ValueError("RUN_STARTED must be the first and only start event")
                 state["started"] = True
                 state["run_status"] = "RUNNING"
+                semantic_required = payload.get("semantic_required", False)
+                if not isinstance(semantic_required, bool):
+                    raise ValueError("semantic_required must be boolean")
+                state["semantic_required"] = semantic_required
+                if payload.get("intent_sha256") is not None:
+                    state["intent_sha256"] = require_sha256(payload.get("intent_sha256"), "intent_sha256")
             elif kind == "RUN_STATUS_CHANGED":
                 if not state["started"]:
                     raise ValueError("run status cannot change before RUN_STARTED")
@@ -102,11 +112,65 @@ def reconstruct_state(
                     "subject_sha256": subject_hash, "status": evidence_status,
                     "verifier_id": verifier_id, "producer_id": producer_id,
                 }
+            elif kind == "SEMANTIC_ASSESSMENT_REGISTERED":
+                if not state["semantic_required"]:
+                    raise ValueError("semantic assessment event supplied when semantic review is not required")
+                if payload.get("required") is not True:
+                    raise ValueError("semantic assessment event must declare required=true")
+                semantic_status = payload.get("status")
+                if semantic_status not in {"PASS", "FAIL", "UNKNOWN", "INCONCLUSIVE", "BLOCKED"}:
+                    raise ValueError("invalid semantic assessment status")
+                record = {
+                    "status": semantic_status,
+                    "assessment_id": payload.get("assessment_id"),
+                    "assessment_sha256": payload.get("assessment_sha256"),
+                    "reviewer_id": payload.get("reviewer_id"),
+                    "intent_sha256": payload.get("intent_sha256"),
+                    "artifact_refs": payload.get("artifact_refs", []),
+                    "evidence_ids": payload.get("evidence_ids", []),
+                }
+                if semantic_status == "PASS":
+                    require_text(record["assessment_id"], "semantic.assessment_id")
+                    require_sha256(record["assessment_sha256"], "semantic.assessment_sha256")
+                    reviewer_id = require_text(record["reviewer_id"], "semantic.reviewer_id")
+                    intent_hash = require_sha256(record["intent_sha256"], "semantic.intent_sha256")
+                    if state["intent_sha256"] is not None and intent_hash != state["intent_sha256"]:
+                        raise ValueError("semantic assessment intent digest mismatch")
+                    refs = record["artifact_refs"]
+                    evidence_ids = record["evidence_ids"]
+                    if not isinstance(refs, list) or not refs or not isinstance(evidence_ids, list) or not evidence_ids:
+                        raise ValueError("PASS semantic assessment requires artifact and evidence references")
+                    artifact_hashes = set()
+                    for ref in refs:
+                        ref = _mapping(ref, "semantic.artifact_ref")
+                        artifact_id = require_text(ref.get("artifact_id"), "semantic.artifact_id")
+                        digest = require_sha256(ref.get("sha256"), "semantic.artifact.sha256")
+                        if state["artifacts"].get(artifact_id) != digest:
+                            raise ValueError("semantic assessment artifact binding mismatch")
+                        artifact_hashes.add(digest)
+                    seen_evidence_hashes = set()
+                    for evidence_id in evidence_ids:
+                        evidence = state["evidence"].get(require_text(evidence_id, "semantic.evidence_id"))
+                        if evidence is None or evidence["status"] != Status.PASS.value:
+                            raise ValueError("semantic assessment requires registered PASS evidence")
+                        if evidence["verifier_id"] != reviewer_id or evidence["producer_id"] == reviewer_id:
+                            raise ValueError("semantic evidence reviewer is not independent")
+                        if evidence["subject_sha256"] not in artifact_hashes:
+                            raise ValueError("semantic evidence is not bound to a reviewed artifact")
+                        seen_evidence_hashes.add(evidence["subject_sha256"])
+                    if seen_evidence_hashes != artifact_hashes:
+                        raise ValueError("semantic evidence does not cover every required artifact")
+                state["semantic_assessment"] = record
             elif kind == "RELEASE_DECIDED":
                 decision = payload.get("decision")
                 if decision not in {"RELEASE", "REJECT", "HOLD"}:
                     raise ValueError("release decision must be RELEASE, REJECT or HOLD")
                 if decision == "RELEASE":
+                    if state["semantic_required"] and (
+                        not isinstance(state.get("semantic_assessment"), Mapping)
+                        or state["semantic_assessment"].get("status") != "PASS"
+                    ):
+                        raise ValueError("release requires a PASS semantic assessment")
                     if state["decree_status"] != Status.PASS.value:
                         raise ValueError("release requires PASS Decree")
                     if state["authority_status"] != Status.PASS.value:
