@@ -32,6 +32,10 @@ class IntegrityLawDocumentTests(unittest.TestCase):
         const = (ROOT / "GENESIS_CONSTITUTION.md").read_text(encoding="utf-8")
         self.assertIn("LAW_OF_INTEGRITY_PRESERVATION_v1.0.md", const)
         self.assertIn("three independent", const.lower())
+        self.assertIn("Before each material transformation", const)
+        self.assertIn("criteria version/timeline", const)
+        self.assertIn("Never reclassify a violation", const)
+        self.assertIn("counterexamples", const)
 
 
 if __name__ == "__main__":
