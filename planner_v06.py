@@ -405,6 +405,7 @@ class DAGPlanner:
             "status": "READY",
             "goal_id": goal.goal_id,
             "catalog_version": len(self.catalog.history) - 1,
+            "initial_artifacts": sorted(initial),
             "nodes": [
                 {"process_id": pid, **asdict(selected[pid]),
                  "depends_on": sorted(dependencies[pid])}
@@ -490,8 +491,8 @@ class DAGPlanner:
             "status": "BLOCKED",
             "goal_id": goal.goal_id,
             "catalog_version": len(self.catalog.history) - 1,
-            "partial_processes": sorted(selected),
             "initial_artifacts": sorted(set(initial_artifacts)),
+            "partial_processes": sorted(selected),
             "total_cost": sum(p.cost for p in selected.values()),
             "capability_gaps": gaps,
             "reason": reason,
