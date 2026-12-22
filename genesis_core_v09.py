@@ -26,7 +26,7 @@ from genesis_contracts_v01 import (
 from independent_witness_v01 import (
     VERIFIER_ID, inspect_run, verify_final_release, verify_media_file,
 )
-from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog
+from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
 from state_reconstruction_v01 import reconstruct_state
 
