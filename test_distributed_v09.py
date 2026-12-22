@@ -340,7 +340,8 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             store.enqueue_plan(plan_for(
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "beat",
             ))
-            self.assertIsNotNone(store.claim("w1", ttl_seconds=30))
+            task = store.claim("w1", ttl_seconds=30)
+            self.assertIsNotNone(task)
             self.assertTrue(store.heartbeat("solo", "w1", 30, claim_token=task["claim_token"]))
             self.assertFalse(store.heartbeat("solo", "intruder", 30, claim_token=task["claim_token"]))
             self.assertFalse(store.heartbeat("missing-task", "w1", 30))
@@ -538,14 +539,15 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
             qa_record = store.get_value("visual_qa")["value"]
             self.assertEqual(qa_record["status"], "PASS", qa_record)
             self.assertEqual(qa_record["artifact_sha256"], video_record["sha256"])
-            self.assertEqual(qa_record["artifact_id"], video_record["artifact_id"])
+            self.assertEqual(qa_record["artifact_id"], video_record["value"]["artifact_id"])
             self.assertEqual(len(events_of(store, "TASK_COMPLETED")), 2)
 
             manifest = store.build_release_manifest("visual-release", ["video", "visual_qa"], required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"})
             self.assertEqual(manifest["status"], "RELEASED", manifest)
             self.assertEqual(manifest["qa"], {"visual_qa": "PASS"})
             self.assertEqual(manifest["qa_subjects"]["visual_qa"]["subject_output"], "video")
-            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["artifact_id"], video_record["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["artifact_id"], video_record["value"]["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["record_id"], video_record["artifact_id"])
             self.assertEqual(manifest["qa_subjects"]["visual_qa"]["sha256"], video_record["value"]["sha256"])
             journal = store.journal()
             self.assertIn("RELEASE_DECISION", {e["event"] for e in journal})
