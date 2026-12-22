@@ -54,7 +54,7 @@ class VisualQAHardeningTests(unittest.TestCase):
                 self.assertEqual(Path(snapshot).read_bytes(), original)
                 return [], ""
 
-            with patch("visual_qa_v09.verify_media", side_effect=mutate_source), \\
+            with patch("visual_qa_v09.verify_media", side_effect=mutate_source), \
                  patch("visual_qa_v09.extract_frames", side_effect=inspect_frames):
                 from visual_qa_v09 import verify_visual
                 report = verify_visual(source)
