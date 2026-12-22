@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from typing import Any
 
@@ -25,10 +26,13 @@ class WitnessError(ValueError):
 
 
 def canonical_bytes(value: Any) -> bytes:
-    return json.dumps(
-        value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-        allow_nan=False,
-    ).encode("utf-8")
+    try:
+        return json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise WitnessError(f"event data is not canonical JSON: {exc}") from exc
 
 
 def sha256(value: bytes) -> str:
@@ -43,8 +47,9 @@ def _event_body(event: dict) -> dict:
         raise WitnessError("event fields must be exactly seq, at, event, fields")
     if not isinstance(event["seq"], int) or isinstance(event["seq"], bool) or event["seq"] < 1:
         raise WitnessError("event.seq must be a positive integer")
-    if not isinstance(event["at"], (int, float)) or isinstance(event["at"], bool):
-        raise WitnessError("event.at must be numeric")
+    if (not isinstance(event["at"], (int, float)) or isinstance(event["at"], bool)
+            or not math.isfinite(event["at"])):
+        raise WitnessError("event.at must be a finite number")
     if not isinstance(event["event"], str) or not event["event"].strip():
         raise WitnessError("event.event must be a non-empty string")
     if not isinstance(event["fields"], dict):
@@ -117,7 +122,7 @@ def main() -> int:
     if args.write_anchor:
         result = build_witness(events)
         Path(args.write_anchor).write_text(
-            json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\\n",
+            json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8",
         )
         print(json.dumps({"status": "ANCHORED", "anchor": result}, ensure_ascii=False))
