@@ -297,6 +297,24 @@ def inspect_run(
     }
 
 
+def _evidence_binds_artifact(item: Mapping[str, Any], artifact_id: str, digest: str) -> bool:
+    """Require a PASS attestation to identify this exact artifact, not just its hash."""
+    return (
+        item.get("schema") == "genesis.evidence"
+        and item.get("schema_version") == SCHEMA_VERSION
+        and item.get("status") == "PASS"
+        and item.get("verifier_id") == VERIFIER_ID
+        and isinstance(item.get("producer_id"), str)
+        and bool(item.get("producer_id", "").strip())
+        and item.get("verifier_id") != item.get("producer_id")
+        and item.get("artifact_id") == artifact_id
+        and item.get("claim_id") == f"artifact-integrity:{artifact_id}"
+        and item.get("subject_sha256") == digest
+        and isinstance(item.get("evidence_id"), str)
+        and bool(item.get("evidence_id", "").strip())
+    )
+
+
 def verify_final_release(
     events: list[Mapping[str, Any]],
     artifact_snapshot: Mapping[str, Any],
@@ -342,10 +360,20 @@ def verify_final_release(
         item.get("artifact_id"): item for item in artifact_records
         if isinstance(item, Mapping)
     }
-    expected = {
-        (item.get("artifact_id"), item.get("sha256"))
-        for item in manifest.get("artifact_refs", []) if isinstance(item, Mapping)
-    }
+    manifest_refs = manifest.get("artifact_refs")
+    if not isinstance(manifest_refs, list) or not manifest_refs:
+        return {"status": "FAIL", "reason": "manifest_artifact_refs_invalid"}
+    expected = set()
+    for item in manifest_refs:
+        if (not isinstance(item, Mapping)
+                or not isinstance(item.get("artifact_id"), str) or not item.get("artifact_id")
+                or not isinstance(item.get("sha256"), str)
+                or len(item.get("sha256", "")) != 64):
+            return {"status": "FAIL", "reason": "manifest_artifact_ref_invalid"}
+        pair = (item["artifact_id"], item["sha256"])
+        if pair in expected or any(existing[0] == pair[0] for existing in expected):
+            return {"status": "FAIL", "reason": "manifest_artifact_refs_duplicate"}
+        expected.add(pair)
     for artifact_id, digest in expected:
         record = by_id.get(artifact_id)
         if record is None:
@@ -375,7 +403,7 @@ def verify_final_release(
     }
     if expected != observed or not expected:
         return {"status": "FAIL", "reason": "release_artifact_set_mismatch"}
-    evidence_by_hash = {}
+    evidence_by_artifact = {}
     for item in evidence_records:
         if not isinstance(item, Mapping):
             return {"status": "FAIL", "reason": "evidence_record_invalid"}
@@ -384,13 +412,14 @@ def verify_final_release(
         if item.get("status") not in VALID_STATUSES:
             return {"status": "FAIL", "reason": "evidence_status_invalid"}
         if item.get("status") == "PASS":
-            if item.get("verifier_id") == item.get("producer_id"):
-                return {"status": "FAIL", "reason": "self_verified_evidence"}
-            evidence_by_hash[item.get("subject_sha256")] = item
-    for _, digest in expected:
-        item = evidence_by_hash.get(digest)
-        if item is None:
-            return {"status": "FAIL", "reason": "current_pass_evidence_missing"}
+            artifact_id = item.get("artifact_id")
+            if not isinstance(artifact_id, str) or artifact_id in evidence_by_artifact:
+                return {"status": "FAIL", "reason": "pass_evidence_artifact_missing_or_duplicate"}
+            evidence_by_artifact[artifact_id] = item
+    for artifact_id, digest in expected:
+        item = evidence_by_artifact.get(artifact_id)
+        if item is None or not _evidence_binds_artifact(item, artifact_id, digest):
+            return {"status": "FAIL", "reason": "current_pass_evidence_missing_or_misbound"}
     event_evidence = {
         (event.get("payload", {}).get("evidence_id"),
          event.get("payload", {}).get("subject_sha256"))
