@@ -8,6 +8,7 @@ A real signature verifier and a trusted admission policy are mandatory.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any, Callable, Mapping
 
@@ -122,7 +123,22 @@ def validate_candidate(candidate: Mapping[str, Any]) -> dict:
     limitations = candidate.get("limitations")
     if not isinstance(dependencies, list) or not isinstance(limitations, list):
         raise ValueError("dependencies and limitations must be lists")
-    return dict(candidate)
+    dependency_keys = []
+    for item in dependencies:
+        if not isinstance(item, Mapping):
+            raise ValueError("each dependency must be an object")
+        require_text(item.get("name"), "dependencies[].name")
+        require_text(item.get("version"), "dependencies[].version")
+        dependency_keys.append((item["name"], item["version"]))
+    if len(set(dependency_keys)) != len(dependency_keys):
+        raise ValueError("dependencies must not contain duplicate name/version pairs")
+    if any(not isinstance(item, str) or not item.strip() for item in limitations):
+        raise ValueError("limitations must contain non-empty strings")
+    # Detach nested structures from caller-owned mutable objects. Admission
+    # hashes and signature checks must observe one immutable logical snapshot.
+    record = deepcopy(dict(candidate))
+    sha256_value(record)  # Reject values that cannot be canonically represented.
+    return record
 
 
 def evaluate_worker_admission(
@@ -161,10 +177,14 @@ def evaluate_worker_admission(
         return {"status": Status.BLOCKED.value, "reason": "admission_action_not_authorized"}
     if not callable(signature_verifier):
         return {"status": Status.UNAVAILABLE.value, "reason": "admission_signature_verifier_unavailable"}
+    candidate_digest = sha256_value(record)
     try:
-        verified = signature_verifier(record)
+        verifier_input = deepcopy(record)
+        verified = signature_verifier(verifier_input)
     except Exception as exc:
         return {"status": Status.UNKNOWN.value, "reason": f"admission_signature_error: {type(exc).__name__}"}
+    if sha256_value(verifier_input) != candidate_digest:
+        return {"status": Status.FAIL.value, "reason": "admission_signature_verifier_mutated_candidate"}
     if verified is not True:
         return {"status": Status.FAIL.value, "reason": "admission_signature_invalid"}
 
@@ -173,7 +193,7 @@ def evaluate_worker_admission(
         "decision": "ADMISSION_ACCEPTED",
         "candidate_id": record["candidate_id"],
         "capability": record["capability"],
-        "candidate_sha256": sha256_value(record),
+        "candidate_sha256": candidate_digest,
         "authority_decision_id": authority["decision_id"],
         "verifier_id": record["independent_verification"]["verifier_id"],
         "limitations": list(record["limitations"]),
