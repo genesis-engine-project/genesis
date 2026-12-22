@@ -25,7 +25,7 @@ def evaluate_failover(
     evidence_verifier: Callable[[Mapping[str, Any]], bool] | None,
     now: datetime | None = None,
 ) -> dict:
-    """Authorize a retry only after lease expiry and verified NOT_EXECUTED proof."""
+    """Authorize retry only after lease expiry and verified NOT_EXECUTED proof."""
     try:
         if not isinstance(invocation, Mapping):
             raise ValueError("invocation must be an object")
@@ -55,10 +55,14 @@ def evaluate_failover(
             raise ValueError("outcome must be NOT_EXECUTED, EXECUTED or UNKNOWN")
         if observation.get("execution_id") != execution_id or observation.get("attempt") != attempt:
             raise ValueError("observation does not bind to exact execution attempt")
+        if observation.get("worker_id") != worker_id:
+            raise ValueError("observation does not bind to exact worker")
         observer_id = require_text(observation.get("observer_id"), "observer_id")
         if observer_id == worker_id:
             raise ValueError("observer must be independent from worker")
-        require_timestamp(observation.get("observed_at"), "observed_at")
+        observed_at = require_timestamp(observation.get("observed_at"), "observed_at")
+        if observed_at < lease_expires or observed_at > current:
+            raise ValueError("observation must be made after lease expiry and not in the future")
         require_sha256(observation.get("evidence_sha256"), "evidence_sha256")
     except (TypeError, ValueError) as exc:
         return {"status": Status.FAIL.value, "decision": "NO_RETRY", "reason": f"observation_invalid: {exc}"}
