@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 from genesis_contracts_v01 import (
     Status, authorize_intent, build_event, canonical_json, evidence_is_current,
     sha256_value, validate_artifact, validate_evidence, validate_intent,
-    verify_event_chain,
+    validate_plan, validate_execution, validate_state, validate_capability,
+    validate_run_manifest, validate_release, verify_event_chain,
 )
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
@@ -144,6 +145,102 @@ class GenesisContractTests(unittest.TestCase):
             actor="runtime", occurred_at="2026-12-22T12:00:01Z", payload={},
             previous_event_hash=first["event_hash"])
         self.assertEqual(verify_event_chain([first, second])["reason"], "run_id_mismatch")
+
+    def test_event_id_is_bound_and_tampering_is_detected(self):
+        event = build_event(run_id="run-1", sequence=0, kind="START",
+            actor="runtime", occurred_at="2026-12-22T12:00:00Z", payload={})
+        self.assertEqual(event["event_id"], "run-1:0")
+        tampered = dict(event, event_id="run-1:other")
+        self.assertEqual(verify_event_chain([tampered])["reason"], "event_id_mismatch")
+
+    def test_plan_contract_accepts_dag_and_rejects_cycle(self):
+        plan = {
+            "schema": "genesis.plan", "schema_version": "0.1.0",
+            "plan_id": "plan-1", "intent_id": "intent-001",
+            "status": "PASS", "created_at": "2026-12-22T12:00:00Z",
+            "nodes": [
+                {"process_id": "a", "capability": "media.image", "worker_version": "1",
+                 "requires": ["prompt"], "produces": ["image"]},
+                {"process_id": "b", "capability": "media.video", "worker_version": "1",
+                 "requires": ["image"], "produces": ["master"]},
+            ],
+            "edges": [{"from": "a", "to": "b"}],
+            "selected_capabilities": ["media.image", "media.video"],
+        }
+        self.assertEqual(validate_plan(plan)["plan_id"], "plan-1")
+        cyclic = dict(plan, edges=[{"from": "a", "to": "b"}, {"from": "b", "to": "a"}])
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            validate_plan(cyclic)
+
+    def test_execution_and_state_contracts(self):
+        execution = {
+            "schema": "genesis.execution", "schema_version": "0.1.0",
+            "execution_id": "exec-1", "run_id": "run-1", "intent_id": "intent-001",
+            "plan_id": "plan-1", "status": "PASS",
+            "started_at": "2026-12-22T12:00:00Z", "finished_at": "2026-12-22T12:01:00Z",
+            "attempt": 1, "worker_invocations": [], "event_ids": ["run-1:0"],
+        }
+        self.assertEqual(validate_execution(execution)["execution_id"], "exec-1")
+        invalid = dict(execution, finished_at="2026-12-22T11:59:00Z")
+        with self.assertRaisesRegex(ValueError, "precede"):
+            validate_execution(invalid)
+        state = {
+            "schema": "genesis.state", "schema_version": "0.1.0",
+            "state_id": "state-1", "run_id": "run-1", "snapshot_ref": "snapshot://1",
+            "status": "PASS", "sequence": 0, "state_sha256": "a" * 64,
+            "event_head_sha256": "b" * 64, "created_at": "2026-12-22T12:00:00Z",
+        }
+        self.assertEqual(validate_state(state)["state_id"], "state-1")
+        with self.assertRaisesRegex(ValueError, "sequence"):
+            validate_state(dict(state, sequence=True))
+
+    def test_capability_pass_requires_distinct_independent_verifier(self):
+        capability = {
+            "schema": "genesis.capability", "schema_version": "0.1.0",
+            "capability_id": "cap-1", "version": "1.0.0", "producer_id": "builder",
+            "contract_ref": "contract://image", "source_ref": "repo@sha",
+            "admission_status": "PASS", "test_evidence_refs": ["evidence://tests"],
+            "independent_verifier_id": "witness", "admission_decision_ref": "decision://1",
+        }
+        self.assertEqual(validate_capability(capability)["capability_id"], "cap-1")
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            validate_capability(dict(capability, independent_verifier_id="builder"))
+
+    def test_pass_run_manifest_requires_current_evidence_for_every_artifact(self):
+        manifest = {
+            "schema": "genesis.run-manifest", "schema_version": "0.1.0",
+            "run_id": "run-1", "intent_id": "intent-001", "plan_id": "plan-1",
+            "execution_id": "exec-1", "status": "PASS",
+            "created_at": "2026-12-22T12:00:00Z", "event_head_sha256": "c" * 64,
+            "artifact_refs": [
+                {"artifact_id": "a1", "sha256": "a" * 64},
+                {"artifact_id": "a2", "sha256": "b" * 64},
+            ],
+            "evidence_refs": [
+                {"evidence_id": "e1", "subject_sha256": "a" * 64, "status": "PASS"},
+                {"evidence_id": "e2", "subject_sha256": "b" * 64, "status": "PASS"},
+            ],
+            "authority_decision_refs": ["decision://1"],
+        }
+        self.assertEqual(validate_run_manifest(manifest)["run_id"], "run-1")
+        incomplete = dict(manifest, evidence_refs=manifest["evidence_refs"][:1])
+        with self.assertRaisesRegex(ValueError, "every artifact"):
+            validate_run_manifest(incomplete)
+
+    def test_pass_release_requires_authority_and_current_evidence(self):
+        release = {
+            "schema": "genesis.release", "schema_version": "0.1.0",
+            "release_id": "release-1", "run_id": "run-1", "intent_id": "intent-001",
+            "status": "PASS", "decision": "RELEASE", "created_at": "2026-12-22T12:00:00Z",
+            "manifest_sha256": "c" * 64,
+            "artifact_refs": [{"artifact_id": "a1", "sha256": "a" * 64}],
+            "evidence_refs": [{"evidence_id": "e1", "subject_sha256": "a" * 64, "status": "PASS"}],
+            "authority_decision_refs": ["decision://1"],
+        }
+        self.assertEqual(validate_release(release)["release_id"], "release-1")
+        no_authority = dict(release, authority_decision_refs=[])
+        with self.assertRaisesRegex(ValueError, "authority"):
+            validate_release(no_authority)
 
     def test_hash_chain_does_not_claim_external_trust(self):
         event = build_event(run_id="run-1", sequence=0, kind="START",
