@@ -25,3 +25,14 @@
 | 2026-12-22 | Snapshot README scope clarified and checksums refreshed | `docs/migration/source-audit/2026-12-22/README.md`, `SHA256SUMS` | README SHA-256 `d73ee9914fc9507ec2cd7f21701ce0f64694f2790844838cd5672465e432c854`; final snapshot-folder head `c3f764e46c55666f1dee1a5e9d6a4445e80c66f8a68f49cbe1b69c848901ad41` | PASS: checksum updated to match exact README bytes |
 
 | 2026-12-22 | Gate D increment: Decree verification, state reconstruction and execution failover contracts added | target-native v0.1 | `decree_verification_v01.py`, `state_reconstruction_v01.py`, `execution_supervisor_v01.py` and three regression suites; commits `fced86d`, `ef4485a`, `5089a01` (supervisor), tests `9d6f35c`, `fe1e25a`, `51907f9` | IMPLEMENTED IN BRANCH; runtime integration and exact-head CI acceptance pending |
+
+## 2026-12-22 — Source capability evidence batch 001
+
+- Scope: first code-level source discovery batch for Gate B / Stage 1.
+- Target: `genesis-engine-project/genesis`, branch `agent/implement-agreements-wave-1`.
+- Source pins: polymath-os `19d9530faf1f89b2eeb0136f479d9845c3d5e7f8`; commons `d3d5793de44cd19c13b1137465239102b4b814b8`; genesis-v05 `3e8b99b89b499916337eedcd8e88d0e4cbcffb37`; nemoy-svidetel `8d2283dcf71080242ae218830e52b0260a3ac621`; cell-rs `57021171eb406181be66ccaaad157d0dfbc32bd1`; agryp `0a3bf9e1d6242dd7e325d909c353bb746ca39862`.
+- Artifacts: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json`; `docs/architecture/CAPABILITY_REGISTRY.json`; `docs/architecture/DEPENDENCY_GRAPH.md`; per-capability provenance records.
+- Findings: optional Decree bypass in polymath-os; fail-open namespace fallback in agryp; Nemoy's dossier verifier does not establish truth and its ledger links are truncated; COMMONS provides append-only content-linked journal/replay but its Sandbox is hypothesis-only; cell-rs provides a second-language chain checker with no full event-envelope implementation.
+- Validation added: `validate_source_capability_evidence.py` and `test_source_capability_evidence.py`, wired into `genesis-v05-watch`.
+- Source-account writes: none. Donor code copied: none. Donor admission: none.
+- Status: DISCOVERY INCREMENT RECORDED; Gate B remains PARTIAL pending exact-head CI and further source batches.
