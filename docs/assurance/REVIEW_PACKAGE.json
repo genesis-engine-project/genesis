@@ -76,13 +76,13 @@
     },
     {
       "id": "distributed_v09.py",
-      "uri": "repo-file:distributed_v09.py@2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
-      "sha256": "7d81f59514cf8e5c1bba8444678c2efb43b78e2aee917e3845eb772a287cdb97"
+      "uri": "repo-file:distributed_v09.py@207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "7a2acb53ce3f5ea74bc560c2a6c6dbe64cebf1044fce7ecdeb5fa208808da33a"
     },
     {
       "id": "test_distributed_v09.py",
-      "uri": "repo-file:test_distributed_v09.py@2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
-      "sha256": "7477e5a41ce1d27c27196c686df38ebac38d89134c518b3aeda2ebe00b558eee"
+      "uri": "repo-file:test_distributed_v09.py@207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "758fa76abe250872df63e3142a1030926dff6890f438162e94722ac4b00adc94"
     },
     {
       "id": "sandbox_execution_v01.py",
@@ -93,6 +93,21 @@
       "id": "test_sandbox_execution_v01.py",
       "uri": "repo-file:test_sandbox_execution_v01.py@1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d",
       "sha256": "37c75876b5802e4c892b2abaf3d82c6ec16faf848a9978b222ab36351334ba2b"
+    },
+    {
+      "id": "independent_witness_v01.py",
+      "uri": "repo-file:independent_witness_v01.py@207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "d8cb8c95eea508c9748dd591f604b2c8cddc4944fe2b08d9533b5b29c93d8e66"
+    },
+    {
+      "id": "test_independent_witness_v01.py",
+      "uri": "repo-file:test_independent_witness_v01.py@207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "88d10ec250e1f1125682a9b07c15e876275bc992e54f9b54cfc43848467c77f1"
+    },
+    {
+      "id": "test_genesis_core_v09.py",
+      "uri": "repo-file:test_genesis_core_v09.py@207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "978a6d36bb9663a771c5d7d47a268b9ba47d8124a1d056b4cd441d336149bd2f"
     }
   ],
   "registers": [
@@ -195,11 +210,6 @@
       "subject_sha256": "b14f513582ed6f99e94ce8f0df24f2d16854e9492345f5817e145df6da711133"
     },
     {
-      "test_id": "DISTRIBUTED-QA-EXACT-SUBJECT-BINDING",
-      "status": "NOT_RUN",
-      "subject_sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
-    },
-    {
       "test_id": "DISTRIBUTED-QA-MISSING-SUBJECT-FAIL-CLOSED",
       "status": "NOT_RUN",
       "subject_sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
@@ -208,6 +218,16 @@
       "test_id": "FAIL-CLOSED-CONTAINER-SANDBOX-CLEANUP-AND-TIMEOUT",
       "status": "NOT_RUN",
       "subject_sha256": "1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d"
+    },
+    {
+      "test_id": "DISTRIBUTED-QA-EXACT-SUBJECT-BINDING",
+      "status": "NOT_RUN",
+      "subject_sha256": "207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c"
+    },
+    {
+      "test_id": "WITNESS-RELEASE-EVIDENCE-REFERENCE-BINDING",
+      "status": "NOT_RUN",
+      "subject_sha256": "207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c"
     }
   ],
   "evidence": [
@@ -245,6 +265,11 @@
       "id": "container-cleanup-timeout-review-subject",
       "uri": "git-commit:1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d",
       "sha256": "1e48739f985860f515e7af192ac14a093c92c8c5f6e39e26bc83b37fc668924d"
+    },
+    {
+      "id": "distributed-witness-hardening-subject",
+      "uri": "git-commit:207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c",
+      "sha256": "207273077b171abc014c77b71a05c2b1cbb72d56b8cab5d92976b4c4cbd6912c"
     }
   ],
   "findings": [
