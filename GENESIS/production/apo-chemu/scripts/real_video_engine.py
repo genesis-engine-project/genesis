@@ -362,6 +362,20 @@ def ffprobe_json(path: Path) -> dict:
     return json.loads(p.stdout or "{}")
 
 
+def _validate_declared_audio_duration(label: str, declared_s: float, actual_s: float, tolerance_s: float = 0.02) -> None:
+    """Reject dialogue whose source duration can drift beyond its cue window."""
+    values = (declared_s, actual_s, tolerance_s)
+    if not all(np.isfinite(value) for value in values):
+        raise ValueError(f"{label}: declared, source and tolerance durations must be finite")
+    if declared_s <= 0 or actual_s <= 0 or tolerance_s < 0:
+        raise ValueError(f"{label}: durations must be positive and tolerance non-negative")
+    if abs(actual_s - declared_s) > tolerance_s:
+        raise ValueError(
+            f"{label}: dialogue duration mismatch exceeds {tolerance_s:.3f}s: "
+            f"contract={declared_s:.3f}s, source={actual_s:.3f}s"
+        )
+
+
 def _stream_duration_check(stream: dict | None, target_s: float, tolerance_s: float = 1.0) -> dict:
     """Return explicit duration evidence; missing stream duration is not a PASS."""
     raw = stream.get("duration") if isinstance(stream, dict) else None
@@ -464,12 +478,10 @@ def stage_mix(cfg: dict, mode: str) -> Path:
         at = float(d["at_s"])
         gain = float(d.get("gain", 1.0))
         declared = float(d.get("dur_s", len(data) / SR))
-        checked_window(f"dialogue[{index}] {d['file']}", at, declared, gain)
-        if abs(len(data) / SR - declared) > 0.25:
-            raise ValueError(
-                f"dialogue[{index}] duration mismatch: contract={declared:.3f}s, "
-                f"source={len(data) / SR:.3f}s ({d['file']})"
-            )
+        actual_duration = len(data) / SR
+        _validate_declared_audio_duration(f"dialogue[{index}] {d['file']}", declared, actual_duration)
+        # Validate decoded source length; a longer WAV must not spill beyond its cue.
+        checked_window(f"dialogue[{index}] {d['file']}", at, actual_duration, gain)
         place(tracks["dialogue"], data, at, gain)
         print(f"[mix] {Path(d['file']).name} @ {at:.2f}s ({len(data)/SR:.2f}s)")
     for index, s in enumerate(cfg["sfx"]):
