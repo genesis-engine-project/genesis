@@ -62,6 +62,20 @@ class IntentToFilmTests(unittest.TestCase):
         self.assertEqual(by_id["edl"]["content"]["order"], by_id["master_manifest"]["content"]["concat_order"])
         self.assertEqual(by_id["breakdown"]["content"]["counts"]["shots"], len(by_id["edl"]["content"]["order"]))
 
+    def test_parallel_shot_fanout_is_bounded_and_lineage_is_independent(self):
+        r = e2e.run_intent_to_film(intent(), shots_per_beat=4)
+        shots = [a for a in r["assets"] if a["asset_type"] == "media_video"]
+        self.assertEqual(len(shots), 12)
+        self.assertEqual([a["asset_id"] for a in shots], [f"SH-{beat}{n:02d}" for beat in ("01", "02", "03") for n in range(1, 5)])
+        self.assertTrue(all(a["inputs"] == ["breakdown"] for a in shots))
+        self.assertEqual(r["qa"]["status"], "PASS")
+        self.assertEqual(r["gate"]["status"], "RELEASED")
+
+    def test_shot_fanout_rejects_unbounded_or_invalid_counts(self):
+        for count in (0, -1, 101, True, 1.5):
+            with self.subTest(count=count), self.assertRaises(ValueError):
+                e2e.run_intent_to_film(intent(), shots_per_beat=count)
+
     def test_rerun_is_deterministic_no_duplicate_masters(self):
         r1, r2 = run(), run()
         self.assertEqual(r1["chain_digest"], r2["chain_digest"])
