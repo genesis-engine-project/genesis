@@ -105,6 +105,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
             self.assertTrue((bundle / "run_manifest.json").is_file())
             self.assertTrue((bundle / "release.json").is_file())
             self.assertTrue((bundle / "state.json").is_file())
+            self.assertTrue((bundle / "checkpoint.json").is_file())
             self.assertEqual(len(list((bundle / "evidence").glob("*.json"))), 1)
             for record in [*bundle.glob("*.json"), *bundle.joinpath("evidence").glob("*.json")]:
                 json.loads(record.read_text(encoding="utf-8"))
@@ -116,6 +117,8 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["release"]["decision"], "RELEASE")
         self.assertEqual(result["manifest"]["status"], "PASS")
         self.assertEqual(result["state"]["external_checkpoint"], "PASS")
+        self.assertEqual(result["checkpoint_status"], "PASS")
+        self.assertEqual(result["journal_checkpoint_status"], "PASS")
         self.assertEqual(len(result["evidence"]), 1)
         self.assertNotEqual(
             result["evidence"][0]["producer_id"],
