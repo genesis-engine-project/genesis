@@ -1,0 +1,34 @@
+name: GENESIS integrity contracts
+
+on:
+  push:
+    paths:
+      - "integrity_model_v01.py"
+      - "test_integrity_model_v01.py"
+      - "integrity_criteria_registry_v01.py"
+      - "test_integrity_criteria_registry_v01.py"
+      - ".github/workflows/integrity-contracts.yml"
+  pull_request:
+    paths:
+      - "integrity_model_v01.py"
+      - "test_integrity_model_v01.py"
+      - "integrity_criteria_registry_v01.py"
+      - "test_integrity_criteria_registry_v01.py"
+      - ".github/workflows/integrity-contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrity-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+      - name: Compile integrity modules
+        run: python -m py_compile integrity_model_v01.py integrity_criteria_registry_v01.py
+      - name: Run integrity and criteria registry tests
+        run: python -m unittest -v test_integrity_model_v01 test_integrity_criteria_registry_v01
