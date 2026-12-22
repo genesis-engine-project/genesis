@@ -64,6 +64,28 @@ class CriteriaRegistryTests(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["reason"], "criteria_version_not_monotonic")
 
+    def test_rehashed_ledger_cannot_downgrade_to_unseen_old_version(self):
+        registry = CriteriaRegistry()
+        registry.append(criteria("1.0.0"))
+        registry.append(criteria("1.2.0"))
+        forged = list(registry.entries)
+        forged_entry = dict(forged[1])
+        forged_criteria = dict(forged_entry["criteria"])
+        # 0.9.0 is older than the accepted 1.0.0, but is not a duplicate
+        # revision. This isolates the monotonicity invariant from duplicate
+        # revision detection.
+        forged_criteria["version"] = "0.9.0"
+        forged_entry["criteria"] = forged_criteria
+        forged_entry["version"] = "0.9.0"
+        forged_entry["criteria_sha256"] = digest(forged_criteria)
+        body = {key: value for key, value in forged_entry.items() if key != "entry_hash"}
+        forged_entry["entry_hash"] = digest(body)
+        registry._entries[1] = forged_entry
+        result = registry.verify()
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "criteria_version_not_monotonic")
+        self.assertEqual(result["index"], 1)
+
     def test_external_checkpoint_must_be_a_sha256_digest(self):
         registry = CriteriaRegistry()
         result = registry.verify(expected_head_sha256="not-a-digest")
