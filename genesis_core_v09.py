@@ -304,12 +304,15 @@ def execute_genesis(
         authority_refs.append(authority_decision["decision_id"])
 
     if decree_result["status"] != Status.PASS.value or authority_result["status"] != Status.PASS.value:
-        return _blocked_run(
+        blocked = _blocked_run(
             intent_id=canonical_intent["intent_id"], journal_path=journal_path,
             decree_status=decree_result["status"], authority_status=authority_result["status"],
             reason=f"preflight_denied: decree={decree_result['status']}; authority={authority_result['status']}",
             authority_refs=authority_refs,
         )
+        blocked["decree"] = decree_result
+        blocked["authority"] = authority_result
+        return blocked
 
     planner = DAGPlanner(catalog)
     plan = planner.plan_intent(spec, workers.capabilities)
