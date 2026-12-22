@@ -21,6 +21,7 @@ Verdicts: PASS / FAIL. stdlib only (ffmpeg/ffprobe are external commands).
 from __future__ import annotations
 
 import math
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -150,97 +151,103 @@ def verify_visual(path: str | Path, *, ffprobe: str = "ffprobe",
     media = Path(path)
     if not media.is_file() or media.stat().st_size == 0:
         raise ValueError("media file is missing or empty")
-    artifact_sha256 = sha256_file(media)
-    failures: list[str] = []
-
-    try:
-        structural = verify_media(media, ffprobe=ffprobe, require_video=True,
-                                  require_audio=False, min_duration=min_duration)
-    except Exception as exc:  # noqa: BLE001 - structural errors are verdicts too
-        structural = {
-            "status": "FAIL", "duration_seconds": 0.0,
-            "failures": [f"ffprobe error: {exc}"],
+    # Hash and inspect the same private snapshot. This closes the TOCTOU gap
+    # where a mutable source path could change between hashing and decoding.
+    with tempfile.TemporaryDirectory(prefix="genesis-visual-snapshot-") as snapshot_dir:
+        snapshot = Path(snapshot_dir) / "artifact.media"
+        shutil.copyfile(media, snapshot)
+        artifact_sha256 = sha256_file(snapshot)
+        artifact_sha256 = sha256_file(media)
+        failures: list[str] = []
+    
+        try:
+            structural = verify_media(snapshot, ffprobe=ffprobe, require_video=True,
+                                      require_audio=False, min_duration=min_duration)
+        except Exception as exc:  # noqa: BLE001 - structural errors are verdicts too
+            structural = {
+                "status": "FAIL", "duration_seconds": 0.0,
+                "failures": [f"ffprobe error: {exc}"],
+            }
+        if structural["status"] != "PASS":
+            failures.extend(f"structural: {item}" for item in structural["failures"])
+    
+        metrics: list[dict] = []
+        extraction_error = None
+        verdict_metrics: dict = {
+            "frames_sampled": 0,
+            "first": None,
+            "last": None,
         }
-    if structural["status"] != "PASS":
-        failures.extend(f"structural: {item}" for item in structural["failures"])
-
-    metrics: list[dict] = []
-    extraction_error = None
-    verdict_metrics: dict = {
-        "frames_sampled": 0,
-        "first": None,
-        "last": None,
-    }
-    try:
-        with tempfile.TemporaryDirectory(prefix="genesis-visual-qa-") as tmp:
-            frames, _ = extract_frames(
-                media, tmp, ffmpeg=ffmpeg, sample_fps=sample_fps,
-                max_frames=max_frames,
-            )
-            sizes = set()
-            previous_pixels = None
-            pixel_diffs = []
-            for frame in frames:
-                width, height, pixels = parse_ppm(frame)
-                sizes.add((width, height))
-                entry = frame_metrics(pixels)
-                entry["width"], entry["height"] = width, height
-                metrics.append(entry)
-                if previous_pixels is not None and len(pixels) == len(previous_pixels):
-                    delta = sum(
-                        abs(pixels[i] - previous_pixels[i])
-                        for i in range(0, len(pixels))
-                    ) / (len(pixels) // 3)
-                    pixel_diffs.append(delta)
-                previous_pixels = pixels
-            if len(sizes) > 1:
-                failures.append(f"frame_size_changed: {sorted(sizes)}")
-            if pixel_diffs:
-                max_diff = max(pixel_diffs)
-                mean_diff = sum(pixel_diffs) / len(pixel_diffs)
-                verdict_metrics["motion_max_pixel_diff"] = round(max_diff, 3)
-                verdict_metrics["motion_mean_pixel_diff"] = round(mean_diff, 4)
-                if (max_diff < MOTION_MIN_MAX_DIFF
-                        and mean_diff < MOTION_MIN_MEAN_DIFF):
-                    failures.append("no_motion_detected")
+        try:
+            with tempfile.TemporaryDirectory(prefix="genesis-visual-qa-") as tmp:
+                frames, _ = extract_frames(
+                    media, tmp, ffmpeg=ffmpeg, sample_fps=sample_fps,
+                    max_frames=max_frames,
+                )
+                sizes = set()
+                previous_pixels = None
+                pixel_diffs = []
+                for frame in frames:
+                    width, height, pixels = parse_ppm(frame)
+                    sizes.add((width, height))
+                    entry = frame_metrics(pixels)
+                    entry["width"], entry["height"] = width, height
+                    metrics.append(entry)
+                    if previous_pixels is not None and len(pixels) == len(previous_pixels):
+                        delta = sum(
+                            abs(pixels[i] - previous_pixels[i])
+                            for i in range(0, len(pixels))
+                        ) / (len(pixels) // 3)
+                        pixel_diffs.append(delta)
+                    previous_pixels = pixels
+                if len(sizes) > 1:
+                    failures.append(f"frame_size_changed: {sorted(sizes)}")
+                if pixel_diffs:
+                    max_diff = max(pixel_diffs)
+                    mean_diff = sum(pixel_diffs) / len(pixel_diffs)
+                    verdict_metrics["motion_max_pixel_diff"] = round(max_diff, 3)
+                    verdict_metrics["motion_mean_pixel_diff"] = round(mean_diff, 4)
+                    if (max_diff < MOTION_MIN_MAX_DIFF
+                            and mean_diff < MOTION_MIN_MEAN_DIFF):
+                        failures.append("no_motion_detected")
+                else:
+                    failures.append("insufficient_frames_for_motion_check")
+        except Exception as exc:  # noqa: BLE001 - verdict must record any cause
+            extraction_error = f"{type(exc).__name__}: {exc}"
+            failures.append(f"frame_extraction_failed: {extraction_error}")
+    
+        verdict_metrics.update({
+            "frames_sampled": len(metrics),
+            "first": metrics[0] if metrics else None,
+            "last": metrics[-1] if metrics else None,
+        })
+        if metrics:
+            means = [m["mean_luma"] for m in metrics]
+            stddevs = [m["stddev_luma"] for m in metrics]
+            verdict_metrics["mean_luma_min"] = min(means)
+            verdict_metrics["mean_luma_max"] = max(means)
+            verdict_metrics["contrast_min"] = min(stddevs)
+            verdict_metrics["contrast_max"] = max(stddevs)
+            if all(mean < BLACK_FRAME_MEAN for mean in means):
+                failures.append("all_black_frames")
+            if all(std < FLAT_FRAME_STDDEV for std in stddevs):
+                failures.append("all_flat_blank_frames")
+            if len(metrics) >= 2:
+                verdict_metrics["motion_evidence"] = "pixel_diff_between_consecutive_frames"
             else:
-                failures.append("insufficient_frames_for_motion_check")
-    except Exception as exc:  # noqa: BLE001 - verdict must record any cause
-        extraction_error = f"{type(exc).__name__}: {exc}"
-        failures.append(f"frame_extraction_failed: {extraction_error}")
-
-    verdict_metrics.update({
-        "frames_sampled": len(metrics),
-        "first": metrics[0] if metrics else None,
-        "last": metrics[-1] if metrics else None,
-    })
-    if metrics:
-        means = [m["mean_luma"] for m in metrics]
-        stddevs = [m["stddev_luma"] for m in metrics]
-        verdict_metrics["mean_luma_min"] = min(means)
-        verdict_metrics["mean_luma_max"] = max(means)
-        verdict_metrics["contrast_min"] = min(stddevs)
-        verdict_metrics["contrast_max"] = max(stddevs)
-        if all(mean < BLACK_FRAME_MEAN for mean in means):
-            failures.append("all_black_frames")
-        if all(std < FLAT_FRAME_STDDEV for std in stddevs):
-            failures.append("all_flat_blank_frames")
-        if len(metrics) >= 2:
-            verdict_metrics["motion_evidence"] = "pixel_diff_between_consecutive_frames"
-        else:
-            verdict_metrics["motion_evidence"] = "single_frame_extracted"
-
-    return {
-        "schema": VISUAL_QA_SCHEMA,
-        "status": "PASS" if not failures else "FAIL",
-        "artifact_sha256": artifact_sha256,
-        "size_bytes": media.stat().st_size,
-        "duration_seconds": structural["duration_seconds"],
-        "failures": failures,
-        "metrics": verdict_metrics,
-        "evidence": "ffprobe+ffmpeg-ppm-pixels",
-        "extraction_error": extraction_error,
-    }
+                verdict_metrics["motion_evidence"] = "single_frame_extracted"
+    
+        return {
+            "schema": VISUAL_QA_SCHEMA,
+            "status": "PASS" if not failures else "FAIL",
+            "artifact_sha256": artifact_sha256,
+            "size_bytes": snapshot.stat().st_size,
+            "duration_seconds": structural["duration_seconds"],
+            "failures": failures,
+            "metrics": verdict_metrics,
+            "evidence": "ffprobe+ffmpeg-ppm-pixels",
+            "extraction_error": extraction_error,
+        }
 
 
 class VisualMediaQAWorker:
