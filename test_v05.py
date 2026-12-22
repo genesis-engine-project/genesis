@@ -226,6 +226,27 @@ class TestReconcile(unittest.TestCase):
         self.assertEqual(w["verdict"], "CONFIRMED")
         self.assertTrue(w["checks"]["all_pass"])
 
+    def test_19b_witness_rejects_omitted_conflict(self):
+        ca, cb, base = self._branches()
+        carrier, account = json.loads(canonical(ca.state)), json.loads(canonical(cb.state))
+        r = reconcile(carrier, account)
+        merged = r["merged"]
+        prov = dict(r["provenance"]); prov["R_ij"] = []
+        w = WitnessV05().verify_reconciliation(merged, carrier, account, prov)
+        self.assertEqual(w["verdict"], "INVALID")
+        self.assertFalse(w["checks"]["C_conflicts_exactly_recorded"])
+
+    def test_19c_witness_rejects_tampered_account_journal(self):
+        ca, cb, base = self._branches()
+        carrier, account = json.loads(canonical(ca.state)), json.loads(canonical(cb.state))
+        r = reconcile(carrier, account)
+        merged = r["merged"]
+        prov = dict(r["provenance"]); prov["R_ij"] = r["R_ij"]
+        prov["branch_account_journal"] = []
+        w = WitnessV05().verify_reconciliation(merged, carrier, account, prov)
+        self.assertEqual(w["verdict"], "INVALID")
+        self.assertFalse(w["checks"]["B_account_journal_kept"])
+
 
 class TestWitness(unittest.TestCase):
     """Независимый свидетель: ловит подделку новизны и подмену траектории."""
