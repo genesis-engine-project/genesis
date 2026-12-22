@@ -174,6 +174,11 @@ def recover(*, record_path: str | Path) -> dict:
     record = _read_record(path)
     if record.get("schema") != SCHEMA:
         raise SupervisorError("unsupported process record schema")
+    invocation = {k: v for k, v in record.items()
+                  if k not in {"record_sha256", "terminal_receipt"}}
+    invocation["status"] = "RUNNING"
+    if record.get("record_sha256") != _digest(invocation):
+        return {"status": "FAIL", "decision": "HOLD", "reason": "invocation_record_digest_mismatch"}
     receipt = record.get("terminal_receipt")
     if isinstance(receipt, dict):
         body = {k: v for k, v in receipt.items() if k != "receipt_sha256"}
