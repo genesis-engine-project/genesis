@@ -97,6 +97,32 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             claimed = events_of(store, "TASK_CLAIMED")
             self.assertEqual(len(claimed), 1)
 
+
+    def test_claim_capability_token_is_required_for_mutations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "claim-token",
+            ))
+            task = store.claim("worker", ttl_seconds=30)
+            self.assertIsNotNone(task)
+            self.assertFalse(store.heartbeat("solo", "worker", 30))
+            self.assertFalse(store.complete("solo", "worker", {"x1": {"kind": "forged"}}))
+            self.assertFalse(store.fail("solo", "worker", "forged"))
+            self.assertTrue(store.complete(
+                "solo", "worker", {"x1": {"kind": "valid"}},
+                claim_token=task["claim_token"],
+            ))
+
+    def test_claim_rejects_non_finite_lease_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            for value in (float("nan"), float("inf"), True, 0, -1):
+                with self.subTest(value=value):
+                    with self.assertRaises(ValueError):
+                        store.claim("worker", ttl_seconds=value)
+
+
     def test_multiprocess_workers_execute_every_task_exactly_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
