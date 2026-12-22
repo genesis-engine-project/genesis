@@ -1,8 +1,8 @@
 # Source account snapshot — 2026-12-22
 
 - Source owner: rtynbirf
-- Read-only audit workflow run: 51151315535
-- Workflow source SHA: be8b756ef11c911e87c5248458f6e9e0260b7c86ac67b39dd0b83d5c9f06da0b
+- Read-only audit workflow run: 51151928255
+- Workflow source SHA: 71a19b07bdec77d82e7c69221bd3302ea41c2069f728a6b1937af5a2aba870a6
 - Repository count: 92
 - Scope: default HEADs, branches, tags, releases, workflow definitions, recent Actions runs and recursive Git trees.
 - Source account mutation: none; audit uses GET requests only.

@@ -2,7 +2,7 @@
   "schema": "genesis.source-account-manifest",
   "schema_version": "0.1.0",
   "owner": "rtynbirf",
-  "captured_at": "2026-12-22T19:38:55.092975+00:00",
+  "captured_at": "2026-12-22T19:41:53.453754+00:00",
   "repository_count": 92,
   "read_only": true,
   "capture_status": "PARTIAL",
@@ -1393,6 +1393,8 @@
     "secret scanning results",
     "license obligations at file/dependency level",
     "full Actions history beyond the bounded recent window",
-    "historical tree contents for all commits"
+    "full commit history and historical trees across all commits",
+    "Git LFS object inventory and object verification",
+    "branch protection and rulesets for all source repositories"
   ]
 }

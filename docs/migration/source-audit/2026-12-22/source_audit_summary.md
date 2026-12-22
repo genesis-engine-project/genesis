@@ -105,4 +105,6 @@
 - secret scanning results
 - license obligations at file/dependency level
 - full Actions history beyond the bounded recent window
-- historical tree contents for all commits
+- full commit history and historical trees across all commits
+- Git LFS object inventory and object verification
+- branch protection and rulesets for all source repositories
