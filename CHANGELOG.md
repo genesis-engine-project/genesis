@@ -153,3 +153,14 @@
   `[m` — GitHub видел ветку-несуществующую, CI не запускался на push в
   main) в `production-cycle-212` и `apo-chemu-production-validation`;
   исправление доставлено коммитом 6235baf8 и merge f6ef55bb.
+
+
+## Unreleased — agreement implementation wave 1
+
+- Added GENESIS Constitution and a requirement-by-requirement implementation matrix derived from `REPO.txt` v1.0.
+- Added account atlas, lineage, dependency graph, capability registry, canonical contract documentation, threat model, migration log/acceptance, limitations and rollback records.
+- Added per-mechanism provenance records.
+- Added canonical contract primitives v0.1 with explicit non-boolean states, fail-closed authority callback, evidence-to-subject hash binding and event-chain verification.
+- Added regression tests and wired them into the main CI workflow.
+- Clarified that the episode-specific GEN-PROD sequence is local to that production domain, not a universal GENESIS chronology.
+- Clarified that technical autonomy does not replace human sign-off, rights or publication authority.
