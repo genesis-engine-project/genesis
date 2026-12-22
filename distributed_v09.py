@@ -636,7 +636,8 @@ class DistributedStore:
     # ---------------------------------------------------------- release gate
     def build_release_manifest(self, goal_id: str, required_outputs: list[str],
                                *, require_qa_pass: bool = True,
-                               required_qa_outputs: list[str] | None = None) -> dict:
+                               required_qa_outputs: list[str] | None = None,
+                               qa_subjects: dict[str, str] | None = None) -> dict:
         """Verify integrity and explicitly require QA verdicts for selected outputs.
 
         required_qa_outputs names artifacts whose value must carry an
@@ -654,6 +655,13 @@ class DistributedStore:
                 or len(set(qa_required)) != len(qa_required)
                 or not set(qa_required).issubset(set(required_outputs))):
             raise ValueError("required_qa_outputs must be unique names included in required_outputs")
+        subject_map = qa_subjects or {}
+        if (not isinstance(subject_map, dict)
+                or any(not isinstance(key, str) or not key for key in subject_map)
+                or any(not isinstance(value, str) or not value for value in subject_map.values())
+                or set(subject_map) != set(qa_required)
+                or not set(subject_map.values()).issubset(set(required_outputs))):
+            raise ValueError("qa_subjects must map every required QA output to a required subject output")
         failures = list(self.verify_integrity(names=required_outputs))
         outputs, qa = {}, {}
         latest = self.latest_artifacts()
@@ -677,6 +685,19 @@ class DistributedStore:
                 verdict = qa.get(name)
                 if verdict != "PASS":
                     failures.append(f"required qa verdict for {name}: {verdict if verdict is not None else 'MISSING'}")
+                subject_record = self.get_value(subject_map[name])
+                subject_value = subject_record.get("value")
+                expected_subject_sha = (
+                    subject_value.get("sha256")
+                    if isinstance(subject_value, dict) and isinstance(subject_value.get("sha256"), str)
+                    else subject_record.get("content_sha256")
+                )
+                attested_sha = value.get("artifact_sha256", value.get("subject_sha256")) if isinstance(value, dict) else None
+                attested_id = value.get("artifact_id", value.get("subject_artifact_id")) if isinstance(value, dict) else None
+                if attested_id != subject_record.get("artifact_id"):
+                    failures.append(f"required qa subject artifact id mismatch for {name}")
+                if attested_sha != expected_subject_sha:
+                    failures.append(f"required qa subject digest mismatch for {name}")
             elif require_qa_pass and name in qa and qa[name] != "PASS":
                 failures.append(f"qa verdict for {name}: {qa[name]}")
         status = "RELEASED" if not failures else "REJECTED"

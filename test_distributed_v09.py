@@ -320,6 +320,36 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             )
             self.assertEqual(passed["status"], "RELEASED", passed)
 
+    def test_release_qa_attestation_must_bind_exact_subject_artifact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"video": {"sha256": "b" * 64}})
+            video = store.get_value("video")
+            store.seed_artifacts({"visual_qa": {
+                "status": "PASS", "artifact_id": video["artifact_id"],
+                "artifact_sha256": "a" * 64,
+            }})
+            rejected = store.build_release_manifest(
+                "qa-wrong-digest", ["video", "visual_qa"],
+                required_qa_outputs=["visual_qa"],
+                qa_subjects={"visual_qa": "video"},
+            )
+            self.assertEqual(rejected["status"], "REJECTED")
+            self.assertTrue(any("subject digest mismatch" in item for item in rejected["failures"]))
+
+    def test_release_qa_requires_explicit_subject_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.seed_artifacts({"video": {"sha256": "b" * 64}})
+            video = store.get_value("video")
+            store.seed_artifacts({"visual_qa": {"status": "PASS",
+                                                "artifact_id": video["artifact_id"],
+                                                "artifact_sha256": "b" * 64}})
+            with self.assertRaisesRegex(ValueError, "qa_subjects"):
+                store.build_release_manifest(
+                    "qa-no-subject", ["video", "visual_qa"],
+                    required_qa_outputs=["visual_qa"],
+                )
     def test_release_qa_requirements_must_reference_required_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
@@ -414,7 +444,7 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
             self.assertEqual(qa_record["artifact_id"], video_record["artifact_id"])
             self.assertEqual(len(events_of(store, "TASK_COMPLETED")), 2)
 
-            manifest = store.build_release_manifest("visual-release", ["visual_qa"])
+            manifest = store.build_release_manifest("visual-release", ["video", "visual_qa"], required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"})
             self.assertEqual(manifest["status"], "RELEASED", manifest)
             self.assertEqual(manifest["qa"], {"visual_qa": "PASS"})
             journal = store.journal()
