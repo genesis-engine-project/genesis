@@ -172,3 +172,5 @@
 - Added structural validators for the 92-repository source baseline and capability registry.
 - Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
 - CI now keeps only the latest run per branch to avoid redundant queued runs.
+
+- Preserved the canonical attached `РЕПО(1).txt` plan v1.0 in `docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md`, recording the exact source SHA-256 and size; historical root `REPO.txt` remains untouched.
