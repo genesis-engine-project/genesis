@@ -20,6 +20,20 @@ from typing import Sequence
 from media_adapters_v07 import BinaryArtifactStore, verify_media
 
 
+def _safe_episode_dir(value: object) -> bool:
+    """Accept one portable directory name, never dot-segments or paths."""
+    return (
+        isinstance(value, str)
+        and bool(value)
+        and value == value.strip()
+        and value not in {".", ".."}
+        and "/" not in value
+        and chr(92) not in value
+        and "\x00" not in value
+        and Path(value).name == value
+    )
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -124,7 +138,7 @@ class RealVideoEngineWorker:
             raise FileNotFoundError(f"episode config not found: {config_path}")
         config = json.loads(config_path.read_text(encoding="utf-8"))
         episode_dir = config.get("episode_dir")
-        if not isinstance(episode_dir, str) or not episode_dir or Path(episode_dir).name != episode_dir:
+        if not _safe_episode_dir(episode_dir):
             raise ValueError("episode_dir must be a safe single directory name")
 
         # Do not call --stage all: independent Runtime QA must pass before PACKAGE.
@@ -251,7 +265,7 @@ class RealVideoPackageWorker:
         video_path = Path(self.project_root / "assets/release")
         config = json.loads(self.config_path.read_text(encoding="utf-8"))
         episode_dir = config.get("episode_dir")
-        if not isinstance(episode_dir, str) or not episode_dir or Path(episode_dir).name != episode_dir:
+        if not _safe_episode_dir(episode_dir):
             raise ValueError("episode_dir must be a safe single directory name")
         episode_no = config.get("episode_no", 2)
         if not isinstance(episode_no, int) or isinstance(episode_no, bool) or episode_no < 1:
@@ -369,7 +383,7 @@ def build_real_video_manifest(
         raise FileNotFoundError(f"engine script not found: {script}")
     episode_contract = json.loads(config.read_text(encoding="utf-8"))
     episode_dir = episode_contract.get("episode_dir")
-    if not isinstance(episode_dir, str) or not episode_dir or Path(episode_dir).name != episode_dir:
+    if not _safe_episode_dir(episode_dir):
         raise ValueError("episode_dir must be a safe single directory name")
     if not intent_id.strip() or not objective.strip():
         raise ValueError("intent_id and objective are required")

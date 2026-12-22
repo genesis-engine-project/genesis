@@ -267,5 +267,40 @@ class RealVideoRuntimeTests(unittest.TestCase):
                 worker({"config_path": str(config)})
 
 
+    def test_rejects_dot_segment_episode_directory_in_all_entrypoints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script, config = make_fixture(root, PASS)
+            config.write_text(json.dumps({"episode_dir": "..", "episode_no": 1}), encoding="utf-8")
+            store = BinaryArtifactStore(root / "binary")
+
+            worker = RealVideoEngineWorker(script, root, store)
+            with self.assertRaisesRegex(ValueError, "safe single"):
+                worker({"config_path": str(config)})
+
+            package = RealVideoPackageWorker(script, root, config)
+            with self.assertRaisesRegex(ValueError, "safe single"):
+                package({"video": {}, "media_qa": {"status": "PASS"}})
+
+            with self.assertRaisesRegex(ValueError, "safe single"):
+                build_real_video_manifest(
+                    intent_id="unsafe-path",
+                    objective="Reject path traversal",
+                    project_root=root,
+                    config_path=config,
+                    script_path=script,
+                    state_dir=root / "state",
+                    release_dir=root / "release",
+                )
+
+    def test_episode_directory_guard_rejects_portability_and_dot_segments(self):
+        from real_video_runtime_v08 import _safe_episode_dir
+
+        for value in ("", ".", "..", "../escape", "episode\\\\nested", " leading"):
+            with self.subTest(value=value):
+                self.assertFalse(_safe_episode_dir(value))
+        self.assertTrue(_safe_episode_dir("apo-chemu-003"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
