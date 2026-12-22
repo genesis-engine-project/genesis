@@ -20,6 +20,7 @@ Verdicts: PASS / FAIL. stdlib only (ffmpeg/ffprobe are external commands).
 """
 from __future__ import annotations
 
+import math
 import statistics
 import subprocess
 import tempfile
@@ -39,11 +40,16 @@ BLACK_FRAME_MEAN = 2.0        # mean luminance below this = black frame
 FLAT_FRAME_STDDEV = 1.0       # contrast below this = flat/blank frame
 MOTION_MIN_MAX_DIFF = 1.0     # max inter-frame diff below this = frozen picture
 MOTION_MIN_MEAN_DIFF = 0.05   # mean inter-frame diff below this = frozen picture
+MAX_PPM_BYTES = 128 * 1024 * 1024
+MAX_PPM_PIXELS = 16_777_216
 
 
 def parse_ppm(path: str | Path) -> tuple[int, int, bytes]:
     """Parse a binary PPM (P6) file; returns (width, height, rgb_bytes)."""
-    data = Path(path).read_bytes()
+    source = Path(path)
+    if source.stat().st_size > MAX_PPM_BYTES:
+        raise ValueError("PPM exceeds the configured byte limit")
+    data = source.read_bytes()
     if not data.startswith(b"P6"):
         raise ValueError("unsupported PPM: magic header must be P6")
     pos = 2
@@ -63,14 +69,20 @@ def parse_ppm(path: str | Path) -> tuple[int, int, bytes]:
         if not token:
             raise ValueError("truncated PPM header")
         fields.append(int(token))
-    pos += 1  # exactly one whitespace byte separates header from pixel data
     width, height, maxval = fields
     if width <= 0 or height <= 0 or not (0 < maxval < 256):
         raise ValueError("unsupported PPM geometry or maxval")
+    if width * height > MAX_PPM_PIXELS:
+        raise ValueError("PPM exceeds the configured pixel limit")
+    # Consume the mandatory separator, treating CRLF as one line ending.
+    if pos >= len(data) or not data[pos:pos + 1].isspace():
+        raise ValueError("PPM maxval must be followed by whitespace")
+    separator = data[pos:pos + 2]
+    pos += 2 if separator == b"\\r\\n" else 1
     expected = width * height * 3
-    pixels = data[pos:pos + expected]
+    pixels = data[pos:]
     if len(pixels) != expected:
-        raise ValueError("truncated PPM pixel data")
+        raise ValueError("PPM pixel payload length does not match its geometry")
     return width, height, pixels
 
 
@@ -96,6 +108,11 @@ def extract_frames(path: str | Path, out_dir: str | Path, *,
                    ffmpeg: str = "ffmpeg", sample_fps: float = 4.0,
                    max_frames: int = 64) -> tuple[list[Path], str]:
     """Decode sampled frames into PPM files; return (frames, stderr tail)."""
+    if (not isinstance(sample_fps, (int, float)) or isinstance(sample_fps, bool)
+            or not math.isfinite(sample_fps) or sample_fps <= 0):
+        raise ValueError("sample_fps must be finite and positive")
+    if not isinstance(max_frames, int) or isinstance(max_frames, bool) or max_frames <= 0:
+        raise ValueError("max_frames must be a positive integer")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pattern = out_dir / "f%05d.ppm"
@@ -116,6 +133,14 @@ def verify_visual(path: str | Path, *, ffprobe: str = "ffprobe",
                   ffmpeg: str = "ffmpeg", sample_fps: float = 4.0,
                   max_frames: int = 64, min_duration: float = 0.1) -> dict:
     """Independent pixel-statistical verdict on a rendered media file."""
+    if (not isinstance(min_duration, (int, float)) or isinstance(min_duration, bool)
+            or not math.isfinite(min_duration) or min_duration < 0):
+        raise ValueError("min_duration must be finite and non-negative")
+    if (not isinstance(sample_fps, (int, float)) or isinstance(sample_fps, bool)
+            or not math.isfinite(sample_fps) or sample_fps <= 0):
+        raise ValueError("sample_fps must be finite and positive")
+    if not isinstance(max_frames, int) or isinstance(max_frames, bool) or max_frames <= 0:
+        raise ValueError("max_frames must be a positive integer")
     media = Path(path)
     if not media.is_file() or media.stat().st_size == 0:
         raise ValueError("media file is missing or empty")
