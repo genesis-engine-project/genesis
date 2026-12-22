@@ -602,6 +602,20 @@ def stage_package(cfg: dict) -> dict:
         raise RuntimeError("package blocked: independent QA does not bind to the exact master bytes")
     made: dict[str, Path] = {}
 
+    episode_duration = float(cfg["duration_s"])
+    if not np.isfinite(episode_duration) or episode_duration <= 0:
+        raise ValueError("package requires a finite positive episode duration")
+    for index, dub in enumerate(cfg["dubs"]):
+        start, duration = float(dub["at_s"]), float(dub["dur_s"])
+        if (not np.isfinite(start) or not np.isfinite(duration) or start < 0
+                or duration <= 0 or start + duration > episode_duration + 0.02):
+            raise ValueError(
+                f"caption/dialogue cue {index} is outside the episode timeline: "
+                f"start={start}, duration={duration}, episode={episode_duration}"
+            )
+        if not str(dub.get("text", "")).strip():
+            raise ValueError(f"caption/dialogue cue {index} has empty text")
+
     lines = []
     for d in cfg["dubs"]:
         txt = d["text"]
@@ -615,6 +629,13 @@ def stage_package(cfg: dict) -> dict:
              "discovery": (cfg["shorts"]["discovery_from_s"], cfg["shorts"]["discovery_s"]),
              "full": (0, cfg["duration_s"])}
     for name, (frm, dur) in crops.items():
+        frm, dur = float(frm), float(dur)
+        if (not np.isfinite(frm) or not np.isfinite(dur) or frm < 0 or dur <= 0
+                or frm + dur > episode_duration + 0.02):
+            raise ValueError(
+                f"short {name} window [{frm}, {frm + dur}]s is outside "
+                f"episode duration {episode_duration}s"
+            )
         out = rel / f"{episode_prefix(cfg)}_shorts_9x16_{name}_v1.mp4"
         staged = out.with_name(f".{out.stem}.packaging{out.suffix}")
         staged.unlink(missing_ok=True)
