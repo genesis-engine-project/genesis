@@ -15,3 +15,9 @@
 - Finding: Nemoy's producer imports `IndependentChecker` from the same module. `verify_dossier` checks statement hashes/receipt presence and explicitly does not re-decide finding truth; the ledger uses a 48-bit truncated link and fixed in-code anchor. Cell-RS offers a separate Rust SHA-256/byte-chain implementation but does not implement the full canonical event envelope.
 - Decision: use these as distinct test candidates (dossier workflow vs second-language byte-chain checker); neither is admitted as the sole independent Witness.
 - Full pins and evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-WITNESS-NEMOY-001` and `#SRC-INTEGRITY-CELL-RS-001`.
+
+## Second source comparison batch (2026-12-22)
+
+- `rtynbirf/nous@9bc2144d262ca291e53c082365397af53ae8f2b7` provides a full SHA-256 canonical-JSON evidence ledger and tests for tampering/deletion. The ledger states that Git history is its external anchor and signature is deferred.
+- Decision: use as an independent-format differential test candidate; do not treat it as a trusted external checkpoint service or a complete semantic Witness.
+- Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-LEDGER-NOUS-001`.
