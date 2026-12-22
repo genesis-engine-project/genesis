@@ -160,8 +160,8 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             self.assertEqual(second["task_id"], "solo")
             self.assertEqual(second["attempt"], 2)
             self.assertFalse(second["takeover"])
-            self.assertTrue(store.complete("solo", "w2", {"x1": {"kind": "layout"}}))
-            self.assertFalse(store.complete("solo", "ghost", {"x1": {}}))
+            self.assertTrue(store.complete("solo", "w2", {"x1": {"kind": "layout"}}, claim_token=second["claim_token"]))
+            self.assertFalse(store.complete("solo", "ghost", {"x1": {}}, claim_token=first["claim_token"]))
             self.assertEqual(
                 [e for e in events_of(store, "TASK_COMPLETION_REJECTED")][0]
                 ["fields"]["owner"], "ghost",
@@ -201,10 +201,11 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             store.enqueue_plan(plan_for(
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "guard",
             ))
-            self.assertIsNotNone(store.claim("w1", ttl_seconds=60))
-            self.assertFalse(store.complete("solo", "w2", {"x1": {"kind": "x"}}))
-            self.assertFalse(store.fail("solo", "w2", "intrusion"))
-            self.assertTrue(store.complete("solo", "w1", {"x1": {"kind": "x"}}))
+            task = store.claim("w1", ttl_seconds=60)
+            self.assertIsNotNone(task)
+            self.assertFalse(store.complete("solo", "w2", {"x1": {"kind": "x"}}, claim_token=task["claim_token"]))
+            self.assertFalse(store.fail("solo", "w2", "intrusion", claim_token=task["claim_token"]))
+            self.assertTrue(store.complete("solo", "w1", {"x1": {"kind": "x"}}, claim_token=task["claim_token"]))
             self.assertEqual(store.run_state()["final"], "ACCEPTED")
 
     def test_bounded_failure_blocks_dependents_and_is_recorded(self):
@@ -276,8 +277,8 @@ class DistributedQueueLeaseTests(unittest.TestCase):
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "beat",
             ))
             self.assertIsNotNone(store.claim("w1", ttl_seconds=30))
-            self.assertTrue(store.heartbeat("solo", "w1", 30))
-            self.assertFalse(store.heartbeat("solo", "intruder", 30))
+            self.assertTrue(store.heartbeat("solo", "w1", 30, claim_token=task["claim_token"]))
+            self.assertFalse(store.heartbeat("solo", "intruder", 30, claim_token=task["claim_token"]))
             self.assertFalse(store.heartbeat("missing-task", "w1", 30))
 
     def test_expired_worker_cannot_revive_or_abandon_lease(self):
