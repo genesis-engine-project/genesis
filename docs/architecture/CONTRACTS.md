@@ -22,8 +22,12 @@ They are distinct epistemic/operational outcomes. They must not be collapsed int
 |---|---|
 | Intent | Versioned objective, required outputs, constraints, acceptance criteria and preferences |
 | Authority Decision | Principal, role, decision, exact intent/action scope, validity interval, signature metadata and evidence |
-| Plan | Selected capabilities, dependency graph, resource/risk envelope, assumptions and blocked gaps |
+| Plan | Selected capabilities, dependency graph, resource/risk envelope, assumptions and blocked gaps; execution DAG must be acyclic |
 | Event | Run ID, contiguous sequence, actor, event type, timestamp, payload, previous hash and event hash |
+| Execution | Execution/run IDs, intent and plan binding, status, time interval, attempts, worker invocations and event references |
+| State | Snapshot ID, run, sequence, state hash, event-head hash and restore reference |
+| Capability | Versioned worker capability, source and contract references, test evidence, independent verifier and admission decision |
+| Run Manifest | Intent/plan/execution binding, event head, artifact hashes, evidence and authority references |
 | Artifact | Stable ID, media/type, SHA-256, producer, input references, provenance and creation time |
 | Evidence | Claim, subject reference and hash, method, verifier, observation time, raw evidence references, tool versions and status |
 | Release | Exact artifact set, run and intent references, current independent evidence, valid authority and release verdict |
@@ -31,7 +35,7 @@ They are distinct epistemic/operational outcomes. They must not be collapsed int
 
 ## Authority semantics
 
-The v0.1 library provides shape validation and a fail-closed `authorize_intent` boundary. It requires an external authority policy and signature-verifier callback. It does **not** implement key management or a cryptographic signature algorithm. Without a verifier or policy, execution authorization is `UNAVAILABLE` or `BLOCKED`, never PASS.
+The v0.1 library now provides structural validators for Intent, Authority Decision, Plan DAG, Execution, State, Capability, Artifact, Evidence, Event, Run Manifest and Release, plus a fail-closed `authorize_intent` boundary. It requires an external authority policy and signature-verifier callback. It does **not** implement key management or a cryptographic signature algorithm. Without a verifier or policy, execution authorization is `UNAVAILABLE` or `BLOCKED`, never PASS.
 
 A human approval string is not a signed authority decision. Existing runtime approval tokens are compatibility inputs, not canonical proof of authority.
 
