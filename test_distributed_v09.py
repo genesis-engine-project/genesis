@@ -300,23 +300,31 @@ class DistributedQueueLeaseTests(unittest.TestCase):
     def test_release_requires_explicit_qa_for_named_critical_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
-            store.seed_artifacts({"video": {"uri": "file:///video.mp4"}})
+            store.seed_artifacts({"video": {"uri": "file:///video.mp4", "sha256": "b" * 64}})
+            video = store.get_value("video")
             missing = store.build_release_manifest(
-                "qa-missing", ["video"], required_qa_outputs=["video"],
+                "qa-missing", ["video", "video_qa"],
+                required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
             )
             self.assertEqual(missing["status"], "REJECTED")
-            self.assertTrue(any("required qa verdict" in item and "MISSING" in item
+            self.assertTrue(any("required output not produced: video_qa" in item
                                 for item in missing["failures"]))
 
-            store.seed_artifacts({"video": {"status": "FAIL", "reason": "black frames"}})
+            store.seed_artifacts({"video_qa": {"status": "FAIL", "reason": "black frames",
+                                               "artifact_id": video["artifact_id"],
+                                               "artifact_sha256": "b" * 64}})
             failed = store.build_release_manifest(
-                "qa-failed", ["video"], required_qa_outputs=["video"],
+                "qa-failed", ["video", "video_qa"],
+                required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
             )
             self.assertEqual(failed["status"], "REJECTED")
 
-            store.seed_artifacts({"video": {"status": "PASS", "checks": ["decode", "duration"]}})
+            store.seed_artifacts({"video_qa": {"status": "PASS", "checks": ["decode", "duration"],
+                                               "artifact_id": video["artifact_id"],
+                                               "artifact_sha256": "b" * 64}})
             passed = store.build_release_manifest(
-                "qa-passed", ["video"], required_qa_outputs=["video"],
+                "qa-passed", ["video", "video_qa"],
+                required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
             )
             self.assertEqual(passed["status"], "RELEASED", passed)
 
