@@ -534,9 +534,19 @@ def stage_verify(cfg: dict, mode: str) -> dict:
            else (APO / "assets/release" / cfg["episode_dir"] / master_filename(cfg)))
     report: dict = {"video": str(vid), "mode": mode, "checks": {}}
 
+    # VERIFY must fail closed: never let a missing, empty, or undecodable input
+    # produce a partial report that can later be mistaken for usable evidence.
+    if not vid.is_file() or vid.stat().st_size <= 0:
+        raise RuntimeError(f"VERIFY input is missing or empty: {vid}")
     # 1) продолжительность — проверенная, не заявленная
     info = ffprobe_json(vid)
+    video_stream = next((s for s in info.get("streams", [])
+                         if s.get("codec_type") == "video"), None)
+    if video_stream is None:
+        raise RuntimeError(f"VERIFY input has no decodable video stream: {vid}")
     dur = float(info["format"]["duration"])
+    if not np.isfinite(dur) or dur <= 0:
+        raise RuntimeError(f"VERIFY input has invalid duration: {dur!r}")
     report["checks"]["duration"] = {"duration_s": dur, "target_s": cfg["duration_s"],
                                     "ok": abs(dur - cfg["duration_s"]) <= 1.0}
     (qc_dir / f"{vid.stem}_ffprobe.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -546,8 +556,18 @@ def stage_verify(cfg: dict, mode: str) -> dict:
     if fr_dir.exists():
         shutil.rmtree(fr_dir)
     fr_dir.mkdir(parents=True)
-    ff("-i", str(vid), "-vf", "fps=10,scale=320:180", str(fr_dir / "f%05d.jpg"), timeout=1800)
+    extraction = ff("-i", str(vid), "-vf", "fps=10,scale=320:180",
+                     str(fr_dir / "f%05d.jpg"), timeout=1800)
+    if extraction.returncode != 0:
+        shutil.rmtree(fr_dir, ignore_errors=True)
+        raise RuntimeError(
+            f"VERIFY frame extraction failed ({extraction.returncode}): "
+            f"{extraction.stderr[-1600:]}"
+        )
     frames = sorted(fr_dir.glob("f*.jpg"))
+    if not frames:
+        shutil.rmtree(fr_dir, ignore_errors=True)
+        raise RuntimeError("VERIFY produced no sampled frames; evidence is inconclusive")
     luma, blank = [], 0
     for f in frames:
         g = np.asarray(Image.open(f).convert("L"), dtype=np.float32) / 255.0
