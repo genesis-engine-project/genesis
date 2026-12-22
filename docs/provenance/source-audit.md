@@ -10,3 +10,12 @@
 - Live run: [workflow run 51151315535](https://github.com/genesis-engine-project/genesis/actions/runs/51151315535) — SUCCESS. The exact source snapshot was persisted to the target repository by commit `26fa4ca24e3ac71b2b4ba597b250c51e371f48287b455d41cce04191d9f00f04`.
 - Captured: 92/92 repositories PASS for the measured dimensions; 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent run records and 22,957 tree entries; 0 trees truncated. Overall status remains PARTIAL. Limitations: dependency graph API, secret-scanning results, file/dependency-level license obligations, full Actions history and historical trees remain NOT_RUN.
 - Safety: read-only audit only; source account remains unchanged.
+
+
+## Final source snapshot refresh
+
+- Workflow run: [51151928255](https://github.com/genesis-engine-project/genesis/actions/runs/51151928255) — SUCCESS.
+- Artifact ID: `17587220869`; ZIP SHA-256: `a527a092f6f6f81e6578f477d5f2420dd5bec2c8077a2766de6fe6e585f042b5`.
+- Durable target snapshot commit: `0eb7e9090d910da8d46cbf452153d3ca5327c304416f3a6153a6359f6294687e`.
+- The committed compressed ledger/tree checksums were independently recomputed from the downloaded artifact and match `SHA256SUMS`.
+- Residual gaps include dependency graph resolution, secret scanning, file/dependency-level license audit, complete Actions/commit history, historical trees, Git LFS object verification and source branch rulesets.
