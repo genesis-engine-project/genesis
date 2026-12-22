@@ -1,0 +1,37 @@
+# CORE_MANIFEST — current and candidate GENESIS mechanisms
+
+**Status:** living manifest; not a declaration that all candidates are admitted.
+
+## Present in target repository
+
+| Mechanism | Target files | Status |
+|---|---|---|
+| Operator/lattice/reconcile | `engine_v0_2.py`, `lattice.py`, `operator_space_v06.py`, `meta_operator.py`, `reconcile.py` | PRESENT; scope is operator/fixed-point experiments |
+| Intent/process ontology/DAG | `intent_runtime_v08.py`, `planner_v06.py` | PRESENT; contract integration partial |
+| Execution/artifact registry | `runtime_v06.py` | PRESENT; durable local state, not a complete distributed runtime |
+| Distributed queue/leases | `distributed_v09.py` | PRESENT; one shared filesystem; multi-host absent |
+| Binary media store/adapters | `media_adapters_v07.py` | PRESENT; explicit provider commands |
+| Manifest-driven run/final gate | `genesis_pipeline_v07.py` | PRESENT; production release is still gated |
+| Real video engine bridge | `real_video_runtime_v08.py` | PRESENT; real production execution not accepted |
+| Visual statistical QA | `visual_qa_v09.py` | PRESENT; not aesthetic/semantic QA |
+| Operator witness | `witness_v05.py` | PRESENT; independence limited by shared imports |
+| Canonical contract primitives | `genesis_contracts_v01.py` | FIRST IMPLEMENTATION in this change set; integration pending |
+
+## Candidate mechanisms not yet admitted
+
+| Source | Candidate role | Admission status |
+|---|---|---|
+| `polymath-os` | Decree, authority, runtime substrate | CANDIDATE |
+| `singulyar` | semantic interaction, consent and review contracts | CANDIDATE; read-only adapter exists |
+| `commons` | organism, memory, taskgraph and recovery | CANDIDATE; read-only taskgraph adapter exists |
+| `task-graph-propagator` | graph propagation alternative | CANDIDATE |
+| `cell-swarm` | worker coordination | CANDIDATE |
+| `nemoy-svidetel` | witness genealogy and provenance | CANDIDATE |
+| `cell-rs` | independent Rust checker | CANDIDATE |
+| `agryp` | process supervisor | CANDIDATE |
+| `lex-naturae`, `disciplina-myshleniya` | epistemic and semantic reasoning | CANDIDATE |
+| `polymath-gen` | media generation capability | CANDIDATE |
+
+## Admission rule
+
+A candidate becomes CORE only after exact source pinning, license review, contract mapping, tests (positive, negative and failure-injection), runtime-use evidence, provenance, independent comparison, security review and rollback design. No repository is selected by name, size, age, or commit count.
