@@ -39,6 +39,18 @@ The v0.1 library now provides structural validators for Intent, Authority Decisi
 
 A human approval string is not a signed authority decision. Existing runtime approval tokens are compatibility inputs, not canonical proof of authority.
 
+## Decree semantics
+
+`decree_verification_v01.py` separates a normative Decree from the identity/authority decision. It binds the exact intent, action, required scopes, issuer, policy version and validity interval. A trusted issuer policy and external signature-verifier callback are mandatory. DENY/PENDING, missing policy, stale scope, unavailable verifier and invalid signatures never produce PASS. The module verifies a decision; it does not execute the authorized action.
+
+## State reconstruction
+
+`state_reconstruction_v01.py` replays the complete supplied event chain deterministically, validates the chain before projection, rejects malformed transitions and returns UNKNOWN for unsupported event kinds. It emits a canonical state hash and snapshot bound to the event head. An optional checkpoint can be compared, but it is a trust anchor only if stored/attested independently. Without one, the result explicitly reports ABSENT; replay alone cannot prove that the entire source history was not rewritten.
+
+## Execution supervision and failover
+
+`execution_supervisor_v01.py` authorizes retry only when the worker lease has expired and an independent verifier confirms NOT_EXECUTED for the exact execution, worker and attempt. The observation must be made after lease expiry and no later than the supervisor's current time. EXECUTED and UNKNOWN never authorize retry. The module evaluates a decision; it does not launch/kill processes and does not claim exactly-once side effects.
+
 ## Evidence semantics
 
 A PASS evidence record must identify raw evidence and a verifier distinct from the producer. Evidence binds to the exact subject SHA-256. A changed subject hash makes prior evidence stale.
