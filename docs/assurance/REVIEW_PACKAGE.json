@@ -58,7 +58,7 @@
     },
     {
       "id": "CE_MCR_REGISTER.json",
-      "uri": "repo-file:docs/assurance/CE_MCR_REGISTER.json@1ca272b2211cbb1c4447263d4ebd557bb34a3500287bcd8d6f277214244a3582",
+      "uri": "repo-file:docs/assurance/CE_MCR_REGISTER.json@1bd5bcc5301472c5c027411faf86cab1bec0032885b4064aed77361bce70eebd",
       "sha256": "36e20e0afa643bfe554c54077b03b9ac86b5130f45c9f98c526ffb21db43b162"
     },
     {
@@ -142,6 +142,12 @@
       "test_id": "RUNTIME-INTEGRATED-ISOLATED-WORKER",
       "status": "NOT_RUN",
       "subject_sha256": "7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0"
+    },
+    {
+      "test_id": "CE-MCR-005-SEMANTIC-DIVERGENCE-RELEASE-BLOCK",
+      "status": "PASS",
+      "subject_sha256": "3c82c9aeb8fa6f49a37e53ddd6a53b960222472b0199e074248ab2eba9f2e176",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51174780781"
     }
   ],
   "evidence": [
