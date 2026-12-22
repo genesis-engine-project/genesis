@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "06b921b180eb60d57ccfb5ec985b61e976394e9c44e93ea2947f81f556727c5d"
+      "sha256": "eb888e0a16a36e868177ef16bf54e68f0d451032f80963bec3739cad97818b92"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
@@ -62,7 +62,7 @@
     {
       "id": "CAPABILITY_REGISTRY.json",
       "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "d58fda0d05ca586ae84bc9531b954370f892f8a4c29471ec53991aa8aaf8b5e6"
+      "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
