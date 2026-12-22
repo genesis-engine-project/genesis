@@ -16,7 +16,7 @@ from dataclasses import asdict
 import json
 import os
 from pathlib import Path
-from threading import Lock
+from threading import Lock, RLock
 from time import time
 from uuid import uuid4
 from typing import Callable
@@ -34,27 +34,44 @@ class WorkerRegistry:
     def __init__(self):
         self._workers: dict[str, Callable[[dict], dict]] = {}
         self._versions: dict[str, str] = {}
+        self._lock = RLock()
 
     def register(self, capability: str, worker: Callable[[dict], dict], version: str = "1") -> None:
         if not capability.strip() or not callable(worker) or not version.strip():
             raise ValueError("capability, callable worker and version are required")
-        self._workers[capability] = worker
-        self._versions[capability] = version
+        with self._lock:
+            self._workers[capability] = worker
+            self._versions[capability] = version
+
+    def register_if_absent(self, capability: str, worker: Callable[[dict], dict], version: str = "1") -> bool:
+        """Atomically claim an unused capability; never replace an existing worker."""
+        if not capability.strip() or not callable(worker) or not version.strip():
+            raise ValueError("capability, callable worker and version are required")
+        with self._lock:
+            if capability in self._workers:
+                return False
+            self._workers[capability] = worker
+            self._versions[capability] = version
+            return True
 
     def get(self, capability: str):
-        return self._workers.get(capability)
+        with self._lock:
+            return self._workers.get(capability)
 
     def version(self, capability: str) -> str:
-        return self._versions.get(capability, "unregistered")
+        with self._lock:
+            return self._versions.get(capability, "unregistered")
 
     @property
     def versions(self) -> dict[str, str]:
         """Snapshot of capability -> version for reproducible run manifests."""
-        return dict(self._versions)
+        with self._lock:
+            return dict(self._versions)
 
     @property
     def capabilities(self) -> set[str]:
-        return set(self._workers)
+        with self._lock:
+            return set(self._workers)
 
 
 class ArtifactRegistry:
