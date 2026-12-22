@@ -92,7 +92,7 @@ class SemanticCoreTests(unittest.TestCase):
             INTENT, ASSESSMENT, expected_artifacts=ARTIFACTS, evidence_records=[]
         )
         self.assertEqual(result["status"], "UNKNOWN")
-        self.assertTrue(result["unresolved_evidence"])
+        self.assertTrue(result["evidence_gaps"])
 
     def test_claim_graph_can_branch_and_merge_but_cannot_point_to_future(self):
         claims=[
