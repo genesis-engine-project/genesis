@@ -163,3 +163,8 @@ Git LFS object verification remains NOT_RUN: presence of `.gitattributes` is onl
 
 
 The source inventory now also records issue and pull-request metadata (number, title, state, timestamps, labels and PR head/base SHAs). It deliberately does not export discussion bodies, comments, reviews, attachments or review threads; those remain a separate fidelity task and are explicitly marked NOT_EXPORTED.
+
+
+## Bounded static source graph — 2026-12-23
+
+The read-only discovery workflow fetches at most 20 source blobs per repository (configurable up to 100), pins each to the source Git blob SHA, computes a SHA-256 of retrieved bytes, parses Python imports/functions/intra-file calls with the standard-library AST, and extracts selected import declarations from other supported languages. The output is explicitly PARTIAL and does not claim runtime participation, dynamic-call completeness, functional correctness or donor admission. Full coverage requires a later repository-specific expansion and execution-trace comparison.

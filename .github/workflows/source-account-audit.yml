@@ -35,8 +35,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/source_account_audit.py --owner rtynbirf --output-dir source-audit-output --workers 6
-      - name: Build path-signal capability discovery map
-        run: python3 tools/source_capability_discovery.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output
+      - name: Build path-signal capability discovery and bounded static source graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/source_capability_discovery.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output --fetch-code --max-files-per-repo 20
       - name: Audit exact source-code blob overlap
         run: python3 tools/source_overlap_audit.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output
       - name: Preserve compressed source snapshot in target repository
@@ -53,6 +55,8 @@ jobs:
           cp source-audit-output/source_audit_summary.md "$DEST/"
           cp source-audit-output/source_capability_candidates.json "$DEST/"
           cp source-audit-output/source_capability_discovery.md "$DEST/"
+          cp source-audit-output/source_code_graph.json "$DEST/"
+          cp source-audit-output/source_code_graph_report.md "$DEST/"
           cp source-audit-output/source_overlap_pairs.json "$DEST/"
           cp source-audit-output/source_overlap_report.md "$DEST/"
           gzip -n -9 -c source-audit-output/source_repository_ledger.jsonl > "$DEST/source_repository_ledger.jsonl.gz"
@@ -68,9 +72,9 @@ jobs:
           - Source account mutation: none; audit uses GET requests only.
           - Overall status remains PARTIAL where permissions or feature availability prevent dependency graph, secret scanning or branch-protection reads; license text/dependency obligations, issue/PR discussion bodies/reviews, full Actions history, full commit history and LFS object payload verification remain separate tasks.
 
-          See source_audit_summary.md, source_account_manifest.json, source_capability_discovery.md and source_overlap_report.md. Capability and overlap maps are discovery aids only; they do not prove behavior or authorize consolidation. Full repository and tree records are stored in the compressed JSONL files.
+          See source_audit_summary.md, source_account_manifest.json, source_capability_discovery.md, source_code_graph_report.md and source_overlap_report.md. Capability and overlap maps are discovery aids only; they do not prove behavior or authorize consolidation. Full repository and tree records are stored in the compressed JSONL files.
           EOF
-          (cd "$DEST" && sha256sum README.md source_account_manifest.json source_audit_summary.md source_capability_candidates.json source_capability_discovery.md source_overlap_pairs.json source_overlap_report.md source_repository_ledger.jsonl.gz source_tree_manifest.jsonl.gz > SHA256SUMS)
+          (cd "$DEST" && sha256sum README.md source_account_manifest.json source_audit_summary.md source_capability_candidates.json source_capability_discovery.md source_code_graph.json source_code_graph_report.md source_overlap_pairs.json source_overlap_report.md source_repository_ledger.jsonl.gz source_tree_manifest.jsonl.gz > SHA256SUMS)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$DEST"
