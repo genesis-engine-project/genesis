@@ -199,7 +199,11 @@ def audit_repository(metadata: dict, token: str, *, get=api_get) -> dict:
     if tree_sha:
         try:
             tree = get(f"{prefix}/git/trees/{tree_sha}?recursive=1", token)
-            record["tree"] = {"status": "PASS", **summarize_tree(tree)}
+            tree_summary = summarize_tree(tree)
+            record["tree"] = {
+                "status": "PARTIAL" if tree_summary["truncated"] else "PASS",
+                **tree_summary,
+            }
         except AuditError as exc:
             record["tree"] = {"status": classify_error(exc), "error": str(exc)}
     else:
