@@ -128,7 +128,15 @@ class BinaryArtifactStore:
         relative = Path(str(descriptor.get("uri", "")))
         if relative.is_absolute() or ".." in relative.parts or not relative.parts:
             raise ValueError("unsafe binary artifact URI")
-        path = (self.root / relative).resolve()
+        candidate = self.root / relative
+        # Reject symlinks in every path component before resolving; a valid
+        # digest must never authorize traversal through a mutable alias.
+        cursor = self.root
+        for part in relative.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ValueError("binary artifact URI must not traverse symlinks")
+        path = candidate.resolve()
         if self.root not in path.parents or not path.is_file():
             raise ValueError("binary artifact is missing or outside the store")
         if (path.stat().st_size != descriptor.get("size_bytes")
