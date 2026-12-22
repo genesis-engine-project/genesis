@@ -113,3 +113,12 @@ The supervisor contract is now connected to the distributed queue: lease expiry 
 | J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
 
 The compact stages 0–7 in the earlier matrix map to these detailed gates: A–B → 0–1, C → 2, D → 3, E → 4, F → 5, G → 6, H–J → 7. The detailed Gate A–J sequence is retained because it distinguishes full autonomous operation, target-home hardening and final switching.
+
+## Source capability evidence — first code-level batch (2026-12-22)
+
+- Added `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json`: six source-pinned records for polymath-os, commons, genesis-v05, nemoy-svidetel, cell-rs and agryp.
+- Every record carries source repository/ref/commit, code/test/workflow Git blob SHAs, repository-level license-file SHA, observed properties, limitations, target mapping and next acceptance tests.
+- `CAPABILITY_REGISTRY.json` links the source evidence IDs; `validate_source_capability_evidence.py` checks pins, record shape and cross-references; CI runs `test_source_capability_evidence.py`.
+- First-batch results: mandatory-Decree bypass in polymath-os; namespace isolation fallback in agryp; Nemoy dossier/trust-boundary and truncated-hash limitations; COMMONS journal/replay strengths and sandbox boundary; cell-rs second-language chain scope.
+- No source repository was modified and no donor code was copied in this increment. genesis-v05 is an existing history import; its property acceptance remains partial.
+- Gate B remains PARTIAL. Six source records are not a 92-repository functional audit; no candidate is admitted solely by this report.
