@@ -156,5 +156,78 @@
     "F_INDEPENDENT_CHALLENGE",
     "G_REVIEW_INTEGRITY"
   ],
-  "audit_status": "AUDIT_INCOMPLETE"
+  "audit_status": "AUDIT_INCOMPLETE",
+  "reserved_records": [
+    {
+      "id": "MCR-009",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION",
+      "meaning": null,
+      "rule": "Do not invent, reassign or silently populate."
+    },
+    {
+      "id": "MCR-010",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION",
+      "meaning": null,
+      "rule": "Do not invent, reassign or silently populate."
+    },
+    {
+      "id": "MCR-011",
+      "status": "UNRESOLVED_HISTORICAL_DEFINITION",
+      "meaning": null,
+      "rule": "Do not invent, reassign or silently populate."
+    }
+  ],
+  "subclause_history": {
+    "MCR-012.11": {
+      "status": "CONFLICTED_NOT_CANONICAL",
+      "earlier_proposal": "Temporal Evidence Integrity",
+      "later_proposal": "Evidence Sufficiency",
+      "sources": [
+        12935,
+        12972,
+        13061,
+        13079,
+        13706,
+        14872,
+        14877
+      ]
+    },
+    "MCR-012.12": {
+      "status": "CONFLICTED_NOT_CANONICAL",
+      "earlier_proposal": "Observation Gap Handling",
+      "later_proposal": "Violation Interval Reconstruction",
+      "sources": [
+        12941,
+        12973,
+        13061,
+        13080,
+        13710,
+        14873,
+        14878
+      ]
+    },
+    "MCR-012.13": {
+      "status": "CONFLICTED_NOT_CANONICAL",
+      "earlier_proposal": "Historical Evaluation Preservation",
+      "later_proposal": "Auditor Independence Verification",
+      "sources": [
+        12947,
+        12974,
+        13061,
+        13081,
+        13714,
+        14874,
+        14879
+      ]
+    },
+    "UNASSIGNED-HISTORICAL-EVIDENCE-INTEGRITY": {
+      "status": "PROPOSED_NO_STABLE_ID",
+      "proposal": "Historical Evidence Integrity",
+      "source_line": 13063
+    }
+  },
+  "review_integrity_separate_requirement": {
+    "status": "REQUIRED_CROSS_CUTTING_REVIEW",
+    "note": "Integrity of the Review and audit process must not disappear into MCR-012.13; preserve it as a separate review-integrity assessment."
+  }
 }

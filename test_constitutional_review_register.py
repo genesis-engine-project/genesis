@@ -26,6 +26,10 @@ class ConstitutionalReviewRegisterTests(unittest.TestCase):
         self.assertEqual(data["review"]["ratification"], "NOT_REQUESTED")
         self.assertEqual(data["review"]["implementation_authorization"], "NOT_GRANTED")
         self.assertEqual(data["audit_status"], "AUDIT_INCOMPLETE")
+        self.assertEqual({x["id"] for x in data["reserved_records"]}, {"MCR-009", "MCR-010", "MCR-011"})
+        self.assertEqual(data["subclause_history"]["MCR-012.11"]["status"], "CONFLICTED_NOT_CANONICAL")
+        self.assertEqual(data["subclause_history"]["MCR-012.12"]["status"], "CONFLICTED_NOT_CANONICAL")
+        self.assertEqual(data["subclause_history"]["MCR-012.13"]["status"], "CONFLICTED_NOT_CANONICAL")
 
 
 if __name__ == "__main__":

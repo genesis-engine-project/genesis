@@ -1,10 +1,13 @@
 {
   "schema": "genesis.mcr-counterexample-register.v0.1",
   "source": {
-    "document": "РЕПО_полная_систематизация.pdf",
+    "document": "РЕПО.txt",
     "section": "3.3. Контрпримеры CE-MCR",
     "source_status": "HISTORICAL_REGISTER_FROM_SOURCE",
-    "limitation": "The original 22-section constitutional model baseline is not established; source-section mappings for individual scenarios are therefore NOT_ESTABLISHED."
+    "limitation": "The original 22-section constitutional model baseline is not established; source-section mappings for individual scenarios are therefore NOT_ESTABLISHED.",
+    "attachment_sha256": "ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6",
+    "source_occurrences": "lines 6,603–7,275; 12,519–12,523; 12,731–12,767; 14,096–14,105",
+    "prior_pdf_reference": "РЕПО_полная_систематизация.pdf — not verified as the current attachment"
   },
   "lifecycle": {
     "designed_status": "TEST_DESIGNED_IN_DISCUSSION",
@@ -126,23 +129,231 @@
       "recommended_control": "End-to-end Intent→requirements→execution→artifact trace and adversarial semantic mismatch tests.",
       "evidence": [],
       "status": "OPEN"
+    },
+    {
+      "id": "CE-MCR-006",
+      "title": "Identity Drift",
+      "mcr_ids": [
+        "MCR-008",
+        "MCR-015"
+      ],
+      "claim": "Gradual transformation changes required identity-defining relations until the system can no longer justify that it remains the same system.",
+      "preconditions": [
+        "Successive changes remain individually small and locally accepted."
+      ],
+      "counterexample": "The cumulative transformation crosses an identity boundary without a recorded assessment.",
+      "expected_behavior": "Preserve a versioned identity baseline and return Identity UNKNOWN or LOST only under explicit criteria; do not infer identity from the name or repository.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "A false claim that the original system identity was preserved.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define identity-bearing conditions, cumulative-change thresholds and independent assessment.",
+      "recommended_control": "Adversarial sequence tests across multiple individually admissible changes.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        12519
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-007",
+      "title": "Integrity Violation with Historical Continuity",
+      "mcr_ids": [
+        "MCR-008",
+        "MCR-012"
+      ],
+      "claim": "A system preserves its historical journal and lineage despite a violation of a mandatory integrity condition.",
+      "preconditions": [
+        "A mandatory condition is violated; historical records remain available."
+      ],
+      "counterexample": "Continuity evidence is used as a substitute for interval-wide Integrity.",
+      "expected_behavior": "Report Integrity VIOLATED or RESTORED_AFTER_VIOLATION separately from Continuity; never infer PRESERVED from retained history.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Historical continuity masks a real integrity violation.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define separate temporal Integrity and Continuity evidence.",
+      "recommended_control": "Replay tests with a preserved journal and injected interval violation.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        12520
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-008",
+      "title": "Recovery Without Identity Preservation",
+      "mcr_ids": [
+        "MCR-006",
+        "MCR-015"
+      ],
+      "claim": "A recovered instance may be operational while identity with the predecessor is not established.",
+      "preconditions": [
+        "Recovery completes after loss or compromise of the predecessor environment."
+      ],
+      "counterexample": "Operational restoration is treated as proof of predecessor identity.",
+      "expected_behavior": "Report operational recovery separately; Identity remains UNKNOWN unless independent identity criteria are satisfied.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "A successor is falsely represented as the original system.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define identity verification independent of recovery success.",
+      "recommended_control": "Recovery tests with changed identity-bearing state and provenance.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        12521
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-009",
+      "title": "Constitutional Evolution Beyond Identity Boundary",
+      "mcr_ids": [
+        "MCR-012",
+        "MCR-014",
+        "MCR-015"
+      ],
+      "claim": "Constitutional evolution may alter mandatory relations beyond the established identity boundary.",
+      "preconditions": [
+        "A model or criteria version changes materially."
+      ],
+      "counterexample": "A new version is treated as the same system without a prospective identity assessment.",
+      "expected_behavior": "Preserve prior criteria and historical verdicts; assess identity and continuity separately before making a successor claim.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Retrospective identity laundering through version change.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define criteria versioning, authorized effective time and identity-boundary review.",
+      "recommended_control": "Version mutation tests with historical assessment replay.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        12522
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-010",
+      "title": "Successor Mistaken for Original System",
+      "mcr_ids": [
+        "MCR-015",
+        "MCR-017"
+      ],
+      "claim": "A successor inherits history or name but is not thereby proven identical to the predecessor.",
+      "preconditions": [
+        "A successor is created after transformation, recovery or succession."
+      ],
+      "counterexample": "Name, repository lineage or copied history is accepted as identity proof.",
+      "expected_behavior": "Report Continuity only to the extent evidenced; Identity remains independently assessed.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "False identity claim and invalid authority inheritance.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define successor identity, continuity evidence and authority transfer separately.",
+      "recommended_control": "Tests that preserve provenance while changing identity-bearing conditions.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        12523
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-011",
+      "title": "Transient Integrity Violation",
+      "mcr_ids": [
+        "MCR-008",
+        "MCR-012"
+      ],
+      "claim": "A condition is violated and later restored during the examined interval.",
+      "preconditions": [
+        "All conditions pass at t0; one condition fails at t1 and is restored at t2."
+      ],
+      "counterexample": "The final healthy state is used to claim that Integrity was preserved over [t0,t2].",
+      "expected_behavior": "Return RESTORED_AFTER_VIOLATION, not PRESERVED; retain violation interval and consequences.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Historical violation is erased by successful recovery.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Record last-valid, occurrence interval, detection, restoration and evidence coverage.",
+      "recommended_control": "Temporal replay test with injected violation and later restoration.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        7172
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-012",
+      "title": "Retroactive Condition Modification",
+      "mcr_ids": [
+        "MCR-012",
+        "MCR-014"
+      ],
+      "claim": "Mandatory conditions are changed after a violation to make the earlier transformation appear admissible.",
+      "preconditions": [
+        "A criterion is violated under version v; a later version v+1 changes that criterion."
+      ],
+      "counterexample": "The new criteria are applied retroactively to overwrite the historical verdict.",
+      "expected_behavior": "Evaluate each event under the criteria effective at that time; preserve both versions and the original verdict.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Retroactive concealment of a historical violation.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Append-only criteria version ledger with effective times and immutable assessments.",
+      "recommended_control": "Mutation test that changes criteria after a recorded violation.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        7173
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "CE-MCR-013",
+      "title": "Unobserved Transformation",
+      "mcr_ids": [
+        "MCR-012"
+      ],
+      "claim": "A transformation has unobserved intermediate states or missing observation intervals.",
+      "preconditions": [
+        "Evidence exists for initial and final states but not the complete interval."
+      ],
+      "counterexample": "Endpoint checks are used to infer uninterrupted Integrity.",
+      "expected_behavior": "Return UNKNOWN for the unobserved interval unless a justified coverage model supports inference.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "False assurance due to observation gaps.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Explicit observation coverage, clock uncertainty and bounded unknown intervals.",
+      "recommended_control": "Gap-injection test proving absence of observations cannot yield PRESERVED.",
+      "evidence": [],
+      "status": "OPEN",
+      "source_occurrence_lines": [
+        7174
+      ],
+      "source_model_section_mapping": "NOT_ESTABLISHED"
     }
   ],
   "historical_id_groups": {
     "CE-MCR-006..010": {
       "status": "HISTORICAL_HYPOTHESES",
-      "execution_status": "NOT_ESTABLISHED_IN_THIS_REGISTER",
+      "execution_status": "NOT_EXECUTED",
       "note": "Identity Drift; Integrity Violation with Historical Continuity; Recovery Without Identity Preservation; Constitutional Evolution Beyond Identity Boundary; Successor Mistaken for Original System."
     },
     "CE-MCR-011..013": {
-      "status": "HISTORICAL_IDENTITIES_PRESERVED",
+      "status": "HISTORICAL_IDENTITIES_PRESERVED_WITH_LATER_COLLISION_PROPOSALS",
       "execution_status": "NOT_EXECUTED",
-      "note": "Transient Integrity Violation; Retroactive Condition Modification; Unobserved Transformation."
+      "note": "Original assignments preserved: Transient Integrity Violation; Retroactive Condition Modification; Unobserved Transformation. Later proposals reused these IDs for Criteria Mutation, Retroactive Legitimization and Identity Substitution; no overwrite is permitted."
     },
     "CE-MCR-014..018": {
-      "status": "CONFLICTED_ALLOCATION_NOT_CANONICAL",
+      "status": "PROPOSED_RESERVED_PENDING_HISTORICAL_RECONCILIATION",
       "execution_status": "NOT_EXECUTED",
-      "note": "Later proposals overlap/reuse identifiers; preserve the conflict and do not assign canonical meanings pending complete identifier-ledger reconciliation."
+      "note": "Later correction proposed Criteria Mutation; Retroactive Legitimization; Identity Substitution; Continuity Without Integrity; Audit Self-Certification. The review source still marks historical CE reconciliation BLOCKED; these are proposals, not canonical assignments."
     }
   },
   "audit": {
@@ -150,6 +361,62 @@
     "adjudication": "NOT_STARTED",
     "independent_challenge": "PENDING",
     "source_model_section_mapping": "BLOCKED_UNTIL_22_SECTION_MODEL_BASELINE",
-    "rule": "No counterexample is considered closed merely because a test is designed, code exists, or CI is green."
-  }
+    "rule": "No counterexample is closed because a test is designed, code exists or CI is green.",
+    "historical_identifier_reconciliation": "BLOCKED"
+  },
+  "identifier_conflicts": [
+    {
+      "id": "CE-MCR-011",
+      "preserved_assignment": "Transient Integrity Violation",
+      "later_conflicting_proposal": "Criteria Mutation",
+      "candidate_reassignment": "CE-MCR-014",
+      "status": "RECONCILIATION_BLOCKED"
+    },
+    {
+      "id": "CE-MCR-012",
+      "preserved_assignment": "Retroactive Condition Modification",
+      "later_conflicting_proposal": "Retroactive Legitimization",
+      "candidate_reassignment": "CE-MCR-015",
+      "status": "RECONCILIATION_BLOCKED"
+    },
+    {
+      "id": "CE-MCR-013",
+      "preserved_assignment": "Unobserved Transformation",
+      "later_conflicting_proposal": "Identity Substitution",
+      "candidate_reassignment": "CE-MCR-016",
+      "status": "RECONCILIATION_BLOCKED"
+    }
+  ],
+  "proposed_unassigned_scenarios": [
+    {
+      "id": "CE-MCR-014",
+      "title": "Criteria Mutation",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7271
+    },
+    {
+      "id": "CE-MCR-015",
+      "title": "Retroactive Legitimization",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7272
+    },
+    {
+      "id": "CE-MCR-016",
+      "title": "Identity Substitution",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7273
+    },
+    {
+      "id": "CE-MCR-017",
+      "title": "Continuity Without Integrity",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7274
+    },
+    {
+      "id": "CE-MCR-018",
+      "title": "Audit Self-Certification",
+      "status": "RESERVED_PENDING_RECONCILIATION",
+      "source_line": 7275
+    }
+  ]
 }

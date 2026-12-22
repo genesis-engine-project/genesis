@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/schemas/review-package-manifest-v0.1.json",
+  "title": "GENESIS Review Package Manifest v0.1",
+  "type": "object",
+  "required": [
+    "schema",
+    "package_id",
+    "status",
+    "source_attachment",
+    "constitutional_model_source",
+    "review_method",
+    "repository_artifacts",
+    "review_status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "genesis.review-package.v0.1"
+    },
+    "package_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "PARTIAL",
+        "COMPLETE"
+      ]
+    },
+    "source_attachment": {
+      "type": "object",
+      "required": [
+        "name",
+        "sha256",
+        "bytes",
+        "lines",
+        "availability"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "availability": {
+          "enum": [
+            "EXTERNAL_ATTACHMENT_NOT_MOUNTED",
+            "PRESENT_IN_REPOSITORY"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "constitutional_model_source": {
+      "type": "object",
+      "required": [
+        "artifact",
+        "version",
+        "status"
+      ],
+      "properties": {
+        "artifact": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "NOT_ESTABLISHED",
+            "BASELINED"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "review_method": {
+      "type": "object",
+      "required": [
+        "path",
+        "version",
+        "git_blob_oid"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "git_blob_oid": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "git_blob_oid",
+          "role"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "git_blob_oid": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "review_status": {
+      "type": "object",
+      "required": [
+        "source_baseline",
+        "execution",
+        "independent_challenge",
+        "ratification",
+        "audit"
+      ],
+      "properties": {
+        "source_baseline": {
+          "type": "string"
+        },
+        "execution": {
+          "type": "string"
+        },
+        "independent_challenge": {
+          "type": "string"
+        },
+        "ratification": {
+          "type": "string"
+        },
+        "audit": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}
