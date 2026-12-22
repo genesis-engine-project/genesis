@@ -104,12 +104,12 @@ def validate_source_evidence(data: dict, registry: dict, root: Path) -> dict:
         "structural_status": "PASS" if not errors else "FAIL",
         "record_count": len(records),
         "unique_ids": len(set(ids)),
-        "source_commits_checked": checked_sources,
-        "source_blobs_checked": checked_blobs,
+        "source_commit_pin_count": checked_sources,
+        "source_blob_pin_count": checked_blobs,
         "registry_referenced_ids": len(registry_ids),
         "errors": errors,
         "scope_status": "PARTIAL",
-        "scope_note": "Validation proves pins, required fields and registry links; it does not prove source behavior, licensing completeness, or donor admission.",
+        "scope_note": "Validation checks syntactic SHA shape, required fields, unique IDs, expected target paths and registry references only. It does not retrieve remote Git objects or prove that recorded hashes resolve to source content; source behavior, licensing completeness, trust and donor admission remain human/independent review.",
     }
 
 
