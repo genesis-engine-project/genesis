@@ -122,3 +122,11 @@ The compact stages 0–7 in the earlier matrix map to these detailed gates: A–
 - First-batch results: mandatory-Decree bypass in polymath-os; namespace isolation fallback in agryp; Nemoy dossier/trust-boundary and truncated-hash limitations; COMMONS journal/replay strengths and sandbox boundary; cell-rs second-language chain scope.
 - No source repository was modified and no donor code was copied in this increment. genesis-v05 is an existing history import; its property acceptance remains partial.
 - Gate B remains PARTIAL. Six source records are not a 92-repository functional audit; no candidate is admitted solely by this report.
+
+## Source capability evidence — second comparison batch (2026-12-22)
+
+- Added exact code/test/license pins for `singulyar`, `runtime-protocol` and `nous` to `SOURCE_CAPABILITY_EVIDENCE.json`.
+- Runtime comparison: SINGULYAR's state machine preserves UNKNOWN/ABSENT/UNAVAILABLE distinctions, requires postcondition verification before CONFIRMED, and only fails over on NotExecuted. Its SQLite ledger has WAL/FULL, transactional append and checkpoint methods, but the inspected tests do not exercise that SQLite class and its hash implementation is shared with the runtime.
+- Classification correction: `runtime-protocol` is a mathematical phase-transition model, not an operational execution runtime; removed it from CAP-RUNTIME source candidates and retained it as a research/model source.
+- Ledger comparison: NOUS has a full SHA-256 canonical-JSON chain and tamper/deletion tests; its trust anchor is Git history and signing is deferred.
+- No source repository was modified; no code was copied; no donor was admitted. Gate B remains PARTIAL.
