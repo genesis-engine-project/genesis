@@ -12,5 +12,6 @@ Every mechanism is recorded separately. A provenance record is not an admission 
 - [Epistemics and semantic reasoning](epistemics.md)
 - [Process supervisor](supervisor.md)
 - [Autonomous capability evolution](evolution.md)
+- [Source account audit tool](source-audit.md)
 
 Admission and rejection decisions must be appended to MIGRATION_LOG and reflected in CAPABILITY_REGISTRY with exact evidence references.
