@@ -36,18 +36,18 @@
     },
     {
       "id": "sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:sandbox_worker_adapter_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "14d0fad71c1264c2497ee422578b3d006f30165ba9b1bc012f99a58cf5160c83"
+      "uri": "repo-file:sandbox_worker_adapter_v01.py@3ee1a9f4e4d36e9e6680429a28bea24ac6f9d912f5637f72fa4195040f825635",
+      "sha256": "85a99e864189d466726116daf13cdd98b7a2c5db430f05530633bf80a527c2d2"
     },
     {
       "id": "runtime_v06.py",
-      "uri": "repo-file:runtime_v06.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "06b921b180eb60d57ccfb5ec985b61e976394e9c44e93ea2947f81f556727c5d"
+      "uri": "repo-file:runtime_v06.py@3ee1a9f4e4d36e9e6680429a28bea24ac6f9d912f5637f72fa4195040f825635",
+      "sha256": "eb888e0a16a36e868177ef16bf54e68f0d451032f80963bec3739cad97818b92"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "d4e4542670b4d7129e54550954904d3e9a5891f331873bc8fd45b4b1cbe311f4"
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@3ee1a9f4e4d36e9e6680429a28bea24ac6f9d912f5637f72fa4195040f825635",
+      "sha256": "f32c87b77e32696298182df4f6e226ecea492af849b977f5fdd985dacf66d683"
     },
     {
       "id": "CORE_MANIFEST.md",
