@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Integration tests for the GENESIS CORE v0.9 execution boundary."""
+import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -105,6 +106,8 @@ class GenesisCoreV09Tests(unittest.TestCase):
             self.assertTrue((bundle / "release.json").is_file())
             self.assertTrue((bundle / "state.json").is_file())
             self.assertEqual(len(list((bundle / "evidence").glob("*.json"))), 1)
+            for record in [*bundle.glob("*.json"), *bundle.joinpath("evidence").glob("*.json")]:
+                json.loads(record.read_text(encoding="utf-8"))
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["decree"]["status"], "PASS")
         self.assertEqual(result["authority"]["status"], "PASS")
