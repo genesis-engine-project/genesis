@@ -177,3 +177,5 @@
 - Added a read-only GitHub source-account audit tool and workflow to capture branches, tags, releases, workflows, recent Actions runs, recursive trees, dependency-manifest paths, submodules and Git LFS markers for all 92 repositories.
 - Expanded canonical contracts v0.1 to cover Plan DAG, Execution, State, Capability, Run Manifest and Release, and bound deterministic event IDs into event hashes.
 - Captured and committed a read-only 92-repository source audit snapshot: 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent Actions runs and 22,957 tree entries; 0 truncated trees. Full compressed repository/tree ledgers are preserved with SHA-256 checksums; overall Gate A remains PARTIAL for uncollected dependency, secret, license and historical dimensions.
+
+- Gate D v0.1 increment: added fail-closed Decree verification, deterministic event-to-state reconstruction, and safe failover decision contracts with independent evidence requirements; added dedicated regression suites and CI steps. These are contract-level mechanisms; runtime/process integration remains PARTIAL.
