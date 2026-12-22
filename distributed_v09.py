@@ -437,13 +437,15 @@ class DistributedStore:
     def heartbeat(self, task_id: str, owner: str, ttl_seconds: float) -> bool:
         if ttl_seconds <= 0:
             raise ValueError("ttl_seconds must be positive")
+        now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 updated = conn.execute(
                     "UPDATE tasks SET claim_expires=?, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'",
-                    (time() + ttl_seconds, time(), task_id, owner),
+                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'"
+                    " AND claim_expires IS NOT NULL AND claim_expires >= ?",
+                    (now + ttl_seconds, now, task_id, owner, now),
                 ).rowcount
                 conn.commit()
             except Exception:
@@ -546,7 +548,7 @@ class DistributedStore:
         return True
 
     def abandon(self, task_id: str, owner: str, reason: str) -> bool:
-        """Release a claim without counting a failure (e.g. missing capability)."""
+        """Release an unstarted claim only while its lease is still live."""
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -554,8 +556,9 @@ class DistributedStore:
                 updated = conn.execute(
                     "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
                     " claim_expires=NULL, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'",
-                    (now, task_id, owner),
+                    " WHERE process_id=? AND claim_owner=? AND status='RUNNING'"
+                    " AND claim_expires IS NOT NULL AND claim_expires >= ?",
+                    (now, task_id, owner, now),
                 ).rowcount
                 if updated:
                     self._event(conn, "TASK_ABANDONED", task_id=task_id,

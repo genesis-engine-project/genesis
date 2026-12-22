@@ -280,6 +280,20 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             self.assertFalse(store.heartbeat("solo", "intruder", 30))
             self.assertFalse(store.heartbeat("missing-task", "w1", 30))
 
+    def test_expired_worker_cannot_revive_or_abandon_lease(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "expired",
+            ))
+            self.assertIsNotNone(store.claim("w1", ttl_seconds=0.15))
+            import time as time_module
+            time_module.sleep(0.25)
+            self.assertFalse(store.heartbeat("solo", "w1", 30))
+            self.assertFalse(store.abandon("solo", "w1", "late release"))
+            self.assertIsNone(store.claim("w2", ttl_seconds=30))
+            self.assertEqual(store.run_state()["final"], "BLOCKED")
+
 
 @unittest.skipUnless(FFMPEG_AVAILABLE, "ffmpeg is not installed")
 class VisualQAAndMediaPipelineTests(unittest.TestCase):
