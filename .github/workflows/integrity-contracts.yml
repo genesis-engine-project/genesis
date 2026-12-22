@@ -7,6 +7,8 @@ on:
       - "test_integrity_model_v01.py"
       - "integrity_criteria_registry_v01.py"
       - "test_integrity_criteria_registry_v01.py"
+      - "execution_claim_ledger_v01.py"
+      - "test_execution_claim_ledger_v01.py"
       - ".github/workflows/integrity-contracts.yml"
   pull_request:
     paths:
@@ -29,6 +31,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile integrity modules
-        run: python -m py_compile integrity_model_v01.py integrity_criteria_registry_v01.py
+        run: python -m py_compile integrity_model_v01.py integrity_criteria_registry_v01.py execution_claim_ledger_v01.py
       - name: Run integrity and criteria registry tests
-        run: python -m unittest -v test_integrity_model_v01 test_integrity_criteria_registry_v01
+        run: python -m unittest -v test_integrity_model_v01 test_integrity_criteria_registry_v01 test_execution_claim_ledger_v01
