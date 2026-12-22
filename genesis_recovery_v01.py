@@ -267,11 +267,12 @@ def recover_genesis_run(
         if release.get("run_id") != chain["run_id"]:
             return {"status": "FAIL", "reason": "release_run_id_mismatch", "resume_allowed": False}
 
+    replayed_state = trusted_state.get("state", {})
     retry_authorizations = []
     retry_blockers = []
     invocations = supervisor_invocations or []
     observations = supervisor_observations or []
-    for worker_id, worker_state in trusted_state.get("workers", {}).items():
+    for worker_id, worker_state in replayed_state.get("workers", {}).items():
         if worker_state.get("status") == "PASS":
             continue
         invocation = next((
@@ -307,7 +308,7 @@ def recover_genesis_run(
         and release.get("status") == "PASS"
         and isinstance(manifest, Mapping)
         and manifest.get("status") == "PASS"
-        and trusted_state.get("release_decision") == "RELEASE"
+        and replayed_state.get("release_decision") == "RELEASE"
     )
     if release_pass and not retry_blockers and not retry_authorizations:
         status = "PASS"
@@ -315,7 +316,7 @@ def recover_genesis_run(
     elif retry_authorizations:
         status = "PARTIAL"
         reason = "recovery_verified; explicit NOT_EXECUTED retry authorization available but not executed"
-    elif trusted_state.get("run_status") == "RUNNING" or retry_blockers:
+    elif replayed_state.get("run_status") == "RUNNING" or retry_blockers:
         status = "BLOCKED"
         reason = "incomplete_run_requires_supervisor_resolution"
     else:
@@ -335,7 +336,7 @@ def recover_genesis_run(
         "evidence": evidence_records,
         "manifest": manifest,
         "release": release,
-        "worker_states": trusted_state.get("workers", {}),
+        "worker_states": replayed_state.get("workers", {}),
         "retry_authorizations": retry_authorizations,
         "retry_blockers": retry_blockers,
         "resume_allowed": bool(retry_authorizations),
