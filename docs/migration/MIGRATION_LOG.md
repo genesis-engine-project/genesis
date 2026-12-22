@@ -17,3 +17,4 @@
 - Distinguish source import, adapter, port, fork, generated artifact and new implementation.
 - A failed or reverted migration remains in the log with its reason and rollback evidence.
 - No write operation to `rtynbirf` is authorized by this log.
+| 2026-12-22 | Read-only full source-account audit tool and workflow added | `tools/source_account_audit.py` + `.github/workflows/source-account-audit.yml` | Workflow run `51149783681`; output artifact will contain repository ledger, tree manifest and summary | IN PROGRESS |
