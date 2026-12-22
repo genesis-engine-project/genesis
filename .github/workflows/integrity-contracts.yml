@@ -13,6 +13,9 @@ on:
       - "docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md"
       - "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md"
       - "GENESIS_CONSTITUTION.md"
+      - "independent_witness_v01.py"
+      - "test_independent_witness_v01.py"
+      - "docs/provenance/witness.md"
       - ".github/workflows/integrity-contracts.yml"
   pull_request:
     paths:
@@ -26,6 +29,9 @@ on:
       - "docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md"
       - "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md"
       - "GENESIS_CONSTITUTION.md"
+      - "independent_witness_v01.py"
+      - "test_independent_witness_v01.py"
+      - "docs/provenance/witness.md"
       - ".github/workflows/integrity-contracts.yml"
   workflow_dispatch:
 
@@ -41,8 +47,10 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile integrity modules
-        run: python -m py_compile integrity_model_v01.py integrity_criteria_registry_v01.py execution_claim_ledger_v01.py
+        run: python -m py_compile integrity_model_v01.py integrity_criteria_registry_v01.py execution_claim_ledger_v01.py independent_witness_v01.py
       - name: Run executable integrity and criteria registry tests
         run: python -m unittest -v test_integrity_model_v01 test_integrity_criteria_registry_v01 test_execution_claim_ledger_v01
       - name: Run normative law and constitution contract tests
         run: python -m unittest -v test_integrity_law_document
+      - name: Run independent Witness regression tests
+        run: python -m unittest -v test_independent_witness_v01
