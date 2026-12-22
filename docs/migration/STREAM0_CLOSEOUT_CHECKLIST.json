@@ -18,10 +18,10 @@
     {
       "id": "S0.1",
       "gate": "S0",
-      "title": "Determine and resolve the cause of GitHub Actions jobs failing before their first step",
-      "status": "BLOCKED_UNKNOWN",
+      "title": "Restore GitHub Actions billing/spending capacity",
+      "status": "BLOCKED_EXTERNAL",
       "owner": "account_admin",
-      "note": "Exact-head jobs have zero steps and logs are unavailable; root cause remains UNKNOWN. Billing is not established by current evidence."
+      "note": "PR #7 operator comment issuecomment-7970724292 quotes GitHub: 'The job was not started because recent account payments have failed or your spending limit needs to be increased.'"
     },
     {
       "id": "S0.2",
