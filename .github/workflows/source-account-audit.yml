@@ -10,7 +10,7 @@ on:
       - tools/source_account_audit.py
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -30,9 +30,46 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/source_account_audit.py --owner rtynbirf --output-dir source-audit-output --workers 6
+      - name: Preserve compressed source snapshot in target repository
+        continue-on-error: true
+        env:
+          BRANCH: ${{ github.ref_name }}
+          AUDIT_RUN_ID: ${{ github.run_id }}
+          AUDIT_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          DEST="docs/migration/source-audit/2026-12-22"
+          mkdir -p "$DEST"
+          cp source-audit-output/source_account_manifest.json "$DEST/"
+          cp source-audit-output/source_audit_summary.md "$DEST/"
+          gzip -n -9 -c source-audit-output/source_repository_ledger.jsonl > "$DEST/source_repository_ledger.jsonl.gz"
+          gzip -n -9 -c source-audit-output/source_tree_manifest.jsonl > "$DEST/source_tree_manifest.jsonl.gz"
+          cat > "$DEST/README.md" <<EOF
+          # Source account snapshot — 2026-12-22
+
+          - Source owner: rtynbirf
+          - Read-only audit workflow run: $AUDIT_RUN_ID
+          - Workflow source SHA: $AUDIT_SOURCE_SHA
+          - Repository count: 92
+          - Scope: default HEADs, branches, tags, releases, workflow definitions, recent Actions runs and recursive Git trees.
+          - Source account mutation: none; audit uses GET requests only.
+          - Overall status remains PARTIAL because dependency graph resolution, secret scanning, file/dependency-level license audit, complete Actions history and historical trees are not captured.
+
+          See source_audit_summary.md and source_account_manifest.json. Full repository and tree records are stored in the compressed JSONL files.
+          EOF
+          (cd "$DEST" && sha256sum README.md source_account_manifest.json source_audit_summary.md source_repository_ledger.jsonl.gz source_tree_manifest.jsonl.gz > SHA256SUMS)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST"
+          if git diff --cached --quiet; then
+            echo "Snapshot unchanged; no commit required."
+            exit 0
+          fi
+          git commit -m "Preserve read-only source account audit snapshot"
+          git push origin "HEAD:$BRANCH"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: genesis-source-account-audit
           path: source-audit-output/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
