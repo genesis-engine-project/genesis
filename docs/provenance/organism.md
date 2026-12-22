@@ -16,3 +16,10 @@
 - Boundary: old unchained records remain compatible; the external anchor is not held by the journal; envelope validation imports `jsonschema`. `brainstem/sandbox.py` records unverified hypotheses and is not an OS sandbox.
 - Decision: candidate for differential tests and adapter design; no code copied and no runtime authority transferred. Existing target COMMONS TaskGraph integration remains read-only.
 - Full pin and evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORGANISM-COMMONS-001`.
+
+## Second source comparison batch (2026-12-22)
+
+- `rtynbirf/singulyar@9aee4e116d8b0497e16d70a4c924dacc26cbee51` SQLite ledger blob `12a91d3d89162f96e3b618a4e557cf2805cd7fa5`: WAL/FULL synchronous, transactional append and checkpoint comparison. The inspected tests exercise the in-memory ledger but do not import the SQLite implementation; its hash function is shared with the runtime module.
+- `rtynbirf/nous@9bc2144d262ca291e53c082365397af53ae8f2b7` ledger blob `3b46af835d29981b89d79ccfc1a3080095e7455c`, tests blob `840ab87432ed3a67339bba51652f9d38b97d9cb6`: shell/Python canonical JSON SHA-256 chain with tamper/deletion tests. Its stated external anchor is Git history; signing is deferred.
+- Decision: preserve both as differential candidates. Neither supplies independently trusted checkpoint custody by itself.
+- Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-RUNTIME-SINGULAR-001` and `#SRC-LEDGER-NOUS-001`.
