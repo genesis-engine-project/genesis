@@ -46,6 +46,10 @@ def _proc_start_token(pid: int) -> str | None:
         # comm is parenthesized and may contain spaces/parentheses; fields after
         # the final ')' begin at field 3. starttime is field 22 => index 19.
         tail = raw[raw.rfind(")") + 2:].split()
+        # tail[0] is process state (field 3); zombies/exited processes
+        # are not live work even while their /proc entry awaits reaping.
+        if not tail or tail[0] in {"Z", "X"}:
+            return None
         return tail[19]
     except (OSError, IndexError, ValueError):
         return None
