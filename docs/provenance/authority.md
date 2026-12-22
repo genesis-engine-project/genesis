@@ -24,3 +24,8 @@
 - Signature verification remains injected. Test fixtures use test-only verifier callbacks; no production key manager or signer trust root is claimed.
 - Negative evidence: `test_genesis_core_v09.py` absent Decree, invalid signature and missing release-scope tests; CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) — SUCCESS.
 - Status: PARTIAL; production key lifecycle and external signer attestation remain ABSENT.
+
+
+## Immutable verifier input boundary
+
+`genesis_contracts_v01.authorize_intent` now detaches and canonically validates the authority decision before policy evaluation. The injected signature verifier receives a deep copy; if it mutates any signed decision field or extension field, authorization returns FAIL rather than accepting a verdict over a changed object. This protects the decision snapshot at the callback boundary; cryptographic key lifecycle and production signature verification remain external and explicitly incomplete.
