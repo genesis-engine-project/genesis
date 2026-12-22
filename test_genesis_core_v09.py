@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Integration tests for the GENESIS CORE v0.9 execution boundary."""
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from genesis_core_v09 import HashChainedJournal, execute_genesis
+from independent_witness_v01 import verify_event_chain
+from planner_v06 import ProcessCatalog, ProcessSpec
+from runtime_v06 import WorkerRegistry
+
+
+NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+INTENT = {
+    "schema": "genesis.intent", "schema_version": "0.1.0",
+    "intent_id": "intent-core-001",
+    "objective": "Create one content-addressed result",
+    "required_outputs": ["master"],
+    "constraints": {},
+    "acceptance_criteria": {},
+    "preferences": {},
+}
+DECREE = {
+    "schema": "genesis.decree", "schema_version": "0.1.0",
+    "decree_id": "decree-core-001", "intent_id": "intent-core-001",
+    "action": "execute", "decision": "ALLOW", "issuer_id": "policy-engine",
+    "policy_version": "policy-v1",
+    "scope": ["intent:intent-core-001", "action:execute", "artifact:master"],
+    "issued_at": "2026-12-22T11:00:00Z", "expires_at": "2026-12-22T13:00:00Z",
+    "signature": {"algorithm": "test-only", "key_id": "key-1", "value": "signed"},
+}
+DECREE_POLICY = {
+    "version": "policy-v1",
+    "issuers": {"policy-engine": {"actions": ["execute"]}},
+}
+AUTHORITY = {
+    "schema": "genesis.authority-decision", "schema_version": "0.1.0",
+    "decision_id": "authority-core-001", "intent_id": "intent-core-001",
+    "authority": {"principal_id": "owner-1", "role": "owner"},
+    "decision": "APPROVED",
+    "scope": ["execute", "intent:intent-core-001"],
+    "issued_at": "2026-12-22T11:00:00Z", "expires_at": "2026-12-22T13:00:00Z",
+    "signature": {"algorithm": "test-only", "key_id": "key-1", "value": "signed"},
+}
+AUTHORITY_POLICY = {
+    "version": "authority-v1",
+    "principals": {"owner-1": {"roles": ["owner"], "actions": ["execute"]}},
+}
+
+
+def test_checkpoint_adapter():
+    def write(payload):
+        return {"stored_payload": dict(payload), "test_receipt": "fixture-only"}
+
+    def verify(receipt, payload):
+        return (
+            isinstance(receipt, dict)
+            and receipt.get("stored_payload") == dict(payload)
+            and receipt.get("test_receipt") == "fixture-only"
+        )
+    return write, verify
+
+
+class GenesisCoreV09Tests(unittest.TestCase):
+    def system(self, *, worker_status="ok"):
+        catalog = ProcessCatalog()
+        catalog.upsert(
+            ProcessSpec("render-master", (), ("master",), "render"),
+            reason="integration fixture",
+        )
+        workers = WorkerRegistry()
+        def render(_):
+            if worker_status != "ok":
+                raise RuntimeError("fixture worker failure")
+            return {"master": {"kind": "test-artifact", "payload": "GENESIS"}}
+        workers.register("render", render, version="fixture-render-1")
+        return catalog, workers
+
+    def execute(self, root, *, worker_status="ok", checkpoint=True,
+                decree=DECREE, authority=AUTHORITY):
+        catalog, workers = self.system(worker_status=worker_status)
+        writer, verifier = test_checkpoint_adapter() if checkpoint else (None, None)
+        return execute_genesis(
+            INTENT, catalog, workers,
+            decree=decree, decree_policy=DECREE_POLICY,
+            decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+            authority_decision=authority, authority_policy=AUTHORITY_POLICY,
+            authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+            journal_path=Path(root) / "events.jsonl",
+            artifact_store_path=Path(root) / "artifacts",
+            checkpoint_writer=writer, checkpoint_verifier=verifier,
+            now=NOW,
+        )
+
+    def test_one_intent_reaches_independently_witnessed_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["decree"]["status"], "PASS")
+        self.assertEqual(result["authority"]["status"], "PASS")
+        self.assertEqual(result["run"]["status"], "ACCEPTED")
+        self.assertEqual(result["witness"]["status"], "PASS")
+        self.assertEqual(result["release"]["decision"], "RELEASE")
+        self.assertEqual(result["manifest"]["status"], "PASS")
+        self.assertEqual(result["state"]["external_checkpoint"], "PASS")
+        self.assertEqual(len(result["evidence"]), 1)
+        self.assertNotEqual(
+            result["evidence"][0]["producer_id"],
+            result["evidence"][0]["verifier_id"],
+        )
+        self.assertEqual(verify_event_chain(result["events"])["status"], "PASS")
+
+    def test_missing_decree_blocks_before_any_worker_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp, decree=None)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["decree"]["status"] if "decree" in result else result["witness"]["status"], "BLOCKED")
+        self.assertIsNone(result["run"])
+        self.assertEqual(result["release"]["decision"], "HOLD")
+        self.assertEqual(result["state"]["state"]["decree_status"], "ABSENT")
+
+    def test_missing_checkpoint_holds_release_even_when_runtime_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp, checkpoint=False)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["run"]["status"], "ACCEPTED")
+        self.assertEqual(result["release"]["decision"], "HOLD")
+        self.assertEqual(result["state"]["external_checkpoint"], "ABSENT")
+        self.assertTrue(result["evidence"])
+        self.assertEqual(result["witness"]["external_checkpoint"], "ABSENT")
+
+    def test_invalid_authority_signature_blocks_before_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog, workers = self.system()
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda _: True,
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda _: False,
+                journal_path=Path(tmp) / "events.jsonl",
+                now=NOW,
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["authority"]["status"], "FAIL")
+        self.assertIsNone(result["run"])
+        self.assertEqual(result["release"]["decision"], "HOLD")
+
+    def test_worker_failure_cannot_create_release_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.execute(tmp, worker_status="fail")
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["run"]["status"], "FAILED")
+        self.assertEqual(result["release"]["decision"], "HOLD")
+        self.assertEqual(result["evidence"], [])
+
+    def test_journal_is_exclusive_create_and_chain_detects_mutation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "events.jsonl"
+            journal = HashChainedJournal(path, "run-test")
+            journal.append("RUN_STARTED", {}, "test")
+            with self.assertRaises(FileExistsError):
+                HashChainedJournal(path, "run-other")
+            events = list(journal.events)
+            events[0] = dict(events[0], payload={"tampered": True})
+            self.assertEqual(verify_event_chain(events)["status"], "FAIL")
+
+
+if __name__ == "__main__":
+    unittest.main()
