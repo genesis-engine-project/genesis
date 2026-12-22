@@ -180,6 +180,8 @@ def evaluate(
         failed.append("final_state_does_not_match_trace")
     if not trace:
         unknown.append("no_transitions_observed")
+        if any(c.kind == ConditionKind.CONTINUITY_ONLY for c in criteria.conditions):
+            continuity_unknown.append("no_transitions_observed")
     if failed:
         integrity = Finding.VIOLATED
     elif outside:
