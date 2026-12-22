@@ -68,9 +68,11 @@ def register_isolated_worker(
         raise ValueError("trusted workspace_builder and command_builder are required")
     if not isinstance(output_name, str) or not output_name.strip():
         raise ValueError("output_name is required")
-    digest_pattern = re.compile(r"^[^\\s@]+@sha256:[0-9a-f]{64}$")
+    digest_pattern = re.compile(r"^[^\s@]+@sha256:[0-9a-f]{64}$")
     if not isinstance(approved_images, (list, tuple)) or not approved_images:
         raise ValueError("an explicit approved image digest allowlist is required")
+    if not isinstance(image, str) or not digest_pattern.fullmatch(image):
+        raise ValueError("selected image must use an immutable sha256 digest")
     if any(not isinstance(item, str) or not digest_pattern.fullmatch(item) for item in approved_images):
         raise ValueError("approved image allowlist contains a non-digest reference")
     if image not in approved_images:
