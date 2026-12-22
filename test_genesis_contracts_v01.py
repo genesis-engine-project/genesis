@@ -121,6 +121,30 @@ class GenesisContractTests(unittest.TestCase):
         self.assertEqual(verify_event_chain([first, tampered])["status"], "FAIL")
         self.assertEqual(verify_event_chain([second])["reason"], "sequence_gap")
 
+    def test_invalid_authority_policy_and_naive_clock_fail_closed(self):
+        malformed = {"version": "p1", "principals": {
+            "owner-1": {"roles": "owner", "actions": ["execute"]}}}
+        self.assertEqual(authorize_intent(INTENT, AUTHORITY, policy=malformed,
+            signature_verifier=lambda _: True, now=NOW)["status"], "FAIL")
+        self.assertEqual(authorize_intent(INTENT, AUTHORITY, policy=POLICY,
+            signature_verifier=lambda _: True,
+            now=datetime(2026, 12, 22, 12, 0))["status"], "FAIL")
+
+    def test_pass_evidence_requires_explicit_producer(self):
+        missing_producer = dict(EVIDENCE)
+        missing_producer.pop("producer_id")
+        with self.assertRaisesRegex(ValueError, "producer_id"):
+            validate_evidence(missing_producer)
+
+    def test_empty_event_chain_is_absent_and_mixed_runs_fail(self):
+        self.assertEqual(verify_event_chain([])["status"], "ABSENT")
+        first = build_event(run_id="run-1", sequence=0, kind="START",
+            actor="runtime", occurred_at="2026-12-22T12:00:00Z", payload={})
+        second = build_event(run_id="run-2", sequence=1, kind="END",
+            actor="runtime", occurred_at="2026-12-22T12:00:01Z", payload={},
+            previous_event_hash=first["event_hash"])
+        self.assertEqual(verify_event_chain([first, second])["reason"], "run_id_mismatch")
+
     def test_hash_chain_does_not_claim_external_trust(self):
         event = build_event(run_id="run-1", sequence=0, kind="START",
             actor="runtime", occurred_at="2026-12-22T12:00:00Z", payload={})
