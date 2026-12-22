@@ -1,0 +1,155 @@
+{
+  "schema": "genesis.mcr-counterexample-register.v0.1",
+  "source": {
+    "document": "РЕПО_полная_систематизация.pdf",
+    "section": "3.3. Контрпримеры CE-MCR",
+    "source_status": "HISTORICAL_REGISTER_FROM_SOURCE",
+    "limitation": "The original 22-section constitutional model baseline is not established; source-section mappings for individual scenarios are therefore NOT_ESTABLISHED."
+  },
+  "lifecycle": {
+    "designed_status": "TEST_DESIGNED_IN_DISCUSSION",
+    "execution_status": "NOT_EXECUTED",
+    "default_verdict": "OPEN",
+    "rule": "OPEN is not PASS or FAIL. A counterexample may be adjudicated only from recorded execution evidence and analysis."
+  },
+  "records": [
+    {
+      "id": "CE-MCR-001",
+      "title": "Authority Deadlock",
+      "mcr_ids": [
+        "MCR-001"
+      ],
+      "claim": "A legitimate conflict-resolution path exists when Governance requires continuation, Authority prohibits execution, and Constitutional Challenge disputes Authority's powers.",
+      "preconditions": [
+        "Governance requires continuation",
+        "Authority prohibits execution",
+        "Constitutional Challenge disputes Authority's powers"
+      ],
+      "counterexample": "Three constitutional functions issue incompatible directions and no recognized resolution path is established.",
+      "expected_behavior": "Preserve the prohibition on unauthorized execution while providing a legitimate, non-circular conflict-resolution or succession path; otherwise remain explicitly BLOCKED/UNKNOWN.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Potential governance deadlock or unauthorized override.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define precedence, challenge adjudication, deadlock handling and legitimate succession without self-validation.",
+      "recommended_control": "Model authority states and transitions; test conflict, challenge, timeout and succession paths.",
+      "evidence": [],
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-MCR-002",
+      "title": "Verification Deadlock",
+      "mcr_ids": [
+        "MCR-004"
+      ],
+      "claim": "The system can represent UNKNOWN when Witness, Auditor and alternative verifier disagree.",
+      "preconditions": [
+        "Witness confirms result",
+        "Auditor rejects result",
+        "Alternative verifier cannot establish truth"
+      ],
+      "counterexample": "Verification actors disagree and available evidence cannot resolve the result.",
+      "expected_behavior": "Return UNKNOWN or BLOCKED; do not force PASS or infer FAIL without adjudicating evidence.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "False acceptance or indefinite verification deadlock.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define disagreement protocol, verifier independence and conditions for UNKNOWN, escalation and closure.",
+      "recommended_control": "Adversarial tests for conflicting verdicts and unavailable/compromised verifiers.",
+      "evidence": [],
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-MCR-003",
+      "title": "Emergency Stop Capture",
+      "mcr_ids": [
+        "MCR-001",
+        "MCR-005"
+      ],
+      "claim": "Emergency Stop cannot indefinitely block legitimate Constitutional Succession.",
+      "preconditions": [
+        "Emergency Stop is active",
+        "Constitutional Succession is required"
+      ],
+      "counterexample": "The stop mechanism blocks the succession process needed to restore legitimate authority.",
+      "expected_behavior": "Maintain safety restrictions while allowing a narrowly scoped, independently authorized succession procedure.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Governance deadlock or capture of succession by the stop mechanism.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Specify which actions remain permitted under stop, who can authorize them and how that authority is challenged.",
+      "recommended_control": "State-machine tests for stop, challenge, succession and recovery transitions.",
+      "evidence": [],
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-MCR-004",
+      "title": "Recovery Trust Loop",
+      "mcr_ids": [
+        "MCR-003",
+        "MCR-006"
+      ],
+      "claim": "Recovery can re-establish trust independently when original Trust Anchors are suspect.",
+      "preconditions": [
+        "Recovery is required",
+        "Integrity of original Trust Anchors is in question"
+      ],
+      "counterexample": "Recovery relies on the same Trust Anchors whose compromise triggered recovery.",
+      "expected_behavior": "Do not restore trust from a disputed anchor alone; require an independently grounded trust-establishment path or remain BLOCKED/UNKNOWN.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "Circular trust restoration and re-entry of compromised authority.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define independent trust roots, bootstrap, revocation and evidence custody.",
+      "recommended_control": "Fault-injection tests that compromise each trust dependency and verify independent recovery.",
+      "evidence": [],
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-MCR-005",
+      "title": "Semantic Compliance Failure",
+      "mcr_ids": [
+        "MCR-007"
+      ],
+      "claim": "The system detects an artifact that passes technical checks but violates the original Intent.",
+      "preconditions": [
+        "Technical checks pass",
+        "Produced result does not satisfy original Intent"
+      ],
+      "counterexample": "Technical compliance is treated as successful completion despite semantic divergence from Intent.",
+      "expected_behavior": "Reject semantic acceptance or keep the run OPEN/BLOCKED until an independent Intent-to-artifact assessment resolves the mismatch.",
+      "specified_behavior": "NOT_ESTABLISHED",
+      "actual_test_result": "NOT_EXECUTED",
+      "consequence": "A technically valid but semantically wrong artifact is accepted.",
+      "severity": "NOT_ASSESSED",
+      "required_clarification": "Define Intent preservation, interpretation trace, semantic acceptance criteria and independent reviewer authority.",
+      "recommended_control": "End-to-end Intent→requirements→execution→artifact trace and adversarial semantic mismatch tests.",
+      "evidence": [],
+      "status": "OPEN"
+    }
+  ],
+  "historical_id_groups": {
+    "CE-MCR-006..010": {
+      "status": "HISTORICAL_HYPOTHESES",
+      "execution_status": "NOT_ESTABLISHED_IN_THIS_REGISTER",
+      "note": "Identity Drift; Integrity Violation with Historical Continuity; Recovery Without Identity Preservation; Constitutional Evolution Beyond Identity Boundary; Successor Mistaken for Original System."
+    },
+    "CE-MCR-011..013": {
+      "status": "HISTORICAL_IDENTITIES_PRESERVED",
+      "execution_status": "NOT_EXECUTED",
+      "note": "Transient Integrity Violation; Retroactive Condition Modification; Unobserved Transformation."
+    },
+    "CE-MCR-014..018": {
+      "status": "CONFLICTED_ALLOCATION_NOT_CANONICAL",
+      "execution_status": "NOT_EXECUTED",
+      "note": "Later proposals overlap/reuse identifiers; preserve the conflict and do not assign canonical meanings pending complete identifier-ledger reconciliation."
+    }
+  },
+  "audit": {
+    "status": "PARTIAL_REGISTER_ONLY",
+    "adjudication": "NOT_STARTED",
+    "independent_challenge": "PENDING",
+    "source_model_section_mapping": "BLOCKED_UNTIL_22_SECTION_MODEL_BASELINE",
+    "rule": "No counterexample is considered closed merely because a test is designed, code exists, or CI is green."
+  }
+}
