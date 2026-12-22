@@ -29,6 +29,8 @@ def fake_docker(root: Path, *, run_exit=0):
             print("fake-daemon"); raise SystemExit(0)
         if args[:2] == ["image", "inspect"]:
             print(json.dumps([{IMAGE!r}])); raise SystemExit(0)
+        if args[:1] == ["inspect"]:
+            print("false"); raise SystemExit(0)
         if args[:1] == ["run"]:
             cidfile = args[args.index("--cidfile") + 1]
             Path(cidfile).write_text("f" * 64, encoding="utf-8")
