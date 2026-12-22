@@ -432,9 +432,12 @@ def verify_final_release(
         if not isinstance(evidence_id, str) or not evidence_id or evidence_id in seen_evidence_ids:
             return {"status": "FAIL", "reason": "evidence_id_missing_or_duplicate"}
         seen_evidence_ids.add(evidence_id)
-        if item.get("status") == "PASS":
+        if (item.get("status") == "PASS"
+                and isinstance(item.get("claim_id"), str)
+                and item["claim_id"].startswith("artifact-integrity:")):
             artifact_id = item.get("artifact_id")
-            if not isinstance(artifact_id, str) or artifact_id in evidence_by_artifact:
+            if (not isinstance(artifact_id, str) or not artifact_id
+                    or artifact_id in evidence_by_artifact):
                 return {"status": "FAIL", "reason": "pass_evidence_artifact_missing_or_duplicate"}
             evidence_by_artifact[artifact_id] = item
     for artifact_id, digest in expected:
