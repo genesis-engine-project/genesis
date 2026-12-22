@@ -162,6 +162,27 @@ class GenesisRecoveryV01Tests(unittest.TestCase):
         self.assertEqual(recovery["checkpoint_status"], "ABSENT")
         self.assertFalse(recovery["resume_allowed"])
 
+    def test_oversized_journal_is_rejected_before_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            journal = root / "events.jsonl"
+            journal.write_bytes(b" " * (64 * 1024 * 1024 + 1))
+            recovery = recover_genesis_run(journal, root / "artifacts")
+        self.assertEqual(recovery["status"], "FAIL")
+        self.assertIn("recovery limit", recovery["reason"])
+        self.assertFalse(recovery["resume_allowed"])
+
+    def test_symlink_journal_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            real = root / "real.jsonl"
+            real.write_text("{}\\n", encoding="utf-8")
+            link = root / "events.jsonl"
+            link.symlink_to(real)
+            recovery = recover_genesis_run(link, root / "artifacts")
+        self.assertEqual(recovery["status"], "FAIL")
+        self.assertIn("symlink", recovery["reason"])
+
     def test_tampered_journal_fails_before_recovery(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
