@@ -36,3 +36,19 @@
 - Validation added: `validate_source_capability_evidence.py` and `test_source_capability_evidence.py`, wired into `genesis-v05-watch`.
 - Source-account writes: none. Donor code copied: none. Donor admission: none.
 - Status: DISCOVERY INCREMENT RECORDED; Gate B remains PARTIAL pending exact-head CI and further source batches.
+
+## 2026-12-22 — Verification of source capability batch 001
+
+- Exact target HEAD: `3e903ea06b235a0df9ef56edbd42afb95b90fbdcab2e19eecc789a89fcc9872a`.
+- `genesis-v05-watch`: SUCCESS, run `51161347830`.
+- `agent-pr-gate`: SUCCESS, run `51161353680`.
+- `selftest`: SUCCESS, run `51161353680`.
+- The source-evidence validator and its six-record committed fixture passed in the full genesis workflow at this exact SHA.
+- This verifies the implementation and test wiring for batch 001 only; it does not close Gate A/B or admit any source candidate.
+
+## 2026-12-22 — Source capability evidence batch 002
+
+- Added source-pinned records for `singulyar`, `runtime-protocol` and `nous`; updated capability cross-references, dependency graph and provenance records.
+- Runtime comparison found SINGULYAR state-machine invariants and an untested SQLite ledger implementation; runtime-protocol was reclassified as a mathematical model rather than an execution runtime; NOUS ledger was retained as a differential candidate with Git-history anchor and no signature.
+- Source-account writes: none. Donor code copied: none. Donor admission: none.
+- Status: DISCOVERY INCREMENT RECORDED; exact-head CI for this batch is pending.
