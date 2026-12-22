@@ -9,7 +9,8 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from independent_witness_v01 import (SCHEMA_VERSION, VERIFIER_ID, _digest,\n                                     _evidence_binds_artifact, verify_event_chain, verify_final_release)
+from independent_witness_v01 import (SCHEMA_VERSION, VERIFIER_ID, _digest,
+                                     _evidence_binds_artifact, verify_event_chain, verify_final_release)
 
 
 class EventChainSchemaBoundaryTests(unittest.TestCase):
