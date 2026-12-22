@@ -111,7 +111,7 @@ def validate_source_evidence(data: dict, registry: dict, root: Path) -> dict:
         "registry_referenced_ids": len(registry_ids),
         "errors": errors,
         "scope_status": "PARTIAL",
-        "scope_note": "Validation checks syntactic SHA shape, required fields, unique IDs, expected target paths and registry references only. It does not retrieve remote Git objects or prove that recorded hashes resolve to source content; source behavior, licensing completeness, trust and donor admission remain human/independent review.",
+        "scope_note": "Validation checks syntactic SHA shape, required fields, unique IDs, expected target paths and registry references only. It does not prove source behavior, licensing completeness, trust or donor admission. It does not retrieve remote Git objects or prove that recorded hashes resolve to source content; independent review remains required.",
     }
 
 
