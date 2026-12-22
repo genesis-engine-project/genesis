@@ -38,6 +38,10 @@ GENESIS is not a mandatory fixed conveyor or universal P00–P09 chronology.
 
 Integrity means preservation of defining relations through transformation, not prohibition of change.
 
+**Canonical principle text:** `docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md` (LAW-INTEGRITY-1.0.0).  
+**Coverage map:** `docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md`.  
+Integrity, Identity and Continuity remain **three independent** assessment outcomes; none may substitute for another.
+
 Every material transformation must preserve or explicitly account for:
 - identity and origin;
 - intent and constraints;
