@@ -77,3 +77,14 @@ The following edges are source-pinned observations, not admitted runtime depende
 - This is a bounded first batch, not six accepted donors and not a complete audit of 92 repositories.
 - No source repository was modified and no donor code was copied in this discovery increment.
 - The target's own execution and production edges above remain as previously documented; candidate source edges do not silently become target dependencies.
+
+### Second source comparison batch (2026-12-22)
+
+| Source | Observed code-level result | Consequence |
+|---|---|---|
+| `singulyar/БИБЛИОТЕКИ/рантайм-намерений/src/singulyar_runtime.py` | Runtime state machine distinguishes UNKNOWN/ABSENT/UNAVAILABLE, verifies postconditions before CONFIRMED, and only fails over on NotExecuted. | Strong runtime semantics candidate; target still requires mandatory Decree/Authority adapter. |
+| `singulyar/БИБЛИОТЕКИ/рантайм-намерений/src/sqlite_ledger.py` | SQLite WAL/FULL synchronous, BEGIN IMMEDIATE, chain verification on open, checkpoint/verify_against. It imports hash/canonicalization from the runtime module. | Promising durable ledger design, but not an independent checker; inspected test suite does not exercise SQLiteEvidenceLedger. |
+| `runtime-protocol/runtime_protocol.py` | Numerical phase-transition model and GENESIS_EXEC phase demonstration; source explicitly says coefficients are not operationalized on real data and integration is Euler/demo-scale. | Reclassified as a mathematical/research model, not a production execution runtime. |
+| `nous/src/lib/ledger.sh` | Full SHA-256 canonical-JSON chain; tests cover append, hash agreement, tamper and deletion. | Useful differential ledger implementation; external anchor is Git history and signature is explicitly deferred. |
+
+The second batch is discovery-only. It changes candidate classification, not runtime dependencies or donor admission. Exact pins and test references are in `SOURCE_CAPABILITY_EVIDENCE.json`.
