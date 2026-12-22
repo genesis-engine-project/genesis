@@ -58,6 +58,7 @@ Do **not** emit a single aggregate PASS that hides a LOST identity or NOT_ESTABL
 |---|---|---|
 | Identity loss is not the same status as integrity violation | `integrity_model_v01.py`: `Finding.IDENTITY_LOST`; identity is evaluated over ordered history | IMPLEMENTED in finite-trace evaluator |
 | Continuity failure is independent of identity | `Finding.CONTINUITY_NOT_ESTABLISHED`; regression tests allow identity PRESERVED while continuity is NOT_ESTABLISHED | IMPLEMENTED in finite-trace evaluator |
+| Robust vs controlled invariance | `robustly_invariant` checks all enumerated disturbances/successors; `controlled_invariant` computes a finite-horizon winning set with control chosen from current state before disturbance | IMPLEMENTED for finite explicit-state models; infinite-horizon/general strategy proofs remain OPEN |
 | All three dimensions must be regression-tested independently | `test_integrity_model_v01.py`: integrity violation with identity/continuity retained; identity loss with integrity retained; continuity failure with identity retained | IMPLEMENTED |
 | Normative law, constitution and coverage map must trigger the same CI gate as executable checks | `.github/workflows/integrity-contracts.yml` now watches the law, coverage map, Constitution and document test; executes `test_integrity_law_document` | IMPLEMENTED; exact-head Actions result required |
 
