@@ -11,7 +11,7 @@ FIXTURE = """# SOURCE BASELINE
 | # | Repository | Branch | HEAD SHA | Last push | Size KB | Language |
 |---|---|---|---|---|---:|---|
 | 1 | `alpha` | main | `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` | 2026-12-22 | 10 | Python |
-| 2 | `beta` | main | `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb` | 2026-12-22 | Rust |
+| 2 | `beta` | main | `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb` | 2026-12-22 | 20 | Rust |
 Уточнение полноты baseline: non-default branches, tags and releases not yet inventoried.
 """
 
