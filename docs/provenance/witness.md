@@ -55,3 +55,12 @@ Regression coverage: `test_independent_witness_v01.py` exercises artifact substi
 - The visual QA verifier hashes a private byte-for-byte snapshot and runs ffprobe/ffmpeg against that same snapshot. A source path replaced during verification cannot make the report hash one file while decoding another. A regression test mutates the original path between structural inspection and frame extraction and confirms the snapshot remains stable.
 
 - Exact artifact-ID indexing applies specifically to `artifact-integrity:<artifact_id>` PASS attestations. Independent semantic-review evidence remains a separate claim class and is validated through its own intent/artifact binding; it is not incorrectly required to carry the artifact-integrity record shape.
+
+
+## Integrity-law Witness gate alignment — 2026-12-23
+
+The shared `.github/workflows/integrity-contracts.yml` gate now includes the independent Witness implementation and its regression suite in addition to the integrity model, criteria registry, execution-claim ledger, normative law and Constitution checks. Changes to `independent_witness_v01.py`, `test_independent_witness_v01.py` and this document trigger both push and pull-request verification.
+
+Trust-boundary qualification: `verify_final_release` accepts a `checkpoint_verifier` callback. The callback is an integration seam, not proof by itself that the verifier runs in an independent host, holds an independently controlled key, or obtains the receipt from an independent service. A production deployment must bind that callback to an independently administered trust domain and externally held checkpoint receipt. If that custody cannot be demonstrated, the outcome remains PARTIAL/UNKNOWN; an in-process callback returning true must not be described as independent custody.
+
+The CI wiring and its structural regression test establish that relevant source changes request these checks. They do not establish an independent infrastructure boundary or a successful hosted run.
