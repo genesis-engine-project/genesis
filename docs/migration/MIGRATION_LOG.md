@@ -108,3 +108,5 @@
 | 2026-12-22 | Planner initial-artifact persistence and distributed media QA identity binding | target-native | `planner_v06.py`, `distributed_v09.py`, `test_planner_v06.py`, `test_distributed_v09.py`, `.github/workflows/apo-chemu-production-validation.yml` | Implemented on PR #7 branch; exact-head CI pending |
 
 | 2026-12-22 | Stabilize long-running GENESIS watch verification under parallel commits | target-native | `.github/workflows/genesis-v05-watch.yml` uses `cancel-in-progress: false`; active exact-SHA audit completes while pending work may be superseded | Implemented; exact-head workflow run pending |
+
+| 2026-12-22 | Strengthen adversarial criteria-ledger downgrade coverage | target-native | `integrity_criteria_registry_v01.py` checks monotonicity before duplicate revision; `test_integrity_criteria_registry_v01.py` covers an unseen downgrade | Implemented; exact-head CI pending |
