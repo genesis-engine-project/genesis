@@ -23,7 +23,12 @@ class AdmittedWorkerRegistryTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.ledger = Path(self.tmp.name) / "admission.jsonl"
         self.candidate = copy.deepcopy(CANDIDATE)
-        self.candidate["source"]["sha256"] = hashlib.sha256(SOURCE).hexdigest()
+        source_digest = hashlib.sha256(SOURCE).hexdigest()
+        self.candidate["source"]["sha256"] = source_digest
+        self.candidate["independent_verification"] = dict(
+            self.candidate["independent_verification"],
+            subject_sha256=source_digest,
+        )
         self.registry = WorkerRegistry()
         self.worker = lambda inputs: {"image": "fixture"}
 
