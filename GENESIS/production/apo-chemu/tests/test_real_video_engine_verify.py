@@ -12,6 +12,28 @@ ENGINE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ENGINE)
 
 
+class StreamDurationEvidenceTests(unittest.TestCase):
+    def test_audio_duration_matching_master_is_pass(self):
+        result = ENGINE._stream_duration_check({"duration": "260.04"}, 260.0)
+        self.assertEqual(result["status"], "KNOWN")
+        self.assertTrue(result["ok"])
+
+    def test_short_audio_track_is_not_accepted(self):
+        result = ENGINE._stream_duration_check({"duration": "225.0"}, 260.0)
+        self.assertEqual(result["status"], "KNOWN")
+        self.assertFalse(result["ok"])
+
+    def test_missing_audio_duration_is_unknown_and_fails_closed(self):
+        result = ENGINE._stream_duration_check({"codec_type": "audio"}, 260.0)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertFalse(result["ok"])
+
+    def test_non_finite_audio_duration_is_unknown(self):
+        result = ENGINE._stream_duration_check({"duration": "NaN"}, 260.0)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertFalse(result["ok"])
+
+
 class VerifyFailClosedTests(unittest.TestCase):
     def test_missing_master_is_rejected_before_probe(self):
         with tempfile.TemporaryDirectory() as tmp:
