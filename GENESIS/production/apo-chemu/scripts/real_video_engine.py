@@ -362,6 +362,24 @@ def ffprobe_json(path: Path) -> dict:
     return json.loads(p.stdout or "{}")
 
 
+def _stream_duration_check(stream: dict | None, target_s: float, tolerance_s: float = 1.0) -> dict:
+    """Return explicit duration evidence; missing stream duration is not a PASS."""
+    raw = stream.get("duration") if isinstance(stream, dict) else None
+    try:
+        duration = float(raw)
+    except (TypeError, ValueError):
+        duration = float("nan")
+    valid = bool(np.isfinite(duration) and duration > 0)
+    ok = bool(valid and abs(duration - float(target_s)) <= tolerance_s)
+    return {
+        "duration_s": duration if valid else None,
+        "target_s": float(target_s),
+        "tolerance_s": float(tolerance_s),
+        "ok": ok,
+        "status": "KNOWN" if valid else "UNKNOWN",
+    }
+
+
 # ================================================================ СТАДИЯ ART (ключевые кадры по канону)
 
 def stage_art(cfg: dict, force: bool = False) -> Path:
@@ -952,6 +970,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
     ainfo = ffprobe_json(vid)
     astream = next((s for s in ainfo.get("streams", []) if s.get("codec_type") == "audio"), None)
     report["checks"]["audio_stream"] = bool(astream)
+    report["checks"]["audio_duration"] = _stream_duration_check(astream, float(cfg["duration_s"]))
 
     # 5) громкость (EBU R128)
     p = sh(["ffmpeg", "-nostdin", "-i", str(vid), "-af", "loudnorm=print_format=json", "-f", "null", "-"], timeout=900)
@@ -978,6 +997,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
         and report["checks"].get("frames", {}).get("ok_blank") is True
         and report["checks"].get("frames", {}).get("ok_flash") is True
         and report["checks"].get("audio_stream") is True
+        and report["checks"].get("audio_duration", {}).get("ok") is True
         and report["checks"].get("loudness", {}).get("ok") is True
     )
     report["status"] = "PASS" if required_checks else "FAIL"
