@@ -283,6 +283,7 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             task = store.claim("w1", ttl_seconds=60)
             self.assertTrue(store.complete(
                 task["task_id"], "w1", {"x1": {"kind": "layout"}},
+                claim_token=task["claim_token"],
             ))
             manifest = store.build_release_manifest("gate", ["x1"])
             self.assertEqual(manifest["status"], "RELEASED", manifest)
