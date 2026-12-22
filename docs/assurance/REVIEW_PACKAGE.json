@@ -76,13 +76,13 @@
     },
     {
       "id": "distributed_v09.py",
-      "uri": "repo-file:distributed_v09.py@1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712",
-      "sha256": "b98a2c6bd3c59e7c9670b3b30df5b56f577cf1401f100da7008aea88d4509983"
+      "uri": "repo-file:distributed_v09.py@2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
+      "sha256": "7d81f59514cf8e5c1bba8444678c2efb43b78e2aee917e3845eb772a287cdb97"
     },
     {
       "id": "test_distributed_v09.py",
-      "uri": "repo-file:test_distributed_v09.py@1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712",
-      "sha256": "f2f6920f8029e0058fce1544496172c76c8eb69c9844815a9345fa2b24e1f405"
+      "uri": "repo-file:test_distributed_v09.py@2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
+      "sha256": "7477e5a41ce1d27c27196c686df38ebac38d89134c518b3aeda2ebe00b558eee"
     }
   ],
   "registers": [
@@ -187,7 +187,12 @@
     {
       "test_id": "DISTRIBUTED-QA-EXACT-SUBJECT-BINDING",
       "status": "NOT_RUN",
-      "subject_sha256": "1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712"
+      "subject_sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
+    },
+    {
+      "test_id": "DISTRIBUTED-QA-MISSING-SUBJECT-FAIL-CLOSED",
+      "status": "NOT_RUN",
+      "subject_sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
     }
   ],
   "evidence": [
@@ -215,6 +220,11 @@
       "id": "distributed-qa-subject-binding-final-manifest",
       "uri": "git-commit:1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712",
       "sha256": "1a01fafe63cf26507927dcb80461c0091052d02bbee8787f609689a208de0712"
+    },
+    {
+      "id": "distributed-qa-subject-binding-fail-closed",
+      "uri": "git-commit:2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d",
+      "sha256": "2d0c17fca9c9d799b7002079ca8eab2edb79685fcc6ef993f062f413e42f105d"
     }
   ],
   "findings": [

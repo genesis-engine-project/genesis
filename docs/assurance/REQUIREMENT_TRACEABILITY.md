@@ -93,3 +93,8 @@ The attached source also contains IR-001–IR-010 (lines 14,839–14,986). They 
 
 
 | Release QA subject binding | `distributed_v09.py`, `test_distributed_v09.py` | IMPLEMENTED / CI PENDING | Require explicit QA-output-to-subject mapping and match both artifact ID and SHA-256; independent assessor identity, semantic/artistic correctness and multi-host release custody remain open |
+
+
+## Distributed release QA subject binding
+
+The release manifest requires an explicit mapping from each required QA output to a required subject artifact. It verifies both the exact artifact ID and SHA-256, records the mapping and attested values in the manifest, and rejects a missing subject without raising an unhandled exception. Disabling required QA while naming required QA outputs is a contract error. This proves subject binding, not assessor independence or artistic/semantic correctness.
