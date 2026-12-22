@@ -89,6 +89,20 @@ class BinaryArtifactStoreTests(unittest.TestCase):
             self.assertTrue(sidecar.is_file())
             self.assertEqual(list(sidecar.parent.glob(".metadata-*")), [])
 
+    def test_resolve_rejects_symlink_alias_even_when_target_is_valid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "clip.bin"
+            source.write_bytes(b"valid-content")
+            store = BinaryArtifactStore(root / "store")
+            descriptor = store.put_file(source, artifact_type="test", producer="unit-test")
+            target = store.root / descriptor["uri"]
+            alias = target.parent / "alias.bin"
+            alias.symlink_to(target)
+            forged = dict(descriptor, uri=alias.relative_to(store.root).as_posix())
+            with self.assertRaisesRegex(ValueError, "must not traverse symlinks"):
+                store.resolve(forged)
+
     def test_detects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "clip.bin"
