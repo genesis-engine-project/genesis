@@ -313,6 +313,7 @@
       "domain": "supervisor",
       "target": [
         "execution_supervisor_v01.py",
+        "process_supervisor_v01.py",
         "sandbox_execution_v01.py",
         "sandbox_worker_adapter_v01.py",
         "genesis_core_v09.py",
@@ -328,14 +329,16 @@
         "test_execution_supervisor_v01.py",
         "test_sandbox_execution_v01.py",
         "test_sandbox_worker_adapter_v01.py",
-        "test_genesis_core_v09.py"
+        "test_genesis_core_v09.py",
+        "test_process_supervisor_v01.py"
       ],
       "provenance": "docs/provenance/supervisor.md",
       "limitations": [
         "container command execution is isolated through a pinned Docker image with no network, read-only root filesystem, dropped capabilities, non-root UID, and resource limits",
         "after timeout, container termination is independently queried before cleanup; unverified termination returns UNKNOWN and never authorizes retry",
         "no durable host-level process supervisor service, multi-host lease authority, OS-level restart manager, or production container runtime has been independently deployed",
-        "isolated worker output can be published through the existing BinaryArtifactStore when configured; the store is optional and retention/GC, replication and real-daemon acceptance remain open"
+        "isolated worker output can be published through the existing BinaryArtifactStore when configured; the store is optional and retention/GC, replication and real-daemon acceptance remain open",
+        "local host process lifecycle adapter now launches/waits and classifies killed children as UNKNOWN without retry; it cannot reattach/reap after supervisor restart, has no authenticated external checkpoint, and does not provide multi-host or production supervision"
       ],
       "source_evidence_ids": [
         "SRC-SUPERVISOR-AGRYP-001",
