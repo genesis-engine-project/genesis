@@ -59,7 +59,9 @@ class IntegrityModelTests(unittest.TestCase):
             self.start, end, {"resource_limit": 5}
         )], initial_state=self.start, final_state=end)
         self.assertEqual(result.integrity, Finding.VIOLATED)
-        self.assertEqual(result.identity, Finding.VIOLATED)
+        # Integrity violation does not automatically decide identity: the
+        # explicit identity rule still sees the same system_id in this trace.
+        self.assertEqual(result.identity, Finding.CONFIRMED_WITHIN_BOUNDS)
         self.assertEqual(result.continuity, Finding.CONFIRMED_WITHIN_BOUNDS)
 
     def test_incomplete_observation_is_not_accepted(self):
