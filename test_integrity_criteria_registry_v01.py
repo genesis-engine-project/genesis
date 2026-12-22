@@ -37,6 +37,14 @@ class CriteriaRegistryTests(unittest.TestCase):
             self.assertEqual(loaded.entries[0]["entry_hash"], first["entry_hash"])
             self.assertEqual(loaded.entries[1]["entry_hash"], second["entry_hash"])
 
+    def test_external_checkpoint_binds_registry_head(self):
+        registry = CriteriaRegistry()
+        entry = registry.append(criteria())
+        self.assertEqual(registry.verify(expected_head_sha256=entry["entry_hash"])["status"], "PASS")
+        mismatch = registry.verify(expected_head_sha256="f" * 64)
+        self.assertEqual(mismatch["status"], "FAIL")
+        self.assertEqual(mismatch["reason"], "external_checkpoint_mismatch")
+
     def test_same_version_cannot_be_redefined(self):
         registry = CriteriaRegistry()
         registry.append(criteria())
