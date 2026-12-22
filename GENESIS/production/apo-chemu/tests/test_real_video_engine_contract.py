@@ -1,7 +1,9 @@
 """Regression tests for fail-fast episode contract validation."""
 import importlib.util
 import json
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "real_video_engine.py"
@@ -43,6 +45,24 @@ class EpisodeContractPreflightTests(unittest.TestCase):
         payload["dubs"][0]["file"] = "../../outside.wav"
         with self.assertRaisesRegex(ValueError, "inside production root"):
             ENGINE.validate_contract(payload)
+
+
+    def test_audio_symlink_cannot_escape_production_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "production"
+            outside = Path(tmp) / "outside.wav"
+            (root / "assets" / "audio").mkdir(parents=True)
+            outside.write_bytes(b"outside")
+            link = root / "assets" / "audio" / "linked.wav"
+            try:
+                link.symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            payload = json.loads(json.dumps(self.valid))
+            payload["dubs"][0]["file"] = "assets/audio/linked.wav"
+            with patch.object(ENGINE, "APO", root):
+                with self.assertRaisesRegex(ValueError, "resolves outside production root"):
+                    ENGINE.validate_contract(payload)
 
 
 if __name__ == "__main__":
