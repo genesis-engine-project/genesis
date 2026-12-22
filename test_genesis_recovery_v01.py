@@ -183,6 +183,20 @@ class GenesisRecoveryV01Tests(unittest.TestCase):
         self.assertEqual(recovery["status"], "FAIL")
         self.assertIn("symlink", recovery["reason"])
 
+    def test_symlink_evidence_bundle_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            journal = root / "events.jsonl"
+            journal.write_text("", encoding="utf-8")
+            actual = root / "actual.bundle"
+            actual.mkdir()
+            (actual / "run_manifest.json").write_text("{}", encoding="utf-8")
+            (root / "events.bundle").symlink_to(actual, target_is_directory=True)
+            recovery = recover_genesis_run(journal, root / "artifacts")
+        self.assertEqual(recovery["status"], "FAIL")
+        self.assertIn("symlink", recovery["reason"])
+        self.assertFalse(recovery["resume_allowed"])
+
     def test_tampered_journal_fails_before_recovery(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
