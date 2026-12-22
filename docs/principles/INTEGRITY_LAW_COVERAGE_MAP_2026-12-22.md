@@ -81,3 +81,10 @@ A review of the workflow found a real coverage asymmetry: normative law/coverage
 A regression test in `test_integrity_law_document.py` now checks both trigger filters and the document-test command. This closes a configuration-drift gap; it does not establish that the hosted runner is currently healthy or that the exact-head run has passed.
 
 **Verification status remains UNVERIFIED** until an exact-HEAD Actions run exposes completed steps and test results.
+
+
+## Continuity-only predicate correction — 2026-12-23
+
+Review of the executable evaluator found that conditions classified as `continuity_only` were being skipped in the transition loop and therefore never evaluated. They are now evaluated on each observed transition and recorded in separate `failed_continuity_conditions` / `unknown_continuity_conditions` evidence fields. Their failure cannot contaminate the Integrity status. A transition outside the declared model marks Continuity NOT ESTABLISHED when that scope is not covered.
+
+Regression tests cover both a known continuity-only failure with Integrity still CONFIRMED and an unknown continuity-only predicate with Integrity still CONFIRMED. The separate endpoint continuity rule remains in force. This closes a specific implementation gap; it does not prove completeness of the GENESIS lineage criterion.
