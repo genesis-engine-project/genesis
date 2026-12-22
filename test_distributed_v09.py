@@ -365,8 +365,9 @@ class DistributedQueueLeaseTests(unittest.TestCase):
     def test_release_requires_explicit_qa_for_named_critical_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
-            store.seed_artifacts({"video": {"uri": "file:///video.mp4", "sha256": "b" * 64}})
+            store.seed_artifacts({"video": {"schema": "GENESIS-BINARY-ARTIFACT-1", "uri": "file:///video.mp4", "sha256": "b" * 64, "artifact_id": "b" * 64}})
             video = store.get_value("video")
+            subject_id = video["value"]["artifact_id"]
             missing = store.build_release_manifest(
                 "qa-missing", ["video", "video_qa"],
                 required_qa_outputs=["video_qa"], qa_subjects={"video_qa": "video"},
@@ -376,7 +377,7 @@ class DistributedQueueLeaseTests(unittest.TestCase):
                                 for item in missing["failures"]))
 
             store.seed_artifacts({"video_qa": {"status": "FAIL", "reason": "black frames",
-                                               "artifact_id": video["artifact_id"],
+                                               "artifact_id": subject_id,
                                                "artifact_sha256": "b" * 64}})
             failed = store.build_release_manifest(
                 "qa-failed", ["video", "video_qa"],
@@ -385,7 +386,7 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             self.assertEqual(failed["status"], "REJECTED")
 
             store.seed_artifacts({"video_qa": {"status": "PASS", "checks": ["decode", "duration"],
-                                               "artifact_id": video["artifact_id"],
+                                               "artifact_id": subject_id,
                                                "artifact_sha256": "b" * 64}})
             passed = store.build_release_manifest(
                 "qa-passed", ["video", "video_qa"],
@@ -396,10 +397,10 @@ class DistributedQueueLeaseTests(unittest.TestCase):
     def test_release_qa_attestation_must_bind_exact_subject_artifact(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
-            store.seed_artifacts({"video": {"sha256": "b" * 64}})
+            store.seed_artifacts({"video": {"schema": "GENESIS-BINARY-ARTIFACT-1", "sha256": "b" * 64, "artifact_id": "b" * 64}})
             video = store.get_value("video")
             store.seed_artifacts({"visual_qa": {
-                "status": "PASS", "artifact_id": video["artifact_id"],
+                "status": "PASS", "artifact_id": video["value"]["artifact_id"],
                 "artifact_sha256": "a" * 64,
             }})
             rejected = store.build_release_manifest(
@@ -436,7 +437,7 @@ class DistributedQueueLeaseTests(unittest.TestCase):
     def test_release_qa_requires_explicit_subject_binding(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
-            store.seed_artifacts({"video": {"sha256": "b" * 64}})
+            store.seed_artifacts({"video": {"schema": "GENESIS-BINARY-ARTIFACT-1", "sha256": "b" * 64, "artifact_id": "b" * 64}})
             video = store.get_value("video")
             store.seed_artifacts({"visual_qa": {"status": "PASS",
                                                 "artifact_id": video["artifact_id"],
@@ -535,20 +536,21 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
             state = store.await_terminal(timeout=120)
             self.assertEqual(state["final"], "ACCEPTED", state)
 
-            video_record = store.get_value("video")["value"]
+            video_envelope = store.get_value("video")
+            video_record = video_envelope["value"]
             qa_record = store.get_value("visual_qa")["value"]
             self.assertEqual(qa_record["status"], "PASS", qa_record)
             self.assertEqual(qa_record["artifact_sha256"], video_record["sha256"])
-            self.assertEqual(qa_record["artifact_id"], video_record["value"]["artifact_id"])
+            self.assertEqual(qa_record["artifact_id"], video_record["artifact_id"])
             self.assertEqual(len(events_of(store, "TASK_COMPLETED")), 2)
 
             manifest = store.build_release_manifest("visual-release", ["video", "visual_qa"], required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"})
             self.assertEqual(manifest["status"], "RELEASED", manifest)
             self.assertEqual(manifest["qa"], {"visual_qa": "PASS"})
             self.assertEqual(manifest["qa_subjects"]["visual_qa"]["subject_output"], "video")
-            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["artifact_id"], video_record["value"]["artifact_id"])
-            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["record_id"], video_record["artifact_id"])
-            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["sha256"], video_record["value"]["sha256"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["artifact_id"], video_record["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["record_id"], video_envelope["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["sha256"], video_record["sha256"])
             journal = store.journal()
             self.assertIn("RELEASE_DECISION", {e["event"] for e in journal})
 
