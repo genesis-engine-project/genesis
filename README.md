@@ -197,6 +197,7 @@ The agreed system-wide architecture and its implementation evidence are maintain
 - [Canonical migration plan v1.0 from the attached source file](docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md)
 - [Agreement implementation matrix](docs/migration/AGREEMENT_IMPLEMENTATION_MATRIX.md)
 - [Account atlas](docs/migration/ACCOUNT_ATLAS.md)
+- [Durable 2026-12-22 source audit snapshot](docs/migration/source-audit/2026-12-22/README.md)
 - [Source baseline](docs/migration/SOURCE_BASELINE.md)
 - [Capability registry](docs/architecture/CAPABILITY_REGISTRY.json)
 - [Lineage](docs/architecture/GENESIS_LINEAGE.md)
