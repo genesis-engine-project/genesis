@@ -663,7 +663,7 @@ class DistributedStore:
                 or not set(subject_map.values()).issubset(set(required_outputs))):
             raise ValueError("qa_subjects must map every required QA output to a required subject output")
         failures = list(self.verify_integrity(names=required_outputs))
-        outputs, qa = {}, {}
+        outputs, qa, qa_subject_bindings = {}, {}, {}
         latest = self.latest_artifacts()
         for name in required_outputs:
             if name not in latest:
@@ -698,6 +698,13 @@ class DistributedStore:
                     failures.append(f"required qa subject artifact id mismatch for {name}")
                 if attested_sha != expected_subject_sha:
                     failures.append(f"required qa subject digest mismatch for {name}")
+                qa_subject_bindings[name] = {
+                    "subject_output": subject_map[name],
+                    "artifact_id": subject_record.get("artifact_id"),
+                    "sha256": expected_subject_sha,
+                    "attested_artifact_id": attested_id,
+                    "attested_sha256": attested_sha,
+                }
             elif require_qa_pass and name in qa and qa[name] != "PASS":
                 failures.append(f"qa verdict for {name}: {qa[name]}")
         status = "RELEASED" if not failures else "REJECTED"
@@ -707,6 +714,7 @@ class DistributedStore:
             "status": status,
             "outputs": outputs,
             "qa": qa,
+            "qa_subjects": qa_subject_bindings,
             "failures": failures,
             "built_at": time(),
         }

@@ -455,6 +455,9 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
             manifest = store.build_release_manifest("visual-release", ["video", "visual_qa"], required_qa_outputs=["visual_qa"], qa_subjects={"visual_qa": "video"})
             self.assertEqual(manifest["status"], "RELEASED", manifest)
             self.assertEqual(manifest["qa"], {"visual_qa": "PASS"})
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["subject_output"], "video")
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["artifact_id"], video_record["artifact_id"])
+            self.assertEqual(manifest["qa_subjects"]["visual_qa"]["sha256"], video_record["value"]["sha256"])
             journal = store.journal()
             self.assertIn("RELEASE_DECISION", {e["event"] for e in journal})
 
