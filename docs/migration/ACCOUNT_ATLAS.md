@@ -32,7 +32,7 @@ The complete 92-name list, default branch, HEAD SHA, last-push date, size and pr
 
 - Repository count: `PASS` — 92 listed by GitHub API.
 - Captured source dimensions: `PASS` for all 92 — 918 branches, 448 tags, 394 releases, 1,428 workflows, 920 recent run records and 22,957 tree entries; 0 truncated trees.
-- Durable evidence: `docs/migration/source-audit/2026-12-22/` contains the exact repository ledger and tree manifest (compressed JSONL) plus checksums. Final refresh: run `51151928255`, snapshot commit `0eb7e9090d910da8d46cbf452153d3ca5327c304416f3a6153a6359f6294687e`.
+- Durable evidence: `docs/migration/source-audit/2026-12-22/` contains the exact repository ledger and tree manifest (compressed JSONL) plus checksums. Final refresh: run `51151928255`; snapshot folder head after checksum correction `c3f764e46c55666f1dee1a5e9d6a4445e80c66f8a68f49cbe1b69c848901ad41`.
 - Default branch HEADs: `PARTIAL` — recorded in SOURCE_BASELINE; a read-only refresh audit tool now captures current HEADs and tree SHAs.
 - Branches, tags, releases, workflows and recent Actions runs: audit tool implemented; first execution is in progress (workflow run 51149783681).
 - Full commit history and historical trees across all commits: `NOT_RUN`.
