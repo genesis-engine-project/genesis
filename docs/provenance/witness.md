@@ -50,3 +50,6 @@ Regression coverage: `test_independent_witness_v01.py` exercises artifact substi
 ## Bounded visual evidence parsing
 
 `visual_qa_v09.parse_ppm` bounds input bytes and pixel geometry, handles LF/CRLF header separators, and requires the exact RGB payload length. Sampling parameters reject booleans, non-finite rates and invalid frame counts before invoking FFmpeg. Frame luminance statistics use streaming moments rather than allocating a Python float per pixel. This is a resource-safety improvement, not semantic or aesthetic QA.
+
+
+- The visual QA verifier hashes a private byte-for-byte snapshot and runs ffprobe/ffmpeg against that same snapshot. A source path replaced during verification cannot make the report hash one file while decoding another. A regression test mutates the original path between structural inspection and frame extraction and confirms the snapshot remains stable.
