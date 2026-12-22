@@ -61,8 +61,8 @@ def register_isolated_worker(
     UNKNOWN/FAIL/BLOCKED execution raises NonRetryableWorkerError so runtime_v06
     stops retrying after one attempt.
     """
-    if not callable(getattr(registry, "register", None)) or not callable(getattr(registry, "get", None)):
-        raise TypeError("registry must implement WorkerRegistry.register/get")
+    if not callable(getattr(registry, "register_if_absent", None)) or not callable(getattr(registry, "get", None)):
+        raise TypeError("registry must implement atomic WorkerRegistry.register_if_absent/get")
     if registry.get(capability) is not None:
         raise ValueError(f"refusing to overwrite existing worker capability: {capability}")
     if not callable(workspace_builder) or not callable(command_builder):
@@ -163,4 +163,7 @@ def register_isolated_worker(
         }
 
     worker.cacheable = False  # output_dir is external file state; do not cache a stale path manifest
-    registry.register(capability, worker, version=effective_version)
+    if registry.register_if_absent(capability, worker, version=effective_version) is not True:
+        raise ValueError(f"worker capability was claimed concurrently: {capability}")
+    if registry.get(capability) is not worker:
+        raise RuntimeError("registry did not retain the isolated worker callable")
