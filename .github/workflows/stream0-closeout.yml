@@ -40,5 +40,3 @@ jobs:
         run: python -m py_compile tools/stream0_closeout_status.py test_stream0_closeout_status.py
       - name: Run closeout fail-closed regression tests
         run: python -m unittest -v test_stream0_closeout_status
-      - name: Emit current closeout state (non-zero while gates remain open)
-        run: python tools/stream0_closeout_status.py
