@@ -1,0 +1,43 @@
+"""Mutation tests for the full 1,585-item source and work-package registry."""
+import copy, json, tempfile, unittest
+from pathlib import Path
+from validate_full_cycle_registry import CatalogueError, validate
+
+HERE=Path(__file__).resolve().parent
+SOURCE=HERE/"SOURCE_ITEMS_001_1585.md"
+REGISTRY=HERE/"full_cycle_registry_1585.json"
+
+class FullCycleRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.source=Path(self.tmp.name)/"source.md"
+        self.registry=Path(self.tmp.name)/"registry.json"
+        self.source.write_bytes(SOURCE.read_bytes())
+        self.data=json.loads(REGISTRY.read_text(encoding="utf-8"))
+    def tearDown(self): self.tmp.cleanup()
+    def write(self,data=None):
+        self.registry.write_text(json.dumps(data or self.data,ensure_ascii=False),encoding="utf-8")
+    def test_full_source_and_parallel_work_packages_pass(self):
+        self.write(); result=validate(self.source,self.registry)
+        self.assertEqual((result["source_items"],result["stages"],result["cross_cutting_systems"],result["work_packages"]),(1585,71,25,17))
+    def test_missing_source_item_fails(self):
+        text=self.source.read_text(encoding="utf-8").replace("1585. Production Reporting","")
+        self.source.write_text(text,encoding="utf-8"); self.write()
+        with self.assertRaises(CatalogueError): validate(self.source,self.registry)
+    def test_title_drift_fails(self):
+        d=copy.deepcopy(self.data); d["item_registry"][0][1]="Invented title"; self.write(d)
+        with self.assertRaisesRegex(CatalogueError,"title differs"): validate(self.source,self.registry)
+    def test_stage_gap_fails(self):
+        d=copy.deepcopy(self.data); d["stage_ranges"][0]["last"]=29; self.write(d)
+        with self.assertRaises(CatalogueError): validate(self.source,self.registry)
+    def test_stage_double_ownership_fails(self):
+        d=copy.deepcopy(self.data); d["work_packages"][1]["stages"].append(1); self.write(d)
+        with self.assertRaises(CatalogueError): validate(self.source,self.registry)
+    def test_cross_cutting_owner_is_mandatory(self):
+        d=copy.deepcopy(self.data); d["work_packages"]=[p for p in d["work_packages"] if p["id"]!="WP17"]; self.write(d)
+        with self.assertRaisesRegex(CatalogueError,"WP17"): validate(self.source,self.registry)
+    def test_registry_item_omission_fails(self):
+        d=copy.deepcopy(self.data); d["item_registry"].pop(); self.write(d)
+        with self.assertRaises(CatalogueError): validate(self.source,self.registry)
+
+if __name__=="__main__": unittest.main()

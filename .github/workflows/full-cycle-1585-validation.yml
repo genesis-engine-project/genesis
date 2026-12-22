@@ -1,0 +1,35 @@
+name: GENESIS full production cycle — 1,585 item integrity
+
+on:
+  pull_request:
+    paths:
+      - "GENESIS/production/full-cycle-1585/**"
+      - ".github/workflows/full-cycle-1585-validation.yml"
+  push:
+    branches: [main, agent/implement-agreements-wave-1]
+    paths:
+      - "GENESIS/production/full-cycle-1585/**"
+      - ".github/workflows/full-cycle-1585-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-cycle-1585-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  catalogue-and-orchestration-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Validate source, stage boundaries, work-package ownership and cross-cutting systems
+        run: python3 GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py
+      - name: Run adversarial mutation tests
+        working-directory: GENESIS/production/full-cycle-1585
+        run: python3 -m unittest -v test_validate_full_cycle_registry.py
