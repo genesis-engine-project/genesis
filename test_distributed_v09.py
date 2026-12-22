@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from datetime import datetime, timezone
 import unittest
 from pathlib import Path
 
@@ -125,21 +126,40 @@ class DistributedQueueLeaseTests(unittest.TestCase):
             owners = {e["fields"]["owner"] for e in events_of(store, "TASK_CLAIMED")}
             self.assertTrue(len(owners) >= 1)
 
-    def test_expired_lease_is_taken_over(self):
+    def test_expired_lease_requires_independent_not_executed_proof(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
             store.enqueue_plan(plan_for(
                 [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "lease",
             ))
-            ghost = store.claim("ghost", ttl_seconds=0.3)
-            self.assertIsNotNone(ghost)
-            self.assertFalse(ghost["takeover"])
+            first = store.claim("ghost", ttl_seconds=0.3)
+            self.assertIsNotNone(first)
             import time as time_module
             time_module.sleep(0.6)
+
+            blocked = store.run_state()
+            self.assertEqual(blocked["final"], "BLOCKED", blocked)
+            self.assertEqual(blocked["supervision_required"], ["solo"])
+            self.assertIsNone(store.claim("w2", ttl_seconds=30))
+
+            observed_at = datetime.now(timezone.utc)
+            observation = {
+                "execution_id": "solo:1", "worker_id": "ghost", "attempt": 1,
+                "outcome": "NOT_EXECUTED", "observer_id": "independent-witness",
+                "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+                "evidence_sha256": "a" * 64,
+            }
+            authorized = store.authorize_failover(
+                "solo", observation, policy={"allow_retry": True},
+                evidence_verifier=lambda _: True, now=observed_at,
+            )
+            self.assertEqual(authorized["status"], "PASS", authorized)
+            self.assertEqual(authorized["queue_status"], "QUEUED")
             second = store.claim("w2", ttl_seconds=30)
             self.assertIsNotNone(second)
             self.assertEqual(second["task_id"], "solo")
-            self.assertTrue(second["takeover"])
+            self.assertEqual(second["attempt"], 2)
+            self.assertFalse(second["takeover"])
             self.assertTrue(store.complete("solo", "w2", {"x1": {"kind": "layout"}}))
             self.assertFalse(store.complete("solo", "ghost", {"x1": {}}))
             self.assertEqual(
@@ -147,6 +167,33 @@ class DistributedQueueLeaseTests(unittest.TestCase):
                 ["fields"]["owner"], "ghost",
             )
             self.assertEqual(store.run_state()["final"], "ACCEPTED")
+            self.assertEqual(len(events_of(store, "TASK_FAILOVER_AUTHORIZED")), 1)
+
+    def test_expired_lease_without_or_with_unknown_outcome_never_requeues(self):
+        for outcome in (None, "UNKNOWN", "EXECUTED"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as tmp:
+                store = DistributedStore(tmp)
+                store.enqueue_plan(plan_for(
+                    [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "lease",
+                ))
+                first = store.claim("ghost", ttl_seconds=0.2)
+                self.assertIsNotNone(first)
+                import time as time_module
+                time_module.sleep(0.3)
+                observed_at = datetime.now(timezone.utc)
+                observation = None if outcome is None else {
+                    "execution_id": "solo:1", "worker_id": "ghost", "attempt": 1,
+                    "outcome": outcome, "observer_id": "independent-witness",
+                    "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+                    "evidence_sha256": "b" * 64,
+                }
+                result = store.authorize_failover(
+                    "solo", observation, policy={"allow_retry": True},
+                    evidence_verifier=lambda _: True, now=observed_at,
+                )
+                self.assertNotEqual(result.get("decision"), "RETRY_ALLOWED", result)
+                self.assertIsNone(store.claim("w2", ttl_seconds=30))
+                self.assertEqual(store.run_state()["final"], "BLOCKED")
 
     def test_foreign_and_stale_completions_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

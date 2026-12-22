@@ -67,7 +67,7 @@
 - `execution_supervisor_v01.py`: retry only after lease expiry and independent NOT_EXECUTED evidence bound to exact worker/execution/attempt.
 - Regression suites: `test_decree_verification_v01.py`, `test_state_reconstruction_v01.py`, `test_execution_supervisor_v01.py`; wired into `genesis-v05-watch`.
 
-These are foundational contracts, not proof of full runtime/process integration. Gate D remains PARTIAL until the mechanisms are connected to the live runtime, journal and worker lifecycle and pass controlled fault/recovery acceptance.
+The supervisor contract is now connected to the distributed queue: lease expiry alone cannot transfer a task; stale RUNNING tasks are BLOCKED until `authorize_failover()` validates an independent NOT_EXECUTED observation bound to the exact execution, worker and attempt. The persisted retry budget remains authoritative. This closes the unsafe automatic-takeover path, but Gate D remains PARTIAL until process-level supervision, independent checkpoint custody and controlled fault/recovery acceptance are demonstrated.
 
 ## Required artifact checklist
 
