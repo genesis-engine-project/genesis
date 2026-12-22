@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 import subprocess
 from typing import Any, Callable, Mapping
@@ -110,6 +111,13 @@ def verify_media_file(
     This is technical verification only. It does not assess story, semantics,
     aesthetics, rights, loudness policy or production authorization.
     """
+    if (not isinstance(require_audio, bool)
+            or not isinstance(min_duration, (int, float))
+            or isinstance(min_duration, bool)
+            or not math.isfinite(min_duration)
+            or min_duration < 0
+            or not isinstance(ffprobe, str) or not ffprobe.strip()):
+        return {"status": "FAIL", "reason": "media_verification_policy_invalid"}
     try:
         target = Path(path).resolve(strict=True)
         if allowed_root is not None:
@@ -118,7 +126,11 @@ def verify_media_file(
                 return {"status": "FAIL", "reason": "media_path_outside_sandbox_root"}
         if not target.is_file() or target.stat().st_size <= 0:
             return {"status": "FAIL", "reason": "media_file_missing_or_empty"}
-        actual_sha256 = hashlib.sha256(target.read_bytes()).hexdigest()
+        hasher = hashlib.sha256()
+        with target.open("rb") as media_stream:
+            for chunk in iter(lambda: media_stream.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        actual_sha256 = hasher.hexdigest()
         if not isinstance(expected_sha256, str) or actual_sha256 != expected_sha256:
             return {"status": "FAIL", "reason": "final_media_sha256_mismatch"}
         completed = subprocess.run(
@@ -147,6 +159,8 @@ def verify_media_file(
             duration = float(media_format.get("duration"))
         except (TypeError, ValueError):
             return {"status": "FAIL", "reason": "final_master_duration_unavailable"}
+        if not math.isfinite(duration) or duration <= 0:
+            return {"status": "FAIL", "reason": "final_master_duration_invalid"}
         if duration < min_duration:
             return {"status": "FAIL", "reason": "final_master_duration_below_minimum"}
         return {
