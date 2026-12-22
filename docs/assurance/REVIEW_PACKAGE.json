@@ -46,33 +46,33 @@
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
-      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
       "sha256": "d4e4542670b4d7129e54550954904d3e9a5891f331873bc8fd45b4b1cbe311f4"
     },
     {
       "id": "CORE_MANIFEST.md",
-      "uri": "repo-file:docs/architecture/CORE_MANIFEST.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
-      "sha256": "bd4eaffd4b337f712418f88fa45cd076f73fc2d4f06ec4f3a9595d3c13cec8e2"
+      "uri": "repo-file:docs/architecture/CORE_MANIFEST.md@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "baa030a1f75809cba4d72fc299a4aecb0e426ea60f5f1a0064fb42d430405c5b"
     },
     {
       "id": "DEPENDENCY_GRAPH.md",
-      "uri": "repo-file:docs/architecture/DEPENDENCY_GRAPH.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
-      "sha256": "2a7a0fd76ccdebe0f9e04ece4c1e8f4657f8dac94005feb49d80a5f38366cbe1"
+      "uri": "repo-file:docs/architecture/DEPENDENCY_GRAPH.md@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "886da298b3f6ff43a0d016961fef784fe07db137ea53e137c5a37f58b1772f3d"
     },
     {
       "id": "CAPABILITY_REGISTRY.json",
-      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
-      "sha256": "3d265682c027dfe78443b8c3f599bec0bc7898618b12a1cbd5e0b8dc01061e5b"
+      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "d58fda0d05ca586ae84bc9531b954370f892f8a4c29471ec53991aa8aaf8b5e6"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
-      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
-      "sha256": "ec52f19804c4ce578fe11fec0dc6d5f6fe6d1b77573cbc7384f1c960bc18ef4c"
+      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "676e97fc5df2834fa023df95df2eaa2dbfec078f2090f96aa48b9978c3fb978b"
     },
     {
       "id": "supervisor.md",
-      "uri": "repo-file:docs/provenance/supervisor.md@d68fb11ffa46b5aebbfc9ea6b0aa6203755949b98659f269c19890dd77b474e5",
-      "sha256": "fa2854ef73fb19b57a6eeba415c883d84ef8ead54626a45017444be071d0a3aa"
+      "uri": "repo-file:docs/provenance/supervisor.md@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "b8e12531a435de29360187c46d9c9c8fce6ad884426db67fba09d0017f4735f8"
     },
     {
       "id": "distributed_v09.py",
@@ -116,18 +116,38 @@
     },
     {
       "id": "GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
       "sha256": "21b72266f0ec452be7b47fc27219ba1eaeb7a92dc2554cbdc1d1952eb327dcbf"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
       "sha256": "f1f63a340b40c94295979c4a4ef9eb8b882f3e2663faa7e0cf2ee7d3bae9b6b2"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py",
-      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
       "sha256": "b0da135538e18d12cce734c750ae65cd3fdffd24ff85090a921781d82a8233fd"
+    },
+    {
+      "id": "full_cycle_registry_1585.json",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "21b72266f0ec452be7b47fc27219ba1eaeb7a92dc2554cbdc1d1952eb327dcbf"
+    },
+    {
+      "id": "validate_full_cycle_registry.py",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/validate_full_cycle_registry.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "f1f63a340b40c94295979c4a4ef9eb8b882f3e2663faa7e0cf2ee7d3bae9b6b2"
+    },
+    {
+      "id": "test_validate_full_cycle_registry.py",
+      "uri": "repo-file:GENESIS/production/full-cycle-1585/test_validate_full_cycle_registry.py@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "b0da135538e18d12cce734c750ae65cd3fdffd24ff85090a921781d82a8233fd"
+    },
+    {
+      "id": "full-cycle-1585-validation.yml",
+      "uri": "repo-file:.github/workflows/full-cycle-1585-validation.yml@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "553a8e7dbc6ad246545753dc44f624fa09455b9fc3df7cd1f370f72a15b03eb4"
     }
   ],
   "registers": [
@@ -168,8 +188,8 @@
     },
     {
       "id": "THREAT_MODEL.md",
-      "uri": "repo-file:docs/security/THREAT_MODEL.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
-      "sha256": "da8328814848f7b992285e7da02571411343137c97b3718841ee215b5db8303b"
+      "uri": "repo-file:docs/security/THREAT_MODEL.md@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "b93c711fffb01c43114c7fa6b8a867fca5ddb71b34bf73ff9e647eb284152490"
     },
     {
       "id": "test_review_package_manifest.py",
@@ -177,14 +197,9 @@
       "sha256": "5e4d2847fda910ce21ddfaf4b589ef7ff3130af1b81438d7117ad520a3ee65c7"
     },
     {
-      "id": "REQUIREMENT_TRACEABILITY.md",
-      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@1e34cd3b2770fc396743e48310a0c723e81189ceaad65657663dabcaf5f36164",
-      "sha256": "ec52f19804c4ce578fe11fec0dc6d5f6fe6d1b77573cbc7384f1c960bc18ef4c"
-    },
-    {
       "id": "KNOWN_LIMITATIONS.md",
-      "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@1e34cd3b2770fc396743e48310a0c723e81189ceaad65657663dabcaf5f36164",
-      "sha256": "c2658035ae164e075ab06335bedad4b6e96531a5dcf81ee9f9f45cf85f587693"
+      "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@eeea69edfdc6ad48ebdcf7344712461c695b319ac20e94fbc2caa0d7766461b7",
+      "sha256": "60ed82fb757d368f43a5125a0c20fff93adea8e8371bfa424bc349991a2a6193"
     }
   ],
   "tests": [
@@ -253,6 +268,12 @@
       "test_id": "FAIL-CLOSED-CONTAINER-SANDBOX-CLEANUP-AND-TIMEOUT",
       "status": "NOT_RUN",
       "subject_sha256": "cec172c18124b8ec90265e9b0d27760acf8a5491f79b893a7b346a20ab108cbc"
+    },
+    {
+      "test_id": "FULL-CYCLE-1585-CATALOGUE-WP17-VALIDATION",
+      "status": "PASS",
+      "subject_sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
+      "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51179462302"
     }
   ],
   "evidence": [
@@ -298,6 +319,11 @@
     },
     {
       "id": "full-cycle-1585-validation",
+      "uri": "git-commit:26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
+      "sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240"
+    },
+    {
+      "id": "full-cycle-1585-validation-run",
       "uri": "git-commit:26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240",
       "sha256": "26a2ce0e172f932f1f2e7e68637250efea8775bb23f36bcc705cbd9f83df1240"
     }
