@@ -16,6 +16,8 @@ jobs:
           python-version: "3.12"
       - name: Тесты v0.5
         run: python3 test_v05.py
+      - name: Канонические контракты GENESIS v0.1
+        run: python3 -m unittest -v test_genesis_contracts_v01
       - name: Тесты адаптивного пространства операций v0.6
         run: python3 test_v06.py
       - name: Тесты процессной онтологии и DAG v0.6
