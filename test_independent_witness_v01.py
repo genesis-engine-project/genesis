@@ -9,7 +9,35 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from independent_witness_v01 import VERIFIER_ID, _evidence_binds_artifact
+from independent_witness_v01 import (SCHEMA_VERSION, VERIFIER_ID, _digest,\n                                     _evidence_binds_artifact, verify_event_chain)
+
+
+class EventChainSchemaBoundaryTests(unittest.TestCase):
+    def make_event(self):
+        body = {
+            "schema": "genesis.event", "schema_version": SCHEMA_VERSION,
+            "event_id": "run-1:0", "run_id": "run-1", "sequence": 0,
+            "kind": "RUN_STARTED", "actor": "runtime",
+            "occurred_at": "2026-12-22T12:00:00Z", "payload": {},
+            "previous_event_hash": None,
+        }
+        return {**body, "event_hash": _digest(body)}
+
+    def test_event_with_unhashed_extension_field_is_rejected(self):
+        event = self.make_event()
+        event["admin_override"] = True
+        result = verify_event_chain([event])
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "event_field_set_mismatch")
+
+    def test_event_with_empty_actor_is_rejected(self):
+        event = self.make_event()
+        event["actor"] = ""
+        body = {key: value for key, value in event.items() if key != "event_hash"}
+        event["event_hash"] = _digest(body)
+        result = verify_event_chain([event])
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["reason"], "event_required_field_invalid")
 
 
 class ExactArtifactWitnessBindingTests(unittest.TestCase):
