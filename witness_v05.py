@@ -112,7 +112,7 @@ class WitnessV05:
     # ---- сведение: происхождение сохранено?
     def verify_reconciliation(self, merged: dict, carrier: dict, account: dict,
                               provenance: dict) -> dict:
-        """Проверяет результат слияния собственной реализацией; код reconcile не импортируется."""
+        """Independently recompute reconciliation, conflicts and source-journal binding."""
         def canonical_bytes(value):
             return json.dumps(value, ensure_ascii=False, sort_keys=True,
                               separators=(",", ":"), allow_nan=False).encode("utf-8")
@@ -166,9 +166,16 @@ class WitnessV05:
             }
         except (KeyError, TypeError, ValueError):
             checks = {"input_structure_valid": False}
-        return {"schema": "GENESIS-RECONCILE-WITNESS-0.1",
-                "independent_method": "witness-local-canonical-json-sha256-and-merge-recomputation",
-                **checks, "all_pass": bool(checks) and all(checks.values())}
+        all_pass = bool(checks) and all(checks.values())
+        verdict = CONFIRMED if all_pass else INVALID
+        return {
+            "schema": "GENESIS-RECONCILE-WITNESS-0.1",
+            "independent_method": "witness-local-canonical-json-sha256-and-merge-recomputation",
+            "verdict": verdict,
+            "checks": {**checks, "all_pass": all_pass},
+            **checks,
+            "all_pass": all_pass,
+        }
 
     # ---- сводный вердикт одного такта 𝔊
     def witness_round(self, compiler, delta_O: dict, delta_C: dict, cases: list,
