@@ -38,3 +38,10 @@
 - `lex-domus` ledger blob `a9a106f7e168f91257ca6f2dab790155159f8aaa` uses SHA-256 over data only; sequence/time/type/note/source metadata are not hashed, so metadata mutation is not detected by the chain.
 - Decision: Factum is monitoring only; Lex-Domus is a claim-FSM candidate after full-record hashing; neither is admitted as release Witness.
 - Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-WITNESS-FACTUM-001`, `#SRC-ORCH-POLYMATH-MULTIAGENT-001`, `#SRC-EVIDENCE-LEX-DOMUS-001`.
+
+
+## Exact artifact identity in final-release Witness
+
+`independent_witness_v01.py` now indexes PASS attestations by `artifact_id`, not only by content digest. Final release verification requires each manifest artifact to have one unique PASS evidence record binding the exact artifact ID, `artifact-integrity:<artifact_id>` claim, SHA-256, producer/verifier separation and the expected evidence identifier recomputed from run ID + artifact ID + digest + verifier ID. A matching digest from a different artifact identity is rejected. Input containers and manifest artifact references are validated before use.
+
+Regression coverage: `test_independent_witness_v01.py` exercises artifact substitution, digest/claim mutation, self-verification and missing identity fields. This is still an in-process verifier; it does not create independent host custody or an external checkpoint service.
