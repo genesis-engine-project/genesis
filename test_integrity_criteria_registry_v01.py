@@ -53,9 +53,9 @@ class CriteriaRegistryTests(unittest.TestCase):
         forged = list(registry.entries)
         forged_entry = dict(forged[1])
         forged_criteria = dict(forged_entry["criteria"])
-        forged_criteria["version"] = "1.0.0"
+        forged_criteria["version"] = "1.0.1"
         forged_entry["criteria"] = forged_criteria
-        forged_entry["version"] = "1.0.0"
+        forged_entry["version"] = "1.0.1"
         forged_entry["criteria_sha256"] = digest(forged_criteria)
         body = {key: value for key, value in forged_entry.items() if key != "entry_hash"}
         forged_entry["entry_hash"] = digest(body)
