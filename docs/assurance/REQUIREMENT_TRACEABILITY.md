@@ -51,3 +51,34 @@ The attachment is 1,030,566 bytes; repository-root `REPO.txt` is a different 554
 | CE-MCR-005 — Semantic Compliance Failure | `CE_MCR_REGISTER.json` | `test_mcr_counterexample_register.py` | OPEN; design recorded; NOT EXECUTED |
 
 The test validates identifier preservation and epistemic status only. It does **not** execute the five scenarios or establish model correctness. CE-MCR-006–013 remain historical records with their distinct statuses; CE-MCR-014–018 remain conflicted/non-canonical pending full identifier-ledger reconciliation. No scenario is promoted to FAIL or PASS by this register. The original 22-section model baseline and section-level mapping remain blocked.
+
+## Full migration plan A–J from the attached source
+
+The attached document's unified migration plan (lines 17,240–17,588) defines ten gated phases. Current status is deliberately separated from the existence of documents or code.
+
+| Phase | Source requirement | Current target evidence | Status / exit gap |
+|---|---|---|---|
+| A — Source-account passport | Exact inventory of all source repos, IDs, branches, tags, releases, history, trees, LFS, workflows, permissions, issues/PRs, licenses and dependencies | `ACCOUNT_ATLAS.md`, `SOURCE_BASELINE.md`, source audit snapshots, 92-repository validator | PARTIAL — live refresh and complete historical/LFS/license/dependency coverage not closed |
+| B — Functional audit | Inspect real code, tests, CI, imports, runtime participation, provenance, duplicates and counterexamples across all source repos | Four bounded source-evidence batches, capability registry, source-overlap audit | PARTIAL — 19 pinned capability records do not constitute a full 92-repository functional audit |
+| C — Contract design and testing | Canonical Intent, Authority, Decree, Event, Artifact, Evidence, Manifest and Release semantics; compatibility and negative tests | GENESIS contracts v0.1, Core v0.9, adapters and test suites | PARTIAL — cross-source semantic compatibility and complete golden/property/differential suite not established |
+| D — New GENESIS Core | Integrate minimum whole mechanism: normative gate, runtime, memory/event journal, worker admission, supervisor, sandbox, Witness and recovery | Core v0.9, Decree verification, state reconstruction, recovery, execution supervisor, fail-closed Docker policy | PARTIAL — real Docker isolation acceptance, independent checkpoint custody and full process/runtime wiring remain open |
+| E — Strengthening and deduplication | Select mechanisms by guarantees, tests, runtime participation and rollback; preserve alternatives and lineage | Capability registry, source evidence, provenance, exact overlap audit | PARTIAL — no donor admission yet; full source-account coverage and duplicate resolution remain open |
+| F — Full production | Run approved production flow and independently verify real outputs, not synthetic media only | Canonical apo-chemu pipeline, G0–G7, Core media synthetic integration test | BLOCKED — project-wide operational freeze ACTIVE; no production generation/edit/QC/package/release |
+| G — Self-expansion | Discover gap → specify worker → build in isolation → independent test → witness → admit → activate/revoke | Worker admission contract, AAPS reconstructed cycle registry, sandbox policy | PARTIAL — autonomous end-to-end capability discovery/admission/revocation not demonstrated |
+| H — Autonomous full cycle | One intent enters; planning, authority, execution, evidence, recovery and release produce a verified result | Core pipeline and tests across layers | PARTIAL — end-to-end full autonomy and independent real-world acceptance not demonstrated |
+| I — New GitHub home | Transfer only after gates, preserving source and provenance; new-home governance and permissions | Existing `genesis-engine-project/genesis` repository and PR #7 | NOT STARTED as an account/org migration — no new org transfer authorized or performed |
+| J — Parallel operation and switching | Parallel comparison, tested rollback, acceptance, and only then controlled switch | Rollback plan and migration acceptance criteria | NOT RUN — no source shutdown or switching performed |
+
+## Non-negotiable migration constraints
+
+- The `rtynbirf` source account and its repositories remain untouched.
+- No repository is selected as core by name, age, size or commit count alone.
+- No mass copy, deletion, archive, destructive rewrite or transfer before dependency/evidence gates.
+- Preserve competing implementations and their provenance until an authorized comparison disposition exists.
+- A passing CI or synthetic media run does not establish full production quality.
+- The active `apo-chemu` production freeze remains authoritative and blocks production activity.
+- No new organization, transfer or source-account shutdown is claimed.
+
+## Review-method internal findings
+
+The attached source also contains IR-001–IR-010 (lines 14,839–14,986). They are preserved in `INTERNAL_REVIEW_FINDINGS.json`. Their corrections are operationalized in `IDENTIFIER_LEDGER.json`, `REVIEW_PROTOCOL_v0.1.md` and `REVIEW_PACKAGE.json`; unresolved authority questions remain open rather than being filled by implementation assumptions.

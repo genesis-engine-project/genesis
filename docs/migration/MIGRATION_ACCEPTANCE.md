@@ -112,3 +112,7 @@ The detailed implementation requirements are defined in [ENGINEERING_PLAYBOOK_v1
 - Existing one-run real-ffmpeg and production-engine Runtime adapter / Final Master QA steps: passed.
 - PR gate, read-only integration and reconstructed cycle registry checks for the same revision: all SUCCESS.
 - This does not lift the production pause, prove OS-level recovery, deploy production checkpoint custody or authorize a production release. Gate D remains PARTIAL; Gate F remains BLOCKED; Gate H remains NOT_RUN for controlled process-kill/restore continuation.
+
+## Attached-plan A–J gate mapping
+
+The current A–J migration status and exit conditions are controlled in `docs/assurance/REQUIREMENT_TRACEABILITY.md`. This section is the acceptance summary: A/B/C/D/E/G/H are PARTIAL; F is BLOCKED by the active project-wide freeze; I is NOT STARTED as a new-account transfer; J is NOT RUN. No phase is PASS solely because its design document or module exists.
