@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import hashlib
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from visual_qa_v09 import parse_ppm, extract_frames
@@ -34,6 +36,31 @@ class VisualQAHardeningTests(unittest.TestCase):
             path.write_bytes(b"P6\n5000 5000\n255\n")
             with self.assertRaisesRegex(ValueError, "pixel limit"):
                 parse_ppm(path)
+
+
+    def test_hash_and_decode_share_one_snapshot_if_source_changes_mid_qa(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "master.mp4"
+            original = b"original-master-bytes"
+            source.write_bytes(original)
+
+            def mutate_source(snapshot, **kwargs):
+                self.assertNotEqual(Path(snapshot), source)
+                self.assertEqual(Path(snapshot).read_bytes(), original)
+                source.write_bytes(b"replaced-after-snapshot")
+                return {"status": "PASS", "duration_seconds": 1.0, "failures": []}
+
+            def inspect_frames(snapshot, out_dir, **kwargs):
+                self.assertEqual(Path(snapshot).read_bytes(), original)
+                return [], ""
+
+            with patch("visual_qa_v09.verify_media", side_effect=mutate_source), \\
+                 patch("visual_qa_v09.extract_frames", side_effect=inspect_frames):
+                from visual_qa_v09 import verify_visual
+                report = verify_visual(source)
+
+            self.assertEqual(report["artifact_sha256"], hashlib.sha256(original).hexdigest())
+            self.assertEqual(source.read_bytes(), b"replaced-after-snapshot")
 
     def test_rejects_invalid_sampling_parameters_before_spawning_ffmpeg(self):
         with tempfile.TemporaryDirectory() as tmp:
