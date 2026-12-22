@@ -72,3 +72,16 @@ This is a storage integration capability, not a production admission decision. T
 - Schema migration adds `tasks.claim_token` to existing SQLite stores without deleting queue data.
 - Regression coverage includes same-owner stale completion after independently authorized requeue, missing-token mutation attempts and invalid lease durations.
 - Scope remains a single SQLite database/shared filesystem. This fencing token is not a distributed consensus protocol and does not by itself fence arbitrary external systems that do not validate the token.
+
+
+## Host OS-process lifecycle adapter — v0.1 (PR #28)
+
+`process_supervisor_v01.py` adds a local host-process lifecycle adapter. It launches an explicit argv without a shell, persists a canonical invocation record using atomic replace + fsync, binds the process to a Linux `/proc/<pid>/stat` start-time token, waits through the owning `Popen` handle, and writes a digest-bound terminal receipt.
+
+Recovery semantics are deliberately conservative:
+- a matching live process identity is `RUNNING / WAIT`;
+- a valid terminal receipt is `SUCCEEDED` or `FAILED / NO_RETRY`;
+- a missing, killed, zombie, reused or otherwise unverifiable process without a terminal receipt is `UNKNOWN / NO_RETRY`;
+- invocation or receipt digest mismatch is `FAIL / HOLD`.
+
+The test suite exercises real child processes, including a child killed after its launching supervisor exits. It does not claim that a restarted supervisor can reattach to or reap an existing process: the durable record supports safe classification, while process adoption/reattachment requires a separately deployed OS service. The record digest is unkeyed integrity detection, not signer authentication or external checkpoint custody. This adapter does not provide cgroups/container isolation, multi-host leases, exactly-once side effects, retry authority or release authority.
