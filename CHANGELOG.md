@@ -184,3 +184,5 @@
 - Fixed isolated-worker bind-mount identity defaults: non-root host runner UID/GID are used unless explicitly overridden, avoiding owner-only temp workspace/output permission failures; added default/override tests.
 
 - Hardened episode contract preflight against audio/jingle symlinks resolving outside the production root; added regression coverage. Existing production-validation workflow discovers the full `test_real_video_engine_*.py` suite.
+
+- Added the independent media Witness and isolated-worker adapter regression suites to the PR-triggered production-validation workflow so these cross-cutting media boundaries receive exact-head CI coverage even when the broad watch workflow is queued/cancelled.
