@@ -4,6 +4,7 @@ import unittest
 
 from genesis_contracts_v01 import build_event
 from state_reconstruction_v01 import build_trusted_checkpoint, reconstruct_state
+from source_event_import_v01 import build_source_event_import_payload
 
 RUN = "run-1"
 AT = "2026-12-22T12:00:00Z"
@@ -91,6 +92,56 @@ class StateReconstructionTests(unittest.TestCase):
              "status": "PASS", "verifier_id": "worker", "producer_id": "worker"}),
         ])
         self.assertEqual(reconstruct_state(events)["status"], "FAIL")
+
+    def test_source_event_is_preserved_with_exact_provenance_without_semantic_promotion(self):
+        envelope = {"id": "evt-commons-1", "event_type": "TASK_CREATED",
+                    "source": "commons", "payload": {"task_id": "t-1", "unknown_field": {"x": 1}}}
+        imported = build_source_event_import_payload(
+            envelope, source_repository="rtynbirf/commons",
+            source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
+            source_path="blood/journal.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+        )
+        events = chain([("RUN_STARTED", {}), ("SOURCE_EVENT_IMPORTED", imported)])
+        result = reconstruct_state(events)
+        self.assertEqual(result["status"], "PASS")
+        self.assertIn("rtynbirf/commons:evt-commons-1", result["state"]["source_events"])
+        self.assertEqual(result["state"]["artifacts"], {})
+        self.assertEqual(result["state"]["release_decision"], "HOLD")
+
+    def test_source_event_digest_mismatch_fails_closed(self):
+        envelope = {"id": "evt-commons-2", "event_type": "TASK_UPDATED", "payload": {"x": 1}}
+        imported = build_source_event_import_payload(
+            envelope, source_repository="rtynbirf/commons",
+            source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
+            source_path="blood/journal.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+        )
+        imported["source_envelope_sha256"] = "0" * 64
+        result = reconstruct_state(chain([("RUN_STARTED", {}), ("SOURCE_EVENT_IMPORTED", imported)]))
+        self.assertEqual(result["status"], "FAIL")
+        self.assertIn("source envelope digest mismatch", result["reason"])
+
+    def test_duplicate_source_event_identity_is_rejected(self):
+        envelope = {"id": "evt-commons-3", "event_type": "TASK_CREATED", "payload": {}}
+        imported = build_source_event_import_payload(
+            envelope, source_repository="rtynbirf/commons",
+            source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
+            source_path="blood/journal.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+        )
+        result = reconstruct_state(chain([
+            ("RUN_STARTED", {}), ("SOURCE_EVENT_IMPORTED", imported),
+            ("SOURCE_EVENT_IMPORTED", imported),
+        ]))
+        self.assertEqual(result["status"], "FAIL")
+        self.assertIn("duplicate imported source event identity", result["reason"])
+
+    def test_source_event_import_rejects_noncanonical_source_path(self):
+        envelope = {"id": "evt-commons-4", "event_type": "TASK_CREATED"}
+        with self.assertRaisesRegex(ValueError, "normalized relative"):
+            build_source_event_import_payload(
+                envelope, source_repository="rtynbirf/commons",
+                source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
+                source_path="../outside.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
+            )
 
 
 if __name__ == "__main__":
