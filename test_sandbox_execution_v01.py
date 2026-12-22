@@ -77,7 +77,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             workspace, output, _, _ = self.fixture(root)
             result = run_isolated_worker(
                 ["true"], image=IMAGE, workspace=workspace, output_dir=output,
-                docker_bin=str(root / "missing-docker"),
+                docker_bin=str(root / "missing-docker"), approved_images=[IMAGE],
             )
         self.assertEqual(result["status"], "BLOCKED")
         self.assertFalse(result["execution_started"])
@@ -94,13 +94,25 @@ class SandboxExecutionV01Tests(unittest.TestCase):
         self.assertIn("digest", result["reason"])
         self.assertFalse(log.exists())
 
+    def test_pinned_but_unapproved_image_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, _ = self.fixture(root)
+            other = "registry.example.invalid/genesis/other@sha256:" + "b" * 64
+            result = run_isolated_worker(
+                ["true"], image=IMAGE, workspace=workspace, output_dir=output,
+                docker_bin=str(docker), approved_images=[other],
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("allowlist", result["reason"])
+
     def test_wrong_local_digest_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             workspace, output, docker, _ = self.fixture(root, inspect_digests=["registry.example.invalid/other@sha256:" + "b" * 64])
             result = run_isolated_worker(
                 ["true"], image=IMAGE, workspace=workspace,
-                output_dir=output, docker_bin=str(docker),
+                output_dir=output, docker_bin=str(docker), approved_images=[IMAGE],
             )
         self.assertEqual(result["status"], "BLOCKED")
         self.assertEqual(result["reason"], "pinned_image_digest_not_verified")
@@ -115,7 +127,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             )
             nested = run_isolated_worker(
                 ["true"], image=IMAGE, workspace=workspace, output_dir=workspace / "out",
-                docker_bin=str(docker),
+                docker_bin=str(docker), approved_images=[IMAGE],
             )
         self.assertEqual(root_user["status"], "BLOCKED")
         self.assertEqual(nested["status"], "BLOCKED")
@@ -139,7 +151,7 @@ class SandboxExecutionV01Tests(unittest.TestCase):
             workspace, output, docker, _ = self.fixture(root, run_exit=7)
             result = run_isolated_worker(
                 ["false"], image=IMAGE, workspace=workspace,
-                output_dir=output, docker_bin=str(docker),
+                output_dir=output, docker_bin=str(docker), approved_images=[IMAGE],
             )
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(result["exit_code"], 7)

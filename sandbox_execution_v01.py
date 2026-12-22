@@ -41,6 +41,7 @@ def _validate_request(
     command: Sequence[str], image: str, workspace: str | Path,
     output_dir: str | Path, *, uid: int, gid: int, memory: str,
     cpus: str, pids_limit: int, timeout_seconds: float,
+    approved_images: Sequence[str] | None,
 ) -> tuple[Path, Path]:
     if not isinstance(command, (list, tuple)) or not command:
         raise ValueError("command must be a non-empty argument list")
@@ -102,7 +103,7 @@ def run_isolated_worker(
         source, target = _validate_request(
             command, image, workspace, output_dir, uid=uid, gid=gid,
             memory=memory, cpus=cpus, pids_limit=pids_limit,
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=timeout_seconds, approved_images=approved_images,
         )
     except (OSError, TypeError, ValueError) as exc:
         return _blocked(f"request_rejected:{exc}")

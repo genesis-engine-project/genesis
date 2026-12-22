@@ -1,48 +1,35 @@
-# CORE_MANIFEST — current and candidate GENESIS mechanisms
+# Provenance — Process supervisor capability
 
-**Status:** living manifest; not a declaration that all candidates are admitted.
+- Capability: CAP-SUPERVISOR-001
+- Source candidate: `rtynbirf/agryp` (current source HEAD is recorded in `GENESIS_LINEAGE.md` and SOURCE_BASELINE).
+- Target implementation: none admitted.
+- Observed behavior: not established in the target repository.
+- Tests: none in target.
+- Status: ABSENT.
+- Next: inspect supervisor code, isolation model, failure semantics, license and interfaces; compare against current worker runtime before any port.
 
-## Present in target repository
+## Source comparison — exact observed candidate (2026-12-22)
 
-| Mechanism | Target files | Status |
-|---|---|---|
-| Operator/lattice/reconcile | `engine_v0_2.py`, `lattice.py`, `operator_space_v06.py`, `meta_operator.py`, `reconcile.py` | PRESENT; scope is operator/fixed-point experiments |
-| Intent/process ontology/DAG | `intent_runtime_v08.py`, `planner_v06.py` | PRESENT; contract integration partial |
-| Execution/artifact registry | `runtime_v06.py` | PRESENT; durable local state, not a complete distributed runtime |
-| Distributed queue/leases | `distributed_v09.py` | PRESENT; one shared filesystem; multi-host absent |
-| Binary media store/adapters | `media_adapters_v07.py` | PRESENT; explicit provider commands |
-| Manifest-driven run/final gate | `genesis_pipeline_v07.py` | PRESENT; production release is still gated |
-| Real video engine bridge | `real_video_runtime_v08.py` | PRESENT; real production execution not accepted |
-| Visual statistical QA | `visual_qa_v09.py` | PRESENT; not aesthetic/semantic QA |
-| Operator witness | `witness_v05.py` | PRESENT; independence limited by shared imports |
-| Worker admission | `worker_admission_v01.py` | PRESENT; evaluates evidence and authority, but does not build or sandbox workers |
-| Canonical contract primitives | `genesis_contracts_v01.py` | FIRST IMPLEMENTATION; exercised by Core v0.9, full subsystem integration remains open |
-| GENESIS Core orchestrator | `genesis_core_v09.py` | IMPLEMENTED / PARTIAL; generic and sandbox-media end-to-end paths tested; external checkpoint and production release remain gated |
-| Independent artifact Witness | `independent_witness_v01.py` | IMPLEMENTED / PARTIAL; separate hash implementation and real-file ffprobe check; same process/trust domain, no independent checkpoint custody |
+- Source: `rtynbirf/agryp@0a3bf9e1d6242dd7e325d909c353bb746ca39862` (MIT; license blob `747ea2b370a6fad848cb46586eebea948f100b99`).
+- Code: `src/agryp.c` blob `7a4eed48f65b1f37c4a5cc88542450375aab2db8`; host jail audit helper `demo/audit_jail_host.py` blob `50566c2410abf6dd442c31339eaddeca55f37d12`; CI workflow blob `d8357a41dbebc9f5ecf33010054db398365c52d2`.
+- Finding: actual process lifecycle, restart/backoff and resource budget mechanisms exist. However, if namespace clone fails, code logs `jail-skip`, disables jail flags and retries with ordinary `fork()`.
+- Decision: remains a process-supervisor candidate, not an accepted isolation boundary. Target integration must block start when required isolation cannot be established.
+- Full pin and evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-SUPERVISOR-AGRYP-001`.
 
-## Candidate mechanisms not yet admitted
+## Fourth source comparison batch (2026-12-22)
 
-| Source | Candidate role | Admission status |
-|---|---|---|
-| `polymath-os` | Decree, authority, runtime substrate | CANDIDATE |
-| `singulyar` | semantic interaction, consent and review contracts | CANDIDATE; read-only adapter exists |
-| `commons` | organism, memory, taskgraph and recovery | CANDIDATE; read-only taskgraph adapter exists |
-| `task-graph-propagator` | graph propagation alternative | CANDIDATE |
-| `cell-swarm` | worker coordination | CANDIDATE |
-| `nemoy-svidetel` | witness genealogy and provenance | CANDIDATE |
-| `cell-rs` | independent Rust checker | CANDIDATE |
-| `agryp` | process supervisor | CANDIDATE |
-| `lex-naturae`, `disciplina-myshleniya` | epistemic and semantic reasoning | CANDIDATE |
-| `polymath-gen` | media generation capability | CANDIDATE |
+- `polymath-multiagent/universal/brain.py` blob `12446c0d39cde948e3e3e909d02202a1dba00724` can run Docker with network disabled, read-only root, dropped capabilities, no-new-privileges, non-root UID and CPU/RAM/PID limits.
+- Critical boundary: Docker mode is opt-in and defaults off; when Docker is unavailable the code falls back to local RLIMIT execution. The default image is a mutable tag, not a digest. The Docker tests use a fake CLI, not a real daemon.
+- `polymath/pid1.py` is a coroutine supervisor, not an OS process supervisor. `polymath/supervisor.py` is an in-process invariant audit.
+- Reclassification: `cell65-host` is a network/Codespaces node; `os-forge` builds OS images. Neither is a generic worker sandbox or supervisor.
+- Decision: Polymath Docker runner is a strong candidate only after required-isolation failure blocks execution, image digest is pinned, and real Docker negative tests pass. Agryp remains separately blocked by its namespace-to-fork fallback.
+- Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORCH-POLYMATH-MULTIAGENT-001`, `#SRC-RECLASSIFIED-CELL65-HOST-001`, `#SRC-RECLASSIFIED-OS-FORGE-001`.
 
-## Admission rule
+## Target-native fail-closed container boundary (v0.1)
 
-A candidate becomes CORE only after exact source pinning, license review, contract mapping, tests (positive, negative and failure-injection), runtime-use evidence, provenance, independent comparison, security review and rollback design. No repository is selected by name, size, age, or commit count.
+- `sandbox_execution_v01.py` implements a Docker-only worker execution boundary. It requires a pinned `@sha256:` image and verifies the local RepoDigest before starting.
+- Enforced policy: `--network none`, read-only root, `--cap-drop ALL`, `no-new-privileges`, non-root UID/GID, CPU/memory/PID limits, read-only input, writable output-only mount, no inherited host environment, `--pull never`.
+- Missing Docker, unavailable daemon, missing/wrong image digest or invalid boundary returns BLOCKED; no local execution fallback exists. Timeout returns UNKNOWN, cleans up the named container and explicitly denies retry.
+- Tests use a fake Docker CLI to verify command policy and fail-closed behavior. They do not prove actual kernel/container isolation. Real-daemon smoke, escape, resource exhaustion and process-tree cleanup acceptance remain required before worker admission.
 
-## Fail-closed container execution boundary
-
-| Mechanism | Target files | Status |
-|---|---|---|
-| Digest-pinned OS/container worker boundary | `sandbox_execution_v01.py`, `test_sandbox_execution_v01.py` | POLICY IMPLEMENTED / CI TESTING; not admitted for untrusted production execution until a real Docker daemon, pinned approved image, adversarial escape tests and cleanup/fault tests are accepted |
-
-The runner requires an immutable SHA-256 image reference, local digest verification, no network, read-only root, dropped capabilities, no-new-privileges, non-root UID/GID, CPU/RAM/PID limits, read-only input mount and isolated writable output mount. Docker or image preflight failure blocks execution; there is no local fallback. Timeout returns UNKNOWN and never authorizes retry. Container exit PASS is not artifact or release acceptance.
+The allowlist is an explicit caller-supplied policy; no image is implicitly trusted because it is digest-pinned. The configured command replaces the image ENTRYPOINT so an image cannot silently wrap or intercept the worker command.
