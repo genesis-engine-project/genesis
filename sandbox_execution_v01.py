@@ -186,11 +186,37 @@ def run_isolated_worker(
             exit_code = None
             stdout = (exc.stdout or b"").decode("utf-8", "replace")[-stdout_limit:] if isinstance(exc.stdout, bytes) else str(exc.stdout or "")[-stdout_limit:]
             stderr = (exc.stderr or b"").decode("utf-8", "replace")[-stdout_limit:] if isinstance(exc.stderr, bytes) else str(exc.stderr or "")[-stdout_limit:]
-            subprocess.run([executable, "kill", name], capture_output=True, text=True, timeout=10, env=env, check=False)
+            try:
+                kill_result = subprocess.run(
+                    [executable, "kill", name], capture_output=True, text=True,
+                    timeout=10, env=env, check=False,
+                )
+                kill_status = "PASS" if kill_result.returncode == 0 else "FAIL"
+            except (OSError, subprocess.TimeoutExpired):
+                kill_status = "UNKNOWN"
         except OSError as exc:
             exit_code = None
             stdout = ""
             stderr = f"{type(exc).__name__}: {exc}"
+
+        # Verify the container is stopped independently before cleanup.
+        try:
+            state_result = subprocess.run(
+                [executable, "inspect", "--format", "{{.State.Running}}", name],
+                capture_output=True, text=True, timeout=10, env=env, check=False,
+            )
+            container_running = state_result.stdout.strip().lower() == "true"
+            termination_verified = (
+                state_result.returncode == 0
+                and state_result.stdout.strip().lower() == "false"
+            )
+            termination_status = "PASS" if termination_verified else (
+                "FAIL" if state_result.returncode == 0 and container_running else "UNKNOWN"
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            container_running = None
+            termination_verified = False
+            termination_status = "UNKNOWN"
 
         cleanup = subprocess.run(
             [executable, "rm", "-f", name],
@@ -199,10 +225,12 @@ def run_isolated_worker(
         duration = round(time.monotonic() - started, 6)
         result = {
             "schema": "genesis.isolated-worker-result.v0.1",
-            "status": "UNKNOWN" if timed_out or exit_code is None else (
+            "status": "UNKNOWN" if timed_out or exit_code is None or not termination_verified else (
                 "PASS" if exit_code == 0 and cleanup.returncode == 0 else "FAIL"
             ),
-            "reason": "worker_timeout_outcome_unknown" if timed_out else (
+            "reason": (
+                "container_termination_unverified" if not termination_verified else
+                "worker_timeout_outcome_unknown" if timed_out else
                 "worker_exit_zero" if exit_code == 0 and cleanup.returncode == 0 else
                 "worker_or_cleanup_failed"
             ),
@@ -212,6 +240,10 @@ def run_isolated_worker(
             "exit_code": exit_code,
             "timed_out": timed_out,
             "duration_seconds": duration,
+            "container_running_before_cleanup": container_running,
+            "termination_status": termination_status,
+            "termination_verified": termination_verified,
+            "kill_status": kill_status if timed_out else "NOT_REQUIRED",
             "cleanup_status": "PASS" if cleanup.returncode == 0 else "FAIL",
             "stdout_tail": stdout,
             "stderr_tail": stderr,
@@ -224,6 +256,6 @@ def run_isolated_worker(
             },
             "limitation": "container exit is not artifact, semantic, or release acceptance",
         }
-        if timed_out or exit_code is None:
+        if timed_out or exit_code is None or not termination_verified:
             result["retry_authorized"] = False
         return result

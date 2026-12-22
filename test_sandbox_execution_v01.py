@@ -15,7 +15,8 @@ IMAGE = "registry.example.invalid/genesis/worker@sha256:" + "a" * 64
 
 
 class SandboxExecutionV01Tests(unittest.TestCase):
-    def fixture(self, root: Path, *, run_exit=0, daemon_exit=0, inspect_digests=None, run_sleep=0):
+    def fixture(self, root: Path, *, run_exit=0, daemon_exit=0, inspect_digests=None, run_sleep=0,
+                running_after_kill=False):
         workspace = root / "workspace"
         output = root / "output"
         workspace.mkdir()
@@ -34,6 +35,9 @@ class SandboxExecutionV01Tests(unittest.TestCase):
                 raise SystemExit({daemon_exit})
             if args[:2] == ["image", "inspect"]:
                 print(json.dumps({digests!r}))
+                raise SystemExit(0)
+            if args[:1] == ["inspect"]:
+                print("true" if {running_after_kill} else "false")
                 raise SystemExit(0)
             if args[:1] == ["run"]:
                 cidfile = args[args.index("--cidfile") + 1]
@@ -144,6 +148,22 @@ class SandboxExecutionV01Tests(unittest.TestCase):
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertFalse(result["retry_authorized"])
         self.assertIn(["kill", result["container_name"]], calls)
+
+    def test_timeout_requires_independent_confirmation_container_stopped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace, output, docker, _ = self.fixture(
+                root, run_sleep=0.2, running_after_kill=True
+            )
+            result = run_isolated_worker(
+                ["sleep", "10"], image=IMAGE, workspace=workspace,
+                output_dir=output, docker_bin=str(docker), timeout_seconds=0.02,
+                approved_images=[IMAGE],
+            )
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["termination_status"], "FAIL")
+        self.assertFalse(result["termination_verified"])
+        self.assertFalse(result["retry_authorized"])
 
     def test_nonzero_worker_exit_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
