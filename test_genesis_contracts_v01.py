@@ -82,6 +82,33 @@ class GenesisContractTests(unittest.TestCase):
         self.assertEqual(authorize_intent(INTENT, wrong_scope, policy=POLICY,
             signature_verifier=lambda _: True, now=NOW)["status"], "BLOCKED")
 
+
+    def test_signature_verifier_cannot_mutate_authority_after_validation(self):
+        def mutating_verifier(record):
+            record["decision"] = "DENIED"
+            record["scope"].append("admin")
+            return True
+
+        result = authorize_intent(
+            INTENT, AUTHORITY, policy=POLICY,
+            signature_verifier=mutating_verifier, now=NOW,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(
+            result["reason"], "signature_verifier_mutated_authority",
+        )
+        self.assertEqual(AUTHORITY["decision"], "APPROVED")
+        self.assertEqual(AUTHORITY["scope"], ["execute", "intent:intent-001"])
+
+    def test_authority_rejects_noncanonical_extra_fields(self):
+        malformed = dict(AUTHORITY, unexpected=float("nan"))
+        result = authorize_intent(
+            INTENT, malformed, policy=POLICY,
+            signature_verifier=lambda _: True, now=NOW,
+        )
+        self.assertEqual(result["status"], "FAIL")
+        self.assertIn("invalid_authority_decision", result["reason"])
+
     def test_authority_expiry_and_intent_binding(self):
         expired = dict(AUTHORITY, expires_at="2026-12-22T11:59:59Z")
         self.assertEqual(authorize_intent(INTENT, expired, policy=POLICY,
