@@ -169,3 +169,10 @@ Added machine-evaluable closeout process artifacts without authorizing release o
 - `tools/stream0_closeout_status.py` + tests
 
 Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and always `release_authorized=false` unless a future authority path is implemented.
+
+## 2026-12-23 — STREAM-0 critical gates closed on main
+
+- PR **#7** merged into `main` (governance wave-1).
+- Decision **DEC-RAT-20261223-01**: Constitution + Integrity Law **ADOPTED_AS_OPERATIONAL_BASELINE** on main.
+- Release policy remains **DENY** (REL-POL-1.0.0).
+- Branch protection: native API may be plan-blocked; manual main merge gate recorded.

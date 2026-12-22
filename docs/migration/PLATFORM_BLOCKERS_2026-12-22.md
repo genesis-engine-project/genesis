@@ -26,7 +26,7 @@
 | Effect | Cannot enforce required checks / no force-push via GitHub native protection |
 | Mitigation options | (1) upgrade plan (2) org rulesets on Team+ (3) external gate + documented manual process |
 | Owner | account admin |
-| Status | **OPEN** until protection active or written manual gate adopted |
+| Status | **MITIGATED** via `docs/migration/MAIN_MERGE_GATE_MANUAL_v1.md` (native protection may remain plan-blocked) |
 
 ## Non-claims
 

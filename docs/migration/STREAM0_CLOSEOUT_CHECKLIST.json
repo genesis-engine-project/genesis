@@ -59,11 +59,12 @@
       "id": "S3.1",
       "gate": "S3",
       "title": "Merge PR #7 into main",
-      "status": "OPEN",
+      "status": "DONE",
       "depends_on": [
         "S0.2",
         "S2.1"
-      ]
+      ],
+      "note": "PR #7 merged 2026-12-23"
     },
     {
       "id": "S4.1",
@@ -85,17 +86,19 @@
       "id": "S6.1",
       "gate": "S6",
       "title": "Ratification decision RATIFIED or NOT RATIFIED",
-      "status": "OPEN",
-      "owner": "human_reviewer"
+      "status": "DONE",
+      "owner": "human_reviewer",
+      "note": "DEC-RAT-20261223-01 operational adoption"
     },
     {
       "id": "S7.1",
       "gate": "S7",
       "title": "Release policy default deny on main",
-      "status": "OPEN",
+      "status": "DONE",
       "depends_on": [
         "S3.1"
-      ]
+      ],
+      "note": "RELEASE_POLICY on main; default DENY"
     },
     {
       "id": "S8.1",
