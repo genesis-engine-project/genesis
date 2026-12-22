@@ -160,10 +160,19 @@ class ArtifactRegistry:
             record["record_sha256"] = digest(record)
             staged[name] = (artifact_id, record)
         with self._lock:
+            missing_parents = sorted(set(parents.values()) - set(self.artifacts))
+            if missing_parents:
+                raise ValueError(f"artifact lineage references unknown parents: {missing_parents}")
+            old_artifacts = self.artifacts.copy()
+            old_latest = self.latest.copy()
             for name, (artifact_id, record) in staged.items():
                 self.artifacts.setdefault(artifact_id, record)
                 self.latest[name] = artifact_id
-            self._persist_locked()
+            try:
+                self._persist_locked()
+            except Exception:
+                self.artifacts, self.latest = old_artifacts, old_latest
+                raise
         return {name: item[0] for name, item in staged.items()}
 
     def seed(self, values: dict[str, object]) -> None:
@@ -195,14 +204,30 @@ class ArtifactRegistry:
 
     def cache_put(self, fingerprint: str, outputs: dict[str, str]) -> None:
         with self._lock:
+            if any(artifact_id not in self.artifacts
+                   for artifact_id in outputs.values()):
+                raise ValueError("task cache cannot reference unknown artifacts")
+            old_cache = self.task_cache.copy()
             self.task_cache[fingerprint] = dict(outputs)
-            self._persist_locked()
+            try:
+                self._persist_locked()
+            except Exception:
+                self.task_cache = old_cache
+                raise
 
     def activate_cached(self, outputs: dict[str, str]) -> None:
         with self._lock:
-            for name, artifact_id in outputs.items():
-                self.latest[name] = artifact_id
-            self._persist_locked()
+            if any(artifact_id not in self.artifacts
+                   or self.artifacts[artifact_id].get("name") != name
+                   for name, artifact_id in outputs.items()):
+                raise ValueError("cached activation references unknown or mismatched artifacts")
+            old_latest = self.latest.copy()
+            self.latest.update(outputs)
+            try:
+                self._persist_locked()
+            except Exception:
+                self.latest = old_latest
+                raise
 
     def snapshot(self) -> dict:
         with self._lock:
