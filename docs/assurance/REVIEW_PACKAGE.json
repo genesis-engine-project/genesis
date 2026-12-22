@@ -33,6 +33,21 @@
       "id": "test_identifier_ledger.py",
       "uri": "repo-file:test_identifier_ledger.py@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "sha256": "14b848712e0266fbce85aa677cb4aee8a9ae1cec99182f88a87f480e25a13fc4"
+    },
+    {
+      "id": "sandbox_worker_adapter_v01.py",
+      "uri": "repo-file:sandbox_worker_adapter_v01.py@7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
+      "sha256": "09a953fb0aeee6f3ebffa4e769eab265c2d81386c258f283e19c2b1bb843dc72"
+    },
+    {
+      "id": "runtime_v06.py",
+      "uri": "repo-file:runtime_v06.py@7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
+      "sha256": "3b79a19b6f60a25af64eeaf53ef9c87d2289c8c3ba7e35678a816c64c7b905ba"
+    },
+    {
+      "id": "test_sandbox_worker_adapter_v01.py",
+      "uri": "repo-file:test_sandbox_worker_adapter_v01.py@7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
+      "sha256": "ec97bb594e9a392eeeda37a2ce9b5892e2ae9bb0e9ee8833c40c5c8cc10a2d32"
     }
   ],
   "registers": [
@@ -62,11 +77,6 @@
       "sha256": "8152868f7ce9564bfc2b0c751aee835c7a2a53307de18411804ad5fb74440865"
     },
     {
-      "id": "REQUIREMENT_TRACEABILITY.md",
-      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
-      "sha256": "e598b2ca5815506ce4a46ab07c515aa441d475f258eba189b5e326e6b562a191"
-    },
-    {
       "id": "REVIEW_PACKAGE_MANIFEST.schema.json",
       "uri": "repo-file:docs/assurance/REVIEW_PACKAGE_MANIFEST.schema.json@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "sha256": "93566cd798379fe2ab2b08e4acf6a61de5a52fb4351816f27084712ed990a4f4"
@@ -77,11 +87,6 @@
       "sha256": "8bd486705920f3c3391ed1e1d72fdacfce42e06f83ffb5f78e1925f020a06182"
     },
     {
-      "id": "KNOWN_LIMITATIONS.md",
-      "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
-      "sha256": "587b50becc4f545cfad67bc6ae025beaffcc35756c534c251f24ccaee5762edb"
-    },
-    {
       "id": "THREAT_MODEL.md",
       "uri": "repo-file:docs/security/THREAT_MODEL.md@6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "sha256": "da8328814848f7b992285e7da02571411343137c97b3718841ee215b5db8303b"
@@ -90,6 +95,16 @@
       "id": "test_review_package_manifest.py",
       "uri": "repo-file:test_review_package_manifest.py@d693cac2caca042945b9656cd4e327808ef6be74230342f39e0c2bbe0b10632d",
       "sha256": "5e4d2847fda910ce21ddfaf4b589ef7ff3130af1b81438d7117ad520a3ee65c7"
+    },
+    {
+      "id": "REQUIREMENT_TRACEABILITY.md",
+      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@1e34cd3b2770fc396743e48310a0c723e81189ceaad65657663dabcaf5f36164",
+      "sha256": "ec52f19804c4ce578fe11fec0dc6d5f6fe6d1b77573cbc7384f1c960bc18ef4c"
+    },
+    {
+      "id": "KNOWN_LIMITATIONS.md",
+      "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@1e34cd3b2770fc396743e48310a0c723e81189ceaad65657663dabcaf5f36164",
+      "sha256": "c2658035ae164e075ab06335bedad4b6e96531a5dcf81ee9f9f45cf85f587693"
     }
   ],
   "tests": [
@@ -122,6 +137,11 @@
       "status": "PASS",
       "subject_sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "run_ref": "https://github.com/genesis-engine-project/genesis/actions/runs/51170591604"
+    },
+    {
+      "test_id": "RUNTIME-INTEGRATED-ISOLATED-WORKER",
+      "status": "NOT_RUN",
+      "subject_sha256": "7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0"
     }
   ],
   "evidence": [
@@ -129,6 +149,11 @@
       "id": "tested-source-commit",
       "uri": "git-commit:6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff",
       "sha256": "6ac9e5dcebac8d1eac59106325135057e41071612c42ecee0840e03010bd79ff"
+    },
+    {
+      "id": "runtime-integration-subject",
+      "uri": "git-commit:7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0",
+      "sha256": "7541eddba50b273264ea0cfeb6ccb86a46ab8583452b4ec095d81217518919c0"
     }
   ],
   "findings": [
