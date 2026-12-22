@@ -122,8 +122,11 @@ def inspect_run(
     if not run_status or run_status[-1] != "PASS":
         return {"status": "BLOCKED", "reason": "runtime_not_accepted", "evidence": []}
 
-    workers = [p for k, p in zip(kinds, payloads) if k == "WORKER_STATUS_CHANGED"]
-    if not workers or any(p.get("status") != "PASS" for p in workers):
+    workers = {}
+    for kind, payload in zip(kinds, payloads):
+        if kind == "WORKER_STATUS_CHANGED":
+            workers[payload.get("worker_id")] = payload.get("status")
+    if not workers or any(status != "PASS" for status in workers.values()):
         return {"status": "FAIL", "reason": "worker_state_not_all_pass", "evidence": []}
 
     artifacts = artifact_snapshot.get("artifacts")
@@ -195,6 +198,8 @@ def verify_final_release(
     release: Mapping[str, Any],
     checkpoint_receipt: Mapping[str, Any] | None,
     checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None,
+    *,
+    state_sha256: str | None = None,
 ) -> dict:
     """Verify final release bindings and independently held checkpoint receipt."""
     chain = verify_event_chain(events)
@@ -215,6 +220,8 @@ def verify_final_release(
         "event_head_sha256": chain["event_head_sha256"],
         "manifest_sha256": manifest_hash,
     }
+    if state_sha256 is not None:
+        checkpoint_payload["state_sha256"] = state_sha256
     try:
         anchored = checkpoint_verifier(checkpoint_receipt, checkpoint_payload)
     except Exception:
@@ -222,10 +229,22 @@ def verify_final_release(
     if anchored is not True:
         return {"status": "FAIL", "reason": "external_checkpoint_invalid"}
 
+    artifact_records = artifact_snapshot.get("artifacts", [])
+    by_id = {
+        item.get("artifact_id"): item for item in artifact_records
+        if isinstance(item, Mapping)
+    }
     expected = {
         (item.get("artifact_id"), item.get("sha256"))
         for item in manifest.get("artifact_refs", []) if isinstance(item, Mapping)
     }
+    for artifact_id, digest in expected:
+        record = by_id.get(artifact_id)
+        if record is None:
+            return {"status": "FAIL", "reason": "manifest_artifact_missing_from_store"}
+        integrity = _artifact_integrity(record)
+        if integrity.get("status") != "PASS" or integrity.get("sha256") != digest:
+            return {"status": "FAIL", "reason": "artifact_store_hash_mismatch"}
     observed = {
         (item.get("artifact_id"), item.get("sha256"))
         for item in release.get("artifact_refs", []) if isinstance(item, Mapping)
@@ -248,6 +267,27 @@ def verify_final_release(
         item = evidence_by_hash.get(digest)
         if item is None:
             return {"status": "FAIL", "reason": "current_pass_evidence_missing"}
+    event_evidence = {
+        (event.get("payload", {}).get("evidence_id"),
+         event.get("payload", {}).get("subject_sha256"))
+        for event in events if event.get("kind") == "EVIDENCE_REGISTERED"
+    }
+    manifest_evidence = {
+        (item.get("evidence_id"), item.get("subject_sha256"))
+        for item in manifest.get("evidence_refs", []) if isinstance(item, Mapping)
+    }
+    supplied_evidence = {
+        (item.get("evidence_id"), item.get("subject_sha256"))
+        for item in evidence_records if isinstance(item, Mapping)
+    }
+    if not manifest_evidence or manifest_evidence != supplied_evidence or not manifest_evidence.issubset(event_evidence):
+        return {"status": "FAIL", "reason": "evidence_event_or_manifest_binding_mismatch"}
+    release_events = [
+        event.get("payload", {}).get("decision")
+        for event in events if event.get("kind") == "RELEASE_DECIDED"
+    ]
+    if not release_events or release_events[-1] != "RELEASE":
+        return {"status": "FAIL", "reason": "release_event_missing_or_held"}
     return {
         "status": "PASS", "run_id": chain["run_id"],
         "event_head_sha256": chain["event_head_sha256"],
