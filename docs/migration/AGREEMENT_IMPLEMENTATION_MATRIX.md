@@ -1,6 +1,6 @@
 # REPO.txt v1.0 — agreement implementation matrix
 
-**Source:** root `REPO.txt` preserved in this repository.  
+**Canonical source:** attached `РЕПО(1).txt`, SHA-256 `ab6303f842e3a37e18d270ea20b9637991651b010c7eb3e5d7be180b92ae1db6`, 1,032,566 bytes; normalized target copy: `docs/migration/GENESIS_MIGRATION_PLAN_v1.0.md`. The historical root `REPO.txt` remains untouched.  
 **Target:** `genesis-engine-project/genesis` only.  
 **Baseline reviewed:** main at `17f416b3a39b514d9a970da1d962e770670af574ca4d8df2f7d55d4cfb4ace7c`; source account inventory 92 repositories.  
 **Rule:** status describes observed implementation, not intention or prose claims.
