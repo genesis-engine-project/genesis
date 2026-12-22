@@ -13,6 +13,15 @@ SPEC.loader.exec_module(ENGINE)
 CONTRACT = SCRIPT.parent / "episodes" / "apo-chemu-002.json"
 
 
+class ReleaseManifestSerializationTests(unittest.TestCase):
+    def test_serialized_manifest_is_strict_json_with_real_newline(self):
+        payload = {"schema": "GENESIS-RELEASE-MANIFEST-1.0", "status": "PACKAGED"}
+        encoded = ENGINE.serialize_json_document(payload)
+        self.assertTrue(encoded.endswith("\n"))
+        self.assertFalse(encoded.endswith("\\n"))
+        self.assertEqual(json.loads(encoded), payload)
+
+
 class DialogueDurationContractTests(unittest.TestCase):
     def test_exact_source_duration_is_accepted(self):
         ENGINE._validate_declared_audio_duration("dialogue[0]", 12.0, 12.0)
