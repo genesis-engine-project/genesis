@@ -72,3 +72,12 @@ Do **not** emit a single aggregate PASS that hides a LOST identity or NOT_ESTABL
 - No single aggregate PASS may override a failed or unknown dimension. This increment grants no production/release authority.
 
 This update is additive. Earlier assessments and their criteria timelines are not rewritten.
+
+
+## CI integrity correction — 2026-12-23
+
+A review of the workflow found a real coverage asymmetry: normative law/coverage/Constitution changes triggered the pull-request workflow, but did not all trigger the push workflow. The push filter now watches the same four normative sources as the pull-request filter, and the workflow explicitly executes `test_integrity_law_document` after the executable model/registry tests.
+
+A regression test in `test_integrity_law_document.py` now checks both trigger filters and the document-test command. This closes a configuration-drift gap; it does not establish that the hosted runner is currently healthy or that the exact-head run has passed.
+
+**Verification status remains UNVERIFIED** until an exact-HEAD Actions run exposes completed steps and test results.
