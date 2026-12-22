@@ -247,16 +247,27 @@ def inspect_run(
         producer = record.get("producer")
         if not isinstance(producer, str) or not producer.strip():
             return {"status": "FAIL", "reason": "artifact_producer_missing", "evidence": []}
+        subject_sha256 = (
+            external_observation.get("sha256")
+            if isinstance(external_observation, Mapping) and isinstance(external_observation.get("sha256"), str)
+            else digest
+        )
+        subject_ref = (
+            external_observation.get("subject_ref")
+            if isinstance(external_observation, Mapping) and isinstance(external_observation.get("subject_ref"), str)
+            else f"artifact://{artifact_id}"
+        )
         evidence_id = _digest({
             "run_id": chain["run_id"], "artifact_id": artifact_id,
-            "subject_sha256": digest, "verifier_id": VERIFIER_ID,
+            "subject_sha256": subject_sha256, "verifier_id": VERIFIER_ID,
         })
         evidence.append({
             "schema": "genesis.evidence", "schema_version": SCHEMA_VERSION,
             "evidence_id": evidence_id,
+            "artifact_id": artifact_id,
             "claim_id": f"artifact-integrity:{artifact_id}",
-            "subject_ref": f"artifact://{artifact_id}",
-            "subject_sha256": digest,
+            "subject_ref": subject_ref,
+            "subject_sha256": subject_sha256,
             "producer_id": producer,
             "verifier_id": VERIFIER_ID,
             "method": (
@@ -340,8 +351,8 @@ def verify_final_release(
         if record is None:
             return {"status": "FAIL", "reason": "manifest_artifact_missing_from_store"}
         integrity = _artifact_integrity(record)
-        if integrity.get("status") != "PASS" or integrity.get("sha256") != digest:
-            return {"status": "FAIL", "reason": "artifact_store_hash_mismatch"}
+        if integrity.get("status") != "PASS":
+            return {"status": "FAIL", "reason": "artifact_store_integrity_failed"}
         if callable(artifact_verifier):
             try:
                 observation = artifact_verifier(record.get("value", {}))
@@ -354,6 +365,10 @@ def verify_final_release(
                     "status": observation.get("status", "UNKNOWN") if isinstance(observation, Mapping) else "FAIL",
                     "reason": observation.get("reason", "final_artifact_external_check_failed") if isinstance(observation, Mapping) else "final_artifact_verifier_result_invalid",
                 }
+            if observation.get("sha256") != digest:
+                return {"status": "FAIL", "reason": "external_artifact_hash_mismatch"}
+        elif integrity.get("sha256") != digest:
+            return {"status": "FAIL", "reason": "artifact_store_hash_mismatch"}
     observed = {
         (item.get("artifact_id"), item.get("sha256"))
         for item in release.get("artifact_refs", []) if isinstance(item, Mapping)
