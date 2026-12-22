@@ -27,6 +27,7 @@ They are distinct epistemic/operational outcomes. They must not be collapsed int
 | Artifact | Stable ID, media/type, SHA-256, producer, input references, provenance and creation time |
 | Evidence | Claim, subject reference and hash, method, verifier, observation time, raw evidence references, tool versions and status |
 | Release | Exact artifact set, run and intent references, current independent evidence, valid authority and release verdict |
+| Worker Candidate / Admission | Source and contract pins, test evidence, sandbox profile, independent verifier, scoped authority and admission verdict |
 
 ## Authority semantics
 
@@ -46,4 +47,4 @@ The event hash chain detects accidental or partial modification when the chain h
 
 ## Compatibility and migration
 
-Existing v0.5–v0.9 runtime records are not silently re-labelled as v0.1. Adapters must preserve source schema/version and map every source state to a canonical state. Unknown or unmappable states remain UNKNOWN/PARTIAL. Property-based and differential tests are required before contract freeze.
+Worker admission v0.1 evaluates candidate evidence and fails closed without an external policy and signature verifier; it does not create workers or run their sandbox. Existing v0.5–v0.9 runtime records are not silently re-labelled as v0.1. Adapters must preserve source schema/version and map every source state to a canonical state. Unknown or unmappable states remain UNKNOWN/PARTIAL. Property-based and differential tests are required before contract freeze.
