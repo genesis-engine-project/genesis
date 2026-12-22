@@ -640,6 +640,53 @@ def stage_package(cfg: dict) -> dict:
         made[f"short_{name}"] = out
 
     made["thumb"] = make_thumb(cfg, APO / "assets/video" / cfg["episode_dir"] / "art")
+
+    # Publish a machine-readable release manifest only after every package
+    # member exists. Each entry is content-addressed so downstream delivery,
+    # archival and audits can bind to exact bytes rather than mutable paths.
+    artifacts = {}
+    for key, path in sorted(made.items()):
+        if not path.is_file() or path.stat().st_size <= 0:
+            raise RuntimeError(f"package artifact is missing or empty: {key} -> {path}")
+        artifacts[key] = {
+            "path": str(path.relative_to(rel.parent)),
+            "size_bytes": path.stat().st_size,
+            "sha256": sha256(path),
+        }
+        if path.suffix.lower() == ".mp4":
+            probe = ffprobe_json(path)
+            streams = probe.get("streams", [])
+            if not any(s.get("codec_type") == "video" for s in streams):
+                raise RuntimeError(f"package artifact {key} has no video stream")
+            if not any(s.get("codec_type") == "audio" for s in streams):
+                raise RuntimeError(f"package artifact {key} has no audio stream")
+            artifacts[key]["duration_s"] = float(probe.get("format", {}).get("duration", 0) or 0)
+            artifacts[key]["streams"] = [
+                {"type": s.get("codec_type"), "codec": s.get("codec_name"),
+                 "width": s.get("width"), "height": s.get("height"),
+                 "sample_rate": s.get("sample_rate"), "channels": s.get("channels")}
+                for s in streams
+            ]
+
+    manifest = {
+        "schema": "GENESIS-RELEASE-MANIFEST-1.0",
+        "episode": cfg["episode_dir"],
+        "status": "PACKAGED",
+        "master": {
+            "path": str(master.relative_to(rel.parent)),
+            "sha256": sha256(master),
+            "size_bytes": master.stat().st_size,
+            "verify_evidence": str(verify_path.relative_to(rel.parent)),
+            "independent_qa_evidence": str(independent_qa_path.relative_to(rel.parent)),
+        },
+        "artifacts": artifacts,
+    }
+    manifest_path = rel / "release_manifest.json"
+    staged_manifest = manifest_path.with_suffix(".json.tmp")
+    staged_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+                               encoding="utf-8")
+    staged_manifest.replace(manifest_path)
+    made["manifest"] = manifest_path
     print("[package] " + json.dumps({k: str(v) for k, v in made.items()}, ensure_ascii=False))
     return made
 
