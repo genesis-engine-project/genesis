@@ -494,6 +494,7 @@ def execute_genesis(
 
     checkpoint_receipt = None
     checkpoint_payload = None
+    checkpoint_status = "ABSENT" if not has_checkpoint else "NOT_RUN"
     state_without_anchor = reconstruct_state(journal.events)
     if can_attempt_release and state_without_anchor.get("status") == "PASS":
         state_checkpoint = {
@@ -512,6 +513,7 @@ def execute_genesis(
         except Exception:
             anchored = False
         if anchored is not True:
+            checkpoint_status = "FAIL"
             journal.append(
                 "RELEASE_DECIDED",
                 {"decision": "HOLD", "reason": "external_checkpoint_failed"},
@@ -529,6 +531,7 @@ def execute_genesis(
             checkpoint_payload = None
             state = reconstruct_state(journal.events)
         else:
+            checkpoint_status = "PASS"
             state = reconstruct_state(journal.events, trusted_checkpoint=state_checkpoint)
     else:
         state = state_without_anchor
@@ -580,7 +583,7 @@ def execute_genesis(
             state = reconstruct_state(journal.events)
             decision = "HOLD"
     else:
-        status = "PARTIAL" if run.get("status") == "ACCEPTED" else "BLOCKED"
+        status = manifest.get("status", "BLOCKED")
         release = _release(
             run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
             decision="HOLD", status=status, manifest=manifest,
@@ -590,7 +593,7 @@ def execute_genesis(
         witness = {
             "status": preliminary.get("status", "UNKNOWN"),
             "reason": preliminary.get("reason", "external_checkpoint_unavailable"),
-            "external_checkpoint": "ABSENT" if not has_checkpoint else "FAIL",
+            "external_checkpoint": checkpoint_status,
         }
 
     final_status = "PASS" if decision == "RELEASE" and witness.get("status") == "PASS" else (
