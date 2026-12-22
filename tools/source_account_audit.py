@@ -86,9 +86,9 @@ def classify_error(exc: Exception) -> str:
     return "UNKNOWN"
 
 
-def collect_optional(path: str, token: str, *, key: str | None = None) -> dict:
+def collect_optional(path: str, token: str, *, key: str | None = None, get=api_get) -> dict:
     try:
-        return {"status": "PASS", "items": pages(path, token, key=key)}
+        return {"status": "PASS", "items": pages(path, token, key=key, get=get)}
     except AuditError as exc:
         return {"status": classify_error(exc), "items": [], "error": str(exc)}
 
@@ -128,7 +128,7 @@ def summarize_tree(tree_payload: dict) -> dict:
     }
 
 
-def audit_repository(metadata: dict, token: str) -> dict:
+def audit_repository(metadata: dict, token: str, *, get=api_get) -> dict:
     full_name = metadata["full_name"]
     prefix = f"/repos/{full_name}"
     record = {
@@ -154,13 +154,13 @@ def audit_repository(metadata: dict, token: str) -> dict:
     }
 
     try:
-        commit = api_get(
+        commit = get(
             f"{prefix}/commits/{metadata['default_branch']}", token
         )
         record["default_branch_head"] = {
             "status": "PASS",
             "sha": commit.get("sha"),
-            "committed_at": (commit.get("commit") or {}).get("committer", {}).get("date"),
+            "committed_at": ((commit.get("commit") or {}).get("committer") or {}).get("date"),
             "tree_sha": (commit.get("commit") or {}).get("tree", {}).get("sha"),
             "message_subject": ((commit.get("commit") or {}).get("message") or "").split("\n")[0],
             "signature_verified": (commit.get("commit") or {}).get("verification", {}).get("verified"),
@@ -168,13 +168,13 @@ def audit_repository(metadata: dict, token: str) -> dict:
     except AuditError as exc:
         record["default_branch_head"] = {"status": classify_error(exc), "error": str(exc)}
 
-    record["branches"] = collect_optional(f"{prefix}/branches", token)
-    record["tags"] = collect_optional(f"{prefix}/tags", token)
-    record["releases"] = collect_optional(f"{prefix}/releases", token)
-    record["workflows"] = collect_optional(f"{prefix}/actions/workflows", token, key="workflows")
+    record["branches"] = collect_optional(f"{prefix}/branches", token, get=get)
+    record["tags"] = collect_optional(f"{prefix}/tags", token, get=get)
+    record["releases"] = collect_optional(f"{prefix}/releases", token, get=get)
+    record["workflows"] = collect_optional(f"{prefix}/actions/workflows", token, key="workflows", get=get)
     runs_path = f"{prefix}/actions/runs?{urlencode({'per_page': RECENT_RUNS})}"
     try:
-        runs = api_get(runs_path, token)
+        runs = get(runs_path, token)
         record["recent_actions_runs"] = {
             "status": "PASS",
             "total_count": runs.get("total_count"),
@@ -198,7 +198,7 @@ def audit_repository(metadata: dict, token: str) -> dict:
     tree_sha = (record.get("default_branch_head") or {}).get("tree_sha")
     if tree_sha:
         try:
-            tree = api_get(f"{prefix}/git/trees/{tree_sha}?recursive=1", token)
+            tree = get(f"{prefix}/git/trees/{tree_sha}?recursive=1", token)
             record["tree"] = {"status": "PASS", **summarize_tree(tree)}
         except AuditError as exc:
             record["tree"] = {"status": classify_error(exc), "error": str(exc)}
@@ -219,7 +219,7 @@ def audit_repository(metadata: dict, token: str) -> dict:
         record["recent_actions_runs"]["status"],
         record["tree"]["status"],
     ]
-    record["capture_status"] = "PASS" if all(x == "PASS" for x in dimensions) else "PARTIAL"
+    record["capture_status"] = "PASS" if all(x in {"PASS", "ABSENT"} for x in dimensions) else "PARTIAL"
     return record
 
 
@@ -246,7 +246,7 @@ def write_outputs(records: list[dict], output_dir: Path, owner: str) -> dict:
         "captured_at": datetime.now(timezone.utc).isoformat(),
         "repository_count": len(records),
         "read_only": True,
-        "capture_status": "PASS" if records and all(x["capture_status"] == "PASS" for x in records) else "PARTIAL",
+        "capture_status": "PARTIAL",  # dependency graph, secret scanning and license-file audit remain open
         "repositories": [
             {
                 "full_name": item["repository"]["full_name"],
@@ -302,7 +302,7 @@ def run_audit(owner: str, token: str, output_dir: Path, *, get=api_get) -> dict:
     if not token:
         raise ValueError("GITHUB_TOKEN is required for a complete read-only inventory")
     repositories = pages(f"/users/{owner}/repos?type=owner&sort=full_name", token, get=get)
-    records = [audit_repository(item, token) for item in repositories]
+    records = [audit_repository(item, token, get=get) for item in repositories]
     return write_outputs(records, output_dir, owner)
 
 
