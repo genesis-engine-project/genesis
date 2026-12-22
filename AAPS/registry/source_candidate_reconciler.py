@@ -15,7 +15,7 @@ ALLOWED_FIELDS = {"name", "version", "status", "responsibility", "inputs", "outp
 
 def git_blob_sha(content: bytes) -> str:
     """Return Git's SHA-1 object ID for a blob, including its canonical header."""
-    header = f"blob {len(content)}\\0".encode("ascii")
+    header = f"blob {len(content)}\0".encode("ascii")
     return hashlib.sha1(header + content).hexdigest()
 
 
