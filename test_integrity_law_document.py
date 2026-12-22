@@ -26,6 +26,21 @@ class IntegrityLawDocumentTests(unittest.TestCase):
         ):
             self.assertIn(marker, text)
 
+    def test_ci_watches_normative_sources_on_push_and_pull_request(self):
+        workflow = (ROOT / ".github/workflows/integrity-contracts.yml").read_text(encoding="utf-8")
+        push = workflow.split("  pull_request:", 1)[0]
+        pull_request = workflow.split("  pull_request:", 1)[1].split("  workflow_dispatch:", 1)[0]
+        required = (
+            "test_integrity_law_document.py",
+            "docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md",
+            "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md",
+            "GENESIS_CONSTITUTION.md",
+        )
+        for path in required:
+            self.assertIn(path, push)
+            self.assertIn(path, pull_request)
+        self.assertIn("python -m unittest -v test_integrity_law_document", workflow)
+
     def test_coverage_map_and_constitution_link(self):
         cmap = ROOT / "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md"
         self.assertTrue(cmap.is_file())
