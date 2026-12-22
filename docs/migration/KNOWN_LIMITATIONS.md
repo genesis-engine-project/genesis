@@ -20,3 +20,11 @@
 No limitation is closed by changing this table alone. Closure requires a new evidence record and an append-only migration log entry.
 
 | L-15 | Source baseline does not yet include Git LFS object verification or branch-protection/ruleset inventory across all 92 repositories | NOT_RUN | Audit LFS objects and branch/ruleset configuration where API permissions permit |
+
+| L-16 | Only six source capability families have code-level evidence passports; the remaining source account has not received a full functional/runtime audit | PARTIAL | Continue bounded batches until all relevant capabilities and alternatives have exact code, tests, CI, dependency and runtime-use evidence |
+| L-17 | Candidate polymath-os runtime permits execution when no DecreeLog is attached | BLOCKED for direct adoption | Mandatory Decree absence must fail closed; add differential tests against target Decree contract |
+| L-18 | agryp namespace setup can fall back to ordinary fork after clone failure | BLOCKED for strict isolation | Force namespace failure and prove that a worker requiring isolation does not start |
+| L-19 | Nemoy witness dossier checker does not re-decide truth; ledger uses 48-bit links and a fixed in-code anchor | PARTIAL | Separate verifier trust domain, full-length hash, independently retained signed checkpoint and raw-input recomputation |
+| L-20 | COMMONS Sandbox API records unverified hypotheses; it is not an OS/process sandbox | PARTIAL | Keep hypothesis journaling separate from actual worker isolation; review jsonschema dependency and external anchor custody |
+
+These findings are discovery evidence only. They do not authorize copying or admission of any source mechanism.
