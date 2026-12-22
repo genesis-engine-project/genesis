@@ -182,6 +182,27 @@ class IntegrityModelTests(unittest.TestCase):
         result = evaluate(self.criteria, [], initial_state=self.start, final_state=self.start)
         self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
 
+    def test_empty_trace_does_not_confirm_transition_based_continuity(self):
+        continuity_condition = Condition(
+            "lineage_relation", ConditionKind.CONTINUITY_ONLY,
+            lambda source, ctx: True,
+            "lineage relation must be checked on each transition",
+        )
+        criteria = Criteria(
+            criteria_id=self.criteria.criteria_id,
+            version=self.criteria.version,
+            boundary=self.criteria.boundary,
+            identity_rule=self.criteria.identity_rule,
+            continuity_rule=lambda before, after: True,
+            conditions=self.criteria.conditions + (continuity_condition,),
+            model_scope=self.criteria.model_scope,
+            allowed_environment=self.criteria.allowed_environment,
+        )
+        result = evaluate(criteria, [], initial_state=self.start, final_state=self.start)
+        self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
+        self.assertEqual(result.continuity, Finding.CONTINUITY_NOT_ESTABLISHED)
+        self.assertIn("no_transitions_observed", result.unknown_continuity_conditions)
+
     def test_controlled_invariance_is_distinct_from_robust_invariance(self):
         states = [{"x": -1}, {"x": 0}, {"x": 1}]
         disturbances = lambda state: [{"d": -1}, {"d": 1}]
