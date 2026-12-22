@@ -38,3 +38,11 @@
 ## Admission rule
 
 A candidate becomes CORE only after exact source pinning, license review, contract mapping, tests (positive, negative and failure-injection), runtime-use evidence, provenance, independent comparison, security review and rollback design. No repository is selected by name, size, age, or commit count.
+
+## Fail-closed container execution boundary
+
+| Mechanism | Target files | Status |
+|---|---|---|
+| Digest-pinned OS/container worker boundary | `sandbox_execution_v01.py`, `test_sandbox_execution_v01.py` | POLICY IMPLEMENTED / CI TESTING; not admitted for untrusted production execution until a real Docker daemon, pinned approved image, adversarial escape tests and cleanup/fault tests are accepted |
+
+The runner requires an immutable SHA-256 image reference, local digest verification, no network, read-only root, dropped capabilities, no-new-privileges, non-root UID/GID, CPU/RAM/PID limits, read-only input mount and isolated writable output mount. Docker or image preflight failure blocks execution; there is no local fallback. Timeout returns UNKNOWN and never authorizes retry. Container exit PASS is not artifact or release acceptance.

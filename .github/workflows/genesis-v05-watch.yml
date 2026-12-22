@@ -38,6 +38,8 @@ jobs:
         run: python3 -m unittest -v test_execution_supervisor_v01
       - name: Fail-closed OS/container sandbox v0.1
         run: python3 -m unittest -v test_sandbox_execution_v01
+      - name: Constitutional review register integrity
+        run: python3 -m unittest -v test_constitutional_review_register
       - name: Сквозной GENESIS CORE v0.9 — Decree → Authority → Runtime → Witness → Release
         run: python3 -m unittest -v test_genesis_core_v09
       - name: GENESIS Core checkpointed replay and safe recovery

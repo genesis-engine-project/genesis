@@ -24,3 +24,10 @@
 - Reclassification: `cell65-host` is a network/Codespaces node; `os-forge` builds OS images. Neither is a generic worker sandbox or supervisor.
 - Decision: Polymath Docker runner is a strong candidate only after required-isolation failure blocks execution, image digest is pinned, and real Docker negative tests pass. Agryp remains separately blocked by its namespace-to-fork fallback.
 - Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORCH-POLYMATH-MULTIAGENT-001`, `#SRC-RECLASSIFIED-CELL65-HOST-001`, `#SRC-RECLASSIFIED-OS-FORGE-001`.
+
+## Target-native fail-closed container boundary (v0.1)
+
+- `sandbox_execution_v01.py` implements a Docker-only worker execution boundary. It requires a pinned `@sha256:` image and verifies the local RepoDigest before starting.
+- Enforced policy: `--network none`, read-only root, `--cap-drop ALL`, `no-new-privileges`, non-root UID/GID, CPU/memory/PID limits, read-only input, writable output-only mount, no inherited host environment, `--pull never`.
+- Missing Docker, unavailable daemon, missing/wrong image digest or invalid boundary returns BLOCKED; no local execution fallback exists. Timeout returns UNKNOWN, cleans up the named container and explicitly denies retry.
+- Tests use a fake Docker CLI to verify command policy and fail-closed behavior. They do not prove actual kernel/container isolation. Real-daemon smoke, escape, resource exhaustion and process-tree cleanup acceptance remain required before worker admission.

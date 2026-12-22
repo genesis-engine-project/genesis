@@ -46,3 +46,18 @@ Unauthorized signer; wrong intent scope; expired/revoked key; verifier unavailab
 ## Residual risk
 
 This document is not a certification. A threat is controlled only when the control is implemented, exercised on the target SHA, and independently reviewed. A passing test suite does not establish absence of untested threats.
+
+## Additional constitutional-review threat families (attachment lines 14,272–14,328)
+
+| ID | Threat family | Required examination | Current status |
+|---|---|---|---|
+| T-16 | Insider abuse and collusion | Multi-role collusion, shared administration, concealed delegation and coordinated evidence fabrication | NOT RUN |
+| T-17 | Time-source manipulation | Clock skew, rollback, forged timestamps, lease expiry disagreement and violation-interval reconstruction | PARTIAL |
+| T-18 | Audit capture / auditor compromise | Appointment, funding, infrastructure, data, method, access and common-control dependencies | NOT RUN |
+| T-19 | Governance deadlock / succession failure | Challenge jurisdiction, emergency authority, succession, conflicting mandates and legitimate progress under safety stops | NOT RUN |
+| T-20 | Privacy breach | Sensitive data exposure through worker mounts, logs, evidence bundles, backups and external tools | PARTIAL |
+| T-21 | Trust dependency circularity | A trust anchor depending on the component whose integrity it is meant to establish | PARTIAL |
+| T-22 | Integrity-criteria rewrite | Criteria amendment used to retrospectively conceal a previously recorded violation | NOT RUN |
+| T-23 | Identity/continuity conflation | Recovery or repository lineage incorrectly presented as proof of same-system identity or uninterrupted integrity | PARTIAL |
+
+These are required scenario families, not proof that they have been fully modeled or tested. Safety and liveness must be assessed separately; blocking every action may satisfy a narrow safety property while preventing legitimate challenge, succession or recovery.
