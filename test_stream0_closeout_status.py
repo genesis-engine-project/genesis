@@ -17,6 +17,22 @@ class Stream0CloseoutStatusTests(unittest.TestCase):
         self.assertIs(result["release_authorized"], False)
         self.assertFalse(result.get("stream0_closed") and "Q-MERGE-7" in result.get("open_question_ids", []))
 
+    def test_stream_cannot_close_while_checklist_has_blocked_or_unverified_items(self):
+        result = evaluate()
+        self.assertFalse(result["stream0_closed"])
+        self.assertTrue(result["nonterminal_checklist_ids"])
+        self.assertIn("S0.1", result["nonterminal_checklist_ids"])
+
+    def test_answered_blocked_is_not_a_closed_question(self):
+        result = evaluate()
+        self.assertIn("Q-CI-BILLING", result["open_question_ids"])
+        self.assertIn("Q-PROTECTION", result["open_question_ids"])
+
+    def test_deferred_items_require_owner_due_date_and_backlog(self):
+        result = evaluate()
+        self.assertIn("Q-92-DONORS:deferred_metadata_missing",
+                      result["nonterminal_question_details"])
+
     def test_required_policy_artifacts_exist_when_pack_present(self):
         result = evaluate()
         if result["status"] == "PASS":
