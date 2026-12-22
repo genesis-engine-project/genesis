@@ -125,6 +125,59 @@ class IntegrityModelTests(unittest.TestCase):
         self.assertEqual(result.integrity, Finding.VIOLATED)
         self.assertIn("final_state_does_not_match_trace", result.failed_conditions)
 
+    def test_continuity_only_condition_does_not_violate_integrity(self):
+        continuity_condition = Condition(
+            "lineage_relation", ConditionKind.CONTINUITY_ONLY,
+            lambda source, ctx: ctx["target"].get("lineage_id") == source.get("lineage_id"),
+            "lineage relation must hold for every observed transition",
+        )
+        criteria = Criteria(
+            criteria_id=self.criteria.criteria_id,
+            version=self.criteria.version,
+            boundary=self.criteria.boundary,
+            identity_rule=self.criteria.identity_rule,
+            continuity_rule=lambda before, after: True,
+            conditions=self.criteria.conditions + (continuity_condition,),
+            model_scope=self.criteria.model_scope,
+            allowed_environment=self.criteria.allowed_environment,
+        )
+        end = {**self.start, "journal_seq": 2, "lineage_id": "different-lineage"}
+        result = evaluate(
+            criteria, [Transition(self.start, end, {"resource_limit": 5})],
+            initial_state=self.start, final_state=end,
+        )
+        self.assertEqual(result.integrity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.identity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.continuity, Finding.CONTINUITY_NOT_ESTABLISHED)
+        self.assertEqual(result.failed_conditions, ())
+        self.assertIn("0:lineage_relation", result.failed_continuity_conditions)
+
+    def test_unknown_continuity_only_condition_is_reported_separately(self):
+        continuity_condition = Condition(
+            "lineage_relation", ConditionKind.CONTINUITY_ONLY,
+            lambda source, ctx: None,
+            "lineage relation is not observable in this trace",
+        )
+        criteria = Criteria(
+            criteria_id=self.criteria.criteria_id,
+            version=self.criteria.version,
+            boundary=self.criteria.boundary,
+            identity_rule=self.criteria.identity_rule,
+            continuity_rule=lambda before, after: True,
+            conditions=self.criteria.conditions + (continuity_condition,),
+            model_scope=self.criteria.model_scope,
+            allowed_environment=self.criteria.allowed_environment,
+        )
+        end = {**self.start, "journal_seq": 2}
+        result = evaluate(
+            criteria, [Transition(self.start, end, {"resource_limit": 5})],
+            initial_state=self.start, final_state=end,
+        )
+        self.assertEqual(result.integrity, Finding.CONFIRMED_WITHIN_BOUNDS)
+        self.assertEqual(result.continuity, Finding.CONTINUITY_NOT_ESTABLISHED)
+        self.assertEqual(result.unknown_conditions, ())
+        self.assertIn("0:lineage_relation:non_boolean", result.unknown_continuity_conditions)
+
     def test_empty_trace_cannot_confirm_integrity(self):
         result = evaluate(self.criteria, [], initial_state=self.start, final_state=self.start)
         self.assertEqual(result.integrity, Finding.NOT_ESTABLISHED)
