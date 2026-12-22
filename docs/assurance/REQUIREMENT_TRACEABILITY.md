@@ -39,3 +39,15 @@ The review remains `AUDIT INCOMPLETE` until source, coverage, adversarial examin
 ## Source-copy mismatch
 
 The attachment is 1,030,566 bytes; repository-root `REPO.txt` is a different 554,691-character artifact (blob SHA in the source-sync decision). Exact source synchronization remains open; do not claim byte identity.
+
+## Counterexample register
+
+| Source-defined item | Target record | Executable guard | Disposition |
+|---|---|---|---|
+| CE-MCR-001 — Authority Deadlock | `CE_MCR_REGISTER.json` | `test_mcr_counterexample_register.py` | OPEN; design recorded; NOT EXECUTED |
+| CE-MCR-002 — Verification Deadlock | `CE_MCR_REGISTER.json` | `test_mcr_counterexample_register.py` | OPEN; design recorded; NOT EXECUTED |
+| CE-MCR-003 — Emergency Stop Capture | `CE_MCR_REGISTER.json` | `test_mcr_counterexample_register.py` | OPEN; design recorded; NOT EXECUTED |
+| CE-MCR-004 — Recovery Trust Loop | `CE_MCR_REGISTER.json` | `test_mcr_counterexample_register.py` | OPEN; design recorded; NOT EXECUTED |
+| CE-MCR-005 — Semantic Compliance Failure | `CE_MCR_REGISTER.json` | `test_mcr_counterexample_register.py` | OPEN; design recorded; NOT EXECUTED |
+
+The test validates identifier preservation and epistemic status only. It does **not** execute the five scenarios or establish model correctness. CE-MCR-006–013 remain historical records with their distinct statuses; CE-MCR-014–018 remain conflicted/non-canonical pending full identifier-ledger reconciliation. No scenario is promoted to FAIL or PASS by this register. The original 22-section model baseline and section-level mapping remain blocked.
