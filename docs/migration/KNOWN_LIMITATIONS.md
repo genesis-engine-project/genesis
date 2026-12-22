@@ -28,3 +28,7 @@ No limitation is closed by changing this table alone. Closure requires a new evi
 | L-20 | COMMONS Sandbox API records unverified hypotheses; it is not an OS/process sandbox | PARTIAL | Keep hypothesis journaling separate from actual worker isolation; review jsonschema dependency and external anchor custody |
 
 These findings are discovery evidence only. They do not authorize copying or admission of any source mechanism.
+
+| L-21 | `singulyar/sqlite_ledger.py` has WAL/checkpoint mechanisms but the inspected test suite does not exercise the SQLite class; its hash primitive is shared with the runtime | PARTIAL | Add direct SQLite crash/reopen, transaction, mutation and independent-checkpoint tests before admission |
+| L-22 | `runtime-protocol` is a mathematical phase-transition model, not a demonstrated production execution runtime | RECLASSIFIED | Keep it in research/model lineage; do not select it as an execution engine without a separate real worker implementation |
+| L-23 | `nous` ledger's external anchor is Git history and signing is deferred | PARTIAL | Independent signed checkpoint and separate trust-domain storage remain necessary |
