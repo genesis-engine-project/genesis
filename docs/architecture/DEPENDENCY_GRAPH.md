@@ -57,3 +57,23 @@ flowchart LR
 ## Missing graph dimensions
 
 Call graph coverage, non-default branch dependencies, data schema compatibility, shared failure domains, secret/authority dependencies, worker deployment topology and rollback dependencies remain `PARTIAL` or `UNKNOWN`.
+
+## Source-code observations from the first capability audit (2026-12-22)
+
+The following edges are source-pinned observations, not admitted runtime dependencies. Full records, source commits, Git blob SHAs, license-file SHAs and test references are in `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json`.
+
+| Source mechanism | Observed code-level edge / property | Admission boundary |
+|---|---|---|
+| `polymath-os/runtime/src/singulyar_runtime.py` → `decree_log.py` | Runtime checks Decree before policy only when a DecreeLog is attached. `set_decree_log(None)` is supported and the source integration test expects the Intent to reach CONFIRMED without a DecreeLog. | Direct adoption is BLOCKED for a mandatory-Decree target. An adapter must make missing Decree state fail closed. |
+| `commons/blood/journal.py` → `blood/envelope.py` | Append-only envelope journal; idempotency; `prev_id` ordering and `prev_sha256` content links; `seal/verify` can compare an externally retained anchor. `resume.py` reconstructs only recorded trace facts. | Candidate for differential replay and journal tests. Anchor custody remains external; envelope imports `jsonschema`. |
+| `commons/brainstem/sandbox.py` → `blood/journal.py` | `Sandbox.propose` records an unverified hypothesis with no execution authority. | Not an OS/process sandbox and must not satisfy worker-isolation requirements. |
+| `nemoy-svidetel/nemoy_witness.py` → `branch_reconciliation.py` | Producer and checker are imported from the same source module. Dossier verification checks structural/hash properties; its own note says it does not re-decide truth. Ledger links use 12 hex characters and a fixed in-code anchor. | Useful witness workflow candidate, but not a sole independent release authority or external checkpoint. |
+| `cell-rs/src/lib.rs` → SHA-256 / byte-chain verification | Separate Rust implementation and test path can serve as a second-language checker for byte-chain primitives. JSON event-envelope canonicalization is explicitly outside its current scope. | Candidate for cross-language golden vectors, not a complete event/Witness implementation. |
+| `agryp/src/agryp.c` → process spawn / restart / namespaces | Implements process lifecycle and resource-control mechanisms. If namespace clone fails, it logs `jail-skip`, clears jail flags and retries with `fork()`. | Not admissible as a fail-closed isolation boundary until requested isolation failure blocks worker start. |
+
+### Discovery boundary
+
+- Six source capability records have code paths, commit pins, blob pins, repository-level license pins and test/workflow references.
+- This is a bounded first batch, not six accepted donors and not a complete audit of 92 repositories.
+- No source repository was modified and no donor code was copied in this discovery increment.
+- The target's own execution and production edges above remain as previously documented; candidate source edges do not silently become target dependencies.
