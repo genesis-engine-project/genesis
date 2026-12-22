@@ -157,3 +157,15 @@
 - Updated the test artifact's digest and bound its `repo-file:` URI to inspected commit `8293782aa75563a24e4e542b83afb22ea5e6ace913f2af67829bbdb82a952748`.
 - The test now separately asserts the outer GENESIS record ID and the inner binary-media descriptor ID in the release manifest.
 - Status: both corrections are committed; exact-head rerun is required. No PASS is claimed from the failed run.
+
+## 2026-12-22 — STREAM-0 mechanism pack
+
+Added machine-evaluable closeout process artifacts without authorizing release or ratification:
+
+- `docs/governance/RELEASE_POLICY_v1.0.md` (default DENY)
+- `docs/decisions/TEMPLATE_RATIFICATION_DECISION.md`
+- `docs/migration/PLATFORM_BLOCKERS_2026-12-22.md`
+- `docs/migration/STREAM0_OPEN_QUESTIONS.json`
+- `tools/stream0_closeout_status.py` + tests
+
+Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and always `release_authorized=false` unless a future authority path is implemented.
