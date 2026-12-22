@@ -185,3 +185,27 @@ test_creative_discovery_v10` (19 тестов).
 CI использует реальные ffmpeg/ffprobe для синтетического тестового видео. Это доказательство работы media-интеграции, но не доказательство выпуска производственного мультфильма. Контур «А ПОЧЕМУ?» остаётся `PAUSED` до отдельного утверждения сценария и разрешения производства.
 
 <!--ФОРЖ:ПОДВАЛ-->
+
+
+---
+
+## GENESIS architecture and migration governance
+
+The agreed system-wide architecture and its implementation evidence are maintained separately from the inherited production workload:
+
+- [GENESIS Constitution](GENESIS_CONSTITUTION.md)
+- [Agreement implementation matrix](docs/migration/AGREEMENT_IMPLEMENTATION_MATRIX.md)
+- [Account atlas](docs/migration/ACCOUNT_ATLAS.md)
+- [Source baseline](docs/migration/SOURCE_BASELINE.md)
+- [Capability registry](docs/architecture/CAPABILITY_REGISTRY.json)
+- [Lineage](docs/architecture/GENESIS_LINEAGE.md)
+- [Dependency graph](docs/architecture/DEPENDENCY_GRAPH.md)
+- [Canonical contracts](docs/architecture/CONTRACTS.md)
+- [Core manifest](docs/architecture/CORE_MANIFEST.md)
+- [Threat model](docs/security/THREAT_MODEL.md)
+- [Migration acceptance](docs/migration/MIGRATION_ACCEPTANCE.md)
+- [Known limitations](docs/migration/KNOWN_LIMITATIONS.md)
+- [Rollback plan](docs/migration/ROLLBACK_PLAN.md)
+- [Per-mechanism provenance](docs/provenance/index.md)
+
+These records distinguish existing implementation, observed runtime use, tests, independent evidence and unresolved limitations. A document or passing CI job alone does not close a migration gate.
