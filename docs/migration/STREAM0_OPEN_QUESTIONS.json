@@ -1,13 +1,13 @@
 {
   "schema": "genesis.stream0-open-questions",
   "schema_version": "1.0.0",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "questions": [
     {
       "id": "Q-CI-BILLING",
       "text": "Why are required GitHub Actions checks red or not started?",
-      "status": "BLOCKED_UNKNOWN",
-      "answer": "Exact-head GitHub Actions jobs fail before their first step; jobs endpoint reports no steps and log download is unavailable. Billing/spending-limit is not independently evidenced and remains a hypothesis.",
+      "status": "BLOCKED_EXTERNAL",
+      "answer": "The PR #7 operator evidence (issuecomment-7970724292) records GitHub's exact startup denial: 'The job was not started because recent account payments have failed or your spending limit needs to be increased.' Exact-head jobs therefore did not execute test assertions. Restore billing/spending capacity, then rerun required checks on the exact head.",
       "close_condition": "Successful required workflow runs on exact PR #7 head SHA",
       "owner": "account_admin"
     },
