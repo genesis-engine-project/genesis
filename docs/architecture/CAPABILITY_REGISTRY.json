@@ -98,7 +98,9 @@
       ],
       "source_evidence_ids": [
         "SRC-DECREE-RUNTIME-001",
-        "SRC-PRODUCTION-GENESIS-001"
+        "SRC-PRODUCTION-GENESIS-001",
+        "SRC-RUNTIME-SINGULAR-001",
+        "SRC-RUNTIME-PROTOCOL-MODEL-001"
       ]
     },
     {
@@ -127,7 +129,9 @@
       ],
       "source_evidence_ids": [
         "SRC-ORGANISM-COMMONS-001",
-        "SRC-WITNESS-NEMOY-001"
+        "SRC-WITNESS-NEMOY-001",
+        "SRC-RUNTIME-SINGULAR-001",
+        "SRC-LEDGER-NOUS-001"
       ]
     },
     {
@@ -214,7 +218,8 @@
       ],
       "source_evidence_ids": [
         "SRC-WITNESS-NEMOY-001",
-        "SRC-INTEGRITY-CELL-RS-001"
+        "SRC-INTEGRITY-CELL-RS-001",
+        "SRC-LEDGER-NOUS-001"
       ]
     },
     {
