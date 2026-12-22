@@ -2,6 +2,8 @@
 import hashlib
 import json
 import os
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -56,6 +58,36 @@ class OSProcessSupervisorTests(unittest.TestCase):
         canonical = json.dumps(invocation, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         record["record_sha256"] = hashlib.sha256(canonical).hexdigest()
         self.record.write_text(json.dumps(record), encoding="utf-8")
+        result = recover(record_path=self.record)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["decision"], "NO_RETRY")
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux /proc process identity")
+    def test_killed_child_after_supervisor_exit_is_unknown_not_retry(self):
+        record_arg = str(self.record)
+        code = (
+            "import os, sys, time; "
+            "from process_supervisor_v01 import launch; "
+            "r=launch([sys.executable, '-c', 'import time; time.sleep(30)'], "
+            "record_path=sys.argv[1], execution_id='run-killed-child', cwd=sys.argv[2]); "
+            "print(r['pid'], flush=True); os._exit(0)"
+        )
+        supervisor = subprocess.run(
+            [sys.executable, "-c", code, record_arg, str(self.root)],
+            check=True, capture_output=True, text=True, timeout=5,
+        )
+        child_pid = int(supervisor.stdout.strip())
+        os.kill(child_pid, signal.SIGKILL)
+        # Reap the killed child when this test process is its parent (the
+        # detached supervisor may be adopted/reaped asynchronously otherwise).
+        deadline = __import__("time").monotonic() + 3
+        while __import__("time").monotonic() < deadline:
+            if not Path(f"/proc/{child_pid}").exists():
+                break
+            stat = Path(f"/proc/{child_pid}/stat")
+            if stat.exists() and stat.read_text().split(") ", 1)[-1].split()[0] in {"Z", "X"}:
+                break
+            __import__("time").sleep(0.02)
         result = recover(record_path=self.record)
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertEqual(result["decision"], "NO_RETRY")
