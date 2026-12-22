@@ -15,3 +15,10 @@
 - The same source runtime's Decree gate is optional when no log is attached; therefore these runtime properties cannot be transplanted without preserving the target's mandatory authority/Decree invariant.
 - The target production/runtime source `rtynbirf/genesis-v05@3e8b99b89b499916337eedcd8e88d0e4cbcffb37` is already represented by imported history; source files `intent_runtime_v08.py`, `runtime_v06.py`, and `genesis_pipeline_v07.py` are pinned in the source evidence register. Imported history does not itself close property acceptance.
 - Full pins and evidence: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json`.
+
+## Second source comparison batch (2026-12-22)
+
+- `rtynbirf/singulyar@9aee4e116d8b0497e16d70a4c924dacc26cbee51`: runtime blob `33c6d9c4bf936dd0d3160004addf4a6e786beef0`; SQLite ledger blob `12a91d3d89162f96e3b618a4e557cf2805cd7fa5`; inspected runtime test blob `99e836a3a9bc13cc13d55c8be0535b77f099d75a`.
+- Finding: runtime semantics are a strong comparison candidate (UNKNOWN recovery, postcondition verification, NotExecuted-only failover). The SQLite ledger has WAL/FULL and checkpoint methods, but it imports canonicalization/hash from the runtime module and the inspected test suite does not exercise the SQLite class.
+- `rtynbirf/runtime-protocol@11c8c428504a49067ab93cd6900261cfaa3afa3f` is a mathematical phase-transition model; its own source docstring says the coefficients are not operationalized on real data and the integrator is Euler/demo-scale. It is not admitted as an execution-runtime donor.
+- Full pins: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-RUNTIME-SINGULAR-001` and `#SRC-RUNTIME-PROTOCOL-MODEL-001`.
