@@ -29,6 +29,7 @@ from __future__ import annotations
 from contextlib import closing
 from datetime import datetime, timezone
 import json
+import math
 import sqlite3
 import secrets
 import sys
@@ -288,8 +289,10 @@ class DistributedStore:
     # ------------------------------------------------------------- claiming
     def claim(self, owner: str, ttl_seconds: float = 60.0) -> dict | None:
         """Atomically claim queued work; stale RUNNING work requires supervision."""
-        if not isinstance(owner, str) or not owner.strip() or ttl_seconds <= 0:
-            raise ValueError("owner and positive ttl_seconds are required")
+        if (not isinstance(owner, str) or not owner.strip()
+                or not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool)
+                or not math.isfinite(ttl_seconds) or ttl_seconds <= 0):
+            raise ValueError("owner and finite positive ttl_seconds are required")
         now = time()
         chosen = None
         with closing(_connect(self.db_path)) as conn:
@@ -443,8 +446,9 @@ class DistributedStore:
         return dict(decision, task_id=task_id, queue_status="QUEUED")
 
     def heartbeat(self, task_id: str, owner: str, ttl_seconds: float, *, claim_token: str | None = None) -> bool:
-        if ttl_seconds <= 0:
-            raise ValueError("ttl_seconds must be positive")
+        if (not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool)
+                or not math.isfinite(ttl_seconds) or ttl_seconds <= 0):
+            raise ValueError("ttl_seconds must be finite and positive")
         if not isinstance(claim_token, str) or not claim_token:
             return False
         now = time()
@@ -760,8 +764,11 @@ class DistributedWorker:
     def __init__(self, owner_id: str, store: DistributedStore,
                  registry: WorkerRegistry, *, ttl_seconds: float = 60.0,
                  poll_interval: float = 0.05):
-        if ttl_seconds <= 0 or poll_interval <= 0:
-            raise ValueError("ttl_seconds and poll_interval must be positive")
+        if (not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool)
+                or not math.isfinite(ttl_seconds) or ttl_seconds <= 0
+                or not isinstance(poll_interval, (int, float)) or isinstance(poll_interval, bool)
+                or not math.isfinite(poll_interval) or poll_interval <= 0):
+            raise ValueError("ttl_seconds and poll_interval must be finite and positive")
         self.owner = owner_id
         self.store = store
         self.registry = registry
@@ -782,10 +789,10 @@ class DistributedWorker:
                 claim_token=claim_token,
             )
             return dict(task, result="ABANDONED")
-        inputs = {}
-        for name in task["requires"]:
-            inputs[name] = self.store.get_value(name)["value"]
         try:
+            inputs = {}
+            for name in task["requires"]:
+                inputs[name] = self.store.get_value(name)["value"]
             outputs = worker(dict(inputs))
             if not isinstance(outputs, dict):
                 raise TypeError("worker must return a dict of named outputs")
