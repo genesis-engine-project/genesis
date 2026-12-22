@@ -13,6 +13,11 @@ class GapTests(unittest.TestCase):
   self.assertEqual(r["dependency_order"],["A","B","C"])
  def test_cycle_rejected(self):
   with self.assertRaisesRegex(ValueError,"cycle"):discover_capability_gaps({"required_capabilities":["A"]},{"capabilities":[]},dependency_graph={"A":["B"],"B":["A"]})
+ def test_pass_without_observed_runtime_is_partial(self):
+  r=discover_capability_gaps({"required_capabilities":["A"]},{"capabilities":[{"id":"A","implementation_status":"PASS","runtime_use":"UNKNOWN","tests":["t"]}]})
+  self.assertEqual(r["findings"][0]["status"],"PARTIAL")
+ def test_dependency_value_must_be_a_list(self):
+  with self.assertRaisesRegex(ValueError,"must be a list"):discover_capability_gaps({"required_capabilities":["A"]},{"capabilities":[]},dependency_graph={"A":"B"})
  def test_duplicates_rejected(self):
   with self.assertRaisesRegex(ValueError,"unique"):discover_capability_gaps({"required_capabilities":["A","A"]},{"capabilities":[]})
 if __name__=="__main__":unittest.main()
