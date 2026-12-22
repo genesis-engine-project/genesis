@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from integrity_criteria_registry_v01 import CriteriaRegistry, digest, validate_criteria
 
@@ -100,6 +101,25 @@ class CriteriaRegistryTests(unittest.TestCase):
             payload["entries"][0]["criteria"]["boundary"] = "silently changed"
             path.write_text(json.dumps(payload))
             with self.assertRaisesRegex(ValueError, "verification failed"):
+                CriteriaRegistry(path)
+
+    def test_failed_persistence_rolls_back_live_append(self):
+        registry = CriteriaRegistry()
+        with patch.object(registry, "_persist", side_effect=OSError("disk unavailable")):
+            with self.assertRaisesRegex(OSError, "disk unavailable"):
+                registry.append(criteria())
+        self.assertEqual(registry.entries, ())
+        self.assertEqual(registry.verify()["entry_count"], 0)
+
+    def test_unsupported_ledger_schema_version_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.json"
+            path.write_text(json.dumps({
+                "schema": "genesis.integrity-criteria-ledger",
+                "schema_version": "9.9.9",
+                "entries": [],
+            }))
+            with self.assertRaisesRegex(ValueError, "schema/version"):
                 CriteriaRegistry(path)
 
     def test_history_is_detached_from_callers(self):
