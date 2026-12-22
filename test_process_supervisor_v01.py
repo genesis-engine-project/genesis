@@ -52,7 +52,8 @@ class OSProcessSupervisorTests(unittest.TestCase):
             "cwd": str(self.root), "pid": 2**30, "process_start_token": "unknown",
             "started_at_unix": 1.0, "status": "RUNNING", "terminal_receipt": None,
         }
-        canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        invocation = {k: v for k, v in record.items() if k != "terminal_receipt"}
+        canonical = json.dumps(invocation, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         record["record_sha256"] = hashlib.sha256(canonical).hexdigest()
         self.record.write_text(json.dumps(record), encoding="utf-8")
         result = recover(record_path=self.record)
