@@ -73,7 +73,8 @@ def validate_candidate(candidate: Mapping[str, Any]) -> dict:
     fs_scope = sandbox.get("filesystem_scope")
     if not isinstance(fs_scope, list) or not fs_scope or any(not isinstance(x, str) or not x.strip() for x in fs_scope):
         raise ValueError("sandbox.filesystem_scope must be a non-empty allowlist")
-    if sandbox.get("network_access") not in {"DENY", "ALLOWLIST"}:
+    network_access = sandbox.get("network_access")
+    if not isinstance(network_access, str) or network_access not in {"DENY", "ALLOWLIST"}:
         raise ValueError("sandbox.network_access must be DENY or ALLOWLIST")
     if sandbox.get("network_access") == "ALLOWLIST":
         hosts = sandbox.get("network_allowlist")
@@ -103,7 +104,9 @@ def validate_candidate(candidate: Mapping[str, Any]) -> dict:
     require_text(authority.get("role"), "authority.role")
     if authority.get("decision") != "APPROVED":
         raise ValueError("worker admission authority must be APPROVED")
-    if f"admit-worker:{candidate['candidate_id']}" not in authority.get("scope", []):
+    scope = authority.get("scope")
+    if (not isinstance(scope, list) or not all(isinstance(x, str) and x.strip() for x in scope)
+            or f"admit-worker:{candidate['candidate_id']}" not in scope):
         raise ValueError("authority scope must include this exact worker candidate")
     signature = authority.get("signature")
     if not isinstance(signature, Mapping):
