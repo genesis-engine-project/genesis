@@ -39,7 +39,7 @@
 | 0 — Preserve | Full source inventory, default heads, branches/tags/releases/workflows, hashes, licenses | PARTIAL | `SOURCE_BASELINE.md` structurally validates 92 default heads. `tools/source_account_audit.py` and the read-only workflow now capture refs, releases, workflows, recent runs and recursive trees; first audit run 51149783681 is in progress. Dependency graph, secret scanning and file/dependency-level license audit remain open |
 | 1 — Discover | Capability registry, source lineage, real dependency/call graph, duplicates and alternatives | PARTIAL | AAPS-MI-005/007/008/013/017 and source role matrix are bounded studies, not a full 92-repository code/runtime audit |
 | 2 — Contract | Canonical Intent/Authority/Execution/Event/Artifact/Evidence/Release contracts; property tests | PARTIAL | `genesis_contracts_v01.py` and tests establish first contract primitives; integration, schemas and compatibility mappings remain |
-| 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | genesis-v05 history was imported; read-only adapters exist; donor mechanisms from COMMONS, POLYMATH OS, SINGULYAR, Witness, Supervisor and epistemic projects are not all admitted |
+| 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | Target-native Decree verification, state reconstruction and failover-supervision contracts now have regression suites; runtime integration and donor admission remain open |
 | 4 — Integration | Positive/negative end-to-end paths, worker loss, unknown result, journal tampering, process recovery | PARTIAL | Existing runtime/distributed tests cover subsets; a single complete cross-layer fault-injection suite is absent |
 | 5 — Real production | Real artifact, technical + semantic + artistic QA, complete Evidence Bundle | BLOCKED / PARTIAL | Project-wide production pause is active; synthetic FFmpeg/FFprobe tests are not a real production artifact |
 | 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | ABSENT | No end-to-end self-expansion admission proof |
@@ -50,15 +50,24 @@
 | Capability | Target implementation | Status | Principal limitation |
 |---|---|---|---|
 | Intent / planner | `intent_runtime_v08.py`, `planner_v06.py` | PARTIAL | No unified semantic resolver and fully canonical intent contract integration |
-| Authority / Decree | `required_approvals` in runtime and production manifests | PARTIAL | Approval strings are not authenticated authority signatures; policy/key lifecycle absent |
+| Authority / Decree | `authorize_intent` + `decree_verification_v01.py` | PARTIAL | Exact intent/action/scope/policy/expiry are checked; cryptographic key management and signature implementation remain external callbacks |
 | Runtime | `runtime_v06.py`, `distributed_v09.py` | PARTIAL | Shared-filesystem multi-process coordination; no demonstrated multi-host deployment |
 | Event journal / memory | JSONL journal, local snapshots, SQLite event journal | PARTIAL | Hash-linked data is not externally anchored; cross-system causal memory not unified |
 | Orchestration | `planner_v06.py`, `distributed_v09.py` | PARTIAL | Worker discovery/admission and remote execution remain incomplete |
 | Production | `genesis_pipeline_v07.py`, `real_video_runtime_v08.py` | PARTIAL | Real production remains paused; no full creative/production master run |
 | Witness | `witness_v05.py`, final-master QA, visual QA | PARTIAL | Some checks share implementation dependencies; pixel QA is not aesthetic review |
 | Epistemics | existing claim/evidence candidates in source repos | UNKNOWN / PARTIAL | Canonical cross-system epistemic model not admitted |
-| Supervisor | source candidate `agryp` | ABSENT in target | No admitted supervisor module |
+| Supervisor | `execution_supervisor_v01.py` | PARTIAL | Failover decision contract is tested; process lifecycle, leases in a real store, resource enforcement and runtime integration remain open |
 | Evolution | `operator_space_v06.py`, Creative Discovery | PARTIAL | No independent worker admission protocol |
+
+## Gate D implementation increment — v0.1
+
+- `decree_verification_v01.py`: fail-closed normative decision verification, separate from Authority identity/policy.
+- `state_reconstruction_v01.py`: deterministic event replay, explicit UNKNOWN for unrecognized events, state snapshot bound to event head, optional external checkpoint comparison.
+- `execution_supervisor_v01.py`: retry only after lease expiry and independent NOT_EXECUTED evidence bound to exact worker/execution/attempt.
+- Regression suites: `test_decree_verification_v01.py`, `test_state_reconstruction_v01.py`, `test_execution_supervisor_v01.py`; wired into `genesis-v05-watch`.
+
+These are foundational contracts, not proof of full runtime/process integration. Gate D remains PARTIAL until the mechanisms are connected to the live runtime, journal and worker lifecycle and pass controlled fault/recovery acceptance.
 
 ## Required artifact checklist
 
