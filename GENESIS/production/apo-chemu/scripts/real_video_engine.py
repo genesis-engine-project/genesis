@@ -186,12 +186,24 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("scenes must be a non-empty list")
     shot_count = 0
+    ordered_windows = []
+    previous_scene_end = 0.0
     for index, scene in enumerate(scenes):
         if not isinstance(scene, dict) or not isinstance(scene.get("shots"), list) or not scene["shots"]:
             raise ValueError(f"scenes[{index}] must contain a non-empty shots list")
         scene_no = scene.get("n")
         if isinstance(scene_no, bool) or not isinstance(scene_no, int) or scene_no < 1:
             raise ValueError(f"scenes[{index}].n must be a positive integer")
+        scene_start, scene_end = scene.get("from_s"), scene.get("to_s")
+        if (any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                for v in (scene_start, scene_end))
+                or scene_start < 0 or scene_end <= scene_start or scene_end > duration + 0.02):
+            raise ValueError(f"scenes[{index}] has an invalid timeline window")
+        if abs(float(scene_start) - previous_scene_end) > 0.02:
+            raise ValueError(f"scenes[{index}] creates a gap or overlap in the scene timeline")
+        previous_scene_end = float(scene_end)
+        scene_shot_start = None
+        scene_shot_end = None
         for shot_index, shot in enumerate(scene["shots"]):
             label = f"scenes[{index}].shots[{shot_index}]"
             if not isinstance(shot, dict):
@@ -204,14 +216,30 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
                 raise ValueError(f"{label} has an invalid timeline window")
             if shot.get("zoom", "in") not in ("in", "out", "subtle"):
                 raise ValueError(f"{label}.zoom must be in, out or subtle")
+            if scene_shot_start is None:
+                scene_shot_start = float(start)
+            scene_shot_end = float(end)
+            ordered_windows.append((float(start), float(end), label))
             chip = shot.get("chip")
             if chip is not None and chip not in chip_ids:
                 raise ValueError(f"{label} references unknown chip: {chip!r}")
             shot_count += 1
+        if (abs(float(scene_start) - scene_shot_start) > 0.02
+                or abs(float(scene_end) - scene_shot_end) > 0.02):
+            raise ValueError(f"scenes[{index}] bounds do not match its first and last shot")
     brand_start = cfg.get("brand_start_s")
     if (isinstance(brand_start, bool) or not isinstance(brand_start, (int, float))
             or not math.isfinite(brand_start) or brand_start < 0 or brand_start >= duration):
         raise ValueError("brand_start_s must be inside episode duration")
+    # ASSEMBLE concatenates shots in contract order; it does not seek to from_s.
+    # Therefore the declared timeline must be gap-free and must end exactly where
+    # the generated brand card begins, or the rendered film would silently drift.
+    for index, (start, end, label) in enumerate(ordered_windows):
+        expected_start = 0.0 if index == 0 else ordered_windows[index - 1][1]
+        if abs(start - expected_start) > 0.02:
+            raise ValueError(f"{label} creates a gap or overlap in the shot timeline")
+    if abs(ordered_windows[-1][1] - float(brand_start)) > 0.02:
+        raise ValueError("shot timeline must end at brand_start_s")
 
     audio_items = []
     for group in ("dubs", "sfx", "beds"):
@@ -352,18 +380,33 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
         out = art_dir / f"{name}.png"
         cast = " ".join(CHAR_PROMPTS[c] for c in spec.get("cast", []))
         prompt = f"{STYLE_PREFIX} {spec['composition']} {cast}.{SAFETY_SUFFIX}"
-        if out.exists() and not force:
+        previous = have.get(out.name, {})
+        image_hash = sha256(out) if out.is_file() else None
+        cache_valid = (
+            not force and out.is_file()
+            and previous.get("prompt") == prompt
+            and previous.get("sha256") == image_hash
+        )
+        if cache_valid:
             status = "cache"
         else:
             z_ai_image(prompt, out)
             status = "generated"
-        # upscale под детерминированный зумпэн (сглаживание дрожи, W1)
+            image_hash = sha256(out)
+        # Upscaled cache is bound to the exact source image bytes as well.
         big = art_dir / f"{name}_3840.png"
-        if not big.exists() or force:
+        big_hash = sha256(big) if big.is_file() else None
+        upscale_valid = (
+            cache_valid and big.is_file()
+            and previous.get("upscaled_sha256") == big_hash
+        )
+        if not upscale_valid:
             run_ok(ff("-i", str(out), "-vf", "scale=3840:2194:flags=lanczos,crop=3840:2160", str(big)),
                    f"upscale {name}")
+            big_hash = sha256(big) if big.is_file() else None
         manifest["images"].append({"file": out.name, "prompt": prompt, "status": status,
-                                   "sha256": sha256(out), "upscaled": big.name})
+                                   "sha256": image_hash, "upscaled": big.name,
+                                   "upscaled_sha256": big_hash})
         print(f"[art] {name}: {status} ({out.stat().st_size // 1024} KiB)")
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[art] манифест: {manifest_path}")
