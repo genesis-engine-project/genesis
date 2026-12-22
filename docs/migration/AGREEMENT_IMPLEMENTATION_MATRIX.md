@@ -69,6 +69,10 @@
 
 The supervisor contract is now connected to the distributed queue: lease expiry alone cannot transfer a task; stale RUNNING tasks are BLOCKED until `authorize_failover()` validates an independent NOT_EXECUTED observation bound to the exact execution, worker and attempt. The persisted retry budget remains authoritative. This closes the unsafe automatic-takeover path, but Gate D remains PARTIAL until process-level supervision, independent checkpoint custody and controlled fault/recovery acceptance are demonstrated.
 
+### Worker admission activation increment — v0.1
+
+`admitted_worker_registry_v01.py` joins the evidence-only admission decision to a concrete `WorkerRegistry` activation boundary. It recomputes SHA-256 over the exact supplied source bytes, requires the existing fail-closed admission policy and signature-verifier decision, refuses to overwrite an existing capability, and writes `ADMISSION_ACCEPTED` followed by `WORKER_REGISTERED` to an fsync'd append-only SHA-256 hash-chained ledger. Tampering, missing verifier, source mismatch and duplicate capability are negative-tested. This is process-local registration, not worker code generation, durable deployment, OS sandbox provisioning or production authority; therefore full self-expansion remains ABSENT.
+
 ## Required artifact checklist
 
 | Artifact | Required location | Status |
