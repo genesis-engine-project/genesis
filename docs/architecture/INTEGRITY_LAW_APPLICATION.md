@@ -82,6 +82,12 @@
 
 Допустимые исходы не сводятся к булевому флагу: CONFIRMED_WITHIN_SCOPE, VIOLATED, NOT_ESTABLISHED, OUTSIDE_MODEL; identity и continuity получают отдельные статусы. Для GENESIS эти статусы должны быть отображены на его epistemic vocabulary без потери различий.
 
+### Дополнительная граница реализации: continuity-only predicates
+
+The executable finite-trace evaluator evaluates `mandatory` and `change_within_limits` predicates as Integrity conditions, `optional` predicates as non-binding, and `continuity_only` predicates as a separate Continuity dimension. Continuity failures and unknowns are retained in their own evidence fields; they do not turn an otherwise confirmed Integrity result into VIOLATED. A transition outside the declared model prevents Continuity from being confirmed for that trace.
+
+This is a classification and finite-trace evaluation rule. It does not establish that the current GENESIS lineage relation is complete, independently witnessed, or sufficient for every migration and system-replacement case.
+
 ## 7. Что ещё не доказано
 
 Этот документ не доказывает универсальность закона, полноту модели GENESIS, полноту наблюдения внешних воздействий, корректность всех переходов runtime, независимость всех witness-реализаций или готовность production. Не доказано также, что текущий набор GENESIS-инвариантов исчерпывает необходимые условия целостности.
