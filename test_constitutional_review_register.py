@@ -10,10 +10,7 @@ class ConstitutionalReviewRegisterTests(unittest.TestCase):
     def test_mcr_identifiers_are_preserved_without_inventing_009_to_011(self):
         data = json.loads((Path(__file__).parent / "docs/assurance/MCR_REGISTER.json").read_text(encoding="utf-8"))
         self.assertEqual([x["id"] for x in data["records"]], [
-            "MCR-001", "MCR-002", "MCR-003", "MCR-004", "MCR-005", "MCR-006",
-            "MCR-007", "MCR-008", "MCR-012", "MCR-013", "MCR-014", "MCR-015",
-            "MCR-009", "MCR-010", "MCR-011", "MCR-012", "MCR-013", "MCR-014",
-            "MCR-015", "MCR-016", "MCR-017", "MCR-018",
+            f"MCR-{number:03d}" for number in range(1, 19)
         ])
         self.assertEqual(data["reserved_ids"], ["MCR-009", "MCR-010", "MCR-011"])
         self.assertEqual(data["ci_invariants"]["ids"], [
