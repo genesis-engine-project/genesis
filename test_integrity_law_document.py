@@ -35,11 +35,15 @@ class IntegrityLawDocumentTests(unittest.TestCase):
             "docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md",
             "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md",
             "GENESIS_CONSTITUTION.md",
+            "independent_witness_v01.py",
+            "test_independent_witness_v01.py",
+            "docs/provenance/witness.md",
         )
         for path in required:
             self.assertIn(path, push)
             self.assertIn(path, pull_request)
         self.assertIn("python -m unittest -v test_integrity_law_document", workflow)
+        self.assertIn("python -m unittest -v test_independent_witness_v01", workflow)
 
     def test_coverage_map_and_constitution_link(self):
         cmap = ROOT / "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md"
