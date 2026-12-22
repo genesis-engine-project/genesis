@@ -381,7 +381,7 @@ def validate_release(record: Mapping[str, Any]) -> dict:
         require_text(record.get(field), field)
     status = validate_status(record.get("status"))
     decision = record.get("decision")
-    if decision not in {"RELEASE", "REJECT", "HOLD"}:
+    if not isinstance(decision, str) or decision not in {"RELEASE", "REJECT", "HOLD"}:
         raise ValueError("release decision must be RELEASE, REJECT or HOLD")
     require_sha256(record.get("manifest_sha256"), "manifest_sha256")
     require_timestamp(record.get("created_at"), "created_at")
