@@ -12,6 +12,17 @@ ENGINE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ENGINE)
 
 
+class ArtifactStabilityEvidenceTests(unittest.TestCase):
+    def test_unchanged_master_bytes_can_be_bound_to_qc(self):
+        digest = "a" * 64
+        result = ENGINE._artifact_stability_check(digest, digest)
+        self.assertTrue(result["ok"])
+
+    def test_master_changed_during_qc_fails_closed(self):
+        result = ENGINE._artifact_stability_check("a" * 64, "b" * 64)
+        self.assertFalse(result["ok"])
+
+
 class StreamDurationEvidenceTests(unittest.TestCase):
     def test_audio_duration_matching_master_is_pass(self):
         result = ENGINE._stream_duration_check({"duration": "260.04"}, 260.0)
