@@ -81,4 +81,12 @@ The attached document's unified migration plan (lines 17,240–17,588) defines t
 
 ## Review-method internal findings
 
-The attached source also contains IR-001–IR-010 (lines 14,839–14,986). They are preserved in `INTERNAL_REVIEW_FINDINGS.json`. Their corrections are operationalized in `IDENTIFIER_LEDGER.json`, `REVIEW_PROTOCOL_v0.1.md` and `REVIEW_PACKAGE.json`; unresolved authority questions remain open rather than being filled by implementation assumptions.
+The attached source also contains IR-001–IR-010 (lines 14,839–14,986). They are preserved in `INTERNAL_REVIEW_FINDINGS.json`. Their corrections are operationalized in `IDENTIFIER_LEDGER.jsonl`, `REVIEW_PROTOCOL_v0.1.md` and `REVIEW_PACKAGE.json`; unresolved authority questions remain open rather than being filled by implementation assumptions.
+
+## Runtime-integrated isolation update
+
+- The fail-closed Docker runner is registered through `sandbox_worker_adapter_v01.py` in the existing `runtime_v06.WorkerRegistry`; this is an adapter to the current runtime, not a second registry.
+- Its worker version is bound to image digest, allowlist, limits, output root and caller builder version. External file-path outputs are non-cacheable to prevent stale cache reuse.
+- BLOCKED/FAIL/UNKNOWN container outcomes raise `NonRetryableWorkerError`; runtime v0.6 stops after one attempt rather than replaying uncertain side effects.
+- Output files are SHA-256 listed and symlinks/special files are rejected. The output root is still external to the durable file-artifact store; custody/retention and real-daemon isolation acceptance remain open.
+- MCR method v0.3.0, the JSONL identifier ledger, CE-MCR register and executable review-package validator are present. The constitutional source baseline and independent challenge remain NOT ESTABLISHED / PENDING.

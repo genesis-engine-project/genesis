@@ -59,3 +59,5 @@ These findings are discovery evidence only. They do not authorize copying or adm
 | L-40 | MCR-009–MCR-011 historical definitions are unavailable; CI-001–CI-008 exact definitions/source locations are not established in the review input | UNKNOWN / BLOCKED | Preserve identifiers; reconcile original records before definition, classification or ratification |
 | L-41 | Review Integrity, Identity, Continuity and independent challenge have not been assessed | NOT RUN | Complete review-process independence, temporal evidence and challenge records |
 | L-42 | Attached `РЕПО.txt` (1,030,566 bytes) differs from repository-root `REPO.txt` (554,691 characters) | PARTIAL | Perform byte-preserving source sync and verify exact digest; do not silently substitute either file |
+
+| L-43 | Runtime-integrated container workers publish a hashed manifest but keep files in an external output root rather than the durable content-addressed file store | PARTIAL / NOT ADMITTED | Add durable file-artifact custody, retention/GC, replication and downstream re-verification; real Docker daemon and approved image acceptance still required |
