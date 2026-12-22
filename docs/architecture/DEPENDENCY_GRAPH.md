@@ -88,3 +88,16 @@ The following edges are source-pinned observations, not admitted runtime depende
 | `nous/src/lib/ledger.sh` | Full SHA-256 canonical-JSON chain; tests cover append, hash agreement, tamper and deletion. | Useful differential ledger implementation; external anchor is Git history and signature is explicitly deferred. |
 
 The second batch is discovery-only. It changes candidate classification, not runtime dependencies or donor admission. Exact pins and test references are in `SOURCE_CAPABILITY_EVIDENCE.json`.
+
+### Third source comparison batch (2026-12-22)
+
+| Source | Observed code-level result | Consequence |
+|---|---|---|
+| `task-graph-propagator/propagator_engine.py` | Semiring-based DAG sweep and Kahn order compute reachability, schedule/critical path, shortest path, path count and reliability; damped iteration is used for cyclic mode. | Planning/graph-analysis candidate only; it is not an executor or worker runtime. |
+| `cell-swarm/scripts/verify.py` + `handshake.py` | Peer consent is scoped to named methods and expiry; unknown, silent, out-of-scope and expired peers are denied. | Useful pre-execution consent grammar; target Authority/Decree remains authoritative. |
+| `cell-swarm/tools/seal_agent_cards.py` → `verify_card_seals.py` | Agent Cards are sealed with a 64-hex SHA-256 chain; the verifier independently reimplements canonicalization/hash and fails closed on broken chain or unsealed card. | Useful independent byte-integrity pattern; no PKI means publisher identity is not authenticated. |
+| `polymath-gen/core/orchestrator.py` → `critic.py` | Prompt/generate/critic/refine loop exists, but disabled critic returns score 10/ok and critic exceptions return score 8/ok; orchestrator accepts scores above threshold. | Creative iteration candidate only; critic cannot be final QA until disabled/error paths become UNKNOWN/BLOCKED. |
+| `lex-naturae/lex_naturae.py` | Machine-checks artifact hashes, CSV cell values, text excerpts, units, dates and claim structure; explicitly separates evidence checks from truth. | Strong candidate for Evidence validation; it cannot be a truth oracle or semantic release judge. |
+| `disciplina-myshleniya/thinking_engine/store.py` → `automaton.py` | SQLite WAL/FULL event store with append-only triggers, full SHA-256 event chain, content-addressed blobs and event-folded finite-state machine. | Candidate for state-replay/context tests; domain automaton is not a generic GENESIS runtime and needs an external anchor. |
+
+The five records are pinned in `SOURCE_CAPABILITY_EVIDENCE.json`. No source code was copied; source repositories remain read-only.
