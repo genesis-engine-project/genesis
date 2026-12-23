@@ -244,6 +244,42 @@ class RealVideoRuntimeTests(unittest.TestCase):
             )
             self.assertFalse((root / "stages.txt").exists())
 
+    def test_canonical_episode_pipeline_records_blocked_without_owner_authorization(self):
+        repo_root = Path(__file__).parent
+        engine = repo_root / "GENESIS/production/apo-chemu/scripts/real_video_engine.py"
+        project_root = engine.parent.parent
+        config = engine.parent / "episodes/apo-chemu-002.json"
+        release = project_root / "assets/release"
+        before = {
+            str(p.relative_to(release)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in release.rglob("*") if p.is_file()
+        } if release.exists() else {}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = run_real_video_production(
+                intent_id="canonical-apo-chemu-002-no-authority",
+                objective="Exercise canonical episode path while production remains paused",
+                script_path=engine,
+                project_root=project_root,
+                config_path=config,
+                state_dir=root / "state",
+                release_dir=root / "release",
+                approval_evidence=(),
+            )
+            self.assertEqual(result["status"], "BLOCKED")
+            manifest = json.loads(Path(result["run_manifest_path"]).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["verdict"], "BLOCKED")
+            self.assertEqual(
+                set(manifest["deterministic"]["required_approvals"]),
+                {"approved_screenplay", "production_authorization"},
+            )
+            self.assertFalse((root / "stages.txt").exists())
+        after = {
+            str(p.relative_to(release)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in release.rglob("*") if p.is_file()
+        } if release.exists() else {}
+        self.assertEqual(after, before, "blocked canonical run must not mutate production artifacts")
+
     def test_runtime_preflight_method_runs_the_checked_in_real_engine_read_only(self):
         repo_root = Path(__file__).parent
         engine = repo_root / "GENESIS/production/apo-chemu/scripts/real_video_engine.py"
