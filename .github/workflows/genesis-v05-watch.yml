@@ -14,6 +14,8 @@ on:
       - "test_distributed_v09.py"
       - "worker_admission_v01.py"
       - "test_worker_admission_v01.py"
+      - "retry_fence_v01.py"
+      - "test_retry_fence_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
