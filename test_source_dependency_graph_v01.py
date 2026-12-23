@@ -93,12 +93,12 @@ class SourceDependencyGraphTests(unittest.TestCase):
     def test_from_import_resolves_tracked_absolute_and_relative_submodules(self):
         files = {
             "package/__init__.py": b"",
-            "package/submodule.py": b"def build():\\n    return 1\\n",
-            "package/sibling.py": b"VALUE = 1\\n",
+            "package/submodule.py": b"def build():\n    return 1\n",
+            "package/sibling.py": b"VALUE = 1\n",
             "package/consumer.py": (
-                b"from package import submodule\\n"
-                b"from . import sibling\\n"
-                b"def run():\\n    return submodule.build() + sibling.VALUE\\n"
+                b"from package import submodule\n"
+                b"from . import sibling\n"
+                b"def run():\n    return submodule.build() + sibling.VALUE\n"
             ),
         }
         result = analyze_python_sources(files)
@@ -114,7 +114,7 @@ class SourceDependencyGraphTests(unittest.TestCase):
     def test_from_import_does_not_falsely_resolve_missing_nested_module_to_root(self):
         files = {
             "package/__init__.py": b"",
-            "package/consumer.py": b"from package.missing import thing\\n",
+            "package/consumer.py": b"from package.missing import thing\n",
         }
         result = analyze_python_sources(files)
         edges = result["internal_import_edges"]
