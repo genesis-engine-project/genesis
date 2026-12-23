@@ -206,11 +206,13 @@ def assess_interval(*, assessment_id: str, criteria_id: str,
         violations.append("final_state_does_not_match_trace")
     integrity = "VIOLATED" if violations else "UNKNOWN" if unknown else "PRESERVED_WITHIN_OBSERVED_BOUNDS"
     try:
-        identity = "PRESERVED" if identity_rule(states) is True else "LOST" if identity_rule(states) is False else "UNKNOWN"
+        identity_outcome = identity_rule(states)
+        identity = "PRESERVED" if identity_outcome is True else "LOST" if identity_outcome is False else "UNKNOWN"
     except Exception:
         identity = "UNKNOWN"
     try:
-        continuity = "ESTABLISHED" if continuity_rule(dict(initial_state), dict(final_state)) is True else "NOT_ESTABLISHED" if continuity_rule(dict(initial_state), dict(final_state)) is False else "UNKNOWN"
+        continuity_outcome = continuity_rule(dict(initial_state), dict(final_state))
+        continuity = "ESTABLISHED" if continuity_outcome is True else "NOT_ESTABLISHED" if continuity_outcome is False else "UNKNOWN"
     except Exception:
         continuity = "UNKNOWN"
     receipt = {
