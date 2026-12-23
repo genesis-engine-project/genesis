@@ -9,7 +9,8 @@ import time
 import unittest
 from pathlib import Path
 
-from process_supervisor_v01 import inspect_execution, read_journal, run_process
+from process_supervisor_v01 import inspect_execution, read_journal, register_supervised_worker, run_process
+from runtime_v06 import NonRetryableWorkerError, WorkerRegistry
 
 
 @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
@@ -120,6 +121,43 @@ class ProcessSupervisorTests(unittest.TestCase):
         (self.root / "tamper.jsonl").write_text(data.replace('"returncode":0', '"returncode":9'))
         with self.assertRaises(ValueError):
             read_journal(journal) if journal.exists() else read_journal(self.root / "tamper.jsonl")
+
+    def test_runtime_registry_invokes_supervised_process_worker(self):
+        registry = WorkerRegistry()
+        register_supervised_worker(registry, "test.json-worker",
+            command_builder=lambda inputs: [sys.executable, "-c",
+                "import json; print(json.dumps({'answer': " + str(int(inputs['value'])) + "}))"],
+            cwd_builder=lambda inputs: self.root,
+            journal_dir=self.root / "runtime-journal",
+            output_name="result", timeout_seconds=2)
+        worker = registry.get("test.json-worker")
+        self.assertIsNotNone(worker)
+        self.assertEqual(worker({"execution_id": "runtime-1", "value": 42}),
+            {"result": {"answer": 42}})
+        self.assertIn("test.json-worker", registry.capabilities)
+        self.assertIn("sha256:", registry.version("test.json-worker"))
+
+    def test_runtime_registry_supervised_failure_is_nonretryable(self):
+        registry = WorkerRegistry()
+        register_supervised_worker(registry, "test.failing-worker",
+            command_builder=lambda inputs: [sys.executable, "-c", "raise SystemExit(4)"],
+            cwd_builder=lambda inputs: self.root,
+            journal_dir=self.root / "failure-journal",
+            output_name="result", timeout_seconds=2)
+        with self.assertRaises(NonRetryableWorkerError):
+            registry.get("test.failing-worker")({"execution_id": "failure-1"})
+
+    def test_runtime_registry_refuses_duplicate_capability(self):
+        registry = WorkerRegistry()
+        register_supervised_worker(registry, "test.duplicate",
+            command_builder=lambda inputs: [sys.executable, "-c", "print('{}')"],
+            cwd_builder=lambda inputs: self.root,
+            journal_dir=self.root / "duplicate-journal", output_name="result")
+        with self.assertRaises(ValueError):
+            register_supervised_worker(registry, "test.duplicate",
+                command_builder=lambda inputs: [sys.executable, "-c", "print('{}')"],
+                cwd_builder=lambda inputs: self.root,
+                journal_dir=self.root / "duplicate-journal", output_name="result")
 
     def test_duplicate_execution_id_journal_is_rejected(self):
         journal = self.root / "run.jsonl"
