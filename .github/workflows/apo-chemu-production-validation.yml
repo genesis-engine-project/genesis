@@ -33,6 +33,8 @@ jobs:
         run: python -m unittest -v test_distributed_v09
       - name: Test fail-closed real-video verification
         run: python -m unittest discover -s GENESIS/production/apo-chemu/tests -p 'test_real_video_engine_*.py' -v
+      - name: Test dynamic episode registry contract
+        run: python -m unittest discover -s GENESIS/production/apo-chemu/tests -p 'test_episode_registry_contract.py' -v
       - name: Validate production artifacts and roadmap metrics
         run: python3 GENESIS/production/apo-chemu/PRODUCTION_VALIDATOR.py
       - name: Validate gate evidence without requiring release completion
