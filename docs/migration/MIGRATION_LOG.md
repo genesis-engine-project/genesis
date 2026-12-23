@@ -192,6 +192,16 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - The positive state is only `READY_FOR_INDEPENDENT_ACCEPTANCE`; no capability is admitted and no execution authority is granted.
 - Status: IMPLEMENTED IN BRANCH; exact-head CI pending. Gates B and G remain PARTIAL.
 
+## 2026-12-23 — controlled OS-process-kill recovery drill
+
+- Target: `genesis-engine-project/genesis`; PR #44; exact tested HEAD `2fc6f1255a2974c25ddc14e0a306e28382de7f0944ca7639363291385cbd8ab3`.
+- Added `test_os_process_kill_preserves_checkpointed_state_and_fails_closed` to `test_genesis_recovery_v01.py`.
+- The test starts a separate Python process, appends fsynced hash-chained events, persists the checkpoint receipt outside the child process, confirms durable state, then terminates the child with an OS kill.
+- Recovery replays the journal and verifies the separately persisted checkpoint. With an interrupted worker and no independently verified `NOT_EXECUTED` observation, it returns `BLOCKED`, `resume_allowed=false`, and `retry_executed=false`.
+- Exact-head GitHub Actions: push run [51264896764](https://github.com/genesis-engine-project/genesis/actions/runs/51264896764) — SUCCESS; PR checks [51264904505](https://github.com/genesis-engine-project/genesis/actions/runs/51264904505) and [51264904666](https://github.com/genesis-engine-project/genesis/actions/runs/51264904666) — SUCCESS.
+- Review-package digest for `docs/migration/KNOWN_LIMITATIONS.md` refreshed and its fail-closed validation passed.
+- Gate H / L-10 advance only to `PARTIAL`. This drill proves process termination and fail-closed replay for a checkpointed journal; it does not prove complete media/artifact restore, external anchor custody in production, multi-host recovery, rollback acceptance or production authorization.
+
 ## 2026-12-24 — Post-audit roadmap published
 
 - `docs/migration/ROADMAP_POST_AUDIT_P0_2026-12-24.md` — binding TZ / streams A–F
