@@ -101,6 +101,7 @@ class DAGRetryBridgeTests(unittest.TestCase):
         }
         blocked = self.bridge.reconcile_and_publish(
             pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_verifier=lambda outputs, record, observation: True,
             output_resolver=lambda _: {"receipt": {"provider_receipt": "read-back-42"}},
             plan=self.plan, task_id="upload",
         )
@@ -116,6 +117,7 @@ class DAGRetryBridgeTests(unittest.TestCase):
         }
         result = self.bridge.reconcile_and_publish(
             pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_verifier=lambda outputs, record, observation: True,
             output_resolver=lambda _: {"receipt": {"should": "not publish"}},
             plan=self.plan, task_id="upload",
         )
@@ -131,6 +133,7 @@ class DAGRetryBridgeTests(unittest.TestCase):
         }
         result = self.bridge.reconcile_and_publish(
             pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_verifier=lambda outputs, record, observation: True,
             output_resolver=lambda _: {"receipt": {"ok": True}},
             plan=self.plan, task_id="upload",
         )
@@ -146,6 +149,7 @@ class DAGRetryBridgeTests(unittest.TestCase):
         }
         result = self.bridge.reconcile_and_publish(
             pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_verifier=lambda outputs, record, observation: True,
             output_resolver=lambda _: {"receipt": {"ok": True}},
             plan=self.plan, task_id="upload",
         )
