@@ -182,3 +182,13 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - STREAM0 open questions / checklist marked CLOSED (donors DEFERRED with metadata).
 - `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
 - Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
+
+
+## 2026-12-23 — Durable retry authorization fencing v0.1
+
+- Added `retry_fence_v01.py`: independently re-runs the existing failover policy/evidence check, then atomically consumes the exact next-attempt authorization in SQLite using WAL, FULL synchronous durability, `BEGIN IMMEDIATE`, a unique (execution_id, next_attempt) key and deterministic idempotency token.
+- Replaying the same verified authorization returns the same token without creating another claim; conflicting evidence and skipped/stale attempt sequences are fenced.
+- Added tests for reopen durability, verifier denial, conflicting evidence, attempt gaps, symlink rejection and six concurrent processes racing for one claim.
+- Wired the focused suite into `genesis-v05-watch` for PR path-filtered runs and push runs.
+- Scope boundary: this is a single-host authorization-consumption fence only. It does not launch a worker, prove exactly-once side effects, reconcile external systems or provide multi-host consensus. Production remains blocked.
+- Target branch: `agent/retry-fencing-v01`; no donor/source-account repositories modified.
