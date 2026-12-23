@@ -1,12 +1,35 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import json
 import tempfile
 import unittest
 from unittest.mock import patch
-from source_dependency_graph_v01 import analyze_python_sources, _download_archive, DiscoveryError
+from source_dependency_graph_v01 import analyze_python_sources, _download_archive, load_repository_manifest, DiscoveryError
 
 
 class SourceDependencyGraphTests(unittest.TestCase):
+    def test_pinned_repository_manifest_is_validated_and_hashed(self):
+        manifest = {"schema": "genesis.source-repository-list", "owner": "rtynbirf",
+                    "captured_at": "2026-12-23", "repository_count": 1,
+                    "repositories": [{"repository": "rtynbirf/example",
+                                      "default_branch": "main", "visibility": "public"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = __import__("pathlib").Path(tmp) / "repos.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            repos, digest, captured = load_repository_manifest(path, "rtynbirf")
+        self.assertEqual(len(repos), 1)
+        self.assertEqual(len(digest), 64)
+        self.assertEqual(captured, "2026-12-23")
+
+    def test_repository_manifest_rejects_private_or_foreign_entries(self):
+        manifest = {"schema": "genesis.source-repository-list", "owner": "rtynbirf",
+                    "repository_count": 1, "repositories": [{"repository": "other/private",
+                    "default_branch": "main", "visibility": "private"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = __import__("pathlib").Path(tmp) / "repos.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(DiscoveryError):
+                load_repository_manifest(path, "rtynbirf")
     def test_internal_absolute_and_relative_imports_are_resolved(self):
         files = {
             "pkg/__init__.py": b"",
