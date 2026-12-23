@@ -35,6 +35,7 @@ def make_fixture(root: Path, report: dict):
         "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text())\n"
         "stage=sys.argv[sys.argv.index('--stage')+1]\n"
         "with open('stages.txt','a') as f: f.write(stage+'\\n')\n"
+        "if stage=='preflight': print('[preflight] '+json.dumps({'status':'READY','missing_audio_inputs':[]}))\n"
         "ep=cfg['episode_dir']\n"
         "rel=pathlib.Path('assets/release')/ep\n"
         "(rel/'qc').mkdir(parents=True, exist_ok=True)\n"
@@ -242,6 +243,20 @@ class RealVideoRuntimeTests(unittest.TestCase):
                 {"approved_screenplay", "production_authorization"},
             )
             self.assertFalse((root / "stages.txt").exists())
+
+    def test_runtime_preflight_method_runs_the_checked_in_real_engine_read_only(self):
+        repo_root = Path(__file__).parent
+        engine = repo_root / "GENESIS/production/apo-chemu/scripts/real_video_engine.py"
+        project_root = engine.parent.parent
+        config = engine.parent / "episodes/apo-chemu-002.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            worker = RealVideoEngineWorker(
+                engine, project_root, BinaryArtifactStore(Path(tmp) / "binary"),
+            )
+            report = worker.preflight(config)
+        self.assertEqual(report["status"], "READY")
+        self.assertEqual(report["missing_audio_inputs"], [])
+        self.assertEqual(report["audio_input_count"], 42)
 
     def test_repository_real_engine_preflight_checks_actual_episode_inputs_without_rendering(self):
         repo_root = Path(__file__).parent
