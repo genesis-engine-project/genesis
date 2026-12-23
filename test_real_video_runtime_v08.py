@@ -3,6 +3,7 @@
 import hashlib
 import json
 import py_compile
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -62,7 +63,7 @@ class RealVideoRuntimeTests(unittest.TestCase):
             worker = RealVideoEngineWorker(script, root, store)
             result = worker({"config_path": str(config)})
             self.assertEqual((root / "stages.txt").read_text().splitlines(),
-                             ["art", "assemble", "verify"])
+                             ["preflight", "art", "assemble", "verify"])
             self.assertEqual(result["video"]["artifact_type"], "video/master")
             self.assertTrue(store.verify(result["video"]))
             self.assertTrue(store.verify(result["production_verify"]))
@@ -241,6 +242,47 @@ class RealVideoRuntimeTests(unittest.TestCase):
                 {"approved_screenplay", "production_authorization"},
             )
             self.assertFalse((root / "stages.txt").exists())
+
+    def test_repository_real_engine_preflight_checks_actual_episode_inputs_without_rendering(self):
+        repo_root = Path(__file__).parent
+        engine = repo_root / "GENESIS/production/apo-chemu/scripts/real_video_engine.py"
+        config = engine.parent / "episodes/apo-chemu-002.json"
+        release = engine.parent.parent / "assets/release"
+        before = {
+            str(p.relative_to(release)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in release.rglob("*") if p.is_file()
+        } if release.exists() else {}
+        completed = subprocess.run(
+            [sys.executable, str(engine), str(config), "--stage", "preflight",
+             "--mode", "master", "--check-inputs"],
+            cwd=str(repo_root), capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr + completed.stdout)
+        self.assertIn('"status": "READY"', completed.stdout)
+        self.assertIn('"missing_audio_inputs": []', completed.stdout)
+        after = {
+            str(p.relative_to(release)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in release.rglob("*") if p.is_file()
+        } if release.exists() else {}
+        self.assertEqual(after, before, "preflight must not mutate release artifacts")
+
+    def test_repository_real_engine_preflight_fails_closed_on_missing_input(self):
+        repo_root = Path(__file__).parent
+        engine = repo_root / "GENESIS/production/apo-chemu/scripts/real_video_engine.py"
+        source = engine.parent / "episodes/apo-chemu-002.json"
+        config = json.loads(source.read_text(encoding="utf-8"))
+        config["dubs"] = list(config.get("dubs", []))
+        config["dubs"][0] = dict(config["dubs"][0], file="assets/audio/ep002/DO_NOT_EXIST.wav")
+        with tempfile.TemporaryDirectory() as tmp:
+            candidate = Path(tmp) / "missing-input-episode.json"
+            candidate.write_text(json.dumps(config), encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, str(engine), str(candidate), "--stage", "preflight",
+                 "--mode", "master", "--check-inputs"],
+                cwd=str(repo_root), capture_output=True, text=True, timeout=120,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("missing or empty production audio inputs", completed.stderr + completed.stdout)
 
     def test_engine_script_compiles_under_ci_python(self):
         engine = Path(__file__).parent / "GENESIS/production/apo-chemu/scripts/real_video_engine.py"
