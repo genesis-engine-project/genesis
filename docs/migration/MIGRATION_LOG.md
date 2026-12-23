@@ -26,6 +26,16 @@
 - Scope boundary: this is a single-host authorization-consumption fence only. It does not launch a worker, prove exactly-once side effects, reconcile external systems or provide multi-host consensus. Production remains blocked.
 - Target branch: `agent/retry-fencing-v01`; no donor/source-account repositories modified.
 
+## 2026-12-23 — Durable side-effect intent and reconciliation ledger v0.1
+
+- Added `retry_effect_ledger_v01.py`: a single-host SQLite/WAL outbox-intent ledger keyed by the durable retry idempotency token and effect name.
+- Identical intent replays are idempotent; reusing the same key with a different payload is blocked.
+- Outcome reconciliation binds an independent observer, exact effect ID, outcome and evidence digest; unverifiable observations are rejected and terminal outcomes cannot be silently reversed.
+- UNKNOWN remains explicitly unresolved; the ledger never interprets it as NOT_APPLIED and never authorizes automatic replay.
+- Added restart/durability, payload-conflict, verifier-denial, UNKNOWN-to-observed, terminal-conflict and idempotent-reconciliation tests; wired them into CI.
+- Scope boundary: no external provider is called, no worker is dispatched, and no exactly-once or multi-host guarantee is claimed. L-45 remains PARTIAL / NOT ADMITTED pending a real provider adapter and independent evidence custody.
+- Target branch: `agent/retry-effect-reconciliation-v01`; no donor/source-account repositories modified.
+
 ## 2026-12-24 — Post-audit roadmap published
 
 - `docs/migration/ROADMAP_POST_AUDIT_P0_2026-12-24.md` — binding TZ / streams A–F
