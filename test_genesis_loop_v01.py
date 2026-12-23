@@ -21,10 +21,23 @@ def scripted(*workers, contract=CONTRACT):
 
 def go(llm):
     with tempfile.TemporaryDirectory() as d:
-        return run_loop("смета ремонта кухни", llm, d)
+        return run_loop("смета ремонта кухни", llm, d, allow_local_exec=True)
 
 
 class LoopTests(unittest.TestCase):
+    def test_programmatic_execution_is_blocked_by_default_before_llm_or_checks(self):
+        called = []
+        def forbidden_llm(prompt):
+            called.append(prompt)
+            raise AssertionError("LLM must not be called before explicit execution opt-in")
+        with tempfile.TemporaryDirectory() as d:
+            r = run_loop("untrusted objective", forbidden_llm, d, contract=CONTRACT)
+            self.assertEqual(r["status"], "BLOCKED")
+            self.assertFalse(r["execution_started"])
+            self.assertEqual(called, [])
+            self.assertFalse((__import__("pathlib").Path(d) / "criteria.jsonl").exists())
+            self.assertIn("not a sandbox", r["reason"])
+
     def test_lol_is_rejected(self):
         r = go(scripted(LOL, LOL, LOL))
         self.assertEqual(r["status"], "REJECTED")
