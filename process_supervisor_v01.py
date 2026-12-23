@@ -17,7 +17,9 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
+
+from runtime_v06 import NonRetryableWorkerError
 
 SCHEMA = "genesis.process-supervisor.v0.1"
 ZERO = "0" * 64
@@ -195,3 +197,72 @@ def run_process(*, execution_id: str, argv: Sequence[str], cwd: str | Path,
         })
         result["status"] = "FAIL" if timed_out or returncode != 0 else "PASS"
         return result
+
+
+def register_supervised_worker(
+    registry, capability: str, *, command_builder: Callable[[dict], Sequence[str]],
+    cwd_builder: Callable[[dict], str | Path], journal_dir: str | Path,
+    output_name: str, version: str = "1", timeout_seconds: float = 300,
+    env_builder: Callable[[dict], Mapping[str, str]] | None = None,
+    output_limit_bytes: int = 4 * 1024 * 1024,
+) -> None:
+    """Register a trusted host-side process adapter in runtime_v06.WorkerRegistry.
+
+    The worker command is supplied by trusted host code, never by task input
+    directly. It must emit one JSON object on stdout. Failed, timed-out,
+    truncated or invalid outputs raise NonRetryableWorkerError because the
+    process may already have performed side effects. The durable journal is
+    separate from Runtime's artifact registry and is not a security sandbox.
+    """
+    if not callable(getattr(registry, "register_if_absent", None)):
+        raise TypeError("registry must implement WorkerRegistry.register_if_absent")
+    if not isinstance(capability, str) or not capability.strip():
+        raise ValueError("capability is required")
+    if not isinstance(output_name, str) or not output_name.strip():
+        raise ValueError("output_name is required")
+    if not callable(command_builder) or not callable(cwd_builder):
+        raise TypeError("trusted command_builder and cwd_builder are required")
+    if env_builder is not None and not callable(env_builder):
+        raise TypeError("env_builder must be callable")
+    journal_root = Path(journal_dir).expanduser().resolve()
+    journal_root.mkdir(parents=True, exist_ok=True)
+    policy = {"capability": capability, "output_name": output_name,
+              "version": version, "timeout_seconds": timeout_seconds,
+              "output_limit_bytes": output_limit_bytes}
+    effective_version = f"{version}+sha256:{_sha(_canonical(policy))}"
+
+    def worker(inputs: dict) -> dict:
+        if not isinstance(inputs, dict):
+            raise TypeError("supervised process worker inputs must be an object")
+        execution_id = inputs.get("execution_id")
+        if not isinstance(execution_id, str) or not execution_id.strip():
+            raise NonRetryableWorkerError("execution_id_required_for_supervised_process")
+        # Do not allow caller-controlled path traversal in journal names.
+        safe_id = hashlib.sha256(execution_id.encode("utf-8")).hexdigest()
+        journal = journal_root / f"{safe_id}.jsonl"
+        try:
+            argv = command_builder(dict(inputs))
+            cwd = cwd_builder(dict(inputs))
+            env = env_builder(dict(inputs)) if env_builder else None
+        except Exception as exc:
+            raise NonRetryableWorkerError(f"trusted_process_adapter_error:{type(exc).__name__}") from exc
+        receipt = run_process(execution_id=execution_id, argv=argv, cwd=cwd,
+            journal_path=journal, timeout_seconds=timeout_seconds,
+            env=env, output_limit_bytes=output_limit_bytes)
+        if receipt.get("status") != "PASS":
+            raise NonRetryableWorkerError(
+                f"supervised_process_{receipt.get('status')}:{receipt.get('execution_id')}; "
+                "side_effect_outcome_is_not_retryable"
+            )
+        if receipt.get("output_truncated"):
+            raise NonRetryableWorkerError("supervised_process_output_truncated")
+        try:
+            decoded = json.loads(receipt.get("stdout", ""))
+        except json.JSONDecodeError as exc:
+            raise NonRetryableWorkerError("supervised_process_stdout_not_json") from exc
+        if not isinstance(decoded, dict):
+            raise NonRetryableWorkerError("supervised_process_output_must_be_json_object")
+        return {output_name: decoded}
+
+    if registry.register_if_absent(capability, worker, version=effective_version) is not True:
+        raise ValueError(f"refusing to overwrite existing worker capability: {capability}")
