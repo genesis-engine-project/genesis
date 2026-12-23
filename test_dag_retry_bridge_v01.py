@@ -192,6 +192,80 @@ class DAGRetryBridgeTests(unittest.TestCase):
         self.assertIsNone(self.artifacts.get("receipt"))
         self.assertEqual(self.artifacts.task_cache, {})
 
+    def test_runtime_resumes_downstream_dag_only_after_witnessed_publication(self):
+        catalog = ProcessCatalog()
+        catalog.upsert(ProcessSpec("upload", ("source",), ("receipt",), "provider"), "test")
+        catalog.upsert(ProcessSpec("verify", ("receipt",), ("final",), "consumer"), "test")
+        provider_calls = []
+        consumer_calls = []
+
+        def provider(inputs, token):
+            provider_calls.append((dict(inputs), token))
+            return {"worker_return_is_untrusted": True}
+        provider.supports_idempotency = True
+        provider.idempotency_contract_sha256 = CONTRACT
+
+        def consumer(inputs):
+            consumer_calls.append(dict(inputs))
+            return {"final": {"verified_receipt": inputs["receipt"]}}
+
+        workers = WorkerRegistry()
+        workers.register("provider", provider, version="provider-v1")
+        workers.register("consumer", consumer, version="consumer-v1")
+        artifacts = ArtifactRegistry()
+        artifacts.seed({"source": {"artifact_sha256": "a" * 64}})
+        engine = ExecutionEngine(catalog, workers, artifacts)
+        plan = DAGPlanner(catalog).plan(
+            GoalSpec("goal", ("final",)), workers.capabilities,
+            initial_artifacts={"source"},
+        )
+        root = Path(self.tmp.name)
+        continuation = RetryContinuation(
+            RetryFence(root / "integrated-retry.sqlite3"),
+            EffectLedger(root / "integrated-effects.sqlite3"),
+        )
+        bridge = DAGRetryBridge(engine, continuation)
+        prior_run = {
+            "status": "PARTIAL", "run_id": "integrated-dag-run",
+            "tasks": {
+                "upload": {"status": "FAILED", "attempts": 1},
+                "verify": {"status": "BLOCKED", "attempts": 0},
+            },
+        }
+        invocation = {
+            "execution_id": "integrated-dag-run", "worker_id": "upload",
+            "attempt": 1, "lease_expires_at": "2026-12-23T11:59:00Z",
+        }
+        not_executed = {
+            "execution_id": "integrated-dag-run", "worker_id": "upload",
+            "attempt": 1, "outcome": "NOT_EXECUTED",
+            "observer_id": "independent-witness",
+            "observed_at": "2026-12-23T12:00:00Z", "evidence_sha256": "b" * 64,
+        }
+        pending = bridge.continue_failed_task(
+            plan, prior_run, "upload", invocation, not_executed,
+            policy=POLICY, evidence_verifier=lambda _: True,
+            effect_name="upload-provider", worker_contract_sha256=CONTRACT, now=NOW,
+        )
+        self.assertEqual(pending["status"], "PENDING_WITNESS")
+
+        applied = {
+            "effect_id": pending["effect_id"], "outcome": "APPLIED",
+            "observer_id": "independent-provider-witness", "evidence_sha256": "d" * 64,
+        }
+        resumed = engine.resume_after_supervised_continuation(
+            plan, "upload", pending["effect_id"], applied,
+            continuation=continuation, evidence_verifier=lambda _: True,
+            output_resolver=lambda _: {"receipt": {"provider_receipt": "read-back"}},
+            output_verifier=lambda outputs, record, observation: True,
+        )
+        self.assertEqual(resumed["status"], "ACCEPTED")
+        self.assertEqual(resumed["resumed_run"]["tasks"]["upload"]["status"], "REUSED")
+        self.assertEqual(resumed["resumed_run"]["tasks"]["verify"]["status"], "ACCEPTED")
+        self.assertEqual(len(provider_calls), 1)
+        self.assertEqual(len(consumer_calls), 1)
+        self.assertEqual(artifacts.get("final")["value"]["verified_receipt"]["provider_receipt"], "read-back")
+
     def test_lineage_change_blocks_publication(self):
         pending = self.continue_once()
         self.artifacts.seed({"source": {"artifact_sha256": "f" * 64}})
