@@ -160,7 +160,11 @@ class DAGRetryBridge:
         if inner.get("input_artifact_ids") != current_input_ids:
             return {"status": "BLOCKED", "reason": "input_artifact_lineage_changed"}
         try:
-            outputs = output_resolver(record)
+            resolver_record = deepcopy(record)
+            resolver_record_digest = digest(resolver_record)
+            outputs = output_resolver(resolver_record)
+            if digest(resolver_record) != resolver_record_digest:
+                raise ValueError("provider output resolver mutated its effect record")
             if not isinstance(outputs, Mapping):
                 raise ValueError("provider read-back must return an output object")
             outputs = dict(outputs)
