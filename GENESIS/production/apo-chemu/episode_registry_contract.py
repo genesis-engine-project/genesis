@@ -29,11 +29,16 @@ def validate_episode_registry(base: Path) -> tuple[list[str], list[str]]:
                 raise ValueError("top-level JSON value must be an object")
             episode_id = payload.get("episode_id")
             canonical_subject = payload.get("canonical_subject")
-            if not episode_id and not canonical_subject:
+            if episode_id is not None:
+                if (not isinstance(episode_id, str) or not episode_id.strip()
+                        or episode_id != episode_id.strip()):
+                    raise ValueError("episode_id must be a canonical non-empty string")
+            if canonical_subject is not None:
+                if not isinstance(canonical_subject, str) or not canonical_subject.strip():
+                    raise ValueError("canonical_subject must be a non-empty string")
+            if episode_id is None and canonical_subject is None:
                 raise ValueError("missing episode_id and canonical_subject")
-            if episode_id:
-                if not isinstance(episode_id, str) or not episode_id.strip():
-                    raise ValueError("episode_id must be a non-empty string")
+            if episode_id is not None:
                 if episode_id in seen_ids:
                     raise ValueError(f"duplicate episode_id: {episode_id}")
                 seen_ids.add(episode_id)
