@@ -15,6 +15,7 @@ import os
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+import time
 from typing import Any, Callable, Mapping
 
 from execution_supervisor_v01 import evaluate_failover
@@ -37,7 +38,26 @@ class RetryFence:
             raise ValueError("retry fence database directory must not be a symlink")
         self.busy_timeout_ms = busy_timeout_ms
         with closing(self._connect()) as connection:
-            connection.execute("PRAGMA journal_mode=WAL")
+            # Several processes may construct the fence simultaneously. SQLite's
+            # journal-mode transition can return SQLITE_BUSY before the configured
+            # busy handler helps; retry only this idempotent initialization step.
+            deadline = time.monotonic() + self.busy_timeout_ms / 1000
+            delay = 0.005
+            while True:
+                try:
+                    mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()
+                    if not mode or str(mode[0]).lower() != "wal":
+                        raise sqlite3.OperationalError("SQLite refused WAL journal mode")
+                    break
+                except sqlite3.OperationalError as exc:
+                    message = str(exc).lower()
+                    if not ("locked" in message or "busy" in message):
+                        raise
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise
+                    time.sleep(min(delay, remaining))
+                    delay = min(delay * 2, 0.1)
             connection.execute("PRAGMA synchronous=FULL")
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS retry_claims (
