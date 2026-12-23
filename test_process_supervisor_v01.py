@@ -176,6 +176,13 @@ class ProcessSupervisorTests(unittest.TestCase):
         self.assertEqual(observed["status"], "UNKNOWN")
         self.assertEqual(observed["reason"], "journal_reserved_without_durable_started_record")
 
+    def test_invalid_environment_does_not_consume_execution_journal(self):
+        journal = self.root / "invalid-env.jsonl"
+        with self.assertRaisesRegex(ValueError, "env must map strings to strings"):
+            run_process(execution_id="invalid-env", argv=[sys.executable, "-c", "print('no')"],
+                cwd=self.root, journal_path=journal, env={"INVALID": None})
+        self.assertFalse(journal.exists())
+
     def test_dangling_symlink_journal_is_rejected_without_target_creation(self):
         target = self.root / "outside.jsonl"
         journal = self.root / "dangling.jsonl"
