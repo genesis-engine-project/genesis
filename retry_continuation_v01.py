@@ -87,7 +87,7 @@ class RetryContinuation:
                     "effect_id": effect_id, "effect_state": dispatch.get("state")}
 
         try:
-            result = worker(dict(payload), token)
+            result = worker(dict(payload), effect_id)
         except Exception as exc:
             # Even interruption-like failures leave the durable state UNKNOWN.
             return {
