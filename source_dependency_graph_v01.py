@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import ast
 import concurrent.futures
+import hashlib
 import json
 import os
 import re
@@ -267,7 +268,7 @@ def load_repository_manifest(path: Path, owner: str) -> tuple[list[dict], str, s
         if name in seen:
             raise DiscoveryError("repository_manifest_duplicate")
         seen.add(name)
-    return repositories, __import__("hashlib").sha256(raw).hexdigest(), str(manifest.get("captured_at", "UNKNOWN"))
+    return repositories, hashlib.sha256(raw).hexdigest(), str(manifest.get("captured_at", "UNKNOWN"))
 
 
 def _scan_repository(repo: dict, token: str | None) -> dict:
@@ -357,11 +358,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", default="rtynbirf")
     parser.add_argument("--output", type=Path, default=Path("source-python-dependency-graph.json"))
-    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--manifest", type=Path, default=Path("docs/migration/SOURCE_REPOSITORY_LIST.json"))
+    parser.add_argument("--workers", type=int, default=2)
     args = parser.parse_args()
-    # The source account inventory is public; no credential is needed or used.
+    # The source repository list is a pinned, read-only snapshot.
     try:
-        result = run_discovery(args.owner, None, args.workers)
+        result = run_discovery(args.owner, args.manifest, args.workers)
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (DiscoveryError, OSError, ValueError) as exc:
         print(f"SOURCE DEPENDENCY DISCOVERY FAILED: {exc}", file=sys.stderr)
