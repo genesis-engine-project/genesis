@@ -182,3 +182,12 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - STREAM0 open questions / checklist marked CLOSED (donors DEFERRED with metadata).
 - `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
 - Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
+
+
+## 2026-12-23 — real episode-engine preflight integrated
+
+- Added `--check-inputs` to the actual apo-chemu real-video engine's `preflight` stage. It validates every referenced audio input without writing production artifacts.
+- `RealVideoEngineWorker` now runs this preflight before ART, ASSEMBLE and VERIFY; malformed contracts or missing audio inputs stop the run before the first production mutation.
+- Exposed a read-only `preflight()` method for inspection and orchestration.
+- Added CI tests against the checked-in EP002 engine/config, including unchanged release-artifact hashes and a missing-audio negative case. Fake-engine integration tests now require the preflight stage too.
+- Scope: validation only. No EP003 render, mix, package or release was started; the apo-chemu production freeze remains active.
