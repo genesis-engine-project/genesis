@@ -10,6 +10,8 @@ on:
       - "test_admitted_worker_registry_v01.py"
       - "runtime_v06.py"
       - "distributed_v09.py"
+      - "runtime_v06.py"
+      - "test_runtime_v06.py"
       - "test_distributed_v09.py"
       - "worker_admission_v01.py"
       - "test_worker_admission_v01.py"
