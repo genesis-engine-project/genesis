@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Durable POSIX process supervision for GENESIS workers (v0.1).
+
+This is a process lifecycle adapter, not a security sandbox. It never uses a
+shell, records STARTED before waiting, fsyncs every journal event, terminates
+the worker process group on timeout, and classifies interrupted observations as
+UNKNOWN rather than authorizing a retry.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from typing import Mapping, Sequence
+
+SCHEMA = "genesis.process-supervisor.v0.1"
+ZERO = "0" * 64
+
+
+def _canonical(value: object) -> bytes:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _proc_start_ticks(pid: int) -> str | None:
+    """Linux process identity discriminator; unavailable means UNKNOWN."""
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text(encoding="ascii")
+        # comm is parenthesized and may contain spaces; fields after its last ')'
+        # begin at field 3. starttime is field 22, hence index 19 here.
+        tail = raw[raw.rfind(")") + 2:].split()
+        return tail[19]
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def _append_event(path: Path, event: str, payload: Mapping) -> dict:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    records = read_journal(path)
+    previous = records[-1]["event_sha256"] if records else ZERO
+    body = {"schema": SCHEMA, "sequence": len(records) + 1,
+            "previous_sha256": previous, "event": event,
+            "payload": dict(payload)}
+    record = dict(body, event_sha256=_sha(_canonical(body)))
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        with os.fdopen(fd, "ab", closefd=False) as stream:
+            stream.write(_canonical(record) + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+    finally:
+        os.close(fd)
+    return record
+
+
+def read_journal(path: str | Path) -> list[dict]:
+    target = Path(path)
+    if not target.exists():
+        return []
+    records, previous = [], ZERO
+    for number, line in enumerate(target.read_bytes().splitlines(), 1):
+        try:
+            record = json.loads(line)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"invalid process journal JSON at line {number}") from exc
+        body = {k: v for k, v in record.items() if k != "event_sha256"}
+        if (record.get("schema") != SCHEMA or record.get("sequence") != number
+                or record.get("previous_sha256") != previous
+                or record.get("event_sha256") != _sha(_canonical(body))):
+            raise ValueError(f"process journal integrity failure at line {number}")
+        previous = record["event_sha256"]
+        records.append(record)
+    return records
+
+
+def inspect_execution(path: str | Path) -> dict:
+    """Reconcile the durable journal with the live PID; never infer NOT_EXECUTED."""
+    records = read_journal(path)
+    if not records:
+        return {"status": "ABSENT", "outcome": "UNKNOWN", "reason": "no_execution_record"}
+    last = records[-1]
+    payload = last["payload"]
+    if last["event"] == "FINISHED":
+        return {"status": "PASS", "outcome": "EXECUTED",
+                "returncode": payload["returncode"],
+                "stdout_sha256": payload["stdout_sha256"],
+                "stderr_sha256": payload["stderr_sha256"]}
+    if last["event"] != "STARTED":
+        return {"status": "UNKNOWN", "outcome": "UNKNOWN", "reason": "nonterminal_journal_state"}
+    pid, expected = payload.get("pid"), payload.get("proc_start_ticks")
+    if not isinstance(pid, int) or not expected:
+        return {"status": "UNKNOWN", "outcome": "UNKNOWN", "reason": "process_identity_unavailable"}
+    actual = _proc_start_ticks(pid)
+    if actual is None:
+        return {"status": "UNKNOWN", "outcome": "UNKNOWN", "reason": "process_absence_not_proof_of_nonexecution"}
+    if actual != expected:
+        return {"status": "UNKNOWN", "outcome": "UNKNOWN", "reason": "pid_reused_or_identity_changed"}
+    return {"status": "PARTIAL", "outcome": "UNKNOWN", "reason": "process_still_running", "pid": pid}
+
+
+def run_process(*, execution_id: str, argv: Sequence[str], cwd: str | Path,
+                journal_path: str | Path, timeout_seconds: float = 300,
+                terminate_grace_seconds: float = 3,
+                env: Mapping[str, str] | None = None,
+                output_limit_bytes: int = 4 * 1024 * 1024) -> dict:
+    """Run argv in a new POSIX session and durably record lifecycle/evidence."""
+    if os.name != "posix":
+        return {"status": "UNAVAILABLE", "reason": "POSIX_process_groups_required"}
+    if not isinstance(execution_id, str) or not execution_id.strip():
+        raise ValueError("execution_id is required")
+    if not isinstance(argv, (list, tuple)) or not argv or any(not isinstance(x, str) or not x for x in argv):
+        raise ValueError("argv must be a non-empty sequence of non-empty strings")
+    if not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool) or timeout_seconds <= 0:
+        raise ValueError("timeout_seconds must be positive")
+    if not isinstance(terminate_grace_seconds, (int, float)) or terminate_grace_seconds < 0:
+        raise ValueError("terminate_grace_seconds must be non-negative")
+    if not isinstance(output_limit_bytes, int) or output_limit_bytes < 0:
+        raise ValueError("output_limit_bytes must be a non-negative integer")
+    workdir = Path(cwd).resolve(strict=True)
+    if not workdir.is_dir():
+        raise ValueError("cwd must be a directory")
+    journal = Path(journal_path)
+    if journal.exists() and read_journal(journal):
+        raise ValueError("execution journal already exists; execution IDs are single-use")
+    command_sha = _sha(_canonical(list(argv)))
+    safe_env = dict(env) if env is not None else None
+    if safe_env is not None and any(not isinstance(k, str) or not isinstance(v, str) for k, v in safe_env.items()):
+        raise ValueError("env must map strings to strings")
+
+    with tempfile.TemporaryDirectory(prefix="genesis-process-") as tmp:
+        stdout_path, stderr_path = Path(tmp) / "stdout", Path(tmp) / "stderr"
+        with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+            started = time.monotonic()
+            process = subprocess.Popen(
+                list(argv), cwd=str(workdir), env=safe_env,
+                stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+                shell=False, close_fds=True, start_new_session=True,
+            )
+            ticks = _proc_start_ticks(process.pid)
+            _append_event(journal, "STARTED", {
+                "execution_id": execution_id, "pid": process.pid,
+                "proc_start_ticks": ticks, "command_sha256": command_sha,
+                "cwd": str(workdir), "started_monotonic_ns": time.monotonic_ns(),
+            })
+            timed_out = False
+            try:
+                returncode = process.wait(timeout=float(timeout_seconds))
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                try:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                try:
+                    returncode = process.wait(timeout=float(terminate_grace_seconds))
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    returncode = process.wait()
+            stdout.flush()
+            stderr.flush()
+        out = stdout_path.read_bytes()
+        err = stderr_path.read_bytes()
+        result = {
+            "execution_id": execution_id, "returncode": returncode,
+            "timed_out": timed_out, "duration_seconds": round(time.monotonic() - started, 6),
+            "stdout_sha256": _sha(out), "stderr_sha256": _sha(err),
+            "stdout_bytes": len(out), "stderr_bytes": len(err),
+            "stdout": out[:output_limit_bytes].decode("utf-8", errors="replace"),
+            "stderr": err[:output_limit_bytes].decode("utf-8", errors="replace"),
+            "output_truncated": len(out) > output_limit_bytes or len(err) > output_limit_bytes,
+        }
+        _append_event(journal, "FINISHED", {
+            k: result[k] for k in ("execution_id", "returncode", "timed_out",
+                "duration_seconds", "stdout_sha256", "stderr_sha256",
+                "stdout_bytes", "stderr_bytes", "output_truncated")
+        })
+        result["status"] = "FAIL" if timed_out or returncode != 0 else "PASS"
+        return result
