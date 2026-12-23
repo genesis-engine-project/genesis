@@ -157,6 +157,24 @@ class DAGRetryBridgeTests(unittest.TestCase):
         self.assertEqual(result["reason"], "worker_idempotency_contract_changed")
         self.assertIsNone(self.artifacts.get("receipt"))
 
+    def test_output_resolver_cannot_mutate_effect_record(self):
+        pending = self.continue_once()
+        observation = {
+            "effect_id": pending["effect_id"], "outcome": "APPLIED",
+            "observer_id": "independent-provider-witness", "evidence_sha256": "5" * 64,
+        }
+        def mutating_resolver(record):
+            record["payload"]["payload"]["task_id"] = "other-task"
+            return {"receipt": {"ok": True}}
+        result = self.bridge.reconcile_and_publish(
+            pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_verifier=lambda outputs, record, observed: True,
+            output_resolver=mutating_resolver, plan=self.plan, task_id="upload",
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("mutated its effect record", result["reason"])
+        self.assertIsNone(self.artifacts.get("receipt"))
+
     def test_artifact_and_cache_persist_as_one_atomic_transition(self):
         pending = self.continue_once()
         observation = {
