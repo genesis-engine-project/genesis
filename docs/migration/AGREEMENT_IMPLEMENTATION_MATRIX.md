@@ -160,7 +160,7 @@ The compact stages 0–7 in the earlier matrix map to these detailed gates: A–
 - GENESIS Core media adapter now runs a synthetic ffmpeg pipeline in sandbox mode, verifies the produced file with an independent implementation and ffprobe, persists an evidence bundle, and returns HOLD while release authority is absent.
 - Exact-head CI for the synchronized tree is recorded in MIGRATION_LOG.md. This is a mechanism test, not a production episode run.
 - The canonical apo-chemu project remains governed by PRODUCTION_PIPELINE.json and G0–G7. Its operational freeze is ACTIVE; project_status PAUSED, production_status BLOCKED, release_authorization SUSPENDED.
-- The generic adapter is not yet wired to the canonical `scripts/real_video_engine.py` episode contract; its path confinement is not OS-level process isolation and its generic media QA does not yet enforce the full episode acceptance record.
+- `real_video_runtime_v08.py` now invokes the canonical `GENESIS/production/apo-chemu/scripts/real_video_engine.py` preflight against the checked-in EP002 contract before ART/ASSEMBLE/VERIFY; `--check-inputs` validates all 42 referenced audio inputs read-only and blocks missing inputs. Exact-head CI run [51269322895](https://github.com/genesis-engine-project/genesis/actions/runs/51269322895) — SUCCESS. This is a validated preflight integration, not yet a complete GENESIS Core → canonical production-runtime acceptance; path confinement is not OS-level process isolation and generic media QA does not enforce the full G0–G7 episode acceptance record.
 - No production episode, master, package or release was generated or modified.
 
 
