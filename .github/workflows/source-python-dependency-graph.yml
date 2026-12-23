@@ -31,10 +31,12 @@ jobs:
       - name: Unit-test static dependency analyzer
         run: python -m unittest -v test_source_dependency_graph_v01
       - name: Discover full tracked-Python source graph across all owner repositories
+        if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: \${{ github.token }}
         run: python source_dependency_graph_v01.py --owner rtynbirf --workers 6 --output source-python-dependency-graph.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'pull_request'
         with:
           name: genesis-source-python-dependency-graph
           path: source-python-dependency-graph.json
