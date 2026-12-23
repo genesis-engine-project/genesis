@@ -52,6 +52,28 @@ class EpisodeRegistryContractTests(unittest.TestCase):
         self.assertEqual(valid, ["episodes/subject.json"])
         self.assertEqual(errors, [])
 
+    def test_rejects_empty_episode_id_even_when_subject_exists(self):
+        (self.root / "episodes" / "bad.json").write_text(
+            json.dumps({"episode_id": "", "canonical_subject": "valid"}), encoding="utf-8"
+        )
+        valid, errors = validate_episode_registry(self.root)
+        self.assertEqual(valid, [])
+        self.assertIn("canonical non-empty string", errors[0])
+
+    def test_rejects_non_string_canonical_subject(self):
+        (self.root / "episodes" / "bad.json").write_text(
+            json.dumps({"canonical_subject": {"title": "not a string"}}), encoding="utf-8"
+        )
+        valid, errors = validate_episode_registry(self.root)
+        self.assertEqual(valid, [])
+        self.assertIn("canonical_subject must be a non-empty string", errors[0])
+
+    def test_rejects_whitespace_padded_episode_id(self):
+        self.write_episode("episode-001.json", " EP001 ")
+        valid, errors = validate_episode_registry(self.root)
+        self.assertEqual(valid, [])
+        self.assertIn("canonical non-empty string", errors[0])
+
     def test_rejects_non_object_json(self):
         (self.root / "episodes" / "array.json").write_text("[]", encoding="utf-8")
         valid, errors = validate_episode_registry(self.root)
