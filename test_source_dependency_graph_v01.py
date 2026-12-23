@@ -37,9 +37,9 @@ class SourceDependencyGraphTests(unittest.TestCase):
     @patch("source_dependency_graph_v01.subprocess.run")
     def test_scanner_uses_pinned_manifest_repository_field(self, mocked_git, mocked_download):
         sha = "a" * 40
-        mocked_git.return_value = subprocess.CompletedProcess([], 0, stdout=f"{sha}\\trefs/heads/main\\n", stderr="")
+        mocked_git.return_value = subprocess.CompletedProcess([], 0, stdout=f"{sha}\trefs/heads/main\n", stderr="")
         def write_archive(url, destination, *, max_bytes):
-            payload = b"def hello():\\n    return 1\\n"
+            payload = b"def hello():\n    return 1\n"
             info = tarfile.TarInfo("example-main/main.py")
             info.size = len(payload)
             with tarfile.open(fileobj=destination, mode="w:gz") as archive:
