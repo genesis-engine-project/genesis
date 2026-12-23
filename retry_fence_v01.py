@@ -62,7 +62,7 @@ class RetryFence:
             ).fetchone()
             if row is None:
                 connection.execute(
-                    "INSERT INTO retry_fence_meta(key, value) VALUES('schema_version', ?)",
+                    "INSERT OR IGNORE INTO retry_fence_meta(key, value) VALUES('schema_version', ?)",
                     (str(self.SCHEMA_VERSION),),
                 )
             elif row[0] != str(self.SCHEMA_VERSION):
