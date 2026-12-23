@@ -43,3 +43,12 @@ The runtime adapter accepts the existing `media_adapters_v07.BinaryArtifactStore
 ### Distributed release QA subject binding
 
 `distributed_v09.DistributedStore.build_release_manifest` can require named QA outputs and an explicit `qa_subjects` mapping. For each required QA output, release checks both the attested artifact ID and SHA-256 against the exact required subject artifact before returning RELEASED. This blocks stale or cross-artifact PASS records. It does not establish that the QA worker is independent or that technical/pixel QA proves semantic or artistic quality.
+
+
+## POSIX process supervisor and Runtime adapter
+
+| Mechanism | Target files | Status |
+|---|---|---|
+| Durable POSIX process supervision | `process_supervisor_v01.py`, `test_process_supervisor_v01.py` | IMPLEMENTED / PARTIAL; shell-free process-group lifecycle, fsync'd receipts, timeout termination, parent-kill UNKNOWN classification, and a trusted command adapter registered into `runtime_v06.WorkerRegistry`; not a security sandbox or distributed lease service |
+
+The adapter is suitable only for trusted host-side command builders. It raises `NonRetryableWorkerError` on failed/ambiguous execution and does not retry side effects. Distributed queue/planner integration, cgroups/resource limits, host-loss recovery and sandbox admission remain separate gates.
