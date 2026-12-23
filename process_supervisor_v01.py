@@ -246,9 +246,15 @@ def register_supervised_worker(
             env = env_builder(dict(inputs)) if env_builder else None
         except Exception as exc:
             raise NonRetryableWorkerError(f"trusted_process_adapter_error:{type(exc).__name__}") from exc
-        receipt = run_process(execution_id=execution_id, argv=argv, cwd=cwd,
-            journal_path=journal, timeout_seconds=timeout_seconds,
-            env=env, output_limit_bytes=output_limit_bytes)
+        try:
+            receipt = run_process(execution_id=execution_id, argv=argv, cwd=cwd,
+                journal_path=journal, timeout_seconds=timeout_seconds,
+                env=env, output_limit_bytes=output_limit_bytes)
+        except Exception as exc:
+            raise NonRetryableWorkerError(
+                f"supervised_process_execution_error:{type(exc).__name__}; "
+                "execution outcome may be unknown"
+            ) from exc
         if receipt.get("status") != "PASS":
             raise NonRetryableWorkerError(
                 f"supervised_process_{receipt.get('status')}:{receipt.get('execution_id')}; "
