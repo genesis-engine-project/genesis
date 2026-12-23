@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
-from source_pin_verifier_v01 import verify_source_pins
+from unittest.mock import patch
+import urllib.error
+from source_pin_verifier_v01 import verify_source_pins, github_get_json
 
 REPO = "example/source"
 COMMIT = "a" * 40
@@ -83,6 +85,20 @@ class SourcePinVerifierTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertEqual(result["record_count"], 2)
 
+    @patch("source_pin_verifier_v01.time.sleep")
+    @patch("source_pin_verifier_v01.urllib.request.urlopen")
+    def test_transient_rate_limit_is_retried_with_bounded_backoff(self, mocked_open, mocked_sleep):
+        class Response:
+            headers = {}
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"tree":{"sha":"' + TREE.encode() + b'"}}'
+        limited = urllib.error.HTTPError("https://api.github.com", 403, "rate limit", {"Retry-After": "0"}, None)
+        mocked_open.side_effect = [limited, Response()]
+        result = github_get_json("https://api.github.com/repos/example/source/git/commits/" + COMMIT)
+        self.assertEqual(result["tree"]["sha"], TREE)
+        self.assertEqual(mocked_open.call_count, 2)
+        mocked_sleep.assert_called_once_with(1.0)
     def test_invalid_source_commit_fails_closed(self):
         evidence = fixture()
         evidence["records"][0]["source_commit"] = "main"
