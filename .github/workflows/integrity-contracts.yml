@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "integrity_model_v01.py"
+      - "genesis_loop_v01.py"
+      - "test_genesis_loop_v01.py"
       - "test_integrity_model_v01.py"
       - "integrity_criteria_registry_v01.py"
       - "test_integrity_criteria_registry_v01.py"
@@ -20,6 +22,8 @@ on:
   pull_request:
     paths:
       - "integrity_model_v01.py"
+      - "genesis_loop_v01.py"
+      - "test_genesis_loop_v01.py"
       - "test_integrity_model_v01.py"
       - "integrity_criteria_registry_v01.py"
       - "test_integrity_criteria_registry_v01.py"
@@ -54,3 +58,5 @@ jobs:
         run: python -m unittest -v test_integrity_law_document
       - name: Run independent Witness regression tests
         run: python -m unittest -v test_independent_witness_v01
+      - name: GENESIS loop applies the integrity law
+        run: python -m unittest -v test_genesis_loop_v01
