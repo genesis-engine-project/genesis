@@ -114,6 +114,26 @@ class RealVideoEngineWorker:
                 f"real_video_engine stage={stage} failed ({completed.returncode}): "
                 f"{completed.stderr[-4000:]}\n{completed.stdout[-2000:]}"
             )
+        return completed
+
+    def preflight(self, config_path: str | Path) -> dict:
+        """Run the real engine's read-only contract + input preflight."""
+        config = self._inside(Path(config_path), "episode config")
+        if not config.is_file():
+            raise FileNotFoundError(f"episode config not found: {config}")
+        completed = self._run_stage(config, "preflight")
+        prefix = "[preflight] "
+        if prefix not in completed.stdout:
+            raise ProductionRejected("real-video preflight did not return a machine-readable report")
+        try:
+            report = json.loads(completed.stdout.split(prefix, 1)[1])
+        except (TypeError, ValueError) as exc:
+            raise ProductionRejected(f"real-video preflight report is invalid: {exc}") from exc
+        if not isinstance(report, dict) or report.get("status") != "READY":
+            raise ProductionRejected("real-video preflight did not return READY")
+        if report.get("missing_audio_inputs") != []:
+            raise ProductionRejected("real-video preflight did not prove all audio inputs present")
+        return report
 
     def __call__(self, inputs: dict) -> dict:
         if not isinstance(inputs, dict):
@@ -131,8 +151,9 @@ class RealVideoEngineWorker:
 
         # Validate the exact engine contract and every referenced production input
         # before the first stage is allowed to create or mutate production artifacts.
+        self.preflight(config_path)
         # Do not call --stage all: independent Runtime QA must pass before PACKAGE.
-        for stage in ("preflight", "art", "assemble", "verify"):
+        for stage in ("art", "assemble", "verify"):
             self._run_stage(config_path, stage)
 
         episode_no = config.get("episode_no", 2)
