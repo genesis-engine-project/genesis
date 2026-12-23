@@ -202,3 +202,12 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - Added restart/durability, payload-conflict, verifier-denial, UNKNOWN-to-observed, terminal-conflict and idempotent-reconciliation tests; wired them into CI.
 - Scope boundary: no external provider is called, no worker is dispatched, and no exactly-once or multi-host guarantee is claimed. L-45 remains PARTIAL / NOT ADMITTED pending a real provider adapter and independent evidence custody.
 - Target branch: `agent/retry-effect-reconciliation-v01`; no donor/source-account repositories modified.
+
+## 2026-12-23 — Runtime retry default-deny hardening
+
+- Changed `ExecutionEngine.execute` default retry budget from one retry to zero.
+- Generic workers no longer receive automatic retries merely because an exception was raised. A worker must explicitly declare `retry_safe = True`, and the caller must still supply a positive retry budget.
+- Task receipts now expose the effective retry policy; unmarked workers are reported as `DENY_UNDECLARED_RETRY_SAFETY`.
+- Added regression coverage proving an ambiguous/side-effecting generic worker is called once even when a caller passes a retry budget of three; the explicit replay-safe transient-worker test remains covered.
+- Added runtime and test files to the PR path-filter list. L-27 remains PARTIAL because a declaration is not proof of provider-side idempotency.
+- Target branch: `agent/retry-safety-default-deny-v01`; no donor/source-account repositories modified.
