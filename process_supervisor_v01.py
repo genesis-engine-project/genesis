@@ -144,15 +144,17 @@ def wait_for_exit(*, record_path: str | Path, timeout: float | None = None) -> d
     token = record.get("process_start_token")
     if not isinstance(pid, int) or isinstance(pid, bool):
         raise SupervisorError("record PID is invalid")
-    if token is not None and _proc_start_token(pid) != token:
-        raise SupervisorError("PID no longer identifies the original process; outcome is UNKNOWN")
-    try:
-        os.kill(pid, 0)
-    except OSError as exc:
-        raise SupervisorError("process is not observable; outcome is UNKNOWN") from exc
-    # Only the process that owns the Popen handle can persist a terminal receipt.
+    # A retained Popen handle is the strongest local identity: while the
+    # child is unreaped, its PID cannot be reused. It remains valid even when
+    # a fast child has already exited and disappeared from /proc.
     child = _CHILDREN.get(pid)
     if child is None:
+        if token is not None and _proc_start_token(pid) != token:
+            raise SupervisorError("PID no longer identifies the original process; outcome is UNKNOWN")
+        try:
+            os.kill(pid, 0)
+        except OSError as exc:
+            raise SupervisorError("process is not observable; outcome is UNKNOWN") from exc
         raise SupervisorError("process handle is not owned by this supervisor; outcome is UNKNOWN")
     try:
         exit_code = child.wait(timeout=timeout)
