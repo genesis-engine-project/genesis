@@ -25,7 +25,7 @@ Close the concrete gap between the failover decision contract in `execution_supe
 Focused workflow: [GENESIS durable process supervisor v0.1](https://github.com/genesis-engine-project/genesis/actions/workflows/process-supervisor-v01.yml)
 
 Exact verified revision: `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5`  
-Focused CI run: [51263909825](https://github.com/genesis-engine-project/genesis/actions/runs/51263909825) — PASS (compile + seven regression tests).
+Focused CI run: [51263909825](https://github.com/genesis-engine-project/genesis/actions/runs/51263909825) — PASS (compile + eight regression tests).
 
 Cases cover successful execution, nonzero exit, timeout, descendant ignoring SIGTERM, output truncation with full digest, interrupted STARTED record, journal tampering and duplicate execution journal. (Eight test methods.)
 
