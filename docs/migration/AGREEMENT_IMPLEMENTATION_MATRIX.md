@@ -57,7 +57,7 @@
 | Production | `genesis_pipeline_v07.py`, `real_video_runtime_v08.py` | PARTIAL | Real production remains paused; no full creative/production master run |
 | Witness | `witness_v05.py`, final-master QA, visual QA | PARTIAL | Some checks share implementation dependencies; pixel QA is not aesthetic review |
 | Epistemics | existing claim/evidence candidates in source repos | UNKNOWN / PARTIAL | Canonical cross-system epistemic model not admitted |
-| Supervisor | `execution_supervisor_v01.py`, `process_supervisor_v01.py` | PARTIAL | Failover decision + local POSIX process lifecycle, process-group timeout termination and interrupted-run UNKNOWN classification are tested; real distributed leases, runtime integration, cgroup/resource enforcement and controlled parent OS-kill/restart drill remain open |
+| Supervisor | `execution_supervisor_v01.py`, `process_supervisor_v01.py` | PARTIAL | Failover decision + local POSIX process lifecycle, process-group timeout termination, interrupted-run UNKNOWN classification and an adapter registered into `runtime_v06.WorkerRegistry` are tested; distributed queue/planner integration, real distributed leases, cgroup/resource enforcement and worker restart/resume remain open |
 | Evolution | `operator_space_v06.py`, `worker_admission_v01.py`, `admitted_worker_registry_v01.py`, `worker_evolution_v01.py` (PR #20) | PARTIAL | Orchestration and admission are composed, but code generation is injected, no OS sandbox is provisioned here, activation is process-local, and exact-head CI is pending |
 
 ## Gate D implementation increment — v0.1
@@ -187,6 +187,6 @@ Five regression tests cover successful admission, failed independent testing, wr
 - Added `process_supervisor_v01.py`: shell-free POSIX process launch in a new session, fsync'd STARTED/FINISHED JSONL events, SHA-256 event chain, Linux PID/start-time identity observation, bounded captured output with full-stream hashes, wall-clock timeout and process-group SIGTERM/SIGKILL cleanup.
 - Recovery is observation-only: completed attempts remain EXECUTED; a live process remains PARTIAL/RUNNING; an interrupted or ambiguous STARTED record is UNKNOWN and never authorizes NOT_EXECUTED or retry.
 - Added eight regression tests covering success, nonzero exit, timeout, descendants ignoring SIGTERM, output truncation, interrupted STARTED, journal tampering and duplicate journal rejection.
-- Added focused workflow `.github/workflows/process-supervisor-v01.yml`; exact revision `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5`, run 51264272437 — PASS.
+- Added focused workflow `.github/workflows/process-supervisor-v01.yml`; exact revision `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5`, run 51264633893 — PASS.
 - Provenance and boundaries: `docs/provenance/process_supervisor_v01.md`.
 - This is not a security sandbox and is not yet wired into distributed Runtime. Host-loss recovery, cgroups/resource enforcement, external checkpoints and production execution remain open. No production pause or release policy is changed.
