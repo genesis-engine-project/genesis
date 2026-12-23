@@ -8,6 +8,9 @@ on:
       - source_dependency_graph_v01.py
       - test_source_dependency_graph_v01.py
       - .github/workflows/source-python-dependency-graph.yml
+  push:
+    branches:
+      - agent/full-source-python-graph-v01
   workflow_dispatch:
   schedule:
     - cron: "41 4 * * 1"
