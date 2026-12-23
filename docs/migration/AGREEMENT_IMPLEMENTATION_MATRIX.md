@@ -187,6 +187,6 @@ Five regression tests cover successful admission, failed independent testing, wr
 - Added `process_supervisor_v01.py`: shell-free POSIX process launch in a new session, fsync'd STARTED/FINISHED JSONL events, SHA-256 event chain, Linux PID/start-time identity observation, bounded captured output with full-stream hashes, wall-clock timeout and process-group SIGTERM/SIGKILL cleanup.
 - Recovery is observation-only: completed attempts remain EXECUTED; a live process remains PARTIAL/RUNNING; an interrupted or ambiguous STARTED record is UNKNOWN and never authorizes NOT_EXECUTED or retry.
 - Added eight regression tests covering success, nonzero exit, timeout, descendants ignoring SIGTERM, output truncation, interrupted STARTED, journal tampering and duplicate journal rejection.
-- Added focused workflow `.github/workflows/process-supervisor-v01.yml`; exact revision `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5`, run 51263909825 — PASS.
+- Added focused workflow `.github/workflows/process-supervisor-v01.yml`; exact revision `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5`, run 51264272437 — PASS.
 - Provenance and boundaries: `docs/provenance/process_supervisor_v01.md`.
 - This is not a security sandbox and is not yet wired into distributed Runtime. Host-loss recovery, cgroups/resource enforcement, external checkpoints and production execution remain open. No production pause or release policy is changed.
