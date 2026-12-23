@@ -45,6 +45,18 @@ class ProcessSupervisorTests(unittest.TestCase):
         self.assertTrue(result["timed_out"])
         self.assertEqual(inspect_execution(self.root / "timeout.jsonl")["outcome"], "EXECUTED")
 
+    def test_timeout_kills_descendants_that_ignore_sigterm(self):
+        child = "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"
+        parent = ("import subprocess,sys,time; "
+                  "subprocess.Popen([sys.executable,'-c'," + repr(child) + "]); "
+                  "time.sleep(30)")
+        result = run_process(execution_id="tree-timeout", argv=[sys.executable, "-c", parent],
+            cwd=self.root, journal_path=self.root / "tree.jsonl",
+            timeout_seconds=0.2, terminate_grace_seconds=0.2)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(inspect_execution(self.root / "tree.jsonl")["outcome"], "EXECUTED")
+
     def test_output_is_bounded_in_receipt_but_digest_covers_full_stream(self):
         result = self.run_py("print('x' * 1000)", output_limit_bytes=20)
         self.assertTrue(result["output_truncated"])
