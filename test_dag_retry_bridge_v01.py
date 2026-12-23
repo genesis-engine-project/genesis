@@ -122,6 +122,21 @@ class DAGRetryBridgeTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertIsNone(self.artifacts.get("receipt"))
 
+    def test_worker_contract_change_blocks_publication_after_reconciliation(self):
+        pending = self.continue_once()
+        self.workers.get("provider").idempotency_contract_sha256 = "9" * 64
+        observation = {
+            "effect_id": pending["effect_id"], "outcome": "APPLIED",
+            "observer_id": "independent-provider-witness", "evidence_sha256": "8" * 64,
+        }
+        result = self.bridge.reconcile_and_publish(
+            pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_resolver=lambda _: {"receipt": {"ok": True}},
+            plan=self.plan, task_id="upload",
+        )
+        self.assertEqual(result["reason"], "worker_idempotency_contract_changed")
+        self.assertIsNone(self.artifacts.get("receipt"))
+
     def test_lineage_change_blocks_publication(self):
         pending = self.continue_once()
         self.artifacts.seed({"source": {"artifact_sha256": "f" * 64}})
