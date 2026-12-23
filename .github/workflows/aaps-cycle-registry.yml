@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "AAPS/registry/**"
+      - "AAPS/architecture/cycle_artifact_coverage.v0.1.0.json"
       - ".github/workflows/aaps-cycle-registry.yml"
   workflow_dispatch:
 
