@@ -42,7 +42,7 @@ required = [
     "PILOT_001_RELEASE_MANIFEST.json", "PILOT_002_RELEASE_MANIFEST.json",
     "YOUTUBE_LAUNCH_PACKAGE.md", "TZ_ADDENDUM_v1.1.md", "ROADMAP_v1.1.md",
     "REGISTRY.md", "PRODUCTION_VALIDATOR.py",
-    "episodes/apo-chemu-001.json", "episodes/apo-chemu-002.json", "episodes/apo-chemu-003.json",
+    # Episode registry membership is validated dynamically by V10.
 ]
 missing = [f for f in required if not (BASE / f).exists()]
 add("V01 обязательные артефакты", "FAIL" if missing else "PASS",
