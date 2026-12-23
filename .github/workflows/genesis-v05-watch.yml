@@ -61,6 +61,8 @@ jobs:
         run: python3 -m unittest -v test_state_reconstruction_v01
       - name: Безопасный failover supervisor v0.1
         run: python3 -m unittest -v test_execution_supervisor_v01
+      - name: Durable POSIX process supervisor, timeout and interrupted-run reconciliation v0.1
+        run: python3 -m unittest -v test_process_supervisor_v01
       - name: Runtime-integrated isolated worker adapter v0.1
         run: python3 -m unittest -v test_sandbox_worker_adapter_v01
       - name: Fail-closed OS/container sandbox v0.1
