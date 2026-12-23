@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 from typing import Any, Callable, Mapping
@@ -35,7 +36,7 @@ class RetryFence:
         if self.database.parent.is_symlink():
             raise ValueError("retry fence database directory must not be a symlink")
         self.busy_timeout_ms = busy_timeout_ms
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.execute("PRAGMA synchronous=FULL")
             connection.execute("""
@@ -123,7 +124,7 @@ class RetryFence:
         )
 
         try:
-            with self._connect() as connection:
+            with closing(self._connect()) as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 existing = connection.execute(
                     """SELECT authorization_sha256, idempotency_token
