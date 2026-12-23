@@ -161,14 +161,20 @@ def run_process(*, execution_id: str, argv: Sequence[str], cwd: str | Path,
                     os.killpg(process.pid, signal.SIGTERM)
                 except ProcessLookupError:
                     pass
-                try:
-                    returncode = process.wait(timeout=float(terminate_grace_seconds))
-                except subprocess.TimeoutExpired:
+                deadline = time.monotonic() + float(terminate_grace_seconds)
+                while time.monotonic() < deadline:
                     try:
-                        os.killpg(process.pid, signal.SIGKILL)
+                        os.killpg(process.pid, 0)
                     except ProcessLookupError:
-                        pass
-                    returncode = process.wait()
+                        break
+                    time.sleep(min(0.02, max(0.0, deadline - time.monotonic())))
+                # The leader may exit while a descendant ignores SIGTERM.
+                # Kill the whole process group, not just the Popen leader.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                returncode = process.wait()
             stdout.flush()
             stderr.flush()
         out = stdout_path.read_bytes()
