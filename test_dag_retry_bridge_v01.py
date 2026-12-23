@@ -109,6 +109,22 @@ class DAGRetryBridgeTests(unittest.TestCase):
         self.assertEqual(self.artifacts.get("receipt")["value"]["provider_receipt"], "read-back-42")
         self.assertFalse(blocked["worker_return_used_as_evidence"])
 
+    def test_output_verifier_rejection_keeps_artifact_unpublished(self):
+        pending = self.continue_once()
+        observation = {
+            "effect_id": pending["effect_id"], "outcome": "APPLIED",
+            "observer_id": "independent-provider-witness", "evidence_sha256": "7" * 64,
+        }
+        result = self.bridge.reconcile_and_publish(
+            pending["effect_id"], observation, evidence_verifier=lambda _: True,
+            output_verifier=lambda outputs, record, observed: False,
+            output_resolver=lambda _: {"receipt": {"forged": True}},
+            plan=self.plan, task_id="upload",
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("independent provider output verification failed", result["reason"])
+        self.assertIsNone(self.artifacts.get("receipt"))
+
     def test_not_applied_and_unknown_do_not_publish(self):
         pending = self.continue_once()
         observation = {
