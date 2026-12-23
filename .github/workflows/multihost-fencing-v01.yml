@@ -1,0 +1,36 @@
+name: GENESIS multi-host fencing v0.1
+on:
+  pull_request:
+    paths:
+      - "multihost_fencing_v01.py"
+      - "test_multihost_fencing_v01.py"
+      - ".github/workflows/multihost-fencing-v01.yml"
+  push:
+    branches:
+      - "agent/multihost-fencing-v01"
+    paths:
+      - "multihost_fencing_v01.py"
+      - "test_multihost_fencing_v01.py"
+      - ".github/workflows/multihost-fencing-v01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multihost-fencing-v01-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  multihost-fencing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python3 -m py_compile multihost_fencing_v01.py test_multihost_fencing_v01.py
+      - name: Fencing epoch, split-brain, restart, race, tamper and fail-closed storage tests
+        run: python3 -m unittest -v test_multihost_fencing_v01

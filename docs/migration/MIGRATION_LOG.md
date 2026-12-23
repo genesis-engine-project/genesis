@@ -182,3 +182,11 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - STREAM0 open questions / checklist marked CLOSED (donors DEFERRED with metadata).
 - `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
 - Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
+
+## 2026-12-23 — Multi-host fencing v0.1 (PR draft)
+
+- Added `multihost_fencing_v01.py` + `test_multihost_fencing_v01.py` (15 adversarial tests, PASS locally on Python 3.12) and `.github/workflows/multihost-fencing-v01.yml`.
+- Closes the open plan item "Multi-host fencing": Chubby/ZooKeeper-style fail-closed fencing tokens over an append-only, hash-chained SQLite journal (WAL, synchronous=FULL, BEGIN IMMEDIATE).
+- Verdicts use the GENESIS status vocabulary: PASS (current epoch, valid lease), FAIL (superseded / released / forged), BLOCKED (expired — re-acquire required); storage contention is fail-closed via `FencingUnavailable`, never converted into PASS.
+- Complements single-host chain PR #35 → #38 → #40 → #42: a stale host woken after takeover cannot re-apply an external side effect (split-brain regression covered).
+- No production ratification is authorized; the PR is submitted as a draft for independent review.
