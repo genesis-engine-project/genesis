@@ -241,19 +241,33 @@ def analyze_python_sources(files: Mapping[str, bytes]) -> dict:
     }
 
 
-def _list_repositories(owner: str, token: str | None) -> list[dict]:
-    result = []
-    page = 1
-    while True:
-        url = f"{API}/users/{urllib.parse.quote(owner)}/repos?type=owner&sort=full_name&per_page=100&page={page}"
-        payload = _json(url, token)
-        if not isinstance(payload, list):
-            raise DiscoveryError("repository_list_not_array")
-        result.extend(x for x in payload if isinstance(x, dict))
-        if len(payload) < 100:
-            break
-        page += 1
-    return result
+def load_repository_manifest(path: Path, owner: str) -> tuple[list[dict], str, str]:
+    """Load a pinned, reviewed inventory; do not enumerate via rate-limited user API."""
+    raw = path.read_bytes()
+    try:
+        manifest = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise DiscoveryError("repository_manifest_invalid_json") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema") != "genesis.source-repository-list":
+        raise DiscoveryError("repository_manifest_schema_invalid")
+    if manifest.get("owner") != owner or not isinstance(manifest.get("repositories"), list):
+        raise DiscoveryError("repository_manifest_owner_or_records_invalid")
+    repositories = manifest["repositories"]
+    if manifest.get("repository_count") != len(repositories):
+        raise DiscoveryError("repository_manifest_count_mismatch")
+    seen = set()
+    for item in repositories:
+        if not isinstance(item, dict):
+            raise DiscoveryError("repository_manifest_entry_invalid")
+        name, branch, visibility = item.get("repository"), item.get("default_branch"), item.get("visibility")
+        if (not isinstance(name, str) or not name.startswith(owner + "/")
+                or name.count("/") != 1 or not isinstance(branch, str) or not branch
+                or visibility != "public"):
+            raise DiscoveryError("repository_manifest_entry_out_of_scope_or_invalid")
+        if name in seen:
+            raise DiscoveryError("repository_manifest_duplicate")
+        seen.add(name)
+    return repositories, __import__("hashlib").sha256(raw).hexdigest(), str(manifest.get("captured_at", "UNKNOWN"))
 
 
 def _scan_repository(repo: dict, token: str | None) -> dict:
@@ -313,18 +327,20 @@ def _scan_repository(repo: dict, token: str | None) -> dict:
                 "status": "UNKNOWN", "reason": f"{type(exc).__name__}:{exc}"}
 
 
-def run_discovery(owner: str, token: str | None = None, workers: int = 6) -> dict:
+def run_discovery(owner: str, repository_manifest: Path, workers: int = 2) -> dict:
     if not isinstance(workers, int) or isinstance(workers, bool) or not 1 <= workers <= 12:
         raise ValueError("workers must be an integer between 1 and 12")
-    repos = _list_repositories(owner, token)
+    repos, manifest_sha256, manifest_captured_at = load_repository_manifest(repository_manifest, owner)
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lambda repo: _scan_repository(repo, token), repos))
+        results = list(pool.map(lambda repo: _scan_repository(repo, None), repos))
     counts = {status: sum(x.get("status") == status for x in results)
               for status in ("PASS", "PARTIAL", "UNKNOWN", "FAIL")}
     return {
         "schema": "genesis.source-python-dependency-graph",
         "schema_version": "0.1.0",
         "owner": owner,
+        "repository_manifest_sha256": manifest_sha256,
+        "repository_manifest_captured_at": manifest_captured_at,
         "repository_count": len(results),
         "status": "PASS" if counts["UNKNOWN"] == 0 and counts["FAIL"] == 0 and counts["PARTIAL"] == 0 else "PARTIAL",
         "repository_status_counts": counts,
