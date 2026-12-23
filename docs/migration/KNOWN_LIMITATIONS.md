@@ -61,3 +61,6 @@ These findings are discovery evidence only. They do not authorize copying or adm
 | L-42 | Attached `РЕПО.txt` (1,030,566 bytes) differs from repository-root `REPO.txt` (554,691 characters) | PARTIAL | Perform byte-preserving source sync and verify exact digest; do not silently substitute either file |
 
 | L-43 | The isolated-worker adapter can publish outputs to the existing content-addressed media store, but the store is optional and no retention/GC or replication policy is enforced by the adapter | PARTIAL / NOT ADMITTED | Require the store for admitted production workers; define retention/GC, replication and downstream re-verification; real Docker daemon and approved image acceptance still required |
+
+
+| L-21 | POSIX process supervision is local and observation-only; no distributed lease, cgroup/resource enforcement, host-loss recovery, automatic retry, or security sandbox is provided by `process_supervisor_v01.py` | PARTIAL | Focused and full-suite tests prove local process-group timeout/termination and real supervisor-parent SIGKILL classification as PARTIAL/UNKNOWN. Close only after Runtime integration, controlled worker restart/resume, resource enforcement, independent NOT_EXECUTED evidence, and separate sandbox/security acceptance |
