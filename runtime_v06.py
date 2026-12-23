@@ -409,6 +409,60 @@ class ExecutionEngine:
                     total=len(tasks))
         return result
 
+    def resume_after_supervised_continuation(
+        self,
+        plan: dict,
+        task_id: str,
+        effect_id: str,
+        observation: dict,
+        *,
+        continuation,
+        evidence_verifier,
+        output_resolver,
+        output_verifier,
+        approval_evidence: set[str] | None = None,
+    ) -> dict:
+        """Reconcile a failed DAG effect, atomically publish it, then resume the DAG.
+
+        This is deliberately not a generic retry path: the RetryContinuation
+        and independent Witness gates must pass before the normal executor is
+        re-entered. Previously accepted tasks and the reconciled task are
+        reused through the durable artifact cache.
+        """
+        if not isinstance(plan, dict) or plan.get("status") != "READY":
+            return {"status": "BLOCKED", "reason": "plan_not_ready"}
+        missing_approvals = set(plan.get("required_approvals", ())) - set(approval_evidence or ())
+        if missing_approvals:
+            return {
+                "status": "BLOCKED",
+                "reason": "required_human_approval_evidence_is_missing",
+                "missing_approvals": sorted(missing_approvals),
+            }
+        # Local import avoids a module cycle: the bridge depends on Runtime types.
+        from dag_retry_bridge_v01 import DAGRetryBridge
+        bridge = DAGRetryBridge(self, continuation)
+        published = bridge.reconcile_and_publish(
+            effect_id, observation,
+            evidence_verifier=evidence_verifier,
+            output_resolver=output_resolver,
+            output_verifier=output_verifier,
+            plan=plan, task_id=task_id,
+        )
+        if published.get("status") != "ACCEPTED":
+            return {
+                "status": "BLOCKED",
+                "reason": "supervised_continuation_not_accepted",
+                "continuation": published,
+            }
+        resumed = self.execute(
+            plan, max_retries=0, approval_evidence=approval_evidence,
+        )
+        return {
+            "status": resumed.get("status", "UNKNOWN"),
+            "continuation": published,
+            "resumed_run": resumed,
+        }
+
     @staticmethod
     def _verify_output_contract(outputs: dict, rules_by_name: dict) -> None:
         for name, rules in rules_by_name.items():
