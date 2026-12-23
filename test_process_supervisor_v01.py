@@ -76,4 +76,5 @@ class ProcessSupervisorTests(unittest.TestCase):
             run_process(execution_id="test-run", argv=[sys.executable, "-c", "print('two')"],
                 cwd=self.root, journal_path=journal)
 
-if __
+if __name__ == "__main__":
+    unittest.main()
