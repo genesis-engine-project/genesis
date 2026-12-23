@@ -67,6 +67,8 @@ class ProcessSupervisorTests(unittest.TestCase):
 
     def test_interrupted_started_record_is_unknown_never_not_executed(self):
         journal = self.root / "crash.jsonl"
+        # Reserve the journal as run_process does before appending STARTED.
+        journal.touch(mode=0o600)
         # A STARTED record with no FINISHED record models parent death after spawn.
         from process_supervisor_v01 import _append_event
         _append_event(journal, "STARTED", {"execution_id": "crash", "pid": 99999999,
