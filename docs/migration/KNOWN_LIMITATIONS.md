@@ -11,7 +11,7 @@
 | L-07 | Witness shares some imported primitives with producer-side code | PARTIAL | Independent implementation and common-mode analysis |
 | L-08 | Pixel-statistical visual QA is not aesthetic/editorial/semantic QA | PARTIAL | Independent human and semantic review protocols |
 | L-09 | No full self-expanding worker admission cycle is proven | ABSENT | System-discovered gap and independently accepted worker |
-| L-10 | No end-to-end restore/rollback drill has been accepted | NOT_RUN | Restore test with exact artifacts and evidence |
+| L-10 | Full end-to-end restore/rollback drill is not yet accepted; a controlled OS-process-kill recovery drill now exists | PARTIAL | Current test proves checkpointed journal survives hard process termination and recovery fails closed; still require media/artifact restore, external anchor custody, exact artifact re-verification and independent rollback acceptance |
 | L-11 | Current production pipeline is paused; real EP003 production run is not authorized | BLOCKED | Only the owner-defined production gate may lift the pause |
 | L-12 | No proof yet that routine target operation is independent of all source-account resources | UNKNOWN | Clean isolated clone/run with source account unavailable |
 | L-13 | No final selection among competing donor implementations | NOT_RUN by design | Comparative tests under canonical contracts |
