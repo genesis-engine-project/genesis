@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Mapping
 
 API = "https://api.github.com"
-MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_PYTHON_BYTES_PER_REPO = 64 * 1024 * 1024
 MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024
 SHA = re.compile(r"^[0-9a-f]{40,64}$")
