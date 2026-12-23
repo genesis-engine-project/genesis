@@ -81,8 +81,11 @@ jobs:
         run: python3 -m unittest -v test_capability_registry
       - name: Durable single-use retry fencing across processes
         run: python3 -m unittest -v test_retry_fence_v01
+<<<<<<< HEAD
       - name: Durable side-effect intent and independent reconciliation ledger
         run: python3 -m unittest -v test_retry_effect_ledger_v01
+=======
+>>>>>>> 89f3ce4 (Run durable retry fence regression suite in CI)
       - name: Контракт безопасного допуска workers
         run: python3 -m unittest -v test_worker_admission_v01
       - name: Fail-closed completeness gate for migration capability passports
