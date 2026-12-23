@@ -143,6 +143,11 @@ def run_process(*, execution_id: str, argv: Sequence[str], cwd: str | Path,
     workdir = Path(cwd).resolve(strict=True)
     if not workdir.is_dir():
         raise ValueError("cwd must be a directory")
+    safe_env = dict(env) if env is not None else None
+    if safe_env is not None and any(not isinstance(k, str) or not isinstance(v, str) for k, v in safe_env.items()):
+        raise ValueError("env must map strings to strings")
+    command_sha = _sha(_canonical(list(argv)))
+
     journal = Path(journal_path)
     journal.parent.mkdir(parents=True, exist_ok=True)
     if journal.is_symlink():
@@ -168,11 +173,6 @@ def run_process(*, execution_id: str, argv: Sequence[str], cwd: str | Path,
         # The file reservation is still exclusive; lack of directory fsync
         # means crash durability is not established, so fail before dispatch.
         raise
-    command_sha = _sha(_canonical(list(argv)))
-    safe_env = dict(env) if env is not None else None
-    if safe_env is not None and any(not isinstance(k, str) or not isinstance(v, str) for k, v in safe_env.items()):
-        raise ValueError("env must map strings to strings")
-
     with tempfile.TemporaryDirectory(prefix="genesis-process-") as tmp:
         stdout_path, stderr_path = Path(tmp) / "stdout", Path(tmp) / "stderr"
         with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
