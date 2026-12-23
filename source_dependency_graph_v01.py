@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Mapping
 
 API = "https://api.github.com"
-MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
 MAX_PYTHON_BYTES_PER_REPO = 64 * 1024 * 1024
 MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024
 SHA = re.compile(r"^[0-9a-f]{40,64}$")
@@ -66,6 +66,35 @@ def _request(url: str, token: str | None, *, max_bytes: int) -> bytes:
         raise
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise DiscoveryError(f"source_fetch_unavailable:{type(exc).__name__}:{exc}") from exc
+
+
+def _download_archive(url: str, destination, *, max_bytes: int) -> int:
+    """Stream a public source archive to disk without buffering it in memory."""
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "GENESIS-source-dependency-discovery/0.1"},
+        method="GET",
+    )
+    total = 0
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            declared = response.headers.get("Content-Length")
+            if declared and int(declared) > max_bytes:
+                raise DiscoveryError("archive_exceeds_configured_limit")
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise DiscoveryError("archive_exceeds_configured_limit")
+                destination.write(chunk)
+        destination.flush()
+        destination.seek(0)
+        return total
+    except DiscoveryError:
+        raise
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise DiscoveryError(f"source_archive_unavailable:{type(exc).__name__}:{exc}") from exc
 
 
 def _json(url: str, token: str | None) -> dict:
@@ -248,8 +277,7 @@ def _scan_repository(repo: dict, token: str | None) -> dict:
             raise DiscoveryError("default_branch_commit_sha_missing")
         archive_url = f"https://codeload.github.com/{full_name}/tar.gz/{sha}"
         with tempfile.TemporaryFile() as archive:
-            archive.write(_request(archive_url, None, max_bytes=MAX_ARCHIVE_BYTES))
-            archive.seek(0)
+            archive_size = _download_archive(archive_url, archive, max_bytes=MAX_ARCHIVE_BYTES)
             files = {}
             total = 0
             truncated = False
@@ -275,7 +303,8 @@ def _scan_repository(repo: dict, token: str | None) -> dict:
             return {
                 "repository": full_name, "default_branch": branch,
                 "head_sha": sha, "status": "PASS" if complete else "PARTIAL",
-                "archive_file_count": len(files), "truncated": truncated,
+                "archive_file_count": len(files), "archive_bytes": archive_size,
+                "truncated": truncated,
                 **graph,
                 "limitation": "Static Python-only analysis. It is not a complete runtime call graph and does not resolve other languages, reflection, dynamic imports, plugin loading, dependency injection or generated code.",
             }
@@ -312,7 +341,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", default="rtynbirf")
     parser.add_argument("--output", type=Path, default=Path("source-python-dependency-graph.json"))
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, default=3)
     args = parser.parse_args()
     # The source account inventory is public; no credential is needed or used.
     try:
