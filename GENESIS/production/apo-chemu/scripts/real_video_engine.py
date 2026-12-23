@@ -1045,9 +1045,12 @@ def main() -> None:
     ap.add_argument("--stage", required=True, choices=["preflight", "art", "mix", "assemble", "package", "verify", "all"])
     ap.add_argument("--mode", default="master", choices=["animatic", "master"])
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--check-inputs", action="store_true",
+                     help="preflight-only: verify referenced production inputs without writing artifacts")
     a = ap.parse_args()
     cfg = json.loads(a.config.read_text(encoding="utf-8"))
-    preflight = validate_contract(cfg, check_inputs=a.stage in ("mix", "assemble", "package", "all"))
+    check_inputs = a.stage in ("mix", "assemble", "package", "all") or (a.stage == "preflight" and a.check_inputs)
+    preflight = validate_contract(cfg, check_inputs=check_inputs)
     if a.stage == "preflight":
         print("[preflight] " + json.dumps(preflight, ensure_ascii=False, indent=2))
         return
