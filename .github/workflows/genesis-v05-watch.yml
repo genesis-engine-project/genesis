@@ -15,7 +15,9 @@ on:
       - "worker_admission_v01.py"
       - "test_worker_admission_v01.py"
       - "retry_fence_v01.py"
-      - "test_retry_fence_v01.py"\n      - "retry_effect_ledger_v01.py"\n      - "test_retry_effect_ledger_v01.py"
+      - "test_retry_fence_v01.py"
+      - "retry_effect_ledger_v01.py"
+      - "test_retry_effect_ledger_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
@@ -79,7 +81,9 @@ jobs:
         run: python3 -m unittest -v test_capability_registry
       - name: Durable single-use retry fencing across processes
         run: python3 -m unittest -v test_retry_fence_v01
-      - name: Durable side-effect intent and independent reconciliation ledger\n        run: python3 -m unittest -v test_retry_effect_ledger_v01\n      - name: Контракт безопасного допуска workers
+      - name: Durable side-effect intent and independent reconciliation ledger
+        run: python3 -m unittest -v test_retry_effect_ledger_v01
+      - name: Контракт безопасного допуска workers
         run: python3 -m unittest -v test_worker_admission_v01
       - name: Fail-closed completeness gate for migration capability passports
         run: python3 -m unittest -v test_capability_acceptance_v01
