@@ -36,6 +36,7 @@ class RetryContinuationTests(unittest.TestCase):
             return {"provider_receipt": "untrusted-worker-return"}
 
         worker.supports_idempotency = True
+        worker.idempotency_contract_sha256 = CONTRACT_SHA
         self.worker = worker
 
     def tearDown(self):
@@ -110,6 +111,7 @@ class RetryContinuationTests(unittest.TestCase):
             self.calls.append((payload, token))
             raise TimeoutError("provider response lost")
         broken.supports_idempotency = True
+        broken.idempotency_contract_sha256 = CONTRACT_SHA
         first = self.invoke(broken)
         second = self.invoke(broken)
         self.assertEqual(first["status"], "UNKNOWN")
