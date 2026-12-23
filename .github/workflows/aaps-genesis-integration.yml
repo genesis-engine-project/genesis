@@ -12,6 +12,8 @@ on:
   pull_request:
     paths:
       - "AAPS/integrations/genesis/**"
+      - "AAPS/integrations/commons_taskgraph_adapter.py"
+      - "AAPS/integrations/commons-requirements.txt"
       - "GENESIS/production/apo-chemu/PRODUCTION_PIPELINE.json"
       - "GENESIS/production/apo-chemu/**"
       - ".github/workflows/aaps-genesis-integration.yml"
