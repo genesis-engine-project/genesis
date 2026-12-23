@@ -188,18 +188,17 @@ class DAGRetryBridge:
             acceptance = plan.get("acceptance_criteria", {})
             rules = {name: acceptance.get(name, {}) for name in process.produces}
             self.engine._verify_output_contract(outputs, rules)
-            published = self.engine.artifacts.publish_many(
-                outputs, producer=task_id, task_id=task_id,
-                parent_artifacts=current_input_ids,
+            fingerprint = digest({
+                "process": asdict(process),
+                "worker_version": self.engine.workers.version(process.capability),
+                "inputs": current_input_ids,
+            })
+            published = self.engine.artifacts.publish_many_cached(
+                outputs, producer=task_id, fingerprint=fingerprint,
+                task_id=task_id, parent_artifacts=current_input_ids,
             )
         except Exception as exc:
             return {"status": "BLOCKED", "reason": f"witnessed_output_readback_failed:{type(exc).__name__}:{exc}"}
-        fingerprint = digest({
-            "process": asdict(process),
-            "worker_version": self.engine.workers.version(process.capability),
-            "inputs": current_input_ids,
-        })
-        self.engine.artifacts.cache_put(fingerprint, published)
         return {
             "status": "ACCEPTED",
             "task_id": task_id,
