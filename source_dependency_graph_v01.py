@@ -272,7 +272,7 @@ def load_repository_manifest(path: Path, owner: str) -> tuple[list[dict], str, s
 
 
 def _scan_repository(repo: dict, token: str | None) -> dict:
-    full_name = repo.get("full_name")
+    full_name = repo.get("repository")
     branch = repo.get("default_branch")
     if not isinstance(full_name, str) or not isinstance(branch, str) or not branch:
         return {"repository": full_name, "status": "UNKNOWN", "reason": "repository_identity_or_default_branch_missing"}
@@ -372,7 +372,7 @@ def main() -> int:
         "status", "repository_count", "repository_status_counts",
         "python_file_count", "internal_import_edge_count",
         "same_file_call_edge_count", "external_or_unresolved_import_count")}))
-    return 0 if result["repository_count"] else 1
+    return 0 if result["repository_status_counts"].get("PASS", 0) > 0 else 1
 
 
 if __name__ == "__main__":
