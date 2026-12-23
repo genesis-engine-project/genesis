@@ -45,6 +45,16 @@
 - Added runtime and test files to the PR path-filter list. L-27 remains PARTIAL because a declaration is not proof of provider-side idempotency.
 - Target branch: `agent/retry-safety-default-deny-v01`; no donor/source-account repositories modified.
 
+## 2026-12-23 — Supervised one-shot retry continuation v0.1
+
+- Added `retry_effect_ledger_v01.begin_dispatch`: an atomic PREPARED → UNKNOWN transition. Once dispatch may have begun, duplicate deliveries are fenced; UNKNOWN is not replayable.
+- Added `retry_continuation_v01.py`: consumes the existing retry authorization, binds the effect intent to the deterministic retry token and exact worker idempotency-contract digest, persists the intent, crosses the one-way dispatch fence, then invokes the worker with that token.
+- The worker return value is explicitly untrusted. The controller returns PENDING_WITNESS; only a separate evidence verifier may reconcile APPLIED / NOT_APPLIED / UNKNOWN.
+- If the process crashes before dispatch starts, a repeated call may safely resume the PREPARED intent once. If it crashes after the dispatch fence, a repeated call is blocked.
+- Added tests for duplicate delivery, pre-dispatch restart, post-dispatch crash, timeout ambiguity and rejection of workers without idempotency declarations.
+- Scope boundary: single-host controller only; not yet integrated into DAG Runtime, no real provider adapter, no exactly-once claim, and no multi-host consensus. L-44/L-46 remain PARTIAL.
+- Target branch: `agent/retry-continuation-v01`; no donor/source-account repositories modified.
+
 ## 2026-12-24 — Post-audit roadmap published
 
 - `docs/migration/ROADMAP_POST_AUDIT_P0_2026-12-24.md` — binding TZ / streams A–F
