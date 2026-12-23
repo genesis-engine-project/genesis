@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -41,11 +42,34 @@ def github_get_json(url: str, token: str | None = None) -> dict:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers, method="GET")
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise SourcePinError(f"source_api_unavailable:{type(exc).__name__}:{exc}") from exc
+    payload = None
+    last_error = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            retryable = exc.code in {403, 429, 500, 502, 503, 504}
+            if not retryable or attempt == 3:
+                raise SourcePinError(f"source_api_http_{exc.code}:{exc.reason}") from exc
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            reset_at = exc.headers.get("X-RateLimit-Reset") if exc.headers else None
+            try:
+                delay = float(retry_after) if retry_after else (
+                    max(1.0, float(reset_at) - time.time()) if reset_at else 5.0 * (2 ** attempt)
+                )
+            except (TypeError, ValueError):
+                delay = 5.0 * (2 ** attempt)
+            time.sleep(min(max(delay, 1.0), 120.0))
+        except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            last_error = exc
+            if attempt == 3:
+                raise SourcePinError(f"source_api_unavailable:{type(exc).__name__}:{exc}") from exc
+            time.sleep(2.0 * (2 ** attempt))
+    if payload is None:
+        raise SourcePinError(f"source_api_unavailable:{type(last_error).__name__}:{last_error}")
     if not isinstance(payload, dict):
         raise SourcePinError("source_api_invalid_json_object")
     return payload
@@ -209,7 +233,8 @@ def main() -> int:
         return 2
     print(json.dumps({k: result[k] for k in (
         "status", "record_count", "verified_records", "failed_records",
-        "unknown_records", "verified_pins", "failed_pins", "unknown_pins")}))
+        "unknown_records", "verified_pins", "failed_pins", "unknown_pins",
+        "errors")}, ensure_ascii=False))
     return 0 if result["status"] == "PASS" else 1
 
 
