@@ -39,7 +39,7 @@ class DAGRetryBridgeTests(unittest.TestCase):
         self.artifacts.seed({"source": {"artifact_sha256": "a" * 64}})
         self.engine = ExecutionEngine(self.catalog, self.workers, self.artifacts)
         self.planner = DAGPlanner(self.catalog)
-        self.plan = self.planner.plan(GoalSpec("upload", ("receipt",)), self.workers.capabilities)
+        self.plan = self.planner.plan(GoalSpec("upload", ("receipt",)), self.workers.capabilities, initial_artifacts={"source"})
         self.fence = RetryFence(root / "retry.sqlite3")
         self.effects = EffectLedger(root / "effects.sqlite3")
         self.continuation = RetryContinuation(self.fence, self.effects)
