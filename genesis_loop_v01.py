@@ -123,7 +123,7 @@ def freeze(objective: str, k: dict, run_dir: Path) -> str:
 
 
 def run_loop(objective: str, llm, run_dir: str | Path, *, contract: dict | None = None,
-             attempts: int = 3) -> dict:
+             attempts: int = 3, allow_local_exec: bool = False) -> dict:
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     log = []
@@ -133,6 +133,15 @@ def run_loop(objective: str, llm, run_dir: str | Path, *, contract: dict | None 
         (run_dir / "report.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         return report
+
+    # Generated contract checks, workers and final transition predicates all run
+    # as Python code. A programmatic caller must opt in explicitly too; the CLI
+    # flag alone is not a security boundary and must not be bypassed via API use.
+    if allow_local_exec is not True:
+        return done("BLOCKED", reason=(
+            "generated code execution is disabled; pass allow_local_exec=True only "
+            "in a deliberately trusted environment. This is not a sandbox."
+        ), execution_started=False)
 
     try:
         k = contract or json.loads(strip_fence(llm(CONTRACT_PROMPT + objective)))
@@ -239,7 +248,8 @@ def main() -> int:
         print("Refused: run dir already holds frozen criteria. Use a new --run-dir.")
         return 2
     k = json.loads(Path(a.contract).read_text(encoding="utf-8")) if a.contract else None
-    r = run_loop(a.objective, command_llm(a.llm), a.run_dir, contract=k)
+    r = run_loop(a.objective, command_llm(a.llm), a.run_dir, contract=k,
+                 allow_local_exec=a.allow_local_exec)
     print(json.dumps({x: r.get(x) for x in ("status", "reason", "outputs", "law")},
                      ensure_ascii=False, indent=2))
     return 0 if r["status"] == "ACCEPTED" else 1
