@@ -76,12 +76,8 @@ def read_journal(path: str | Path) -> list[dict]:
         fd = os.open(target, flags)
     except OSError as exc:
         raise ValueError("process journal cannot be opened without following links") from exc
-    try:
-        with os.fdopen(fd, "rb") as stream:
-            raw_lines = stream.read().splitlines()
-    except Exception:
-        os.close(fd)
-        raise
+    with os.fdopen(fd, "rb") as stream:
+        raw_lines = stream.read().splitlines()
     records, previous = [], ZERO
     for number, line in enumerate(raw_lines, 1):
         try:
