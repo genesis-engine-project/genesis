@@ -162,7 +162,7 @@
     {
       "id": "artifact-process_supervisor_v01.py",
       "uri": "repo-file:process_supervisor_v01.py@338915a1433cae96e79a77b1f057acfcf3f55a8c801054609e0f322eb8dcd68c",
-      "sha256": "6c6f60fcb090c8d12a4552be745c3797ab22afc1eb30dd7b875c30983bc1438c"
+      "sha256": "d33265430ae668bbf07daf8d9e9ee61cb6fe1a6a71470abe6d1b6b4e223db7d5"
     },
     {
       "id": "artifact-test_process_supervisor_v01.py",
