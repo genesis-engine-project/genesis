@@ -118,7 +118,7 @@ This closes an accidental/mismatched source-to-callable gap but does not prove s
 | E | Resolve duplicates, harden sandbox/fail-closed, external journal checkpoints | NOT_RUN / PARTIAL | Comparative tests, independent checker and trusted external checkpoint |
 | F | Real production artifact with Run Manifest and independent technical/semantic/artistic QA | BLOCKED | Current production pause remains; require the explicit production gate and human sign-offs |
 | G | Self-discovered capability gap → build → sandbox → independent tests → admission | PARTIAL | Admission contract exists; full discovery/build/sandbox/activation/revocation cycle remains |
-| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | NOT_RUN | One real end-to-end run with controlled fault injection and restored state |
+| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | PARTIAL | A real child OS process is now hard-killed after fsynced events and a separately persisted checkpoint; replay verifies the anchor and correctly BLOCKS resumption without independent NOT_EXECUTED proof. Full media-run interruption/resume and restore acceptance remain open |
 | I | Target GitHub home protected, reproducible and independent of source account | PARTIAL | Organization/repository exist; root and `.github/CODEOWNERS` both assign `@rtynbirf`; agent PR gate exists. Branch protection/rulesets, environments, backups and isolated operation are not yet verified |
 | J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
 
