@@ -188,14 +188,47 @@ def analyze_python_sources(files: Mapping[str, bytes]) -> dict:
             elif isinstance(node, ast.ImportFrom):
                 target = (_relative_target(path, node.level, node.module)
                           if node.level else (node.module or ""))
-                candidates = modules.get(target, [])
-                if not candidates and target:
-                    candidates = modules.get(target.split(".")[0], [])
-                if candidates:
-                    import_edges.append({"source": path, "target_module": target,
-                                         "target_paths": sorted(candidates),
-                                         "kind": "relative" if node.level else "absolute"})
-                elif target:
+                kind = "relative" if node.level else "absolute"
+
+                # Resolve the imported module itself and any explicitly imported
+                # submodule aliases. In Python, "from package import name" may
+                # refer either to a symbol or to package.name; only emit the
+                # latter when the tracked source inventory proves that module.
+                resolved = {}
+                if target:
+                    exact = modules.get(target, [])
+                    namespace = sorted({
+                        source_path
+                        for module_name, source_paths in modules.items()
+                        if module_name.startswith(target + ".")
+                        for source_path in source_paths
+                    })
+                    if exact or namespace:
+                        resolved[target] = sorted(exact or namespace)
+
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    submodule = ".".join(part for part in (target, alias.name) if part)
+                    if not submodule:
+                        continue
+                    exact = modules.get(submodule, [])
+                    namespace = sorted({
+                        source_path
+                        for module_name, source_paths in modules.items()
+                        if module_name.startswith(submodule + ".")
+                        for source_path in source_paths
+                    })
+                    if exact or namespace:
+                        resolved[submodule] = sorted(exact or namespace)
+
+                for resolved_module, target_paths in sorted(resolved.items()):
+                    import_edges.append({
+                        "source": path, "target_module": resolved_module,
+                        "target_paths": target_paths, "kind": kind,
+                    })
+
+                if target and not resolved:
                     external_imports.append({"source": path, "module": target})
 
         class Visitor(ast.NodeVisitor):
