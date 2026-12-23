@@ -119,8 +119,6 @@ jobs:
         run: python3 -m unittest -v test_genesis_core_media_v09
       - name: GENESIS One Run на реальном ffmpeg
         run: python3 -m unittest -v test_one_run_real_media_v07
-      - name: Read-only preflight of the real APO-ЧЕМУ episode engine and production inputs
-        run: python3 -m unittest -v test_real_video_runtime_v08
       - name: Production engine Runtime adapter и Final Master QA
         run: python3 -m unittest -v test_real_video_runtime_v08
       - name: One-call Intent → верифицированный артефакт v0.8
