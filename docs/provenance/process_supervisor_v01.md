@@ -24,10 +24,10 @@ Close the concrete gap between the failover decision contract in `execution_supe
 
 Focused workflow: [GENESIS durable process supervisor v0.1](https://github.com/genesis-engine-project/genesis/actions/workflows/process-supervisor-v01.yml)
 
-Exact verified revision: `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5`  
-Focused CI run: [51264272437](https://github.com/genesis-engine-project/genesis/actions/runs/51264272437) — PASS (compile + nine regression tests), including real parent SIGKILL with surviving worker.
+Exact verified revision: `4a58cc483073b69f18eb3049f516a89daafb9872c83681b5c4a108931a0ab977`  
+Focused CI run: [51264272437](https://github.com/genesis-engine-project/genesis/actions/runs/51264272437) — PASS (compile + twelve regression tests), including real parent SIGKILL with surviving worker.
 
-Cases cover successful execution, nonzero exit, timeout, descendant ignoring SIGTERM, output truncation with full digest, interrupted STARTED record, real supervisor-parent SIGKILL while the worker survives (classified PARTIAL/UNKNOWN), journal tampering and duplicate execution journal. (Nine test methods.)
+Cases cover successful execution, nonzero exit, timeout, descendant ignoring SIGTERM, output truncation with full digest, interrupted STARTED record, real supervisor-parent SIGKILL while the worker survives (classified PARTIAL/UNKNOWN), journal tampering, duplicate execution journal, Runtime WorkerRegistry registration/invocation, non-retryable process failure, and duplicate capability refusal. (Twelve test methods.)
 
 ## Security and epistemic boundaries
 
