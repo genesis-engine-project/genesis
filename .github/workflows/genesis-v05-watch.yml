@@ -19,6 +19,8 @@ on:
       - "test_retry_fence_v01.py"
       - "retry_effect_ledger_v01.py"
       - "test_retry_effect_ledger_v01.py"
+      - "retry_continuation_v01.py"
+      - "test_retry_continuation_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
