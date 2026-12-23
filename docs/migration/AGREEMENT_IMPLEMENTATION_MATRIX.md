@@ -193,3 +193,12 @@ Five regression tests cover successful admission, failed independent testing, wr
 `temporal_integrity_v01.py` now evaluates each transition under the integrity-criteria revision effective at that event time. It rejects backdated/non-monotonic criteria revisions and out-of-order transitions, treats incomplete observations as UNKNOWN, keeps Integrity/Identity/Continuity separate, and records immutable hash-chained assessment receipts. Regression suite: `test_temporal_integrity_v01.py`, wired into `integrity-contracts.yml`.
 
 Disposition remains PARTIAL until exact-head CI passes, criteria governance is independently authorized, external checkpoint custody is deployed, and adversarial challenge/review is completed. This increment does not ratify MCR or the Law.
+
+## Immutable source-object verification increment — 2026-12-23
+
+- Added `source_pin_verifier_v01.py`, a read-only verifier for the exact Git object identity behind every source-capability evidence record.
+- For each unique `(source_repository, source_commit)`, it resolves the commit tree once and checks every cited license/evidence path is a Git blob with the recorded full blob SHA.
+- Missing paths, non-blob entries and digest mismatches are FAIL. Inaccessible source repositories, API errors and truncated recursive trees are UNKNOWN; they are never converted into PASS or ABSENT.
+- Added seven deterministic regression tests and `.github/workflows/source-pin-verification.yml` (pull request, manual and weekly scheduled execution; `contents: read` only).
+- Exact verification on target HEAD `0f296ff6f0464ad983bb7168dd5e59c955ab97568b1fff89db722b230859421c`: 19/19 source records PASS, 105/105 Git blob pins verified, 0 FAIL, 0 UNKNOWN. GitHub Actions run `51260414332` SUCCESS; artifact `genesis-source-pin-verification` ID `17631134103`.
+- This establishes immutable object identity only. It does not prove source behavior, test validity, licensing obligations, capability equivalence, or donor admission. Gate B remains PARTIAL until functional passports, full dependency/call graph and independent property acceptance are complete.
