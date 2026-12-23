@@ -90,6 +90,41 @@ class SourceDependencyGraphTests(unittest.TestCase):
         with tempfile.TemporaryFile() as output:
             with self.assertRaises(DiscoveryError):
                 _download_archive("https://codeload.github.com/example/repo/tar.gz/sha", output, max_bytes=3)
+    def test_from_import_resolves_tracked_absolute_and_relative_submodules(self):
+        files = {
+            "package/__init__.py": b"",
+            "package/submodule.py": b"def build():\\n    return 1\\n",
+            "package/sibling.py": b"VALUE = 1\\n",
+            "package/consumer.py": (
+                b"from package import submodule\\n"
+                b"from . import sibling\\n"
+                b"def run():\\n    return submodule.build() + sibling.VALUE\\n"
+            ),
+        }
+        result = analyze_python_sources(files)
+        edges = {(edge["source"], edge["target_module"])
+                 for edge in result["internal_import_edges"]}
+        self.assertIn(("package/consumer.py", "package.submodule"), edges)
+        self.assertIn(("package/consumer.py", "package.sibling"), edges)
+        self.assertNotIn(
+            ("package/consumer.py", "package.consumer"),
+            edges,
+        )
+
+    def test_from_import_does_not_falsely_resolve_missing_nested_module_to_root(self):
+        files = {
+            "package/__init__.py": b"",
+            "package/consumer.py": b"from package.missing import thing\\n",
+        }
+        result = analyze_python_sources(files)
+        edges = result["internal_import_edges"]
+        self.assertEqual(edges, [])
+        self.assertEqual(result["external_or_unresolved_import_count"], 1)
+        self.assertEqual(
+            result["external_or_unresolved_imports"][0]["module"],
+            "package.missing",
+        )
+
     def test_external_imports_remain_explicitly_unresolved(self):
         result = analyze_python_sources({"main.py": b"import requests\nfrom pathlib import Path\n"})
         self.assertEqual(result["external_or_unresolved_import_count"], 2)
