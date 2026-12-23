@@ -88,7 +88,7 @@ class RetryContinuation:
 
         try:
             result = worker(dict(payload), token)
-        except BaseException as exc:
+        except Exception as exc:
             # Even interruption-like failures leave the durable state UNKNOWN.
             return {
                 "status": "UNKNOWN", "decision": "DISPATCH_OUTCOME_PENDING",
