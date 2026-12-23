@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import io
 import json
+import tarfile
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
-from source_dependency_graph_v01 import analyze_python_sources, _download_archive, load_repository_manifest, DiscoveryError
+from source_dependency_graph_v01 import analyze_python_sources, _download_archive, _scan_repository, load_repository_manifest, DiscoveryError
 
 
 class SourceDependencyGraphTests(unittest.TestCase):
@@ -30,6 +33,27 @@ class SourceDependencyGraphTests(unittest.TestCase):
             path.write_text(json.dumps(manifest), encoding="utf-8")
             with self.assertRaises(DiscoveryError):
                 load_repository_manifest(path, "rtynbirf")
+    @patch("source_dependency_graph_v01._download_archive")
+    @patch("source_dependency_graph_v01.subprocess.run")
+    def test_scanner_uses_pinned_manifest_repository_field(self, mocked_git, mocked_download):
+        sha = "a" * 40
+        mocked_git.return_value = subprocess.CompletedProcess([], 0, stdout=f"{sha}\\trefs/heads/main\\n", stderr="")
+        def write_archive(url, destination, *, max_bytes):
+            payload = b"def hello():\\n    return 1\\n"
+            info = tarfile.TarInfo("example-main/main.py")
+            info.size = len(payload)
+            with tarfile.open(fileobj=destination, mode="w:gz") as archive:
+                archive.addfile(info, io.BytesIO(payload))
+            destination.seek(0, 2)
+            size = destination.tell()
+            destination.seek(0)
+            return size
+        mocked_download.side_effect = write_archive
+        result = _scan_repository({"repository": "rtynbirf/example", "default_branch": "main"}, None)
+        self.assertEqual(result["repository"], "rtynbirf/example")
+        self.assertEqual(result["head_sha"], sha)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["python_file_count"], 1)
     def test_internal_absolute_and_relative_imports_are_resolved(self):
         files = {
             "pkg/__init__.py": b"",
