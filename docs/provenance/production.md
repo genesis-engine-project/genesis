@@ -27,3 +27,12 @@
 - Current generic media QA checks stream presence and a minimum duration. It does not yet enforce the full episode-specific profile (expected duration, dimensions, FPS, audio loudness/true peak, voice-window coverage, captions, luma/flash checks, derived formats and human reviews).
 - `sandbox_root` provides path confinement, not OS-level process isolation. The media worker launches a configured command with `subprocess`; no container/namespace boundary is established by this adapter. It is therefore a mechanism test, not a production sandbox.
 - Decision: preserve the canonical episode pipeline and project-wide freeze. Next integration must connect Core to the existing episode engine and G0–G7 gate adapter, require actual OS isolation for untrusted workers, and bind the complete episode acceptance policy before any production authority can be considered.
+
+
+## Real episode-engine preflight integration (2026-12-23)
+
+The runtime adapter `real_video_runtime_v08.py` now invokes the checked-in `GENESIS/production/apo-chemu/scripts/real_video_engine.py` in read-only `preflight` mode with `--check-inputs` before it invokes ART, ASSEMBLE or VERIFY. The engine's new flag verifies the episode contract and all referenced audio inputs (dubs, SFX, beds and jingle) without creating or changing production artifacts. A missing input fails closed before rendering begins.
+
+The adapter exposes `RealVideoEngineWorker.preflight()` so the same exact check can be executed and inspected without starting production. Tests exercise the actual EP002 engine/config pair, compare release-artifact hashes before/after preflight, and inject a missing audio path. These tests are validation-only: they do not render, mix, package or release media.
+
+This does not authorize EP003 production. The apo-chemu freeze remains ACTIVE; production stays BLOCKED until its existing owner-defined approvals are supplied and the pause is explicitly lifted.
