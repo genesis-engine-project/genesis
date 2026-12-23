@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import tempfile
 import unittest
-from source_dependency_graph_v01 import analyze_python_sources
+from unittest.mock import patch
+from source_dependency_graph_v01 import analyze_python_sources, _download_archive, DiscoveryError
 
 
 class SourceDependencyGraphTests(unittest.TestCase):
@@ -16,6 +18,31 @@ class SourceDependencyGraphTests(unittest.TestCase):
         self.assertGreaterEqual(result["internal_import_edge_count"], 2)
         self.assertGreaterEqual(result["same_file_call_edge_count"], 1)
 
+    @patch("source_dependency_graph_v01.urllib.request.urlopen")
+    def test_archive_download_streams_to_file(self, mocked_open):
+        class Response:
+            headers = {}
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def __init__(self): self.parts = [b"archive", b"-bytes", b""]
+            def read(self, size): return self.parts.pop(0)
+        mocked_open.return_value = Response()
+        with tempfile.TemporaryFile() as output:
+            size = _download_archive("https://codeload.github.com/example/repo/tar.gz/sha", output, max_bytes=32)
+            self.assertEqual(size, 13)
+            self.assertEqual(output.read(), b"archive-bytes")
+
+    @patch("source_dependency_graph_v01.urllib.request.urlopen")
+    def test_archive_limit_is_enforced_during_streaming(self, mocked_open):
+        class Response:
+            headers = {}
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, size): return b"too-large"
+        mocked_open.return_value = Response()
+        with tempfile.TemporaryFile() as output:
+            with self.assertRaises(DiscoveryError):
+                _download_archive("https://codeload.github.com/example/repo/tar.gz/sha", output, max_bytes=3)
     def test_external_imports_remain_explicitly_unresolved(self):
         result = analyze_python_sources({"main.py": b"import requests\nfrom pathlib import Path\n"})
         self.assertEqual(result["external_or_unresolved_import_count"], 2)
