@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import subprocess
 import tarfile
 import tempfile
 import urllib.error
@@ -232,14 +233,22 @@ def _scan_repository(repo: dict, token: str | None) -> dict:
     if not isinstance(full_name, str) or not isinstance(branch, str) or not branch:
         return {"repository": full_name, "status": "UNKNOWN", "reason": "repository_identity_or_default_branch_missing"}
     try:
-        commit_url = f"{API}/repos/{full_name}/commits/{urllib.parse.quote(branch, safe='')}"
-        commit = _json(commit_url, token)
-        sha = (commit.get("sha") if isinstance(commit, dict) else None)
+        # Resolve the exact default-branch head through Git's read-only smart
+        # HTTP protocol. This avoids authenticated REST user endpoints and API
+        # rate limits while preserving an immutable commit pin for the archive.
+        remote = subprocess.run(
+            ["git", "ls-remote", f"https://github.com/{full_name}.git", f"refs/heads/{branch}"],
+            capture_output=True, text=True, timeout=45, check=False,
+        )
+        if remote.returncode != 0:
+            raise DiscoveryError(f"default_branch_ref_unavailable:{remote.stderr[-300:]}")
+        refs = [line.split() for line in remote.stdout.splitlines() if line.split()]
+        sha = refs[0][0] if refs and len(refs[0]) >= 2 else None
         if not isinstance(sha, str) or not SHA.fullmatch(sha):
             raise DiscoveryError("default_branch_commit_sha_missing")
-        archive_url = f"{API}/repos/{full_name}/tarball/{sha}"
+        archive_url = f"https://codeload.github.com/{full_name}/tar.gz/{sha}"
         with tempfile.TemporaryFile() as archive:
-            archive.write(_request(archive_url, token, max_bytes=MAX_ARCHIVE_BYTES))
+            archive.write(_request(archive_url, None, max_bytes=MAX_ARCHIVE_BYTES))
             archive.seek(0)
             files = {}
             total = 0
@@ -305,9 +314,9 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("source-python-dependency-graph.json"))
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
-    token = os.environ.get("GITHUB_TOKEN")
+    # The source account inventory is public; no credential is needed or used.
     try:
-        result = run_discovery(args.owner, token, args.workers)
+        result = run_discovery(args.owner, None, args.workers)
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (DiscoveryError, OSError, ValueError) as exc:
         print(f"SOURCE DEPENDENCY DISCOVERY FAILED: {exc}", file=sys.stderr)
