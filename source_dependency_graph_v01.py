@@ -281,7 +281,8 @@ def _scan_repository(repo: dict, token: str | None) -> dict:
         # HTTP protocol. This avoids authenticated REST user endpoints and API
         # rate limits while preserving an immutable commit pin for the archive.
         remote = subprocess.run(
-            ["git", "ls-remote", f"https://github.com/{full_name}.git", f"refs/heads/{branch}"],
+            ["git", "-c", "http.https://github.com/.extraheader=", "ls-remote",
+             f"https://github.com/{full_name}.git", f"refs/heads/{branch}"],
             capture_output=True, text=True, timeout=45, check=False,
         )
         if remote.returncode != 0:
@@ -323,7 +324,7 @@ def _scan_repository(repo: dict, token: str | None) -> dict:
                 **graph,
                 "limitation": "Static Python-only analysis. It is not a complete runtime call graph and does not resolve other languages, reflection, dynamic imports, plugin loading, dependency injection or generated code.",
             }
-    except (DiscoveryError, tarfile.TarError, OSError, ValueError) as exc:
+    except (DiscoveryError, tarfile.TarError, OSError, ValueError, subprocess.SubprocessError) as exc:
         return {"repository": full_name, "default_branch": branch,
                 "status": "UNKNOWN", "reason": f"{type(exc).__name__}:{exc}"}
 
