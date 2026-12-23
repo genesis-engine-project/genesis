@@ -115,7 +115,7 @@ class AssessmentLedger:
     def append(self, receipt: Mapping[str, Any]) -> dict:
         if not isinstance(receipt, Mapping) or not receipt.get("assessment_id"):
             raise ValueError("assessment_id is required")
-        if any(e["assessment_id"] == receipt["assessment_id"] for e in self._entries):
+        if any(e["receipt"]["assessment_id"] == receipt["assessment_id"] for e in self._entries):
             raise ValueError("assessment IDs are immutable and cannot be reused")
         body = {"sequence": len(self._entries),
                 "previous_hash": self._entries[-1]["entry_hash"] if self._entries else GENESIS,
