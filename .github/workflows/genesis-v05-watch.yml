@@ -90,6 +90,8 @@ jobs:
 <<<<<<< HEAD
       - name: Durable side-effect intent and independent reconciliation ledger
         run: python3 -m unittest -v test_retry_effect_ledger_v01
+      - name: Supervised one-shot retry continuation and crash fencing
+        run: python3 -m unittest -v test_retry_continuation_v01
       - name: Контракт безопасного допуска workers
 =======
       - name: Durable side-effect intent and independent reconciliation ledger
