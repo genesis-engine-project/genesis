@@ -76,11 +76,12 @@ class ProcessSupervisorTests(unittest.TestCase):
     def test_real_parent_sigkill_leaves_worker_outcome_unknown(self):
         journal = self.root / "parent-kill.jsonl"
         helper = (
+            "import sys; sys.path.insert(0, " + repr(str(Path(__file__).resolve().parent)) + "); "
             "from process_supervisor_v01 import run_process; "
             "from pathlib import Path; "
             "run_process(execution_id='orphan-check', "
             "argv=[__import__('sys').executable, '-c', 'import time; time.sleep(30)'], "
-            "cwd=Path(" + repr(str(this.root)) + "), "
+            "cwd=Path(" + repr(str(self.root)) + "), "
             "journal_path=Path(" + repr(str(journal)) + "), timeout_seconds=60)"
         )
         parent = subprocess.Popen([sys.executable, "-c", helper],
