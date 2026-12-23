@@ -51,8 +51,9 @@ class RetryContinuation:
             return {"status": "BLOCKED", "reason": "worker_callable_missing"}
         if getattr(worker, "supports_idempotency", False) is not True:
             return {"status": "BLOCKED", "reason": "worker_idempotency_contract_not_declared"}
-        if not _valid_sha256(worker_contract_sha256):
-            return {"status": "BLOCKED", "reason": "worker_idempotency_contract_digest_invalid"}
+        if (not _valid_sha256(worker_contract_sha256)
+                or getattr(worker, "idempotency_contract_sha256", None) != worker_contract_sha256):
+            return {"status": "BLOCKED", "reason": "worker_idempotency_contract_digest_mismatch"}
 
         claim = self.fence.claim_retry(
             invocation, observation, policy=policy,
@@ -93,13 +94,13 @@ class RetryContinuation:
             return {
                 "status": "UNKNOWN", "decision": "DISPATCH_OUTCOME_PENDING",
                 "reason": f"worker_call_ended_without_witness:{type(exc).__name__}",
-                "effect_id": effect_id, "idempotency_token": token,
-                "worker_result_trusted": False,
+                "effect_id": effect_id, "idempotency_token": effect_id,
+                "retry_authorization_token": token, "worker_result_trusted": False,
             }
         return {
             "status": "PENDING_WITNESS", "decision": "DISPATCHED",
-            "effect_id": effect_id, "idempotency_token": token,
-            "effect_state": "UNKNOWN", "worker_result": result,
+            "effect_id": effect_id, "idempotency_token": effect_id,
+            "retry_authorization_token": token, "effect_state": "UNKNOWN", "worker_result": result,
             "worker_result_trusted": False,
             "next_required_step": "independent_effect_reconciliation",
         }
