@@ -111,6 +111,14 @@ class RetryFenceV01Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "symlink"):
                 RetryFence(link)
 
+    def test_dangling_symlink_database_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            link = root / "dangling.sqlite3"
+            link.symlink_to(root / "missing.sqlite3")
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                RetryFence(link)
+
 
 if __name__ == "__main__":
     unittest.main()
