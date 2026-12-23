@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 import hashlib
 import json
+import os
 import re
 
 GENESIS = "0" * 64
@@ -138,6 +139,9 @@ class AssessmentLedger:
             if (entry.get("sequence") != index or entry.get("previous_hash") != previous
                     or _sha(body) != entry.get("entry_hash")):
                 return {"status": "FAIL", "index": index, "reason": "chain_invalid"}
+            receipt_body = {k: v for k, v in receipt.items() if k != "receipt_sha256"}
+            if receipt.get("receipt_sha256") != _sha(receipt_body):
+                return {"status": "FAIL", "index": index, "reason": "receipt_digest_mismatch"}
             aid = receipt.get("assessment_id")
             if not aid or aid in ids:
                 return {"status": "FAIL", "index": index, "reason": "assessment_identity_invalid"}
@@ -152,8 +156,20 @@ class AssessmentLedger:
         payload = {"schema": "genesis.temporal-integrity-assessment-ledger.v1",
                    "entries": self._entries}
         temp = self.path.with_name(self.path.name + ".tmp")
-        temp.write_bytes(_canonical(payload) + b"\n")
+        with temp.open("wb") as stream:
+            stream.write(_canonical(payload) + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
         temp.replace(self.path)
+        try:
+            directory_fd = os.open(self.path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+        except OSError:
+            # Directory fsync is not available on every supported filesystem.
+            pass
 
 
 def assess_interval(*, assessment_id: str, criteria_id: str,
