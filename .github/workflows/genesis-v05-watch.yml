@@ -90,9 +90,6 @@ jobs:
         run: python3 -m unittest -v test_retry_effect_ledger_v01
       - name: Контракт безопасного допуска workers
 =======
-      - name: Durable side-effect intent and independent reconciliation ledger\n        run: python3 -m unittest -v test_retry_effect_ledger_v01\n      - name: Контракт безопасного допуска workers
->>>>>>> 5459cd0 (Run side-effect reconciliation tests in required CI)
-=======
       - name: Durable side-effect intent and independent reconciliation ledger
         run: python3 -m unittest -v test_retry_effect_ledger_v01
       - name: Контракт безопасного допуска workers
@@ -100,6 +97,11 @@ jobs:
 =======
       - name: Durable side-effect intent and independent reconciliation ledger\n        run: python3 -m unittest -v test_retry_effect_ledger_v01\n      - name: Контракт безопасного допуска workers
 >>>>>>> 5459cd0 (Run side-effect reconciliation tests in required CI)
+=======
+      - name: Durable side-effect intent and independent reconciliation ledger
+        run: python3 -m unittest -v test_retry_effect_ledger_v01
+      - name: Контракт безопасного допуска workers
+>>>>>>> 5cf1502 (Fix workflow line breaks for reconciliation CI wiring)
         run: python3 -m unittest -v test_worker_admission_v01
       - name: Fail-closed completeness gate for migration capability passports
         run: python3 -m unittest -v test_capability_acceptance_v01
