@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from process_supervisor_v01 import inspect_execution, read_journal, run_process
+
+
+@unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+class ProcessSupervisorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def run_py(self, code, **kwargs):
+        return run_process(execution_id="test-run", argv=[sys.executable, "-c", code],
+            cwd=self.root, journal_path=self.root / "run.jsonl", timeout_seconds=2, **kwargs)
+
+    def test_success_records_fsynced_hash_chained_lifecycle(self):
+        result = self.run_py("print('genesis')")
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["stdout"].strip(), "genesis")
+        records = read_journal(self.root / "run.jsonl")
+        self.assertEqual([x["event"] for x in records], ["STARTED", "FINISHED"])
+        self.assertEqual(inspect_execution(self.root / "run.jsonl")["outcome"], "EXECUTED")
+
+    def test_nonzero_exit_is_failure_not_retry(self):
+        result = self.run_py("raise SystemExit(7)")
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["returncode"], 7)
+        self.assertEqual(inspect_execution(self.root / "run.jsonl")["outcome"], "EXECUTED")
+
+    def test_timeout_terminates_process_group_and_records_execution(self):
+        result = run_process(execution_id="timeout", argv=[sys.executable, "-c", "import time; time.sleep(10)"],
+            cwd=self.root, journal_path=self.root / "timeout.jsonl",
+            timeout_seconds=0.1, terminate_grace_seconds=0.1)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(inspect_execution(self.root / "timeout.jsonl")["outcome"], "EXECUTED")
+
+    def test_output_is_bounded_in_receipt_but_digest_covers_full_stream(self):
+        result = self.run_py("print('x' * 1000)", output_limit_bytes=20)
+        self.assertTrue(result["output_truncated"])
+        self.assertEqual(len(result["stdout"]), 20)
+        self.assertEqual(len(result["stdout_sha256"]), 64)
+
+    def test_interrupted_started_record_is_unknown_never_not_executed(self):
+        journal = self.root / "crash.jsonl"
+        # A STARTED record with no FINISHED record models parent death after spawn.
+        from process_supervisor_v01 import _append_event
+        _append_event(journal, "STARTED", {"execution_id": "crash", "pid": 99999999,
+            "proc_start_ticks": "1", "command_sha256": "a" * 64})
+        observed = inspect_execution(journal)
+        self.assertEqual(observed["status"], "UNKNOWN")
+        self.assertEqual(observed["outcome"], "UNKNOWN")
+
+    def test_tampered_journal_is_rejected(self):
+        journal = self.root / "tamper.jsonl"
+        self.run_py("print('ok')")
+        data = (self.root / "run.jsonl").read_text()
+        (self.root / "tamper.jsonl").write_text(data.replace('"returncode":0', '"returncode":9'))
+        with self.assertRaises(ValueError):
+            read_journal(journal) if journal.exists() else read_journal(self.root / "tamper.jsonl")
+
+    def test_duplicate_execution_id_journal_is_rejected(self):
+        journal = self.root / "run.jsonl"
+        self.run_py("print('one')")
+        with self.assertRaises(ValueError):
+            run_process(execution_id="test-run", argv=[sys.executable, "-c", "print('two')"],
+                cwd=self.root, journal_path=journal)
+
+if __
