@@ -65,6 +65,25 @@ class TemporalIntegrityTests(unittest.TestCase):
                 ledger.append(first)
             self.assertEqual(AssessmentLedger(ledger.path).verify()["status"],"PASS")
 
+    def test_receipt_digest_tampering_is_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=AssessmentLedger(Path(tmp)/"assessments.json")
+            edge={"event_time":"2026-01-15T00:00:00Z","source":{"valid":True,"identity":"A","lineage":"L"},"target":{"valid":True,"identity":"A","lineage":"L"},"observation_complete":True}
+            assess_interval(assessment_id="tamper-1",criteria_id="LAW-CORE",timeline=self.timeline,
+                transitions=[edge],initial_state=edge["source"],final_state=edge["target"],
+                identity_rule=identity,continuity_rule=continuity,ledger=ledger)
+            payload=__import__("json").loads(ledger.path.read_text())
+            payload["entries"][0]["receipt"]["integrity"]="VIOLATED"
+            # Recompute the outer chain to prove the inner receipt digest is independently checked.
+            body={k:v for k,v in payload["entries"][0].items() if k!="entry_hash"}
+            import hashlib
+            payload["entries"][0]["entry_hash"]=hashlib.sha256(
+                __import__("json").dumps(body,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
+            ).hexdigest()
+            ledger.path.write_text(__import__("json").dumps(payload))
+            with self.assertRaises(ValueError):
+                AssessmentLedger(ledger.path)
+
     def test_non_monotonic_event_time_is_rejected(self):
         edge={"event_time":"2026-01-15T00:00:00Z","source":{"valid":True},"target":{"valid":True},"observation_complete":True}
         second=dict(edge,event_time="2026-01-14T00:00:00Z")
