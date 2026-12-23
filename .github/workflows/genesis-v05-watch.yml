@@ -115,6 +115,8 @@ jobs:
           fi
           ffmpeg -version
           ffprobe -version
+      - name: Install pinned Python dependencies for the real episode engine
+        run: python3 -m pip install "numpy==2.2.6" "Pillow==11.3.0"
       - name: GENESIS Core v0.9 → real media → independent final-master witness (sandbox only)
         run: python3 -m unittest -v test_genesis_core_media_v09
       - name: GENESIS One Run на реальном ffmpeg
