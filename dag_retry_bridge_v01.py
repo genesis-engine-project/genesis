@@ -9,6 +9,7 @@ publishes them through the Runtime's normal immutable artifact registry.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import asdict
 from typing import Any, Callable, Mapping
 
@@ -111,12 +112,13 @@ class DAGRetryBridge:
         *,
         evidence_verifier: Callable[[Mapping[str, Any]], bool],
         output_resolver: Callable[[Mapping[str, Any]], Mapping[str, Any]],
+        output_verifier: Callable[[Mapping[str, Any], Mapping[str, Any], Mapping[str, Any]], bool],
         plan: Mapping[str, Any],
         task_id: str,
     ) -> dict:
         """Publish outputs only after an independent APPLIED witness and read-back."""
-        if not callable(output_resolver):
-            return {"status": "BLOCKED", "reason": "independent_output_resolver_required"}
+        if not callable(output_resolver) or not callable(output_verifier):
+            return {"status": "BLOCKED", "reason": "independent_output_resolver_and_verifier_required"}
         reconciled = self.continuation.effects.reconcile(
             effect_id, observation, evidence_verifier=evidence_verifier,
         )
@@ -164,6 +166,25 @@ class DAGRetryBridge:
             outputs = dict(outputs)
             if set(outputs) != set(process.produces):
                 raise ValueError("provider read-back output contract mismatch")
+            verifier_outputs = deepcopy(outputs)
+            verifier_record = deepcopy(record)
+            verifier_observation = deepcopy(dict(observation))
+            verifier_digest = digest({
+                "outputs": verifier_outputs,
+                "record": verifier_record,
+                "observation": verifier_observation,
+            })
+            verified = output_verifier(
+                verifier_outputs, verifier_record, verifier_observation,
+            )
+            if digest({
+                "outputs": verifier_outputs,
+                "record": verifier_record,
+                "observation": verifier_observation,
+            }) != verifier_digest:
+                raise ValueError("independent output verifier mutated its inputs")
+            if verified is not True:
+                raise ValueError("independent provider output verification failed")
             acceptance = plan.get("acceptance_criteria", {})
             rules = {name: acceptance.get(name, {}) for name in process.produces}
             self.engine._verify_output_contract(outputs, rules)
