@@ -3,6 +3,7 @@
 """DAG binding, witness-gated artifact publication and replay tests."""
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -155,6 +156,23 @@ class DAGRetryBridgeTests(unittest.TestCase):
         )
         self.assertEqual(result["reason"], "worker_idempotency_contract_changed")
         self.assertIsNone(self.artifacts.get("receipt"))
+
+    def test_artifact_and_cache_persist_as_one_atomic_transition(self):
+        pending = self.continue_once()
+        observation = {
+            "effect_id": pending["effect_id"], "outcome": "APPLIED",
+            "observer_id": "independent-provider-witness", "evidence_sha256": "6" * 64,
+        }
+        with patch.object(self.artifacts, "_persist_locked", side_effect=OSError("disk full")):
+            result = self.bridge.reconcile_and_publish(
+                pending["effect_id"], observation, evidence_verifier=lambda _: True,
+                output_verifier=lambda outputs, record, observed: True,
+                output_resolver=lambda _: {"receipt": {"ok": True}},
+                plan=self.plan, task_id="upload",
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIsNone(self.artifacts.get("receipt"))
+        self.assertEqual(self.artifacts.task_cache, {})
 
     def test_lineage_change_blocks_publication(self):
         pending = self.continue_once()
