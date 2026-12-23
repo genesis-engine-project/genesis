@@ -464,6 +464,7 @@ class ExecutionEngine:
                     "status": "ACCEPTED", "attempts": attempt, "outputs": output_ids,
                     "fingerprint": fingerprint, "cache_hit": False,
                     "errors": errors, "duration_seconds": round(time() - started, 6),
+                    "retry_policy": retry_policy,
                 }
             except NonRetryableWorkerError as exc:
                 errors.append(f"{type(exc).__name__}: {exc}")
