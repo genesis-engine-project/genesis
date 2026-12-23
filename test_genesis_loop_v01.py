@@ -1,5 +1,6 @@
 """Loop tests with a SCRIPTED llm: they prove the wiring and the gates, not model quality."""
 import json, tempfile, unittest
+from pathlib import Path
 
 from genesis_loop_v01 import run_loop
 
@@ -35,7 +36,7 @@ class LoopTests(unittest.TestCase):
             self.assertEqual(r["status"], "BLOCKED")
             self.assertFalse(r["execution_started"])
             self.assertEqual(called, [])
-            self.assertFalse((__import__("pathlib").Path(d) / "criteria.jsonl").exists())
+            self.assertFalse((Path(d) / "criteria.jsonl").exists())
             self.assertIn("not a sandbox", r["reason"])
 
     def test_lol_is_rejected(self):
