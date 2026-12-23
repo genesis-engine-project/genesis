@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -66,6 +67,8 @@ class ProcessSupervisorTests(unittest.TestCase):
 
     def test_interrupted_started_record_is_unknown_never_not_executed(self):
         journal = self.root / "crash.jsonl"
+        # Reserve the journal as run_process does before appending STARTED.
+        journal.touch(mode=0o600)
         # A STARTED record with no FINISHED record models parent death after spawn.
         from process_supervisor_v01 import _append_event
         _append_event(journal, "STARTED", {"execution_id": "crash", "pid": 99999999,
@@ -165,6 +168,54 @@ class ProcessSupervisorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run_process(execution_id="test-run", argv=[sys.executable, "-c", "print('two')"],
                 cwd=self.root, journal_path=journal)
+
+    def test_empty_reserved_journal_is_unknown_not_absent(self):
+        journal = self.root / "reserved.jsonl"
+        journal.touch()
+        observed = inspect_execution(journal)
+        self.assertEqual(observed["status"], "UNKNOWN")
+        self.assertEqual(observed["reason"], "journal_reserved_without_durable_started_record")
+
+    def test_dangling_symlink_journal_is_rejected_without_target_creation(self):
+        target = self.root / "outside.jsonl"
+        journal = self.root / "dangling.jsonl"
+        journal.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            run_process(execution_id="symlink", argv=[sys.executable, "-c", "print('bad')"],
+                cwd=self.root, journal_path=journal)
+        self.assertFalse(target.exists())
+
+    def test_concurrent_same_journal_has_exactly_one_dispatch(self):
+        journal = self.root / "concurrent.jsonl"
+        barrier = threading.Barrier(3)
+        outcomes = []
+        lock = threading.Lock()
+
+        def invoke(index):
+            barrier.wait()
+            try:
+                result = run_process(
+                    execution_id=f"concurrent-{index}",
+                    argv=[sys.executable, "-c", "import time; time.sleep(0.15); print('ok')"],
+                    cwd=self.root, journal_path=journal, timeout_seconds=2,
+                )
+                value = ("PASS", result["status"])
+            except ValueError as exc:
+                value = ("REJECTED", str(exc))
+            with lock:
+                outcomes.append(value)
+
+        threads = [threading.Thread(target=invoke, args=(i,)) for i in range(2)]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join(timeout=5)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(kind == "PASS" for kind, _ in outcomes), 1)
+        self.assertEqual(sum(kind == "REJECTED" for kind, _ in outcomes), 1)
+        self.assertEqual([record["event"] for record in read_journal(journal)],
+                         ["STARTED", "FINISHED"])
 
 if __name__ == "__main__":
     unittest.main()

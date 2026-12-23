@@ -54,7 +54,7 @@ def _append_event(path: Path, event: str, payload: Mapping) -> dict:
             "previous_sha256": previous, "event": event,
             "payload": dict(payload)}
     record = dict(body, event_sha256=_sha(_canonical(body)))
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0))
     try:
         with os.fdopen(fd, "ab", closefd=False) as stream:
             stream.write(_canonical(record) + b"\n")
@@ -67,10 +67,19 @@ def _append_event(path: Path, event: str, payload: Mapping) -> dict:
 
 def read_journal(path: str | Path) -> list[dict]:
     target = Path(path)
+    if target.is_symlink():
+        raise ValueError("process journal must not be a symbolic link")
     if not target.exists():
         return []
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(target, flags)
+    except OSError as exc:
+        raise ValueError("process journal cannot be opened without following links") from exc
+    with os.fdopen(fd, "rb") as stream:
+        raw_lines = stream.read().splitlines()
     records, previous = [], ZERO
-    for number, line in enumerate(target.read_bytes().splitlines(), 1):
+    for number, line in enumerate(raw_lines, 1):
         try:
             record = json.loads(line)
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -89,6 +98,9 @@ def inspect_execution(path: str | Path) -> dict:
     """Reconcile the durable journal with the live PID; never infer NOT_EXECUTED."""
     records = read_journal(path)
     if not records:
+        if Path(path).exists():
+            return {"status": "UNKNOWN", "outcome": "UNKNOWN",
+                    "reason": "journal_reserved_without_durable_started_record"}
         return {"status": "ABSENT", "outcome": "UNKNOWN", "reason": "no_execution_record"}
     last = records[-1]
     payload = last["payload"]
@@ -132,8 +144,30 @@ def run_process(*, execution_id: str, argv: Sequence[str], cwd: str | Path,
     if not workdir.is_dir():
         raise ValueError("cwd must be a directory")
     journal = Path(journal_path)
-    if journal.exists() and read_journal(journal):
-        raise ValueError("execution journal already exists; execution IDs are single-use")
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    if journal.is_symlink():
+        raise ValueError("execution journal must not be a symbolic link")
+    # Reserve the execution identity atomically before process creation. O_EXCL
+    # fences concurrent callers; O_NOFOLLOW rejects symlink substitution.
+    reserve_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        reserve_fd = os.open(journal, reserve_flags, 0o600)
+    except FileExistsError as exc:
+        raise ValueError("execution journal already exists; execution IDs are single-use") from exc
+    try:
+        os.fsync(reserve_fd)
+    finally:
+        os.close(reserve_fd)
+    try:
+        dir_fd = os.open(journal.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        # The file reservation is still exclusive; lack of directory fsync
+        # means crash durability is not established, so fail before dispatch.
+        raise
     command_sha = _sha(_canonical(list(argv)))
     safe_env = dict(env) if env is not None else None
     if safe_env is not None and any(not isinstance(k, str) or not isinstance(v, str) for k, v in safe_env.items()):
