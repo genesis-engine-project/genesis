@@ -1,0 +1,35 @@
+name: GENESIS immutable source-pin verification
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genesis-source-pin-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-source-pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Unit-test immutable source pin verifier
+        run: python -m unittest -v test_source_pin_verifier_v01
+      - name: Verify source commit and every pinned Git blob
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: python source_pin_verifier_v01.py --output source-pin-verification.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: genesis-source-pin-verification
+          path: source-pin-verification.json
+          if-no-files-found: error
+          retention-days: 90
