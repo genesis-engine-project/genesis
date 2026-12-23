@@ -1,0 +1,63 @@
+"""Loop tests with a SCRIPTED llm: they prove the wiring and the gates, not model quality."""
+import json, tempfile, unittest
+
+from genesis_loop_v01 import run_loop
+
+CHECK = ("def check(v, i):\n"
+         "    return isinstance(v, dict) and len(v.get('items', [])) >= 2 and "
+         "v.get('total') == sum(x['cost'] for x in v['items'])")
+CONTRACT = {"required_outputs": ["estimate"],
+            "processes": [{"id": "p1", "requires": [], "produces": ["estimate"], "task": "estimate"}],
+            "checks": {"estimate": [{"id": "sum", "description": "total equals items", "code": CHECK}]}}
+GOOD = ("def run(inputs):\n    return {'estimate': {'items': [{'cost': 10}, {'cost': 20}], "
+        "'total': 30}}")
+LOL = "def run(inputs):\n    return {'estimate': 'лол'}"
+
+
+def scripted(*workers, contract=CONTRACT):
+    queue = list(workers)
+    return lambda p: json.dumps(contract) if p.startswith("CONTRACT") else queue.pop(0)
+
+
+def go(llm):
+    with tempfile.TemporaryDirectory() as d:
+        return run_loop("смета ремонта кухни", llm, d)
+
+
+class LoopTests(unittest.TestCase):
+    def test_lol_is_rejected(self):
+        r = go(scripted(LOL, LOL, LOL))
+        self.assertEqual(r["status"], "REJECTED")
+        self.assertEqual(r["outputs"], {})
+        self.assertNotEqual(r["law"]["integrity"], "ПОДТВЕРЖДЕНО В ЗАДАННЫХ ГРАНИЦАХ")
+
+    def test_worker_is_repaired_and_accepted(self):
+        r = go(scripted(LOL, GOOD))
+        self.assertEqual(r["status"], "ACCEPTED")
+        self.assertEqual(r["outputs"]["estimate"]["total"], 30)
+        self.assertEqual([x["attempt"] for x in r["log"]], [1, 2])
+
+    def test_checks_that_accept_junk_are_void(self):
+        weak = json.loads(json.dumps(CONTRACT))
+        weak["checks"]["estimate"][0]["code"] = "def check(v, i):\n    return True"
+        r = go(scripted(GOOD, contract=weak))
+        self.assertEqual(r["status"], "BLOCKED")
+
+    def test_output_without_checks_is_blocked(self):
+        bare = {**CONTRACT, "checks": {}}
+        self.assertEqual(go(scripted(GOOD, contract=bare))["status"], "BLOCKED")
+
+    def test_two_step_chain(self):
+        c = json.loads(json.dumps(CONTRACT))
+        c["processes"].append({"id": "p2", "requires": ["estimate"], "produces": ["brief"], "task": "brief"})
+        c["required_outputs"] = ["brief"]
+        c["checks"]["brief"] = [{"id": "ref", "description": "quotes the total",
+                                 "code": "def check(v, i):\n    return v == 'Итого: 30'"}]
+        brief = "def run(i):\n    return {'brief': 'Итого: %d' % i['estimate']['total']}"
+        r = go(scripted(GOOD, brief, contract=c))
+        self.assertEqual(r["status"], "ACCEPTED")
+        self.assertEqual(r["law"]["checked_transitions"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

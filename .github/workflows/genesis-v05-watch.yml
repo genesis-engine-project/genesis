@@ -124,6 +124,8 @@ jobs:
         run: python3 -m unittest -v test_distributed_v09
       - name: Creative Discovery v0.10 — порождение и отбор художественных гипотез
         run: python3 -m unittest -v test_creative_discovery_v10
+      - name: GENESIS loop — закон целостности как критерий приёмки (scripted LLM)
+        run: python3 -m unittest -v test_genesis_loop_v01
       - name: Неподвижная точка x* = T(x*)
         run: python3 lattice.py fixed_point_run.json
       - name: Operator Genesis на реальных находках флота
