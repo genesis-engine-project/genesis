@@ -30,7 +30,7 @@ class RetryFence:
         self.database = Path(database)
         if not isinstance(busy_timeout_ms, int) or isinstance(busy_timeout_ms, bool) or busy_timeout_ms < 1:
             raise ValueError("busy_timeout_ms must be a positive integer")
-        if self.database.exists() and self.database.is_symlink():
+        if self.database.is_symlink():
             raise ValueError("retry fence database must not be a symlink")
         self.database.parent.mkdir(parents=True, exist_ok=True)
         if self.database.parent.is_symlink():
