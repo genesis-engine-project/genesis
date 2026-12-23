@@ -182,3 +182,8 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - STREAM0 open questions / checklist marked CLOSED (donors DEFERRED with metadata).
 - `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
 - Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
+
+
+## 2026-12-23 — OS process supervisor v0.1
+
+Implemented a concrete POSIX process lifecycle adapter to close the gap between failover policy and actual process control. Added shell-free argv launch, new process groups, fsync'd hash-chained STARTED/FINISHED receipts, timeout termination of process groups, output hashing, and observation-only recovery that classifies ambiguous interruption as UNKNOWN. Eight focused regression tests passed on exact revision `fb2a0810ae495be8e0363522ff19dbe547f64bf1c4890af0ceda8892f40ac2e5` (workflow run 51263909825). See `docs/provenance/process_supervisor_v01.md`. This is not a security sandbox and is not yet integrated with distributed Runtime; production remains paused.
