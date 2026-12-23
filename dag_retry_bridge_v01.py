@@ -141,6 +141,16 @@ class DAGRetryBridge:
                 or tuple(node.get("produces", ())) != process.produces
                 or node.get("capability") != process.capability):
             return {"status": "BLOCKED", "reason": "stale_process_contract"}
+        worker = self.engine.workers.get(process.capability)
+        contract_sha = payload.get("worker_contract_sha256") if isinstance(payload, dict) else None
+        if (worker is None
+                or getattr(worker, "supports_idempotency", False) is not True
+                or getattr(worker, "idempotency_contract_sha256", None) != contract_sha):
+            return {"status": "BLOCKED", "reason": "worker_idempotency_contract_changed"}
+        if inner.get("process_contract_sha256") != digest(asdict(process)):
+            return {"status": "BLOCKED", "reason": "process_contract_changed"}
+        if inner.get("worker_version") != self.engine.workers.version(process.capability):
+            return {"status": "BLOCKED", "reason": "worker_version_changed"}
         try:
             _, current_input_ids = self.engine.artifacts.values_for(process.requires)
         except KeyError as exc:
