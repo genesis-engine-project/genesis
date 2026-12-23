@@ -103,6 +103,8 @@ class RealVideoEngineWorker:
             *self.command_prefix, self.python, str(self.script_path), str(config_path),
             "--stage", stage, "--mode", self.mode,
         ]
+        if stage == "preflight":
+            command.append("--check-inputs")
         completed = subprocess.run(
             command, cwd=str(self.project_root), capture_output=True, text=True,
             timeout=self.timeout_seconds, check=False,
@@ -127,8 +129,10 @@ class RealVideoEngineWorker:
         if not isinstance(episode_dir, str) or not episode_dir or Path(episode_dir).name != episode_dir:
             raise ValueError("episode_dir must be a safe single directory name")
 
+        # Validate the exact engine contract and every referenced production input
+        # before the first stage is allowed to create or mutate production artifacts.
         # Do not call --stage all: independent Runtime QA must pass before PACKAGE.
-        for stage in ("art", "assemble", "verify"):
+        for stage in ("preflight", "art", "assemble", "verify"):
             self._run_stage(config_path, stage)
 
         episode_no = config.get("episode_no", 2)
