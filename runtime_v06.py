@@ -175,6 +175,45 @@ class ArtifactRegistry:
                 raise
         return {name: item[0] for name, item in staged.items()}
 
+    def publish_many_cached(self, outputs: dict[str, object], producer: str,
+                            fingerprint: str, task_id: str | None = None,
+                            parent_artifacts: dict[str, str] | None = None) -> dict[str, str]:
+        """Atomically publish artifacts and their idempotent task-cache pointer."""
+        if not isinstance(fingerprint, str) or not fingerprint:
+            raise ValueError("fingerprint must be non-empty")
+        staged = {}
+        parents = dict(parent_artifacts or {})
+        for name, value in outputs.items():
+            frozen_value = json.loads(canonical(value))
+            value_sha = digest(frozen_value)
+            artifact_id = digest({"name": name, "content_sha256": value_sha})
+            record = {
+                "artifact_id": artifact_id, "name": name,
+                "content_sha256": value_sha, "value": frozen_value,
+                "producer": producer, "task_id": task_id,
+                "parent_artifacts": parents, "created_at": time(),
+            }
+            record["record_sha256"] = digest(record)
+            staged[name] = (artifact_id, record)
+        output_ids = {name: item[0] for name, item in staged.items()}
+        with self._lock:
+            missing_parents = sorted(set(parents.values()) - set(self.artifacts))
+            if missing_parents:
+                raise ValueError(f"artifact lineage references unknown parents: {missing_parents}")
+            old_artifacts = self.artifacts.copy()
+            old_latest = self.latest.copy()
+            old_cache = self.task_cache.copy()
+            for name, (artifact_id, record) in staged.items():
+                self.artifacts.setdefault(artifact_id, record)
+                self.latest[name] = artifact_id
+            self.task_cache[fingerprint] = dict(output_ids)
+            try:
+                self._persist_locked()
+            except Exception:
+                self.artifacts, self.latest, self.task_cache = old_artifacts, old_latest, old_cache
+                raise
+        return output_ids
+
     def seed(self, values: dict[str, object]) -> None:
         for name, value in values.items():
             self.publish(name, value, producer="external")
