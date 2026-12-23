@@ -73,6 +73,45 @@ class ProcessSupervisorTests(unittest.TestCase):
         self.assertEqual(observed["status"], "UNKNOWN")
         self.assertEqual(observed["outcome"], "UNKNOWN")
 
+    def test_real_parent_sigkill_leaves_worker_outcome_unknown(self):
+        journal = self.root / "parent-kill.jsonl"
+        helper = (
+            "from process_supervisor_v01 import run_process; "
+            "from pathlib import Path; "
+            "run_process(execution_id='orphan-check', "
+            "argv=[__import__('sys').executable, '-c', 'import time; time.sleep(30)'], "
+            "cwd=Path(" + repr(str(this.root)) + "), "
+            "journal_path=Path(" + repr(str(journal)) + "), timeout_seconds=60)"
+        )
+        parent = subprocess.Popen([sys.executable, "-c", helper],
+            cwd=self.root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 8
+            while time.monotonic() < deadline:
+                if journal.exists() and journal.read_text().count('"event":"STARTED"'):
+                    break
+                if parent.poll() is not None:
+                    self.fail("supervisor parent exited before durable STARTED")
+                time.sleep(0.02)
+            else:
+                self.fail("supervisor did not durably record STARTED")
+            parent.kill()
+            parent.wait(timeout=3)
+            observed = inspect_execution(journal)
+            self.assertEqual(observed["status"], "PARTIAL")
+            self.assertEqual(observed["outcome"], "UNKNOWN")
+            self.assertEqual(observed["reason"], "process_still_running")
+        finally:
+            if parent.poll() is None:
+                parent.kill()
+                parent.wait(timeout=3)
+            records = read_journal(journal) if journal.exists() else []
+            if records and isinstance(records[0]["payload"].get("pid"), int):
+                try:
+                    os.killpg(records[0]["payload"]["pid"], 9)
+                except ProcessLookupError:
+                    pass
+
     def test_tampered_journal_is_rejected(self):
         journal = self.root / "tamper.jsonl"
         self.run_py("print('ok')")
