@@ -121,6 +121,39 @@ class EffectLedger:
                 "state": "PREPARED", "payload_sha256": payload_sha,
                 "execution_started": False}
 
+    def begin_dispatch(self, effect_id: str) -> dict:
+        """Atomically cross the no-replay boundary before invoking a provider.
+
+        PREPARED -> UNKNOWN is a one-way dispatch-start transition. UNKNOWN is
+        deliberately ambiguous after a crash and cannot be dispatched again.
+        """
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT state FROM effects WHERE effect_id=?", (effect_id,)
+            ).fetchone()
+            if row is None:
+                db.execute("ROLLBACK")
+                return {"status": "NOT_FOUND", "reason": "effect_intent_not_found"}
+            state = row[0]
+            if state != "PREPARED":
+                db.execute("COMMIT")
+                return {"status": "BLOCKED", "decision": "DISPATCH_FENCED",
+                        "reason": "effect_dispatch_already_started_or_reconciled",
+                        "state": state}
+            db.execute(
+                "UPDATE effects SET state='UNKNOWN', updated_at=CURRENT_TIMESTAMP "
+                "WHERE effect_id=? AND state='PREPARED'", (effect_id,)
+            )
+            changed = db.execute("SELECT changes()").fetchone()[0]
+            db.execute("COMMIT")
+        if changed != 1:
+            return {"status": "BLOCKED", "decision": "DISPATCH_FENCED",
+                    "reason": "effect_dispatch_claim_lost"}
+        return {"status": "PASS", "decision": "DISPATCH_STARTED",
+                "effect_id": effect_id, "state": "UNKNOWN",
+                "replay_permitted": False}
+
     def reconcile(self, effect_id: str, observation: Mapping[str, Any], *,
                   evidence_verifier: Callable[[Mapping[str, Any]], bool] | None) -> dict:
         """Record a witnessed outcome; UNKNOWN is non-terminal and never replayed.
