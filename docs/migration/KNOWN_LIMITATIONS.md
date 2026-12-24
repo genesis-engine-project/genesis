@@ -61,3 +61,5 @@ These findings are discovery evidence only. They do not authorize copying or adm
 | L-42 | Attached `РЕПО.txt` (1,030,566 bytes) differs from repository-root `REPO.txt` (554,691 characters) | PARTIAL | Perform byte-preserving source sync and verify exact digest; do not silently substitute either file |
 
 | L-43 | The isolated-worker adapter can publish outputs to the existing content-addressed media store, but the store is optional and no retention/GC or replication policy is enforced by the adapter | PARTIAL / NOT ADMITTED | Require the store for admitted production workers; define retention/GC, replication and downstream re-verification; real Docker daemon and approved image acceptance still required |
+
+| L-44 | Retry authorization is now durably fenced against duplicate consumption on one host; actual worker continuation, side-effect reconciliation and multi-host fencing are not integrated or proven | PARTIAL | Consume the persisted idempotency token in a separately supervised continuation path; reconcile external side effects; test kill/restart and use a shared transactional fence for multi-host operation |
