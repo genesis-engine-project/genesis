@@ -1,0 +1,42 @@
+{
+  "schema": "genesis.defect-registry.v1",
+  "updated": "2026-12-24",
+  "defects": [
+    {
+      "id": "CD-02",
+      "title": "CLI exit codes / FAILED visibility",
+      "status": "CLOSED",
+      "evidence": "DistributedCLIExitCodeTests on main; terminal_exit_code mapping"
+    },
+    {
+      "id": "CD-05",
+      "title": "FAILED unreachable in distributed state machine",
+      "status": "CLOSED",
+      "evidence": "run_state FAILED paths + CLI tests on main"
+    },
+    {
+      "id": "CD-07",
+      "title": "NaN in canonical breaks witness",
+      "status": "CLOSED",
+      "evidence": "PR #101 allow_nan=False; test_canonical_nan_failclosed"
+    },
+    {
+      "id": "NOV-04",
+      "title": "ANTHROPIC_API_KEY KeyError",
+      "status": "CLOSED",
+      "evidence": "PR #101 llm_anthropic_v01 fail-closed; test_llm_anthropic_v01"
+    },
+    {
+      "id": "CD-03",
+      "title": "Scanner fail-open exit code",
+      "status": "OPEN",
+      "evidence": null
+    },
+    {
+      "id": "NOV-01",
+      "title": "Required checks emission / skip risk",
+      "status": "PARTIAL",
+      "evidence": "PR #97 agent-pr-gate fail-closed; residual workflow path filters GH-23"
+    }
+  ]
+}
