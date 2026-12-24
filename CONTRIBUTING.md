@@ -1,6 +1,6 @@
 # CONTRIBUTING — как вносить вклад в GENESIS
 
-> Канонический аудит и текущие приоритеты: [AUDIT.md](AUDIT.md) · детальный срез: [AUDIT_REPORT_2026-12-24.md](AUDIT_REPORT_2026-12-24.md)
+> Канонический аудит и текущие приоритеты: [AUDIT.md](AUDIT.md) · детальный срез: [архив доказательств](docs/REPOSITORY_AUDIT_2026-12-24.md)
 
 Спасибо за интерес к GENESIS — конституциональной, доказательной системе автономного производства (intent → verified result). Этот документ — единственный вход для контрибьюторов; он дополняет [AGENTS.md](AGENTS.md) (закон дома для автономных агентов).
 
@@ -8,8 +8,8 @@
 
 ```bash
 python3 -m pip install -r requirements.txt   # numpy, Pillow, pinned COMMONS
-python3 -m pytest -q                          # полный прогон: 2029+ тестов
-python3 test_v05.py                           # быстрый смоук корня (33 OK)
+python3 -m pytest -q                          # полный прогон; результат фиксируй с SHA и числом тестов
+python3 test_v05.py                           # быстрый смоук корня
 ```
 
 Единственный ожидаемый локальный «red»: `AAPS/integrations/genesis/test_commons_live_smoke.py` требует pinned COMMONS из `AAPS/integrations/commons-requirements.txt` (ставится `requirements.txt`); в CI он живёт в отдельном workflow `aaps-commons-integration.yml`.
