@@ -6051,3 +6051,109 @@ GitHub Docs (community standards checklist; best practices for repositories; Act
 4. Продолжить кодовые P0/P1 исправления отдельными PR, связывая каждое с Issues и exact-SHA evidence.
 
 **Ограничение сессии:** этот проход актуализировал только доказательства состояния PR #56; он не менял `main`, ruleset, production-код, workflows или настройки безопасности.
+
+---
+
+# Актуализация аудита — повторная проверка GitHub, CI и качества доказательств
+
+Дата снимка: 2026-12-24. Проверка выполнена по GitHub API и содержимому `main`, PR #55/#56, ruleset и Actions check-runs. Это новая запись; прежние исторические снимки не переписываются.
+
+## A. Фактическое состояние репозитория
+
+| Показатель | Значение на момент снимка |
+|---|---:|
+| Default branch | `main` |
+| Main HEAD | `01f727f93fc213a236ced1cfb8eb91721060811e34f25205b59ed6d5ef07673e` |
+| Полное Git tree | 1 276 entries, `truncated=false` |
+| Открытые Issues | 34 |
+| Открытые PR | 29 (первый API page: `per_page=100`) |
+| PR #56 | OPEN, not merged |
+| PR #55 | OPEN, not merged |
+| PR #53 | OPEN, not merged |
+
+PR #56 HEAD на момент повторного запроса: `6f4bfd989e233230a135f7e398848e579c1259f65bf0f17c62c0ef490c58da3d`; base SHA: `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`. В PR #56 — 5 файлов, 6 213 additions, 1 deletion. Изменённые файлы: README, единый аудит, README доказательств тестового прогона, MODULE_STATUS.tsv, SHA256SUMS.txt. Следовательно, PR #56 не ограничивается только двумя файлами: три дополнительных файла — машиночитаемые доказательства, а не самостоятельные отчёты.
+
+## B. Критический дефект CI / branch ruleset — подтверждён точным SHA
+
+Активный ruleset `main-stream0-gate` (ID 30273547) применён к `refs/heads/main`, enforcement ACTIVE, bypass actors отсутствуют, current user bypass = never. Required checks (strict) перечислены буквально:
+
+- `agent-pr-gate`
+- `selftest`
+- `integrity-contracts`
+
+На точном HEAD PR #56 `6f4bfd9…` GitHub Checks API вернул ровно три check-runs:
+
+| Check | Conclusion | Результат |
+|---|---|---|
+| `agent-pr-gate` | `skipped` | Не выполнен |
+| `selftest` | `success` | PASS |
+| `genesis` | `success` | PASS, но не заменяет required `integrity-contracts` |
+
+`integrity-contracts` отсутствует в check-runs этого HEAD. Combined commit status — `pending`. Значит, PR #56 не имеет доказанного полного набора обязательных проверок и не должен называться CI-green.
+
+Причина `agent-pr-gate` подтверждается самим workflow `.github/workflows/apo-chemu-agent-pr-gate.yml`: job имеет условие запуска только для PR из веток `agent/*` или `review/*`. При этом ruleset требует этот job для каждого PR в main. Для обычной ветки `audit/*` job закономерно SKIPPED, но required-check правило всё равно ожидает его. Это системная несогласованность между областью действия workflow и областью действия ruleset, а не случайный flaky-run.
+
+Workflow `.github/workflows/integrity-contracts.yml` в main уже содержит path-free `pull_request: branches: [main]`, однако на указанном HEAD PR #56 соответствующий check-run отсутствует. PR #55 заявляет исправление required integrity context для каждого PR, но он OPEN и не MERGED; это ещё не исправление main. Не считать содержимое PR #55 активным в main до merge и последующей проверки нового HEAD.
+
+**Рекомендация:** выбрать и реализовать одну согласованную модель, не ослабляя защиты:
+1. required-check job с постоянным именем, который создаётся на каждом PR и всегда выполняет минимальный безопасный gate; специализированная agent/review-проверка может быть отдельным условным job, не являющимся универсальным required check; или
+2. разнести required checks по классам PR через архитектуру workflow, если GitHub ruleset/branch policy действительно позволяет это без дыр в защите.
+После изменения проверить обычный docs PR, code PR, agent PR, review PR и PR с изменением integrity-файлов. Для каждого — exact SHA, все required checks present + completed + success. SKIPPED/absent не приравнивать к PASS.
+
+## C. Новый существенный дефект качества тестового evidence
+
+PR #56 добавляет `docs/assurance/test-runs/2026-12-24/README.md` с заявлением VALID и следующими числами:
+
+- 141/141 модуль запускался;
+- 2 029 тестов;
+- 2 027 PASSED;
+- 1 SKIPPED;
+- 0 FAILED;
+- 1 ERROR;
+- 140/141 модулей завершились с кодом 0.
+
+Единственный ERROR описан как отсутствие внешнего пакета COMMONS (`taskgraph`) в live-smoke тесте. Это может быть environmental dependency, а не дефект GENESIS, но статус нельзя сокращать до «все тесты зелёные» или «2029 тестов PASS». Верная формулировка: **2027 PASS, 1 SKIP, 1 ERROR (environmental dependency unresolved), 0 assertion failures; 140/141 modules exit 0**. Для release/acceptance gate ERROR должен оставаться UNKNOWN/BLOCKED, пока зависимость не установлена из закреплённого источника и тест не повторён, либо пока тест явно не классифицирован как optional non-gating smoke с отдельным статусом.
+
+Также evidence описывает изолированный запуск модулей, но сырые логи исполнения сохранены вне репозитория. Для воспроизводимости усилить evidence: команда/версия runner, environment lock, commit SHA, дата, exit code каждого модуля, stdout/stderr digest, полный summary машинно-читаемым форматом, и повторная проверка checksum. Текущий `SHA256SUMS.txt` содержит хэши README и TSV, но не является подписью происхождения сам по себе.
+
+## D. Новые замечания по порядку репозитория и README
+
+Проверка root tree на main показывает одновременно:
+- `AUDIT.md`
+- `AUDIT_REPORT_2026-12-24.md`
+- `docs/REPOSITORY_AUDIT_2026-12-24.md` (в консолидированной ветке PR #56)
+
+Это конкурирующие кандидаты на главный отчёт. На main README также содержит несколько несогласованных входов: ссылка на `AUDIT_REPORT_2026-12-24.md` и ниже ссылка на `AUDIT.md`, причём вторая прямо называет его «единым консолидированным аудитом». PR #56 добавляет корректную ссылку на `docs/REPOSITORY_AUDIT_2026-12-24.md`, но его patch не удаляет прежние конфликтующие абзацы. Следовательно, консолидация содержимого ещё не равна консолидации навигации.
+
+**Рекомендация для README:** оставить ровно один короткий раздел «Repository audit» со ссылкой на `docs/REPOSITORY_AUDIT_2026-12-24.md`; удалить/переписать противоречащие ссылки на `AUDIT.md` и `AUDIT_REPORT_2026-12-24.md` после проверки их уникального исторического материала и переноса его в канонический документ. До завершения сравнения не удалять файлы. Старые документы после миграции либо архивировать как явно `HISTORICAL / SUPERSEDED` с заметкой и ссылкой на канон, либо удалить отдельным reviewed PR после доказательства, что материал сохранён.
+
+README passport в PR #56 обновлён с 343/29/188/2026-12-16/1 на 1191/86/2168/2026-12-23/0. Это улучшение, но числа отличаются от текущего API tree (1 276 entries) и от времени последнего GitHub repo update. До публикации паспорта определить воспроизводимую методику: считать tracked blobs vs directories, исключать/включать submodules, LFS pointers, generated files; коммиты считать через API pagination/GraphQL и указывать SHA/date. Не выдавать число tree entries за число файлов.
+
+## E. Security и GitHub repository settings — статус проверки
+
+Ruleset endpoint доступен и проверен. Branch-protection endpoint вернул HTTP 403 `Resource not accessible by integration`; поэтому отдельные параметры classic branch protection (required reviews, stale dismissal, conversation resolution) в этом цикле UNKNOWN, а не отсутствуют. Community profile и security alert endpoints не были доступны через используемый интерфейс API в этом цикле; прежние статусы security не переутверждать без нового успешного зонда. Следующий аудит должен проверить GitHub Security settings через интерфейс/поддерживаемый API с отдельным evidence для Dependabot alerts, secret scanning, push protection, code scanning, private vulnerability reporting и dependency graph.
+
+## F. Обновлённые проценты и вывод
+
+Не пересчитывать исторические 66,7% (10/15), 62,5% (20/32), 81,1% и другие оценки без повторного выполнения их точных критериев на одном и том же SHA. Текущая проверка подтверждает:
+- 1 276 Git tree entries — инвентаризационный показатель, не процент готовности;
+- 2 027 PASS / 1 SKIP / 1 ERROR — тестовая выборка по 141 модулю на baseline SHA, не production acceptance;
+- PR #56: 2 из 3 check-runs завершились success, 1 skipped; required `integrity-contracts` отсутствует, поэтому набор required checks неполон;
+- Production readiness: UNKNOWN; проектный production freeze/authorization следует читать по действующему manifest, а не выводить из unit tests.
+
+**Новый приоритет P0:** исправить несовместимость required-check names/условий запуска; затем устранить противоречивые README audit links и доказательно нормализовать единую точку входа. Не менять main и ruleset напрямую в обход PR/review.
+
+## G. Практики и функции, которые следует добавить в roadmap
+
+1. **Required-check contract test:** тест автоматически сравнивает contexts ruleset с job names и доказывает, что каждый required context создаётся на каждом классе PR.
+2. **PR scenario matrix:** docs-only, code, agent, review, workflow/config, integrity-source PR; проверка trigger/path coverage и mergeability.
+3. **Evidence status schema:** PASS/SKIP/ERROR/FAIL/UNKNOWN/BLOCKED; ERROR не растворяется в нуле assertion failures.
+4. **Reproducible test capsule:** pinned runtime, dependencies, ffmpeg, command, commit, logs digests, environment manifest.
+5. **README link integrity test:** единственный канонический audit URL, отсутствие ссылок на superseded отчёты без исторической маркировки.
+6. **Repository census generator:** детерминированный подсчёт tree blobs/directories и коммитов с SHA, временем и исключениями.
+7. **Security posture snapshot:** машинно-читаемый, датированный snapshot состояния функций GitHub Security с UNKNOWN при недоступности.
+8. **Workflow hardening review:** least-privilege permissions, pinned actions, timeouts, concurrency, artifact retention, fork/PR trust boundary, untrusted input handling.
+
+Все предложения — ориентиры для собственной архитектуры GENESIS, а не обязательное копирование внешних стандартов.
+
+---
