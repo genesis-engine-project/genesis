@@ -606,3 +606,164 @@ Community health score (GitHub-расчёт): **50%**; углублённая л
 - Не меняет ruleset/настройки/workflows (всё — через issues #57–#66 и план §12).
 - Не редактирует код/README сверх этого отчёта и указателя точки входа.
 - Не читала секреты; не все 1274 записи дерева и 25 PR разобраны по содержимому/diff (границы §9.8).
+
+---
+## 10.6 Сессия 4 — живой PR census и forensic triage (2026-12-24)
+
+Срез: main @ 699b0fc857bcad4ce271ececa50959137bd19c6a72ce00002e503514a63c9928 (последний commit, возвращённый GitHub commit search по репозиторию на момент проверки). Источники: repository metadata, GitHub Pull Request Search и индивидуальные fetch PR с diff/metadata для всех открытых PR. Изменения этой сессии ограничены AUDIT.md в ветке agent/audit-session3-live-census-2026-12-24. Main, production code, workflows, rulesets, Issues и сами PR не изменялись.
+
+### 10.6.1 Новые факты
+
+| Проверка | Результат | Ограничение |
+|---|---:|---|
+| Репозиторий | public; default branch main; Python; GitHub API size 215955 KB | get_repo подтверждает metadata |
+| Последний найденный commit | 699b0fc857bcad4ce271ececa50959137bd19c6a72ce00002e503514a63c9928 | Поиск последних commits; branch-ref endpoint отдельно не прочитан |
+| Открытые PR | 28 | Search repo:genesis-engine-project/genesis is:open, topn=100 |
+| Старый snapshot в §3.1/§13.2 | 25 open PR | УСТАРЕЛ; живой census показывает 28 (+3) |
+| Параллельные audit PR | #76, #75, #73, #71, #70 | Все меняют один канонический AUDIT.md |
+| Изменения main этой сессией | 0 | Нет прямых записей в main |
+
+Историческое число 25 не стирается, но больше не является текущим статусом. Новый снимок — 28 открытых PR.
+
+### 10.6.2 Полный список 28 открытых PR на момент снимка
+
+| PR | Направление | Состояние / наблюдение |
+|---:|---|---|
+| #76 | exact-main audit refresh | OPEN, non-draft, mergeable=true; меняет AUDIT.md |
+| #75 | audit session-2 + PR triage | OPEN, non-draft, mergeable=false; AUDIT.md |
+| #73 | live inventory delta | OPEN, non-draft, mergeable=false; AUDIT.md |
+| #71 | current status + GH-23 | OPEN, draft, mergeable=false; AUDIT.md |
+| #70 | Runtime / Recovery / Fencing forensic review | OPEN, draft, mergeable=false; AUDIT.md |
+| #55 | integrity required-check emission | OPEN, non-draft, mergeable=false; ранее заявлено, что исправление уже на main через #67 |
+| #53 | PR path-filter alignment | OPEN, draft, mergeable=true; GH-23 ещё не принят без path-matrix |
+| #40 | default-deny retries | OPEN, non-draft, mergeable=true |
+| #50 | retry continuation + DAG/artifact publication | OPEN, draft, mergeable=true |
+| #42 | supervised one-shot retry continuation | OPEN, non-draft, mergeable=true |
+| #52 | resume DAG after witnessed continuation | OPEN, draft, mergeable=true |
+| #38 | durable side-effect intent/reconciliation ledger | OPEN, non-draft, mergeable=true |
+| #35 | durable single-use retry fencing | OPEN, non-draft, mergeable=false |
+| #51 | retry continuation after real OS-process termination | OPEN, draft, mergeable=true |
+| #49 | production preflight before mutations | OPEN, draft, mergeable=true |
+| #48 | capability passport acceptance pre-gate | OPEN, non-draft, mergeable=true |
+| #47 | reject ambiguous process identities | OPEN, non-draft, mergeable=true |
+| #46 | durable multi-host fencing | OPEN, draft, mergeable=true |
+| #30 | G0 census evidence / migration record | OPEN, non-draft, mergeable=false |
+| #45 | process-journal reservation fencing | OPEN, draft, mergeable=true |
+| #44 | hard process termination recovery drill | OPEN, non-draft, mergeable=true |
+| #41 | tracked-Python dependency graph | OPEN, non-draft, mergeable=false |
+| #43 | durable POSIX worker supervision | OPEN, draft, mergeable=true |
+| #39 | immutable source commit/blob provenance | OPEN, non-draft, mergeable=false |
+| #36 | event-time temporal integrity | OPEN, non-draft, mergeable=false |
+| #37 | dynamic episode registry | OPEN, non-draft, mergeable=false |
+| #32 | bind evolved worker to tested source bytes | OPEN, non-draft, mergeable=false |
+| #28 | durable OS-process supervision/recovery classification | OPEN, draft, mergeable=false |
+
+mergeable=false — только снимок GitHub API; он не доказывает конкретную причину и не заменяет compare/diff/branch-state review. Не закрывать и не сливать PR только по этому флагу.
+
+### 10.6.3 Forensic-группировка функциональных PR
+
+**A. Runtime retry / side-effect / DAG recovery:** #35 → #38 → #40 → #42 → #50 → #52; доказательные/процессные ветки #44, #45, #51; распределённое расширение #46.
+
+- #35: durable single-use authorization fence (SQLite/WAL/FULL, уникальность execution/attempt).
+- #38: effect-intent ledger; UNKNOWN остаётся явным, наблюдение должно быть независимо привязано к effect ID.
+- #40: default-deny retry; без явного retry_safe=True повтор запрещён.
+- #42: bounded one-shot continuation поверх retry authorization и effect ledger.
+- #50: привязка continuation к точной DAG-задаче/run/process contract; публикация артефакта только после reconciliation и read-back.
+- #52: возвращение восстановленной задачи в DAG lifecycle после witness/read-back/output verification.
+- #44: crash drill после hard kill; сам по себе не доказывает exactly-once внешнего side effect.
+- #45: атомарное резервирование process journal до запуска процесса.
+- #51: проверка crash windows через отдельный процесс и повторное открытие SQLite.
+- #46: multi-host epochs. Требует adversarial proof stale writer после takeover, split-brain, partition, clock skew, storage consistency и реального enforcement fencing token у внешнего ресурса.
+
+Не рассматривать эти PR как независимые. Сначала составить точную таблицу base/head SHA → touched paths → import edges → contract changes → dependency edges; затем интегрировать малыми порциями в топологическом порядке. Не обещать exactly-once, если внешний провайдер не поддерживает idempotency key и независимый read-back. Честная гарантия часто ограничивается at-most-once dispatch attempt + UNKNOWN/reconciliation.
+
+**B. Process supervision:** #28 и #43 обе заявляют process supervisor; #44/#45 добавляют recovery/journal invariants. Не сливать механически: сравнить state machine, API, persistence format, process adoption, platform support и ownership; выбрать одну canonical abstraction.
+
+**C. Governance / provenance / evolution:**
+- #47: уникальность process IDs и outputs до мутации реестра.
+- #48: capability passport с exact source/commit/blob, лицензией, контрактами, тестами и recovery evidence.
+- #39: source commit/blob provenance; недоступность/API error/truncated tree должны давать UNKNOWN, не PASS.
+- #32: binding runtime callable к точным source bytes, прошедшим тестирование.
+- #41: dependency graph 92 внешних source-account repositories; вспомогательный инструмент, не замена local import census GENESIS.
+- #30: G0 census/migration evidence; проверить pinned SHA, timestamp, repository identity, license и reachability, а не принимать по объёму.
+- #36: event-time temporal integrity; adversarial review backdating, version reuse, event ordering и incomplete observations.
+- #37: dynamic episode registry; проверить детерминизм discovery и устойчивость к неожиданным путям/данным.
+- #49: production preflight; доказать отсутствие любых production mutations при невалидном входе.
+
+### 10.6.4 Новые audit findings
+
+| ID | Приоритет | Наблюдение | Действие |
+|---|---|---|---|
+| AUD-PR-01 | P0 | Пять параллельных audit PR #70/#71/#73/#75/#76 меняют один AUDIT.md; риск lost update/дублей | Один canonical audit branch; уникальные записи объединить трёхсторонним сравнением |
+| AUD-PR-02 | P0 | В отчёте 25 open PR, живой census = 28 | Снимки обновлять append-only с датой/знаменателем |
+| AUD-PR-03 | P0 | #55 открыт, хотя fix ранее приписан merged #67 | Сравнить точные patch #55 и #67; закрывать только после доказанной эквивалентности |
+| AUD-PR-04 | P1 | #53 draft; mergeable=true не доказывает запуск workflow на двух пропущенных путях | Path-matrix: отдельный тестовый PR на каждый путь, required context должен появиться |
+| AUD-PR-05 | P1 | #28 и #43 конкурируют за process supervision | Выбрать одну state machine и persistence contract после сравнения |
+| AUD-PR-06 | P1 | #46 заявляет multi-host fencing | Тесты stale owner, takeover, partition, epoch monotonicity и fencing enforcement у provider |
+| AUD-PR-07 | P1 | #41 покрывает 92 внешних репозитория, но local import census не закрыт | Построить отдельный граф tracked Python текущего GENESIS |
+| AUD-PR-08 | P1 | #30 добавляет крупный evidence-пакет, потенциально stale | Проверить каждую запись по immutable SHA и происхождению |
+| AUD-PR-09 | P1 | Проценты относятся к разным code snapshots | Для каждого процента: denominator, commit SHA, команда, environment, дата, исключения, evidence |
+| AUD-PR-10 | P2 | 28 открытых PR при bus factor 1 | Приостановить новые feature PR до стабилизации Runtime/Recovery/Witness |
+
+### 10.6.5 Проценты и статус доказательств
+
+Новый общий процент готовности не пересчитывается: полный pytest, type-check/lint, security scan, crash drills и production acceptance на SHA 699b0fc… в этой сессии не запускались.
+
+| Измерение | Достоверное утверждение |
+|---|---|
+| GitHub open PR inventory | 28/28 перечислены по результату поиска (100% полнота этого снимка) |
+| Metadata/diff review | metadata и diff получены для всех 28 открытых PR |
+| Полный line-by-line code review всех PR | NOT DONE |
+| Stacked dependency graph с точными SHA/path overlap | NOT DONE |
+| Полный tracked-tree/import census текущего main | NOT DONE в этой сессии |
+| Полный pytest на 699b0fc… | UNKNOWN / NOT RUN |
+| Security feature live-state | NOT RECHECKED в этой сессии; §3.2 — исторический snapshot |
+| Ruleset/branch protection live-state | NOT RECHECKED в этой сессии; §3.3 — исторический snapshot |
+| Production acceptance / художественная приёмка | NOT PROVEN |
+
+Старые 62.5% из §2 остаются экспертной оценкой прежнего среза, а не текущим подтверждённым процентом на 699b0fc….
+
+### 10.6.6 Новые возможности по современным инженерным практикам — предложения, не реализация
+
+| ID | Capability | Контракт / результат |
+|---|---|---|
+| F-19 | OpenTelemetry Execution Trace | trace/span ID через Intent → Planner → DAG → worker → provider → Witness; secret redaction и связь с artifact digest |
+| F-20 | Deterministic Replay Harness | повтор на фиксированных inputs, dependency versions, clock/random seeds и recorded external observations; diff outputs/side effects |
+| F-21 | Provider Idempotency Conformance Suite | реальная проверка idempotency key, retry semantics, status lookup, read-back и timeout ambiguity каждого provider |
+| F-22 | Artifact Attestation & SBOM | CycloneDX/SPDX SBOM, build provenance, подпись attestations, source SHA/workflow/builder/output digest |
+| F-23 | Architecture Fitness Functions | автоматические границы модулей, запрещённые imports, циклы, public API и core → ports → adapters |
+| F-24 | Chaos / Fault-Injection Lab | kill, timeout, disk-full, DB lock, stale lease, partition, provider 429/5xx с ожидаемым fail-closed verdict |
+| F-25 | Creative Continuity Graph | граф персонажей/сцен/мотивов/реквизита/времени; проверка continuity и причинности |
+| F-26 | Editorial Acceptance Contract | критерии драматургии, режиссуры, монтажа, темпа, визуального языка, звука и эмоционального воздействия; human sign-off |
+| F-27 | Quality Calibration & Disagreement Ledger | калибровка автоматических оценщиков; расхождения Witness, human reviewer и production outcome |
+
+Приоритеты: F-20/F-21/F-24 для безопасности Runtime; F-22/F-23 для supply chain и архитектуры; F-25/F-26 для художественного результата. Ничто из F-19…F-27 не объявляется готовым.
+
+### 10.6.7 GitHub hygiene — уточнённый план
+
+1. Один canonical audit PR: объединить только уникальные факты из #70/#71/#73/#75/#76; после трёхсторонней сверки не оставлять конкурирующие ветки.
+2. PR governance: включить минимум 1 approval, CODEOWNERS review и conversation resolution после назначения реальных владельцев. При единственном maintainer — явно записать исключение и компенсировать CI, provenance и release gates.
+3. Required checks: не использовать workflow-level path filters, если required context может не создаться; лёгкий always-on workflow должен всегда выдавать gate verdict.
+4. Stacked PR policy: явно указывать depends-on/base PR; после merge родителя обновлять child branch и повторять проверки на конечном SHA.
+5. CODEOWNERS: не назначать фиктивных пользователей/команд; включить require_code_owner_reviews только после подтверждения реальных владельцев.
+6. Branch cleanup: включить delete-branch-on-merge после проверки, что долгоживущие evidence-ветки не являются единственным источником доказательств.
+7. Security: отдельными изменениями включить Dependabot alerts, secret scanning + push protection, CodeQL default setup; подтвердить live settings и фактическими alert/analysis records.
+8. Supply chain: SHA-40 pinning Actions, минимальные permissions, persist-credentials=false где не нужен push, timeout-minutes, concurrency, Dependency Review, SBOM и provenance.
+9. Release: выпуск только после reproducible build, SBOM, provenance attestation, checksum verification и acceptance contract.
+10. Issues: каждый дефект содержит exact SHA, file:line, reproduction command, expected/actual, severity и evidence.
+
+### 10.6.8 Следующие действия
+
+| Приоритет | Действие | Критерий завершения |
+|---|---|---|
+| P0 | Консолидировать #70/#71/#73/#75/#76 | Нет потерянных уникальных записей; один PR меняет AUDIT.md |
+| P0 | Сравнить #55 с merged #67 | Таблица file/patch equivalence; только затем решение по #55 |
+| P0 | Stacked graph #35/#38/#40/#42/#50/#52/#51/#46 | Exact base/head SHA, overlap paths, dependency order |
+| P0 | Полный тестовый прогон на актуальном main | Команда, environment lock, полный log, exact SHA |
+| P0 | Глубокий review #35/#38/#40/#42/#50/#52 | Duplicate dispatch, crash windows, stale lease, provider ambiguity |
+| P1 | Глубокий review #28/#43/#44/#45/#46 | Единая process state machine + adversarial tests |
+| P1 | Local tracked-source import census | Imports, unresolved imports, cycles, dynamic imports, importers |
+| P1 | GitHub settings/security live audit | Rulesets, branch protection, alerts, push protection, CodeQL analyses, Dependabot |
+| P1 | Production/creative acceptance | Один end-to-end эпизод от Intent до human-approved output |
+
+Принцип безопасности сохраняется: не удалять, не переписывать, не закрывать и не сливать PR автоматически. Сначала происхождение, diff, зависимости, тесты и acceptance evidence; затем отдельное решение владельца.
