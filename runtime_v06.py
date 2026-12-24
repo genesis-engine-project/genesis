@@ -261,7 +261,7 @@ class ExecutionEngine:
                 os.fsync(stream.fileno())
 
     def execute(self, plan: dict, initial_artifacts: dict[str, object] | None = None,
-                max_retries: int = 1, cancelled_tasks: set[str] | None = None,
+                max_retries: int = 0, cancelled_tasks: set[str] | None = None,
                 approval_evidence: set[str] | None = None) -> dict:
         if max_retries < 0:
             raise ValueError("max_retries must be non-negative")
@@ -425,6 +425,9 @@ class ExecutionEngine:
             "inputs": input_ids,
         })
         cacheable = getattr(worker, "cacheable", True) is not False
+        retry_safe = getattr(worker, "retry_safe", False) is True
+        effective_max_retries = max_retries if retry_safe else 0
+        retry_policy = "EXPLICIT_RETRY_SAFE" if retry_safe else "DENY_UNDECLARED_RETRY_SAFETY"
         cached = self.artifacts.cache_get(fingerprint) if cacheable else None
         if cached is not None:
             self.artifacts.activate_cached(cached)
@@ -436,7 +439,7 @@ class ExecutionEngine:
         errors = []
         started = time()
         attempts_used = 0
-        for attempt in range(1, max_retries + 2):
+        for attempt in range(1, effective_max_retries + 2):
             attempts_used = attempt
             try:
                 # Durable STARTED event is emitted before the worker can create side effects.
@@ -461,6 +464,7 @@ class ExecutionEngine:
                     "status": "ACCEPTED", "attempts": attempt, "outputs": output_ids,
                     "fingerprint": fingerprint, "cache_hit": False,
                     "errors": errors, "duration_seconds": round(time() - started, 6),
+                    "retry_policy": retry_policy,
                 }
             except NonRetryableWorkerError as exc:
                 errors.append(f"{type(exc).__name__}: {exc}")
@@ -471,6 +475,7 @@ class ExecutionEngine:
             "status": "FAILED", "attempts": attempts_used, "outputs": {},
             "fingerprint": fingerprint, "cache_hit": False,
             "errors": errors, "duration_seconds": round(time() - started, 6),
+            "retry_policy": retry_policy,
         }
 
     def execute_with_recovery(self, planner: DAGPlanner, goal: GoalSpec,

@@ -69,6 +69,7 @@ class TestRuntimeV06(unittest.TestCase):
                 raise RuntimeError("temporary renderer outage")
             return {"master_video": {"ok": True}}
 
+        flaky.retry_safe = True  # Explicitly declares replay-safe worker semantics.
         catalog = ProcessCatalog()
         catalog.upsert(ProcessSpec("render", (), ("master_video",), "render"), "test")
         workers = WorkerRegistry()
@@ -78,6 +79,26 @@ class TestRuntimeV06(unittest.TestCase):
         run = ExecutionEngine(catalog, workers).execute(plan, max_retries=1)
         self.assertEqual(run["status"], "ACCEPTED")
         self.assertEqual(run["tasks"]["render"]["attempts"], 2)
+        self.assertEqual(run["tasks"]["render"]["retry_policy"], "EXPLICIT_RETRY_SAFE")
+
+    def test_generic_worker_is_not_retried_without_explicit_retry_safe_contract(self):
+        calls = {"n": 0}
+        def side_effecting_worker(_):
+            calls["n"] += 1
+            raise RuntimeError("outcome may be ambiguous after external effect")
+
+        catalog = ProcessCatalog()
+        catalog.upsert(ProcessSpec("render", (), ("master_video",), "render"), "test")
+        workers = WorkerRegistry()
+        workers.register("render", side_effecting_worker)
+        planner = DAGPlanner(catalog)
+        plan = planner.plan(GoalSpec("master", ("master_video",)), workers.capabilities)
+        run = ExecutionEngine(catalog, workers).execute(plan, max_retries=3)
+        task = run["tasks"]["render"]
+        self.assertEqual(run["status"], "FAILED")
+        self.assertEqual(calls["n"], 1)
+        self.assertEqual(task["attempts"], 1)
+        self.assertEqual(task["retry_policy"], "DENY_UNDECLARED_RETRY_SAFETY")
 
     def test_idempotent_cache_reuses_accepted_outputs(self):
         calls = {"n": 0}

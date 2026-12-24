@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
-      "sha256": "5f9e859064410051fbcbfe71511bcf366313326d2c98a8cbfe4af90f930fa2ac"
+      "sha256": "4245989a63967280c6aed67b5cfbcf6b7eeb38391f83c690ae08feaaea246d7c"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
@@ -219,7 +219,7 @@
     {
       "id": "KNOWN_LIMITATIONS.md",
       "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "2cf80569683087e7025e67d64e93fbbf9706abd6696b70542759d05c1a936583"
+      "sha256": "90ba1a64c4ed3462ab2d5e78e0e9500089d9b4d1eeb5887da91fa8d1cd922fb3"
     }
   ],
   "tests": [
