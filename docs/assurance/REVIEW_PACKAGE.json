@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
-      "sha256": "4245989a63967280c6aed67b5cfbcf6b7eeb38391f83c690ae08feaaea246d7c"
+      "sha256": "fc721653c40e7e0896ff8d6d156226df17b7581ed87fae9030c640b53744fd2f"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
@@ -77,7 +77,7 @@
     {
       "id": "distributed_v09.py",
       "uri": "repo-file:distributed_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "1adb812b5acefc9a8250bc9bcb519c1b9a2632556016bd74734ccdafefc1f38d"
+      "sha256": "7b2e397de536c23cebc438515ec11db9628c691d92a8da12559c04bedc47bf03"
     },
     {
       "id": "test_distributed_v09.py",
@@ -107,7 +107,7 @@
     {
       "id": "test_genesis_core_v09.py",
       "uri": "repo-file:test_genesis_core_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "1d0e3e4592e146909ae6dfa48fd1cbd4659fe10647c01c5eca432e93f2a0df7a"
+      "sha256": "a2549a1eb3dc11e886328f42e2c432f8eee7b8ef959c78861628eee6fa65cc53"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md",
@@ -137,12 +137,12 @@
     {
       "id": "genesis_core_v09.py",
       "uri": "repo-file:genesis_core_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "195ca3b36c8bd5eea48179bc025bf9064a86b5d7368f8d0aa088dba5400f2c79"
+      "sha256": "3b2c606c88d2969853ff7c1617550af58981de8b99098137ea841c47d5ad0bb8"
     },
     {
       "id": "visual_qa_v09.py",
       "uri": "repo-file:visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "7586568ef894f7606f39ddaad6c8f56822dcacad5f693054b9b465806a46a710"
+      "sha256": "6816bcf50dacfd2593c165320cb10d6ddd5b4d459647afd6223fecb9c9b2e483"
     },
     {
       "id": "test_visual_qa_v09.py",
