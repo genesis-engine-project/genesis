@@ -421,5 +421,62 @@ class GenesisCoreV09Tests(unittest.TestCase):
             self.assertEqual(verify_event_chain(events)["status"], "FAIL")
 
 
+
+    def test_human_token_delegation_connects_to_existing_authority_gates(self):
+        catalog, workers = self.system()
+        writer, verifier = checkpoint_adapter_fixture()
+        resolved_calls = []
+
+        def resolver(token, intent):
+            resolved_calls.append((token, intent["intent_id"]))
+            return {
+                "decree": DECREE,
+                "decree_policy": DECREE_POLICY,
+                "decree_signature_verifier": lambda record: record["signature"]["value"] == "signed",
+                "authority_decision": AUTHORITY,
+                "authority_policy": AUTHORITY_POLICY,
+                "authority_signature_verifier": lambda record: record["signature"]["value"] == "signed",
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=None, decree_policy=None, decree_signature_verifier=None,
+                authority_decision=None, authority_policy=None, authority_signature_verifier=None,
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=writer, checkpoint_verifier=verifier,
+                human_token="human-delegation-secret",
+                delegation_resolver=resolver,
+                now=NOW,
+            )
+            journal_text = (Path(tmp) / "events.jsonl").read_text(encoding="utf-8")
+            bundle_text = (Path(result["evidence_bundle_path"]) / "run_summary.json").read_text(encoding="utf-8")
+
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["decree"]["status"], "PASS")
+        self.assertEqual(result["authority"]["status"], "PASS")
+        self.assertEqual(len(resolved_calls), 1)
+        self.assertEqual(resolved_calls[0][0], "human-delegation-secret")
+        self.assertNotIn("human-delegation-secret", journal_text)
+        self.assertNotIn("human-delegation-secret", bundle_text)
+
+    def test_human_token_without_resolver_fails_closed(self):
+        catalog, workers = self.system()
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=None, decree_policy=None, decree_signature_verifier=None,
+                authority_decision=None, authority_policy=None, authority_signature_verifier=None,
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                human_token="opaque-token",
+                delegation_resolver=None,
+                now=NOW,
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["authority"]["status"], "BLOCKED")
+        self.assertNotIn("opaque-token", str(result))
+
 if __name__ == "__main__":
     unittest.main()
