@@ -929,3 +929,108 @@ GitHub API `GET /repos/genesis-engine-project/genesis/rulesets/30273547` вер�
 #### Текущие числа не переносятся задним числом
 
 35 открытых PR и 16 workflows — новый срез 2026-12-24, а не исправление исторических снимков §13.2/§14.1. Старые числа сохраняются как история; для управления использовать только самый новый датированный срез. Общая готовность GENESIS остаётся **UNKNOWN / NOT MEASURED**: полный census исходников, import graph, актуальный полный test run, PR forensic review и production acceptance ещё не доказаны этой инвентаризацией.
+
+---
+
+# 16. СВОД УНИКАЛЬНЫХ РЕЗУЛЬТАТОВ ПАРАЛЛЕЛЬНЫХ АУДИТОВ И ЕДИНАЯ ИНТЕГРАЦИЯ (2026-12-24)
+
+## 16.1. Решение о единственной интеграционной ветке
+
+| PR | HEAD | Состояние относительно main | Уникальная ценность / решение |
+|---|---|---|---|
+| #94 | 879b2a1e… | 3 ahead / 0 behind; clean; Draft | Самый свежий live re-audit, GH-NEW-01…06, census и Ruleset. Выбрана единственной интеграционной веткой. |
+| #91 | 211b22f5… | 15 ahead / 0 behind; OPEN | Исторический корпус принципов, production model и provenance. Источник уникального материала; не вторая интеграция. |
+| #92 | b6988727… | 2 ahead / 5 behind; diverged | Независимая сессия §16 и дефект-кандидаты. Старые метрики требуют повтора. |
+| #88 | 38e5b6b6… | 7 ahead / 2 behind (snapshot PR) | Консолидация планов, SLSA/NIST и production domains; нужен semantic diff. |
+| #87 | 7c951386… | OPEN | DEV/ASSET/SHOT/IMAGE/POST/QC/REL/LIFE/SPEC; process passports, roles, acceptance. |
+| #86 | c0be1738… | OPEN | 12 принципов, 7 законов, verification/witness/provenance/recovery. |
+| #90 | f3705cd2… | CLOSED / MERGED | persist-credentials hardening уже в main; не переносить повторно. |
+
+PR #94 — единственная активная интеграционная ветка. Остальные PR остаются источниками до подтверждения миграции уникальных пунктов. Ничего из этого не означает, что PR #94 уже merged.
+
+## 16.2. Принятая производственная модель (#87/#88/#91)
+
+GENESIS сохраняет один Core/Runtime и связывает существующие механизмы с доменными контурами: DEV (намерение/планирование), ASSET (исходные и производные assets), SHOT (композиция/камера/continuity), IMAGE (генерация/рендер/визуальная идентичность), POST (монтаж/звук/цвет/композитинг), QC (независимая техническая/художественная/смысловая приёмка), REL (упаковка/подписи/release/monitoring), LIFE/SPEC (жизненный цикл/capability passports/изменения).
+
+Каждый процесс получает паспорт: цель, owner, входы/выходы, зависимости, разрешённые действия, инварианты, риски, acceptance criteria, evidence, recovery path и version. Домены — карта ответственности, а не жёсткий линейный конвейер. Не создавать второй runtime или конкурирующий реестр.
+
+## 16.3. Принципы, прошедшие архитектурный фильтр (#86/#88/#91)
+
+1. Intent preservation: сохранять исходное намерение и фиксировать смысловые изменения.
+2. No Evidence — No Completion: завершение требует проверяемого артефакта/свидетельства.
+3. Fail-closed uncertainty: UNKNOWN не повышать до PASS; опасные переходы блокировать при неполных доказательствах.
+4. Idempotent recovery: повторная доставка допустима; внешние эффекты защищены идемпотентностью и fencing.
+5. Bounded autonomy: полномочия агента ограничены capability passport, scope, budget и stop conditions.
+6. Independent challenge: автор не единственный приёмщик P0/P1 и release-critical изменений.
+7. Version-scoped evidence: доказательство связано с точным commit, artifact digest, environment и command.
+8. Reversible change: малые тематические изменения, rollback/recovery path и impact analysis.
+9. Creative freedom under invariants: вариативность внутри проверяемых identity/safety/continuity ограничений.
+10. Learning loop: инциденты и rework преобразуются в тесты/контракты.
+11. Source + build provenance: отслеживать исходную историю изменения и происхождение собранного артефакта.
+12. Repository as shared memory: один AUDIT.md, append-only evidence trail, без конкурирующих мастер-отчётов.
+
+Внешние практики — источник проверяемых гипотез, а не власть над конституцией GENESIS.
+
+## 16.4. Live-метрики GitHub и точный статус проверок
+
+Точка main: b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90.
+- Recursive tree: 1 294 entries; 1 208 blobs; 86 trees; 284 Python files; 142 test-like Python files; 495 Markdown files; 16 workflows; tree not truncated.
+- Open PR census: 35; open issue census: 6 (без PR).
+- Ruleset main-stream0-gate: active; required contexts agent-pr-gate, selftest, integrity-contracts; force-push/deletion denied; bypass list empty. Effective classic branch protection отдельно не подтверждена (API permission gap) — UNKNOWN.
+- PR #94 exact HEAD 879b2a1e…: CodeQL SUCCESS, selftest SUCCESS, integrity-contracts SUCCESS, Analyze Python SUCCESS, Analyze Actions SUCCESS; agent-pr-gate SKIPPED. По GitHub semantics conditional job SKIPPED считается successful, но надо проверить, что gate пропускается только для нецелевых веток. PR #94 Draft, OPEN, clean, 3 ahead / 0 behind, reviews=0.
+- PR #91 exact HEAD 211b22f5…: 6 check-runs SUCCESS, compare 15 ahead / 0 behind; reviews=0. В его audit обнаружены повторяющиеся номера §§15.14, 15.15, 15.18 и 15.19 и несколько временных snapshots. Это редакционный дефект журнала, не дефект runtime.
+- PR #92 exact HEAD b6988727…: diverged 2 ahead / 5 behind; проценты и test counts привязаны к SHA f21767a и не считаются текущим состоянием.
+- PR #90 уже merged; 13/15 workflows с checkout используют persist-credentials: false; 2 исключения должны сохранять минимально необходимые write-права только при доказанной необходимости.
+
+## 16.5. Проценты — только по корректным знаменателям
+
+| Область | Числитель / знаменатель | Результат | Ограничение |
+|---|---:|---:|---|
+| Инвентаризация audit PR #86/#87/#88/#90/#91/#92/#94 | 7/7 metadata inspected | 100% | Не равно 100% переноса содержания |
+| Exact-head checks PR #94 | 5 SUCCESS + 1 SKIPPED / 6 | 6/6 terminal; 5 executed SUCCESS | SKIPPED — success по GitHub, но семантика agent gate требует отдельной проверки |
+| Синхронизация PR #94 с main | 3 ahead / 0 behind | 100% up-to-date | Не merged; Draft; review отсутствует |
+| Перенос уникального содержания источников | Нет завершённой поэлементной матрицы | UNKNOWN | Не публиковать общий процент |
+| Готовность GENESIS к автономному production/release | Нет полного свежего end-to-end acceptance | NOT MEASURED | Не выводить из числа файлов, PR или unit tests |
+
+## 16.6. Новые предложения, привязанные к подтверждённым рискам
+
+- AUDIT-INDEX-LINT: CI-проверка уникальности номеров секций, provenance и отсутствия второго master-report.
+- Evidence freshness gate: доказательства с устаревшим SHA автоматически помечаются STALE и не влияют на текущий процент.
+- PR convergence gate: обнаруживать конкурирующие audit PR, конфликтующие номера, отсутствие base sync и повторные копии текста.
+- Workflow intent matrix: event × path × permissions × secrets × checkout persistence × required-context semantics; тестировать, что required gate не обходится фильтрами.
+- Repository hygiene automation: CODEOWNERS duplicates, README/llms drift, orphan root files, dependency updates, binary/LFS policy, broken links и YAML permissions.
+- Production proof gate: связность intent → plan → asset → shot → render → QC → release, exact hashes, voice/audio/video duration и воспроизводимый final artifact.
+
+## 16.7. GitHub repository order — конкретный план
+
+GitHub не предписывает единую структуру каталогов для всех репозиториев. Требования определяются активными rulesets/branch protection, security settings и политикой проекта. Community-health файлы полезны, но не универсально обязательны.
+
+| Приоритет | Изменение | Критерий проверки |
+|---|---|---|
+| P0 | Сохранить активный ruleset, required checks, запрет force-push/deletion и отсутствие bypass | API snapshot + тестовый PR |
+| P0 | Установить независимый approval для критичных изменений, если это разрешено политикой владельца | Effective ruleset + CODEOWNERS test |
+| P0 | Проверить agent-pr-gate: SKIPPED только там, где он действительно не применим | Матрица событий и тестовые PR |
+| P1 | Устранить дубли CODEOWNERS и назначить владельцев критичных путей | Один корневой файл/обоснованная иерархия; validation |
+| P1 | Обновить README и llms.txt, убрать старые repo identity/ссылки | Link check + navigation smoke test |
+| P1 | Добавить pip Dependabot только если Python dependencies управляются в репозитории | Проверка pyproject/lockfiles и update PR |
+| P1 | Добавить .gitattributes с осмысленной EOL/binary/LFS policy | git check-attr + clean checkout |
+| P1 | Сократить write permissions и закрепить third-party Actions полными SHA | Workflow permission scan |
+| P2 | Разобрать orphan root files, дубли roadmap, крупный REPO.txt и медиа | Owner + disposition per path; не удалять без provenance |
+| P2 | Стандартизировать issue/PR templates, release notes, SECURITY.md, SUPPORT.md | Community profile + actual process test |
+
+## 16.8. Источники внешних практик и применение
+
+- GitHub required checks: skipped job считается success; это не доказывает, что job реально исполнил gate. https://docs.github.com/en/pull-requests/reference/status-checks
+- GitHub protected branches/rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+- GitHub Actions security: минимальные permissions, защита secrets, pinning actions к полному SHA: https://docs.github.com/en/actions/reference/security/secure-use
+- SLSA v1.2 provenance: build/source provenance, digest-bound evidence и проверяемое происхождение артефактов: https://slsa.dev/spec/v1.2/provenance
+- NIST SSDF SP 800-218: secure-development practices встроены в жизненный цикл: https://csrc.nist.gov/pubs/sp/800/218/final
+
+## 16.9. Acceptance criteria единой консолидации
+
+- PR #94 остаётся единственной интеграционной веткой; source PR — только источники до миграционного sign-off.
+- Уникальные пункты #86/#87/#88/#91/#92 сопоставлены по пунктам с AUDIT.md; дубли не копируются.
+- Повторная нумерация устранена; история сохраняется, временные snapshots явно помечены.
+- Все проценты имеют числитель, знаменатель, метод, SHA и дату.
+- Exact-head required checks зелёные; независимый review получен.
+- Только после этого владелец/maintainer принимает решение о merge; исходные PR закрываются лишь после доказанной миграции.
