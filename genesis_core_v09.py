@@ -31,6 +31,7 @@ from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
 from state_reconstruction_v01 import reconstruct_state
 from semantic_core_v01 import validate_semantic_assessment
+from human_token_delegation_v01 import resolve_human_token
 
 
 def _utc_now() -> str:
@@ -392,6 +393,8 @@ def execute_genesis(
     checkpoint_verifier: Callable[[Mapping[str, Any], Mapping[str, Any]], bool] | None = None,
     artifact_verifier: Callable[[Mapping[str, Any]], Mapping[str, Any] | bool] | None = None,
     semantic_assessor: Callable[[Mapping[str, Any], Mapping[str, Any]], Mapping[str, Any]] | None = None,
+    human_token: str | None = None,
+    delegation_resolver: Callable[[str, Mapping[str, Any]], Mapping[str, Any]] | None = None,
     now: datetime | None = None,
 ) -> dict:
     """Run one intent through Decree, Authority, Runtime, Witness and Release.
@@ -406,6 +409,34 @@ def execute_genesis(
     except (TypeError, ValueError) as exc:
         return {"schema": "genesis.core-run.v0.9", "status": "FAIL",
                 "reason": f"intent_invalid: {exc}", "run": None}
+
+    delegation_result = {"status": "NOT_USED"}
+    if human_token is not None:
+        # A chat token is a human delegation signal. Only the trusted resolver
+        # may map it to scoped canonical Decree/Authority records. Core then
+        # verifies both records through the existing independent fail-closed gates.
+        delegation_result = resolve_human_token(
+            human_token, canonical_intent, resolver=delegation_resolver,
+        )
+        if delegation_result.get("status") != Status.PASS.value:
+            blocked = _blocked_run(
+                intent_id=canonical_intent["intent_id"], journal_path=journal_path,
+                decree_status="NOT_RUN", authority_status="BLOCKED",
+                reason=f"human_delegation_{delegation_result.get('status', 'UNKNOWN').lower()}:{delegation_result.get('reason', 'unresolved')}",
+                authority_refs=[],
+            )
+            blocked["delegation"] = {
+                key: value for key, value in delegation_result.items()
+                if key != "resolved"
+            }
+            return blocked
+        resolved = delegation_result["resolved"]
+        decree = resolved["decree"]
+        decree_policy = resolved["decree_policy"]
+        decree_signature_verifier = resolved["decree_signature_verifier"]
+        authority_decision = resolved["authority_decision"]
+        authority_policy = resolved["authority_policy"]
+        authority_signature_verifier = resolved["authority_signature_verifier"]
 
     decree_result = verify_decree(
         decree,
