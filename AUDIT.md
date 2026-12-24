@@ -1127,3 +1127,116 @@ GitHub не предписывает единую структуру катал�
 - CI-статусы, приведённые выше, относятся к предыдущему HEAD PR #94 6ea6bc7…; после этого коммита проверки должны пройти заново. До их завершения статус нового HEAD — **PENDING**.
 - Полный pytest/AST/production acceptance на текущем main SHA в этой волне не выполнялся. Существующие результаты тестов и 62.5% остаются историческими доказательствами своих SHA, не свежим сертификатом.
 - PR #94 остаётся OPEN/Draft/NOT MERGED; независимый review отсутствует. Не заявлять merge или изменение main.
+
+---
+
+## 16.11. СВЕЖИЙ LIVE-СРЕЗ: КОНСОЛИДАЦИЯ PR, ПРОИЗВОДСТВЕННЫЙ ПОТОК И ГИГИЕНА РЕПОЗИТОРИЯ
+
+**Дата/время проверки:** 2026-12-24, около 15:16 UTC+03.  
+**Проверенная цель:** genesis-engine-project/genesis, default branch main; интеграционная ветка audit/consolidated-live-2026-12-24.  
+**Метод:** GitHub REST API (список открытых PR, refs, compare, contents), чтение канонического файла и файлов корня. Это инвентаризация метаданных и содержимого, не полный code review 37 PR.
+
+### A. Новый факт: интеграционный поток перегружен параллельными PR
+
+На момент среза GitHub API вернул **37 открытых PR**:
+
+| Класс | Количество | Интерпретация |
+|---|---:|---|
+| Аудит / документация / консолидация | 15 | Конкурирующие изменения одного канонического аудита |
+| Runtime / production / security / engineering | 21 | Независимые изменения механизмов и инфраструктуры |
+| CI path-filter GH-23 | 1 | Инфраструктурное исправление |
+| **Всего** | **37** | Открытые PR, не равно 37 готовым к merge изменениям |
+
+В 7 из 37 PR base указывает на другую feature-ветку, а не на main: #38, #40, #42, #45, #50, #51, #52. Это похоже на намеренно собранные stacked PR, а не автоматически на ошибку. Но стек должен быть явно задокументирован как граф зависимостей: нижний PR → верхний PR, порядок merge снизу вверх, общие checks/reviews, и план восстановления линейности после rebase. Нельзя массово менять base на main или сливать верхние PR отдельно: это может потерять зависимость или продублировать diff.
+
+**Проверенная особенность:** PR #94 остаётся OPEN / Draft / NOT MERGED. Его head SHA в PR metadata на момент чтения: 7f176d9bcb292e0b3b643da8f010817436c343a992a5f9a3dcb4572d412eabc8; compare ветки с main: 5 ahead / 0 behind, один изменённый файл — AUDIT.md (+389 / -0) в compare-снимке. Содержимое AUDIT.md в ветке имеет отдельный blob SHA; blob SHA нельзя путать с commit SHA. PR metadata, compare и содержимое нужно повторно сверить перед merge.
+
+### B. Новая проблема управления изменениями
+
+15 audit/documentation PR конкурируют за один и тот же AUDIT.md. Это конфликт архитектуры сотрудничества: append-only в тексте не предотвращает merge conflicts, дублирующие выводы и противоречивые live-снимки.
+
+**Решение:**
+1. Оставить один интеграционный PR для канонического AUDIT.md.
+2. В остальных audit PR — не делать независимый merge; сначала извлечь уникальные факты в матрицу миграции: source PR, source SHA, путь/строки, утверждение, evidence, актуальность на main, решение (MIGRATED / DUPLICATE / STALE / REJECTED / UNKNOWN).
+3. Один редактор/integrator применяет переносы последовательно; авторы source PR подтверждают полноту своих уникальных находок в комментарии.
+4. После подтверждения переноса source PR закрывать только как superseded/duplicate с ссылкой на точное место в AUDIT.md; не удалять ветки/доказательства до архивирования.
+5. Для runtime PR сохранить отдельные узкие изменения кода; аудит не должен становиться контейнером для кода, а кодовые PR — источником неподтверждённых процентов.
+
+### C. Репозиторная гигиена — повторная проверка корня main
+
+Факты, проверенные чтением GitHub Contents API и файлов на main:
+
+| Объект | Наблюдение | Действие |
+|---|---|---|
+| AUDIT.md | Канонический отчёт существует | Сохранять как единственный живой аудит |
+| AUDIT_REPORT_2026-12-24.md | Заглушка-редирект на AUDIT.md | Оставить как совместимую ссылку, если внешние ссылки используются; добавить статус legacy в index |
+| docs/REPOSITORY_AUDIT_2026-12-24.md | Архивный журнал, на него ссылаются README и заглушка | Сохранить как evidence archive, не считать вторым живым отчётом |
+| REPORT.md | Содержит отчёт GENESIS v0.5 от 2026-11-28 и исторические утверждения/ссылки на старый rtynbirf/genesis-v05 | Пометить HISTORICAL / SUPERSEDED, убрать из актуальной навигации после проверки входящих ссылок; не удалять без решения владельца |
+| WORK_REPORT.md | Хронологический исторический журнал работ, включая старые CI run IDs | Перевести в archive/history или явно пометить historical; не смешивать с текущим статусом |
+| TODO.md, KNOWN_ISSUES.md | Отдельные списки задач/дефектов существуют | Считать рабочими реестрами только если каждый пункт синхронизирован с issue и статусом в AUDIT.md; иначе сделать ссылки/генерируемые представления |
+| REPO.txt | 860,816 байт в корне | Проверить происхождение, формат, дублирование и назначение; вероятный кандидат на перенос в docs/archive/ или удаление после подтверждения воспроизводимого генератора и входящих ссылок |
+| CODEOWNERS | Файл содержит только * @rtynbirf | Синтаксически простая глобальная ownership-модель; проверить, что владелец имеет write access, и добавить точечные правила для .github/workflows/, security, runtime, release и audit paths, если реально существуют отдельные владельцы |
+| .gitignore | Только __pycache__/ и *_run.txt | Добавить проверенные Python/build/test/IDE artifacts: *.py[cod], .pytest_cache/, .mypy_cache/, .ruff_cache/, build/, dist/, *.egg-info/, .venv/, venv/, .coverage*, htmlcov/, .DS_Store; не игнорировать lockfiles, fixtures или production evidence без анализа |
+| pyproject.toml | Пакет публикует metadata-only wheel: py-modules=[], packages=[]; это прямо документировано как временная миграция F-15 | P1 для потребителей: определить поддерживаемый install contract; либо завершить src/package migration + wheel install test, либо честно объявить проект source-only и убрать вводящую в заблуждение install-историю |
+| llms.txt | Описывает genesis-v05, ссылается на REPORT.md и старый контекст | Синхронизировать с текущим genesis-engine-project/genesis, AUDIT.md, актуальными entry points и install/run instructions |
+| README.md | Визуальный header использует CDN ссылки на rtynbirf/genesis-v05@main | P1 документации/доступности: перенести ресурсы в текущий репозиторий или использовать локальные relative paths; проверить GitHub rendering и alt text |
+
+**Коррекция формулировки GitHub compliance:** наличие README и LICENSE важно для понимания и лицензирования проекта; остальные community-health элементы и CODEOWNERS — полезные средства управления, но нельзя объявлять каждый из них обязательным условием существования публичного репозитория. CODEOWNERS approvals становятся merge gate только если соответствующее правило включено в branch protection/ruleset.
+
+### D. Рекомендации мировых практик, применённые к текущему потоку
+
+1. **Small, reviewable changes:** разделять audit consolidation, runtime safety, packaging, docs cleanup на отдельные изменения; не объединять их в один гигантский PR.
+2. **Stacked PR discipline:** вести явный DAG зависимостей; проверять нижние PR и их checks до продвижения верхних. GitHub документирует merge снизу вверх и линейную историю стека.
+3. **Evidence-first acceptance:** каждое утверждение о тестах, безопасности и готовности привязать к commit SHA, workflow run, артефакту и команде воспроизведения.
+4. **Fail-closed production:** отсутствие обязательного evidence, witness, owner approval или проверки артефакта должно блокировать release, а не превращаться в warning.
+5. **Reproducible packaging:** собирать wheel в чистой среде, устанавливать его в отдельный venv и выполнять smoke/import tests из установленного пакета, а не из checkout.
+6. **Repository automation:** добавить CI-проверки на дублирующие CODEOWNERS, broken relative links, stale generated manifests, oversized tracked artifacts, packaging smoke, workflow permissions и path-filter parity.
+7. **One source of truth:** AUDIT.md — каноническая оценка; GitHub Issues — исполняемые дефекты/работы; PR — атомарные изменения; release — неизменяемый опубликованный результат. Не превращать audit в замену issue tracker.
+
+Официальные ориентиры GitHub:
+- Repository best practices: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- Stacked pull requests: https://docs.github.com/en/pull-requests/reference/stacked-pull-requests
+- Merging stacked pull requests: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests
+- Merge queue: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue
+- CODEOWNERS: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+### E. Новая процентная карта (строго по знаменателям)
+
+| Контроль | Числитель / знаменатель | Результат | Что это НЕ означает |
+|---|---:|---:|---|
+| Открытые PR классифицированы на уровне заголовка/base | 37 / 37 | 100% | Не означает, что код всех PR проверен |
+| Audit PR, требующие семантической дедупликации | 15 / 15 | 100% обнаружено | Не означает, что результаты уже перенесены |
+| Stacked PR с base не main | 7 / 37 | 18.9% | Не означает, что стек некорректен |
+| Audit PR с завершённым item-by-item migration sign-off | 0 / 15 | 0% | Нельзя считать аудит завершённым |
+| Runtime/engineering PR с полноценным совместным интеграционным прогоном | UNKNOWN / 21 | UNKNOWN | Нельзя выводить процент без проверки каждого diff |
+| CODEOWNERS присутствует | 1 / 1 | 100% | Не доказывает, что enforcement включён |
+| pyproject.toml включает модули в wheel | 0 / 1 (metadata-only) | 0% | Не означает, что исходники не запускаются из checkout |
+| Старые документы/указатели в корне и навигации требуют disposition | минимум 5 объектов | OPEN | Не удалять автоматически |
+
+### F. Приоритеты исполнения
+
+**P0 — интеграционная безопасность**
+- Зафиксировать полный PR DAG, начиная с базовых веток #35/#38/#43/#44 и зависимых #40/#42/#45/#50/#51/#52; подтвердить реальную зависимость по diff/commit graph, не только по имени ветки.
+- Сохранить только один интеграционный audit PR; остальные audit PR мигрировать по evidence matrix.
+- Пересчитать CI и review на точном HEAD перед любым merge.
+- Запретить merge по skipped/neutral checks, если эти проверки являются обязательными.
+
+**P1 — installability и operational readiness**
+- Исправить misleading metadata-only wheel или документировать source-only contract.
+- Перенести README assets из старого репозитория.
+- Синхронизировать llms.txt, README, REPORT.md, WORK_REPORT.md, TODO.md, KNOWN_ISSUES.md с каноном.
+- Проверить все release workflows, provenance, checksums и rollback path.
+
+**P2 — поддерживаемость**
+- Расширить .gitignore после проверки реальных генерируемых файлов.
+- Добавить path-specific CODEOWNERS только для подтверждённых владельцев.
+- Ввести link checker, docs freshness checker, package smoke, artifact-size budget, workflow policy checks.
+- Перенести/архивировать тяжёлый REPO.txt только после установления источника генерации и потребителей.
+
+### G. Границы и запреты
+- Это срез GitHub API и чтения файлов main; 37 PR не прошли полный diff review в рамках этой проверки.
+- Содержимое PR не считается реализованным на main, пока не merged.
+- Не закрывать и не удалять ветки #86/#87/#88/#91/#92 и другие audit PR до подтверждения миграции уникальных доказательств.
+- Не менять base у stacked PR без подтверждённого dependency graph.
+- Не удалять REPORT.md, WORK_REPORT.md, REPO.txt или архивы до проверки ссылок, происхождения и воспроизводимости.
+- Все проценты в этом разделе относятся к указанным знаменателям; общий процент готовности GENESIS здесь не пересчитывается.
