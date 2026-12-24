@@ -940,3 +940,70 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Содержательная проверка направлений A–E по коду не выполнялась — задача после резолюции коллизии «## 15.», гейт-фикса (спецификация — секция сессии-5) и построения M0-карты зависимостей.
 - Settings/rulesets/branch protection не изменялись и не верифицировались; чужие PR (#86/#87/#88) не сливались и не закрывались — решение владельца.
 - Директивы зафиксированы как требования к канону; ни одна не объявлена реализованной; UNKNOWN там, где доказательств нет (16.7).
+
+
+---
+
+## 17. LIVE RE-АУДИТ И ПОРЯДОК РЕПОЗИТОРИЯ — 2026-12-24
+
+**Срез:** `main` = `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90` (merge #93, 11:40:33Z). Проверены GitHub API, корневые файлы, ruleset, PR/branch inventory, workflows и официальная документация GitHub. Полный повтор pytest/AST на этом SHA не запускался.
+
+### 17.1 Факты, которые обновляют старые разделы
+
+| Метрика | Сейчас | Комментарий |
+|---|---:|---|
+| Открытые PR | 38: 24 ready + 14 draft | 36.8% очереди — draft |
+| Аудиторские PR | 15/38 (39.5%) | Конкурируют за один `AUDIT.md`; это P0-проблема |
+| Ветки | 80 | Избыточная параллельность, требуется триаж |
+| Workflows | 16 | Старые знаменатели 15/15 не описывают текущий набор |
+| Самостоятельные issues | 6 из 43 объектов API | Остальные 37 — PR; не путать счётчики |
+| Main | `b394978…` | Не тот SHA, на котором запускались прежние 2029 тестов |
+| Release / version | 1 релиз; `pyproject.toml` 0.5.0 | Старое «0 релизов» устарело |
+| Topics | 12 | Старое «topics пусто» устарело |
+| Ruleset | active, 3 required checks | `agent-pr-gate`, `selftest`, `integrity-contracts`; strict |
+| Repo size | 213910 KB (~209 MiB) | Нужен анализ крупнейших blobs и истории |
+
+**Критически важно:** прежние 2029 тестов / 62.5% — исторический результат конкретного SHA. На `b394978` они не подтверждены в этой сессии. Последние зелёные прогоны, найденные в API, относятся к audit PR #94/#96, а не доказывают полный тестовый статус main.
+
+### 17.2 Подтверждённые замечания GitHub/repo hygiene
+
+1. **P0 — конвергенция:** 15 audit PR из 38 меняют один канонический файл. Остановить новые audit-ветки; выбрать один консолидатор; перенести уникальные факты; остальные закрывать только после diff-review и с причиной/superseded cross-link. Не сливать пачкой.
+2. **P1 — защита main:** ruleset требует 3 checks, запрещает deletion/non-fast-forward, но в его payload нет обязательного PR, approvals, CODEOWNERS approval и conversation resolution. Сверить branch-protection API, затем добавить требование PR + минимум 1 approval + CODEOWNERS approval для критичных путей + разрешение review conversations. Не считать `CODEOWNERS` enforcement без правила approval.
+3. **P1 — `.gitignore`:** сейчас только `__pycache__/` и `*_run.txt`. Добавить `.env`, `.env.*` (с allowlist example), `.venv/`, `venv/`, `build/`, `dist/`, `*.egg-info/`, `.pytest_cache/`, `.ruff_cache/`, `.mypy_cache/`, `.coverage*`, `htmlcov/`, IDE/OS мусор и временные рендеры. Проверить, что evidence/fixtures не скрываются.
+4. **P1 — Python layout:** runtime, тесты, production, tools и документы перемешаны; много плоских модулей в корне. Сначала снять import graph и public API; затем поэтапно переносить в `src/genesis_engine/`, `tests/`, `tools/`, `docs/`, `examples/`, `assets/` с совместимыми shims и тестами в каждом PR.
+5. **P1 — packaging:** `pyproject.toml` явно собирает metadata-only wheel (`py-modules=[]`, `packages=[]`). Это не installable engine. Либо закончить src-layout/entry points + smoke install, либо честно объявить source-only до миграции.
+6. **P1 — бинарники:** GitHub сообщает размер репозитория ~209 MiB. Запустить `git-sizer` и largest-blobs/history audit; медиа-мастера вынести в LFS/Release/object storage, generated outputs — из git. Историю не переписывать без backup и отдельного плана.
+7. **P2 — корневой шум:** `REPO.txt` ~861 KB — инвентарный дамп в корне; переместить в генерируемый артефакт или удалить после поиска потребителей. README всё ещё содержит историческую идентичность `genesis-v05`; унифицировать описание, quickstart и архитектурную карту.
+8. **P2 — ownership:** `CODEOWNERS` = `* @rtynbirf`. Работает как единый владелец, но не обеспечивает независимое ревью; после появления maintainer-команд разделить ownership по компонентам.
+
+### 17.3 Практики и официальные источники GitHub
+
+- Стандарты здорового репозитория (README, LICENSE, citation/contribution, CoC): https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- Размеры и структура: GitHub рекомендует репозитории <1 GB (желательно), <5 GB (strongly recommended), LFS для больших файлов и избегание oversized objects: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github ; https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits
+- Actions hardening: least-privilege permissions, immutable SHA pins/lockfiles, ревью third-party actions: https://docs.github.com/en/actions/reference/security/secure-use
+- Rulesets, PR/review/status gates: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- Security baseline: secret scanning/push protection, CodeQL, Dependabot, SBOM, artifact attestations: https://docs.github.com/en/code-security/getting-started/github-security-features
+
+### 17.4 Единый план — критерии завершения
+
+| Приоритет | Работа | Done, когда |
+|---|---|---|
+| P0 | Один audit PR; закрытие конкурирующих после переноса уникальных данных | 1 активный audit PR, 0 потерянных находок |
+| P0 | Required-check emission на каждом PR (PR #97 — только кандидат до merge/read-back) | 3 checks на каждом точном SHA; skipped/missing не даёт ложный PASS |
+| P1 | Read-back branch protection + ruleset | PR обязателен, review и conversation gates подтверждены API |
+| P1 | Hygiene: gitignore, root allowlist, largest blobs, README quickstart | проверки встроены в CI, мусор/секреты не попадают в git |
+| P1 | Packaging decision | installable wheel + smoke install либо source-only статус |
+| P1 | CD-01…CD-18 и R-07 | каждый issue привязан к reproduce test, owner, severity, SHA |
+| P2 | SBOM + artifact provenance | SBOM/attestation приложены к релизу и верифицируются |
+| P2 | Golden eval dataset | версионированный набор реальных HOLD/BLOCKED/ACCEPTED, 3–5 бинарных метрик |
+| P2 | Product acceptance | минимум один end-to-end выпуск ACCEPTED независимым witness |
+
+### 17.5 Правила для следующих сессий
+
+- Сначала exact main SHA, затем AUDIT.md, PR/issues, rulesets и check-runs.
+- Не создавать audit PR, если уже есть активный консолидатор.
+- Любое число — SHA + источник/run ID + знаменатель; иначе UNKNOWN.
+- Кодовые фиксы — отдельные PR с регрессионным тестом; docs-only аудит не смешивать с runtime.
+- Не закрывать чужие PR, не менять rulesets, не переписывать историю и не выпускать релиз без отдельного решения владельца.
+
+**Граница:** read-only API + чтение файлов + веб-исследование. Тесты на текущем main не запускались; settings/rulesets не менялись; PR не сливались/не закрывались.
