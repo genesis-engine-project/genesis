@@ -219,3 +219,32 @@ A (gates stable) → D0 design F-INJECT → D1 implement → D2 run drills
 - `docs/migration/STREAM0_CLOSEOUT_TZ_2026-12-22.md`
 - `docs/EVIDENCE_KERNEL.md`
 - Ruleset: `main-stream0-gate`
+
+---
+
+## 15. Анти-приоритет (явно запрещено)
+
+Эти действия **не** являются работой по карте. Выполнение любого пункта ниже = нарушение fail-closed дисциплины.
+
+| ID | Запрет |
+|----|--------|
+| AP-01 | Bulk merge открытых PR «чтобы закрыть очередь» |
+| AP-02 | Снятие production freeze без fault-injection PASS + decision file |
+| AP-03 | Merge #50/#51/#52/#49 до bottom-up #35…#42 с drill evidence |
+| AP-04 | Ослабление ruleset/protection ради зелёного merge |
+| AP-05 | Новые docs(audit) session-census PR без unique delta к main `AUDIT.md` |
+| AP-06 | Half-done F-15 src-layout (частичный перенос без green editable install) |
+| AP-07 | Тихая перепись SOURCE_BASELINE / подмена digests |
+| AP-08 | Agent self-authorize production release (RELEASE_POLICY default DENY) |
+| AP-09 | Считать skipped required check успехом |
+| AP-10 | Force-push на `main` |
+
+**Политика исполнения:** при конфликте между скоростью и AP-* побеждает AP-*.
+
+## 16. Исполнение 2026-12-24 (delta)
+
+| Item | Status |
+|------|--------|
+| FI-01/02/03 MVP tests | `test_fault_injection_mvp.py` on main path |
+| Anti-priority §15 | recorded |
+| P0 hygiene merges | #110/#105 attempted same wave |

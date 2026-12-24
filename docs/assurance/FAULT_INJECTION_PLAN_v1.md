@@ -1,6 +1,6 @@
 # Fault Injection Plan v1 — GENESIS durable/retry stack
 
-**Status:** PLAN (D0) — not yet an implemented suite  
+**Status:** PLAN + MVP suite — `test_fault_injection_mvp.py` covers FI-01/02/03 analogues on DistributedStore  
 **Binding roadmap:** `docs/migration/ROADMAP_POST_AUDIT_P0_2026-12-24.md` STREAM-D  
 **Rule:** no merge of retry stack (#35…#52) to `main` without drills below PASS on the exact head SHA.
 
