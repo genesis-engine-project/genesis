@@ -1351,3 +1351,97 @@ Combined commit status вернул пустой список status entries н�
 6. Только после census готовить отдельные малые PR для исправлений и структурной миграции.
 
 **Граница этой записи:** изменён только `AUDIT.md` в ветке PR #88. `main`, исходники, workflows, rulesets, issues и остальные PR не изменялись. Ни один PR не смержен и не закрыт.
+
+
+## §15.15. Live repository and exact-HEAD re-audit — 2026-12-24
+
+### Verified GitHub snapshot
+
+- Repository: `genesis-engine-project/genesis`; default branch: `main`.
+- Current `main` tree SHA: `f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859`; recursive tree returned 1,294 entries (tree entries, not a count of source files).
+- PR #88 is OPEN and NOT MERGED. Current PR head SHA at this snapshot: `3dcb61b78539a673719dc17e80942f8b097e087c71fece5d40d953c1fbd5cd07`.
+- PR #88 contains 6 commits and changes only `AUDIT.md`: +613 / -0.
+- Compare against current `main`: `ahead_by=6`, `behind_by=2`, status `diverged`; merge base remains `f21767a252433dc812012141e0b7033aa0e65761d6744143c0aee1fbfe2e02eb`. The branch is now two commits behind current main. Do not merge until the two main commits are inspected and the branch is safely reconciled; do not overwrite newer main content.
+- Open PR census returned 32 items at query time. This is a volatile count, not a quality or completion metric.
+
+### Exact-head Actions evidence
+
+For exact SHA `3dcb61b...`, GitHub returned four completed workflow runs, all with conclusion `success`:
+
+| Workflow | Run |
+|---|---:|
+| А ПОЧЕМУ? — agent PR gate | 51573989472 |
+| GENESIS integrity contracts | 51573989406 |
+| PR #88 | 51573979969 |
+| genesis-v05-watch | 51573978944 |
+
+This is a positive exact-head result for these four runs only. A `selftest` run was not present in the returned run set; its required-context state is therefore NOT OBSERVED / UNKNOWN, not PASS and not FAIL. Before merge, inspect exact check-runs and effective branch rules, identify every required context and its expected GitHub App, and prove that conditional skips cannot satisfy a required gate unintentionally.
+
+### Consolidation forensic result: PR #86 and #87
+
+- PR #86 remains OPEN (2 commits, +136 lines, one file). Its declared principles substantially overlap material already present in this PR #88 branch: intent preservation, Emergence Detector, No Evidence—No Completion, Witness, SLSA 1.2, and the accepted/rejected principle synthesis are present. Treat #86 as a source to diff for omissions, not as proof that all its content has been independently accepted or implemented. Preserve its unique evidence and reconcile duplicates before closing or merging anything.
+- PR #87 remains OPEN (1 commit, +262 lines, one file). Its production lifecycle contribution is not yet fully represented in this branch: the explicit DEV / ASSET / SHOT / IMAGE / POST / QC / REL / SPEC domain vocabulary and process-passport / separation-of-duties proposal were not found in the current branch text at this snapshot. The synthesis below captures the useful model without turning it into a mandatory linear conveyor.
+
+### Accepted synthesis from PR #87 — production domain model
+
+Adopt the following as a *domain map*, not a fixed sequence or a second runtime:
+
+- DEV: intent, creative development, story and editorial intent.
+- ASSET: identity-bound characters, environments, props, rigs, voices, reusable media assets.
+- SHOT: shot/scene intent, camera, staging, performance and continuity constraints.
+- IMAGE: generated/rendered frames, plates and image sequences.
+- POST: edit, compositing, grading, dialogue, music and sound design.
+- QC: independent technical, semantic, continuity and artistic assessment.
+- REL: release packaging, delivery, rights/clearance and publication readiness.
+- SPEC: specifications, schemas, manifests, contracts and evidence definitions that apply across domains.
+
+Each process instance should carry a Process Passport: process identity and version; intent/input references; preconditions; declared capabilities; responsible worker/role; consumed and produced artifact digests; state transitions; retries/idempotency class; evidence; QC outcome; and recovery/compensation path.
+
+Separation of duties is a risk-based control, not a demand for a large fixed organization: for P0 acceptance, the producer of an artifact must not be its sole independent witness. Small teams may combine non-conflicting roles, but must disclose conflicts and preserve an independent acceptance path.
+
+QC is multi-domain: technical integrity (format, duration, decode, audio), semantic correctness (requested content and story), identity/continuity (invariants and causal state transitions), editorial coherence, sound/music, rights/safety, and artistic judgement. A numeric model score may assist triage but cannot replace evidence or human/independent acceptance where required.
+
+Change impact is dependency-scoped: a changed input invalidates only downstream artifacts and evidence whose declared dependency closure includes that input. Rework is measured; it is not silently hidden by regenerating artifacts. Creative branches remain reversible and parallelizable; DAG applies to executable dependencies, not to the total creative life-cycle.
+
+Map these domains onto existing GENESIS Core contracts and G01–G16 / local G0–G7 gates only after verifying the current contract definitions. Do not invent a parallel gate system, duplicate Runtime, or require every project to traverse every domain.
+
+### New findings and corrections
+
+| ID | Priority | Finding | Required action |
+|---|---|---|---|
+| AUD-LIVE-01 | P0 | PR #88 is two commits behind current main and compare status is diverged | Inspect both main commits; reconcile without losing either side; rerun exact-head checks |
+| AUD-LIVE-02 | P1 | 4 successful workflow runs do not establish that all required contexts ran | Enumerate required checks and verify source App + exact SHA |
+| AUD-LIVE-03 | P1 | PR #86 contains substantial overlap with #88; #87 has unique production-domain material | Perform line-level semantic diff; transfer unique evidence only |
+| AUD-LIVE-04 | P1 | Tree entry count (1,294) can be misreported as file count | Label directories/blobs separately in future inventories |
+| AUD-LIVE-05 | P1 | Open PR count (32) is volatile and not a maturity metric | Store census timestamp, pagination completeness, states, and PR dependency relationships |
+
+### Percentage and completion reporting rule
+
+Do not publish one blended GENESIS completion percentage. Every percentage must identify: scope, denominator definition, numerator, measurement method, exact commit/tree SHA, timestamp, exclusions, and evidence. Keep separate measures for repository governance, source/test coverage, runtime/recovery capabilities, production end-to-end acceptance, and delivered film acceptance. If a denominator is not defined or evidence is stale, report UNKNOWN / NOT MEASURED rather than estimating a percentage.
+
+The 1,294 tree entries, 32 open PRs, four successful Actions runs, and PR line counts are inventory facts only; none is a percentage of GENESIS readiness.
+
+### World-practice crosswalk — orientation, not authority
+
+- GitHub's current guidance supports PR templates, CODEOWNERS, protected branches, rulesets and automated review as ways to standardize contribution and protect important branches. Apply these to improve discoverability, review routing and enforceable merge policy; do not treat a checklist as proof of product quality.
+- GitHub rulesets document required status checks and expected source apps. GENESIS should test the effective policy against actual check-run names, source apps, exact SHAs, workflow triggers, path filters and conditional skips.
+- SLSA v1.2 distinguishes provenance existence, authenticity and accuracy. For GENESIS, bind each final media artifact to digest, declared inputs/dependencies, build/process definition, builder identity, invocation ID and timestamps; do not claim a higher assurance level merely because a JSON manifest exists.
+- NIST SP 800-218 v1.1 remains the final SSDF publication in the NIST publications list; SP 800-218 Rev.1 / SSDF 1.2 is listed as a draft (published 2025-12-17). Label draft guidance as draft and do not silently substitute it for the final baseline.
+
+Primary references:
+- https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- https://slsa.dev/spec/v1.2/build-provenance
+- https://slsa.dev/spec/v1.2/build-requirements
+- https://csrc.nist.gov/Pubs/sp/800/218/Final
+- https://csrc.nist.gov/projects/ssdf/publications
+
+### Next actions
+
+1. Inspect the two commits now on `main` after the PR #88 merge base; determine whether either changes `AUDIT.md` or governance assumptions.
+2. Reconcile PR #88 with current main; preserve its six commits' unique material and do not force-push or overwrite.
+3. Diff PR #86 against the integrated principles; diff PR #87 and ensure the production-domain model above is sufficient and grounded in its actual full patch before deciding whether PR #87 can be closed as superseded.
+4. Fetch effective rulesets/classic branch protection and exact check-runs for the new head; resolve the unobserved `selftest` required-context question.
+5. Continue full workflow/source/dependency census. Do not move source files until import, entry-point, packaging, test, workflow and runtime dependency evidence is complete.
+
+**Boundary:** this section records repository observations and architecture synthesis only. It does not merge or close any PR, change `main`, change branch policy, modify runtime code, lift production pause, or claim that the proposed production lifecycle is implemented.
