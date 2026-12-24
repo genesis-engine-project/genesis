@@ -10,6 +10,8 @@ on:
       - "test_fixed_point_reconcile_v01.py"
       - "genesis_core_v09.py"
       - "test_genesis_core_v09.py"
+      - "witness_lease_bridge_v01.py"
+      - "test_witness_lease_bridge_v01.py"
       - ".github/workflows/session-critical-path-v01.yml"
   push:
     branches: [main]
@@ -38,4 +40,4 @@ jobs:
       - name: human-token + lease + fixed-point + core subset
         run: |
           python3 -m unittest -v test_human_token_delegation_v01 test_verification_lease_v01 test_fixed_point_reconcile_v01
-          python3 -m unittest -v test_genesis_core_v09
+          python3 -m unittest -v test_genesis_core_v09 test_witness_lease_bridge_v01
