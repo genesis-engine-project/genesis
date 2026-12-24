@@ -1,7 +1,7 @@
 # ЗАКОН ПРИВИЛЕГИИ ЧЕЛОВЕЧЕСКОГО ТОКЕНА И ПОЛНОГО ИСПОЛНЕНИЯ РАБОТЫ АГЕНТОМ
 
 **ID:** GENESIS-HUMAN-TOKEN-AGENT-WORK-1.0  
-**Статус:** предложен в отдельной ветке для проверки и принятия.  
+**Статус:** предложен в PR #120; executable adapter подключён к GENESIS Core в этой же ветке, automated conformance tests added; merge/CI acceptance pending.  
 **Область действия:** каждый агент, субагент, оркестратор и исполнитель, работающий в GENESIS или от имени GENESIS.  
 **Связанные нормы:** `AGENTS.md`, `GENESIS_CONSTITUTION.md`, `docs/architecture/CONTRACTS.md`, `docs/security/THREAT_MODEL.md`.
 
@@ -115,7 +115,7 @@
 
 Для каждого сценария фиксируются вход, версия токен-политики, границы мандата, действия агента, передача подзадач (если была), артефакты, тесты, независимое свидетельство и итоговый статус.
 
-## 9. Приоритет и изменение
+## 9. Реализация в GENESIS Core\n\nТочка интеграции: `human_token_delegation_v01.py` → `genesis_core_v09.py::execute_genesis`. При наличии `human_token` Core вызывает `resolve_human_token` через явно переданный `delegation_resolver`. Доверенный resolver проверяет токен в реестре полномочий и возвращает канонические Decree и Authority Decision, их политики и криптографические verifier callbacks. Затем Core независимо запускает существующие `verify_decree` и `authorize_intent`.\n\nТокен сам по себе не становится подписью и не обходит Decree/Authority. При отсутствии resolver, неполном ответе, недоступной политике или verifier исполнение блокируется (fail-closed). Секрет токена не включается в результат, журнал или Evidence Bundle; сохраняется только SHA-256 fingerprint. Resolver обязан проверять субъект, назначение, точную область мандата, срок действия, отзыв и допустимые операции.\n\n**Граница реализации:** adapter и Core integration реализованы; production token registry, key custody, revocation service и deployed cryptographic verifier остаются внешними зависимостями и не объявляются готовыми.\n\n## 10. Приоритет и изменение
 
 Закон обязателен для каждого агента GENESIS. Он дополняет, а не отменяет Конституцию GENESIS, Закон Сохранения Целостности, Decree/Authority gates, права доступа и требования доказуемости.
 
