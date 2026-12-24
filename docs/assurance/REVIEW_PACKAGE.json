@@ -21,8 +21,8 @@
     },
     {
       "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
-      "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+      "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@a4511f04c21e02fa75d845836ead2a4f3cb2fe16d90e53d3f2224cbee571cae4",
+      "sha256": "e50cfe69db9d1139f64ecf7465c382778b37126c383a367f1f0659304a36a9b1"
     },
     {
       "id": "test_mcr_v030.py",
@@ -66,8 +66,8 @@
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
-      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "676e97fc5df2834fa023df95df2eaa2dbfec078f2090f96aa48b9978c3fb978b"
+      "uri": "repo-file:docs/assurance/REQUIREMENT_TRACEABILITY.md@a4511f04c21e02fa75d845836ead2a4f3cb2fe16d90e53d3f2224cbee571cae4",
+      "sha256": "867ec518ac0c734a94fdd361eb21b599092e918f7564a7f5c5787da0292b8262"
     },
     {
       "id": "supervisor.md",
@@ -158,6 +158,16 @@
       "id": "test_capability_gap_v01.py",
       "uri": "repo-file:test_capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
       "sha256": "99b20a9ac7695caa565246255721e9a396d7eddcce8a32a9b03939eb736e142f"
+    },
+    {
+      "id": "temporal_integrity_v01",
+      "uri": "repo-file:temporal_integrity_v01.py@d02e664e3a758bc1907fd2d4659a70ebcb413c09ee36d4cb705d2b266ed9f5f4",
+      "sha256": "6516f84558c7ae8f03f765d2189d419272aba30f2d7e1d8772be7dd2cfb09366"
+    },
+    {
+      "id": "test_temporal_integrity_v01",
+      "uri": "repo-file:test_temporal_integrity_v01.py@d02e664e3a758bc1907fd2d4659a70ebcb413c09ee36d4cb705d2b266ed9f5f4",
+      "sha256": "24cbb912976ee45821545eecdde37fb538c170a3249f6dd025d0878ebe1c6984"
     }
   ],
   "registers": [
@@ -378,7 +388,7 @@
   },
   "report": {
     "id": "GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md",
-    "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-    "sha256": "275e21cce8fc72a6c1b028156b8fbb3fdb53767c47eed95539870dbd3a5e84da"
+    "uri": "repo-file:docs/assurance/GENESIS_MODEL_CONSISTENCY_REVIEW_v0.3.0.md@a4511f04c21e02fa75d845836ead2a4f3cb2fe16d90e53d3f2224cbee571cae4",
+    "sha256": "e50cfe69db9d1139f64ecf7465c382778b37126c383a367f1f0659304a36a9b1"
   }
 }
