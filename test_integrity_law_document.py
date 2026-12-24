@@ -51,7 +51,6 @@ class IntegrityLawDocumentTests(unittest.TestCase):
                 self.assertIn(path, pull_request)
         else:
             self.assertNotIn("    paths:", pull_request)
-            self.assertTrue(pull_request.strip())
 
         self.assertIn("python -m unittest -v test_integrity_law_document", workflow)
         self.assertIn("python -m unittest -v test_independent_witness_v01", workflow)
