@@ -1,6 +1,6 @@
 # GENESIS Engine — Repository Audit 2026-12-24
 
-**Версия отчёта:** 0.3.0 (GitHub hygiene и структура репозитория)  
+**Версия отчёта:** 0.8.0 (evidence updates 0.3–0.8; governance scope и repository organization)  
 **Состояние:** IN PROGRESS — это не финальный аудит всех 1,274 объектов репозитория и не приёмка продукта.  
 **Проверяемая ветка:** `main`  
 **Проверенный HEAD:** `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`  
@@ -860,3 +860,122 @@ These references describe GitHub platform behavior and recommended repository pr
 - No workflow, Dependabot, ruleset or repository security setting was changed.
 - No GitHub issue/PR template, CONTRIBUTING or docs index was created in this audit-only update.
 - `main` remains untouched.
+
+
+## 17. Evidence update 0.8 — governance scope, repository role and organization (2026-12-24)
+
+### 17.1 GH-23 — repository role is not registered in the account initiative map (HIGH / GOVERNANCE)
+
+**Observed source evidence:**
+- This repository's root `AGENTS.md` directs the operator to read account-wide `rtynbirf/rtynbirf/INITIATIVES.md`, compare the current repository with initiative orbits, and not intervene where no matching orbit exists; it also identifies this body's role as “Operator Genesis, lattice and fixed-point experiments”.
+- The fetched `INITIATIVES.md` defines `INIT-GEN-001` as the GENESIS production initiative and names `rtynbirf/genesis-v05` as its primary orbit. It lists `rtynbirf/rtynbirf`, `rtynbirf/index`, `rtynbirf/polimat-hub` and `rtynbirf/H-PE11-PHOENIX` as related orbits with limited functions. `genesis-engine-project/genesis` is not named in that initiative's orbit list.
+- The fetched role matrix contains row 86 for `genesis-v05` (“RUNTIME / research”, “Operator Genesis, lattice and fixed-point experiments”, “KEEP; experimental line with explicit scope”). No row for `genesis-engine-project/genesis` was found in the fetched 91-repository matrix.
+- The account initiative describes a direct production mandate for GENESIS and identifies `genesis-v05` as its canonical production contour. This is relevant context, but does not prove that this separate repository is a mirror, successor, dependency or authorized production body.
+
+**Interpretation:** repository identity and authority are inconsistent across local instructions, account initiative registry and role matrix. This is a governance/orbit-registration gap, not a demonstrated application-code defect. The repository name alone is not proof of equivalence to `genesis-v05`.
+
+**Operational disposition:** the present audit continues on `genesis-engine-project/genesis` under the explicit task instruction to audit this repository. This task authorization is recorded as the scope for this audit only; it does not silently amend the account-wide initiative registry, role matrix or canonical production orbit.
+
+**Required resolution:**
+1. Establish whether this repository is an independent experimental body, a mirror, a successor, a fork, or a separately governed project. Record the relationship with evidence (repository metadata, fork/network status, source commit mapping, remotes or explicit decision record).
+2. If it is an active account body, register its exact role and permitted scope in the canonical role matrix and link the relevant initiative/decision from `INITIATIVES.md`; do not create a competing local registry.
+3. Reconcile `AGENTS.md` so its “do not intervene without orbit match” rule and the repository's actual authorized work model do not contradict each other.
+4. Until that is done, classify cross-repository production dependencies as `UNKNOWN`; do not claim that this repository is the canonical GENESIS production engine.
+
+### 17.2 GH-24 — root directory and documentation navigation need a controlled information architecture (MEDIUM)
+
+Evidence carried forward from the tree inventory:
+- Root: 129 entries (116 files, 13 directories).
+- Recursive tree: 1,274 entries (1,191 files, 83 directories), with no truncation reported by GitHub.
+- `docs/` already has domain folders for architecture, assurance, decisions, engineering, governance, migration, principles, provenance and security, but no `docs/README.md` landing page was found.
+- The root README mixes legacy GENESIS v0.5/FORGE/REVO identity and stale manually maintained inventory figures with later GENESIS Engine Runtime/Core descriptions.
+- `REPO.txt` is 860,816 bytes; its authoritative purpose, generator, schema, owner and freshness contract have not been established.
+- Root mixes source code, tests, current architecture, historical reports, operational journals, generated inventories and media.
+
+**Remediation — proposed target, not a mandate to move everything at once:**
+1. Rewrite the first screen of `README.md`: current identity, one-sentence purpose, maturity/status, supported use, clean-checkout quickstart, tested commands, architecture map, contribution/security links, and explicit production acceptance status.
+2. Add `docs/README.md` as the documentation map. Each canonical document should carry lifecycle (`CURRENT`, `EXPERIMENTAL`, `HISTORICAL`, `SUPERSEDED`), owner/role, last verified commit, and links to successors.
+3. Add a machine-readable document registry only if it can be generated/validated and has one source of truth; do not create a second manual index that drifts.
+4. Classify every root entry before relocation: source, test, config, canonical spec, decision, report, journal, generated output, binary/media asset, or historical artifact. Record inbound references/imports, owner, lifecycle, licensing and rollback.
+5. Establish the role of `REPO.txt`. If generated, document the exact generator, input SHA, schema/version, deterministic command and stale-output test. If canonical source, identify its consumers and validation rules.
+6. Move files only in small reversible PRs after dependency/reference mapping; preserve history, add compatibility shims where needed, and prove tests/links/packaging still work. Do not flatten or reorganize solely to imitate a conventional `src/` layout.
+
+### 17.3 GH-25 — `.gitignore` does not express a complete generated/local-artifact lifecycle policy (LOW/MEDIUM)
+
+Observed `.gitignore` content at the inspected revision:
+```
+__pycache__/
+*_run.txt
+```
+
+This is not proof that generated files are currently being committed incorrectly. A tree scan and tracked/untracked/ignored-state inspection are still required before asserting actual leakage.
+
+**Remediation:**
+- Inventory real project outputs and local caches first: Python bytecode/cache, virtual environments, pytest/mypy/ruff caches, coverage, build/dist, temporary logs, local secrets/config, generated reports, media renders, model caches and runtime artifacts.
+- Add only patterns for confirmed local/transient outputs. Do not blanket-ignore evidence bundles, run manifests, production outputs, lockfiles, fixtures or canonical registries.
+- Separate policy by lifecycle: local-only (ignored), reproducible generated (tracked only if canonical and freshness-checked), large binary/media (LFS or artifact storage when justified), production deliverables (explicitly versioned and provenance-linked), secrets (never committed; secret scanning and push protection).
+- Add a test or CI check that detects accidentally tracked local artifacts and validates required deliverables are not ignored.
+
+### 17.4 GH-26 — no single discoverable path from repository entry to verified contribution and production acceptance (MEDIUM)
+
+**Required navigation contract:**
+`README → Quickstart → Architecture/Interfaces → Decisions → Contributing → Tests/CI → Runtime/Production Acceptance → Security/Support`.
+
+Each link must resolve on the default branch. The quickstart must be executed from a clean checkout in a documented environment. The production acceptance page must distinguish unit/integration checks, simulated fixtures, runtime execution and accepted final media artifacts. A docs index without verified links and current status labels is not sufficient.
+
+### 17.5 GH-27 — two hygiene scores use different denominators; keep them separate and make the distinction visible (REPORT QUALITY)
+
+The report contains two deliberately different checklists:
+- §3.1: **10/15 = 66.7%**, a broad minimal repository checklist. Its table includes basic files and repository capabilities such as `README`, `LICENSE`, `SECURITY`, `CODEOWNERS`, `.gitignore`, workflows, required checks, Dependabot, changelog and citation metadata.
+- §12.7 and §16.7: **6/15 = 40.0%**, a narrower GitHub-facing hygiene rubric focused on current README accuracy, contribution/community files, single CODEOWNERS, issue/PR templates, Dependabot, workflows, main ruleset, required-check trigger coverage and docs landing index.
+
+These numbers are not mathematically interchangeable and must not be presented as one score changing over time. The 10/15 checklist also counts README as present despite its PARTIAL/STALE quality; the 6/15 rubric scores current README accuracy as FAIL. This explains part of the difference and must remain explicit.
+
+**Reporting correction for future updates:** publish the two values with their full rubric names and denominator; do not headline either as a universal “GitHub compliance” score. Prefer a status vector (`PASS/PARTIAL/FAIL/UNKNOWN`) alongside each checklist. If a single summary is needed, report the two scores separately and state that neither measures code quality, security feature enablement or production readiness. Do not change historic counts without a new, versioned rubric and a documented re-baseline.
+
+### 17.6 Updated remediation sequence
+
+**P0 — scope and truth of gates**
+1. Resolve the repository's role/orbit in canonical account records; meanwhile preserve this audit-only scope and mark cross-repo dependencies UNKNOWN.
+2. Ensure every required status context is emitted for every PR class, including unrelated paths and workflow-only changes; test exact SHA behavior.
+3. Correct the fail-open scanner exit semantics already recorded in earlier findings; add regression tests for mixed PASS/PARTIAL/UNKNOWN/FAIL results.
+
+**P1 — GitHub repository experience and governance**
+4. Rewrite README and add `docs/README.md` with tested navigation and clean-checkout quickstart.
+5. Add `CONTRIBUTING.md`, PR template and issue forms; add `SUPPORT.md` only if a real maintained support channel exists.
+6. Decide whether a Code of Conduct can be enforced before adopting one.
+7. Keep one effective `.github/CODEOWNERS`; define path-specific owners only where accountable write-enabled maintainers exist; separately decide whether code-owner approval is required.
+8. Add document lifecycle metadata and generated-inventory freshness checks.
+9. Define and test ignore/artifact lifecycle policies after inventorying actual files.
+
+**P1 — workflow and security controls**
+10. Narrow write permissions to the smallest job/step; split read-only discovery from publication.
+11. Add measured timeouts and concurrency/locking where workflows mutate shared state.
+12. Verify action SHAs against canonical upstream repositories; evaluate workflow dependency lockfiles for transitive action provenance.
+13. Configure Dependabot for real dependency ecosystems and verify security alerts, secret scanning, push protection, code scanning, private vulnerability reporting and Actions policy through settings/API; record inaccessible settings as UNKNOWN.
+
+**P2 — structural changes**
+14. Build a root-file/domain inventory with source-of-truth, owner, lifecycle, references and generated/source classification.
+15. Define `REPO.txt` and media/binary artifact policy.
+16. Relocate only dependency-mapped groups through reversible PRs, preserving compatibility and provenance.
+
+**Separate product outcome gate — not a repository-hygiene percentage**
+17. Execute one genuine production route from one Intent through Runtime and real media workers to final video+audio master.
+18. Attach Run Manifest, worker/provider versions, hashes, independent QA, duration, audio/voice/music/SFX, continuity and release evidence.
+19. Keep the final film status `NOT ESTABLISHED` until the actual final master is independently verified.
+
+### 17.7 Scope and non-actions
+
+- This update changes only `docs/REPOSITORY_AUDIT_2026-12-24.md` on `audit/repository-assessment-2026-12-24`.
+- No application source, workflow, production asset, branch protection, ruleset, secret, repository setting or directory path was changed.
+- No account-wide initiative or role-matrix record was changed.
+- `main` remains untouched.
+
+### 17.8 External GitHub orientation
+
+GitHub documentation supports the use of clear README/contribution/security guidance and repository security features; pull request templates, CODEOWNERS, protected branches and rulesets help standardize review and governance. GitHub Actions guidance recommends least-privilege token permissions and verifying full-length action SHAs against the canonical source repository. These are repository/platform practices, not a mandate to copy another studio's creative pipeline or GENESIS architecture:
+- https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- https://docs.github.com/en/actions/reference/security/secure-use
+- https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
