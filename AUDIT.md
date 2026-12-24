@@ -2072,7 +2072,7 @@ GENESIS = система с четырьмя взаимосвязанными с
 | secret_scanning / push_protection / dependabot_security_updates | enabled / enabled / enabled | исполнено волной 2, подтверждено повторно |
 | ruleset защиты main | `main-stream0-gate` active | подтверждено |
 | merge-методы (§12.3 squash-only) | allow_merge_commit=true, allow_rebase_merge=true | **не исполнено** — противоречие линейной истории остаётся |
-| secret scanning validity checks / non-provider patterns | disabled / disabled | **не исполнено** — рекомендация: включить (дешёво, без риска) |
+| secret scanning validity checks / non-provider patterns | **UNKNOWN** (закон P-07): PATCH обеих настроек вернул HTTP 200, но два контрольных GET-зонда через 20 c и 110 c показали `disabled` — платформа принимает запрос, применение не наблюдается; попытка «включить» исполнена этой сессией и НЕ засчитывается как сделанное до зелёного GET-зонда | повторять: PATCH → GET-верификация; если persistently disabled — платформенное ограничение, эскалация владельцу в UI Settings |
 | community profile | **87%**, issue_template детектор = None при валидных формах+config.yml | повторно подтверждено срезом 12:56 UTC — платформенное поведение детектора, не кеш и не файловый дефект; обход — только через MD-фолбэк (создаёт дубль в выборе шаблона — отклонено как худший компромисс) |
 | Права ревью (§12.3 approvals≥1, code_owner_reviews, conversation resolution) | без изменений | **не исполнено** (сознательно, волна 4 п.7 — не терять) |
 
