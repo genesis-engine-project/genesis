@@ -776,3 +776,87 @@ mergeable=false — только снимок GitHub API; он не доказы
 - PR #78 открыт как draft, меняет только AUDIT.md, основан на main SHA 699b0fc857bcad4ce271ececa50959137bd19c6a72ce00002e503514a63c9928;
 - compare main...branch: ahead_by=1, behind_by=0, changed files=1 (AUDIT.md), +161/-0 на момент создания PR;
 - exact-head Actions на момент повторной проверки: «А ПОЧЕМУ? — agent PR gate» queued; «GENESIS integrity contracts» in_progress. Это НЕ PASS и не основание для merge.
+
+
+---
+
+## 10.6.10 Актуализация №2 — сверка текущего main, PR и GitHub-практик (2026-12-24)
+
+### Снимок источника истины
+
+Повторный запрос GitHub REST API после предыдущего census:
+
+- default branch: `main`;
+- актуальный main HEAD на момент запроса: `699b0fc857bcad4ce271ececa50959137bd19c6a72ce00002e503514a63c9928`;
+- открытые PR: **28** (полный ответ `GET /pulls?state=open&per_page=100`);
+- открытые Issues без PR: **10** (полный ответ `GET /issues?state=open&per_page=100`, PR исключены по наличию `pull_request`);
+- `AUDIT.md` на main: 609 строк, blob SHA `13273345fb871f6156b8e3f3757f2c800ca7fb03c739eb9cda7e27748d0ed003`;
+- README на main по-прежнему содержит паспорт genesis-v05: 343 files / 29 folders / 188 commits / 2026-12-16 / 1 release. Это противоречит текущему репозиторию и ссылке на актуальный GENESIS Engine. AUD-NAV-01 остаётся открытым.
+
+**Исправление предыдущего снимка:** §10.6.9 указывал 29 открытых PR после создания #78. Повторный полный REST-listing возвращает 28 открытых PR, включая #78. Для текущего состояния считать верным 28; 29 — исторический результат предыдущего запроса, который больше не подтверждается.
+
+### Статусы audit PR на точных HEAD
+
+| PR | HEAD | Состояние проверок | Вывод |
+|---|---|---|---|
+| #78 | `7a72abafe0687b4f4e6fbfdb9ddc3af08acb6b08694670f664d78f303476898a` | selftest SUCCESS; agent-pr-gate IN_PROGRESS; integrity-contracts IN_PROGRESS | НЕ ГОТОВ к merge |
+| #76 | `fac40752c3f9d51bb2dcbc0e9069766db9f55aa17e14c26761d7ff9a2da66424` | selftest SUCCESS; integrity-contracts SUCCESS; genesis SUCCESS; agent-pr-gate SKIPPED | НЕ считать зелёным; обязательный gate пропущен |
+
+Оба PR изменяют один и тот же `AUDIT.md`. PR #78 — рабочая ветка для дальнейшей консолидации в рамках этой аудиторской волны; PR #76 не сливать автоматически. До merge требуется трёхстороннее сравнение base/main/head и сохранение уникальных записей. Аналогично не сливать вслепую #70/#71/#73/#75.
+
+### Перепроверка процента — только с корректными знаменателями
+
+| Измерение | Результат | Что это НЕ означает |
+|---|---:|---|
+| Минимальный репозиторный checklist | 13/15 = 86.7% по текущей записи §12.1 | Не означает 86.7% инженерной готовности |
+| Углублённая локальная рубрика порядка | 6/15 = 40% по §12.1 | Не является GitHub community-health score |
+| GitHub community profile | 50% — ранее зафиксированный показатель | Не смешивать с checklist 13/15; нужен новый live profile snapshot |
+| Архитектурная оценка ~62.5% | Историческая экспертная оценка прежнего среза | Не подтверждена полным прогоном на текущем HEAD |
+| Полный pytest на main HEAD 699b0fc | В этой сессии NOT RUN | Коммит-сообщение main содержит отчёт 2034 passed, но это не независимый повторный запуск |
+| Полный production acceptance | NOT PROVEN | Unit/integration tests не доказывают принятый фильм |
+
+Не публиковать единый «процент готовности GENESIS», пока нет формальной модели весов, полного перечня критериев, свежих evidence и независимого acceptance конечного результата.
+
+### Исправления точности и дефекты аудиторского процесса
+
+- **AUD-META-01 (P1):** конкурирующие audit PR создают несколько потенциальных точек правды. Установить правило: один активный audit PR на волну; остальные — сравнить, перенести уникальные записи, закрывать только после проверки потерь и с явной причиной superseded.
+- **AUD-CENSUS-02 (P1):** цифры 28/29 PR расходились. Каждый census должен сохранять raw API response или его digest, endpoint, время UTC, фильтр, исключение PR из Issues и точный main SHA.
+- **AUD-PCT-03 (P1):** смешиваются 13/15 checklist, 6/15 local rubric, 50% GitHub community profile и исторические 62.5%. Разнести показатели и запретить сводить их в общий процент без опубликованной формулы.
+- **AUD-CI-04 (P0):** `SKIPPED` для required context не считать PASS. Gate должен существовать на каждом PR и выдавать явный PASS/FAIL/BLOCKED; отсутствие контекста — BLOCKED/FAIL, не зелёный статус.
+- **AUD-README-05 (P1):** паспорт README на main исторический и противоречит текущему проекту. Удалить/переписать блок genesis-v05, заменить на проверяемое описание GENESIS Engine, quickstart, текущие ограничения, ссылку на AUDIT.md. Числа генерировать скриптом с timestamp+commit SHA, а не вручную.
+- **AUD-SEC-06 (P0):** старые выводы о состоянии security toggles нельзя считать live. Повторно запросить settings/alerts/CodeQL records с административно достаточным доступом. Если endpoint недоступен — UNKNOWN, не DISABLED. Для public repositories GitHub рекомендует dependency alerts, secret scanning, push protection и code scanning; это контрольная цель, а не доказательство текущей настройки.
+- **AUD-GH-07 (P1):** community templates должны быть на default branch, чтобы GitHub показывал их пользователям. CONTRIBUTING/SUPPORT/Issue Forms/PR template появились в main через merged PR #72; CODE_OF_CONDUCT остаётся отсутствующим по текущей записи аудита.
+
+### Дополнительные возможности — кандидаты, не обязательные внешние стандарты
+
+| ID | Возможность | Контракт GENESIS | Критерий проверки |
+|---|---|---|---|
+| F-28 | Causal Run Trace | Один trace ID связывает Intent, planning, DAG nodes, worker attempts, provider calls, QA и Witness | По одному trace восстанавливается причинная цепочка; контекст не теряется на границах процессов |
+| F-29 | Evidence Freshness Gate | Evidence валидно только для точного artifact digest, source SHA, config/dependency fingerprint и версии проверяющего | Любое изменение входа/артефакта/проверяющего инвалидирует несовместимое evidence |
+| F-30 | PR Stack & Audit Collision Detector | Автоматическое выявление PR с одинаковыми путями, устаревшей base, зависимостями и конкурирующими отчётами | Перед merge публикуется граф base/head/dependency/path overlap |
+| F-31 | Repository Truth Manifest | Машиночитаемый manifest с main SHA, tree digest, counts, workflows, required checks, issue/PR census и timestamp | CI сверяет manifest с GitHub и помечает устаревшие числа в README/AUDIT |
+| F-32 | Creative Acceptance Evidence | Раздельные критерии драматургии, визуального языка, монтажа, звука, непрерывности и human approval | Приёмка привязана к точному конечному master, не к промежуточному артефакту |
+
+### Практики и границы заимствования
+
+В качестве проверяемых ориентиров использованы актуальные материалы GitHub по repository best practices, community templates, PR governance/security; OpenTelemetry — по корреляции причинной цепочки через процессы. Это не конституция GENESIS и не доказательство внедрения функций.
+
+- GitHub repository best practices: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- GitHub issue/PR templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates
+- GitHub PR governance: https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- GitHub security settings: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository
+- OpenTelemetry context propagation: https://opentelemetry.io/docs/concepts/context-propagation/
+
+Применять только полезные механизмы: структурированный вклад, обязательные проверяемые контексты, секрет-сканирование, минимальные полномочия, причинная трассировка и точная привязка evidence. Не переносить внешнюю архитектуру целиком.
+
+### Следующий порядок исполнения
+
+1. Довести #78 CI до завершения и сохранить exact-head результаты.
+2. Сравнить diff #78 с #76/#75/#73/#71/#70 и убедиться, что ни одна уникальная находка не потеряна.
+3. Оставить один audit PR; конкурирующие закрывать только после проверки и переноса уникальных записей.
+4. Переписать README как страницу GENESIS Engine, сохранив исторический genesis-v05 в явно обозначенном архиве.
+5. Перепроверить live GitHub rulesets/security settings и все required check contexts.
+6. Провести полный тестовый прогон на свежем main SHA с зафиксированным environment.
+7. Перейти от документационных улучшений к P0 дефектам Runtime/Recovery и одному полному production run до конечного master.
+
+**Запрет на ложное завершение:** открытый PR, успешный selftest, существующий модуль или документированный план не считаются исправлением/готовностью без merge, теста на итоговом SHA и evidence результата.
