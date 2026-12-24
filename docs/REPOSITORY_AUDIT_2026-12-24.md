@@ -1843,3 +1843,44 @@ Root `CODEOWNERS` contains `* @rtynbirf`; `.github/CODEOWNERS` contains a wildca
 - Real final-film acceptance: UNKNOWN / NOT ESTABLISHED.
 
 No single overall GENESIS completion percentage is defensible until a weighted, evidence-backed scorecard exists. Catalogue status, implementation coverage, test coverage, acceptance evidence and production output must remain separate measures.
+
+
+---
+
+## 15. Live recheck 4 — corrected required-check semantics and exact PR merge state
+
+**Evidence snapshot:** PR #54 head `27e3fcbce335ffea7d109c31bb15eea05d7a8573e30841cd7d45b907ad7e62b5`; base `main` SHA `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`; active ruleset ID `30273547`.
+
+### 15.1 Exact current facts
+
+- PR #54 is OPEN, Draft, and has two changed files.
+- GitHub PR API reports `mergeable=true` but `mergeable_state=blocked`.
+- Exact-head check runs:
+  - `genesis`: completed / SUCCESS.
+  - `selftest`: completed / SUCCESS.
+  - `agent-pr-gate`: completed / SKIPPED.
+  - `integrity-contracts`: no check run exists at this SHA.
+- Active ruleset `main-stream0-gate` targets `refs/heads/main`, is enforced, has no bypass actors, and requires exactly `agent-pr-gate`, `selftest`, `integrity-contracts`.
+
+### 15.2 Important correction to earlier wording
+
+GitHub's current status-check documentation explicitly states that a **skipped job reports Success and does not block merging even when required**. Therefore `agent-pr-gate = SKIPPED` is not, by itself, the reason the PR is blocked. Do not describe that skipped job as a failed or missing required check.
+
+The concrete mismatch is `integrity-contracts`: it is required by the active ruleset but no check run is emitted for the exact PR head. This aligns with GitHub's observed `mergeable_state=blocked`. The precise cause still needs workflow-level tracing (workflow trigger/path filter, job condition, workflow enablement, or event/permission failure); do not claim a root cause until the run/event evidence is inspected.
+
+**GH-58 — required context `integrity-contracts` is absent on PR #54 exact head (HIGH, confirmed).**
+Required context: present in active ruleset. Actual exact-head check: absent. PR merge state: blocked. Remediation: ensure an always-triggered workflow emits the stable required context on every PR, then move applicability checks inside jobs. When not applicable, emit a deliberate successful result with a recorded `NOT_APPLICABLE` reason. Preserve the active ruleset and all required contexts.
+
+**GH-65 — audit reports must distinguish skipped jobs from absent required contexts (MEDIUM, audit-quality correction).**
+A skipped GitHub Actions job is treated as Success for required-check evaluation. Future reports must classify checks as `SUCCESS`, `FAILURE`, `SKIPPED_SUCCESS`, `PENDING/EXPECTED`, or `ABSENT_REQUIRED_CONTEXT`; these states are not interchangeable. Add a regression test for the audit's status-check parser using real GitHub API fixtures.
+
+### 15.3 Required next diagnostic
+
+Inspect the exact workflow run/event corresponding to this PR head and determine why `integrity-contracts` did not emit. Compare:
+1. workflow-level `on.pull_request.paths` / `paths-ignore`;
+2. job-level `if:` and changed-file predicates;
+3. workflow enabled/disabled state;
+4. run conclusion and skipped jobs;
+5. exact ruleset status-check source and check name.
+
+Only after that trace should a workflow change be proposed. No ruleset relaxation or bypass is acceptable.
