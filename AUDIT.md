@@ -1995,3 +1995,26 @@ This supersedes only the transient HEAD/check-run values in §15.24; all reposit
 - PR #90 закрыт и merged; #86/#87/#88/#92 остаются открытыми. PR #88 patch endpoint вернул пустой набор патчей; это не доказывает, что ветка не содержит уникальных коммитов — нужна отдельная проверка compare/commit history.
 
 **Изменение решения:** все шесть CI-checks на текущем HEAD успешны, поэтому старое утверждение «0 checks PASS» больше не актуально. Блокеры теперь — divergence (12/5), отсутствие независимого review и незавершённая миграция уникального содержимого #86/#87/#88/#92. Не сливать PR только на основании зелёного CI или поля mergeable=true.
+
+
+### 15.29. Синхронизация интеграционной ветки с актуальным main (2026-12-24)
+
+Выполнено безопасное объединение истории main и интеграционной ветки без force-push и без изменения main:
+
+- Merge commit: `34efd2a135b8cb3937b47de051cd880dd5bc9bb8a21f329a38be5869f57f9f67`.
+- First parent: main `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90`.
+- Second parent: предыдущая integration branch `9476b427c40dd98434403bed5f6df55ee10f9eed3e46ebe36752fa3750bd10ef`.
+- Разрешение конфликта выполнено на уровне канонического файла: актуальная база main §§0–14 сохранена, audit history §§15+ перенесена из integration branch.
+- Compare после операции: `ahead`, **14 ahead / 0 behind**, merge-base = актуальный main HEAD. Единственный изменённый файл — `AUDIT.md`; **1257 additions / 0 deletions**.
+- PR #91 остаётся OPEN / NOT MERGED; PR metadata mergeable=true. Это не заменяет required checks и независимый review.
+
+#### Проверки точного merge commit (не переносить PASS на следующий SHA)
+
+На HEAD `34efd2a135b8cb3937b47de051cd880dd5bc9bb8a21f329a38be5869f57f9f67` первый live-запрос вернул 12 check-runs: **7 SUCCESS, 5 IN_PROGRESS, 0 FAILURE**. Успешные: selftest, closeout-contract, integrity-contracts, validate-reconstruction, human-intent-contract, source-drift (и второй integrity-contracts run). В процессе: agent-pr-gate, Analyze (python), Analyze (actions), commons-runtime-contract, genesis-read-only-contract. Все проверки должны быть завершены на окончательном HEAD после последнего изменения файла.
+
+#### Оставшиеся ограничения
+
+- Независимый review отсутствует.
+- #86/#87/#88/#92 остаются открытыми до закрытия миграционной матрицы.
+- §15.28 — исторический snapshot предыдущего HEAD `568104f`; его compare/check state не описывает merge commit.
+- PR #91 не сливать до зелёных required checks на окончательном SHA, независимого review и подтверждения уникальных остатков исходных PR.
