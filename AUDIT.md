@@ -1796,3 +1796,19 @@ PR #90 merged at fe04e418c1b7416f7520f404bf03afff6f6ec8db305e80efaeb24e24afab470
 - Общий GENESIS readiness % не вычислять: знаменатели mission, subsystem, mechanism, principle, test-module и repository health различаются. Публиковать только отдельные метрики с числителем/знаменателем/методом/датой/SHA.
 
 **Completion state: IN_PROGRESS.** Эта запись — интеграционный журнал и очередь проверок; она не утверждает, что перечисленные hygiene fixes или bug fixes уже реализованы.
+
+
+### 15.22. Коррекция статуса PR #91 после обновления интеграционной ветки (2026-12-24)
+
+Повторный compare после commit b0d84b5 выявил, что предыдущая запись о mergeable=true устарела. Текущее состояние API на момент этой проверки:
+
+- PR #91: OPEN, NOT MERGED, mergeable=false.
+- Compare main...agent/reconcile-audit-main-2026-12-24: status=diverged, ahead_by=8, behind_by=5; merge-base=f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859; текущая вершина main в compare: b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90.
+- Точный HEAD интеграционной ветки: b0d84b5bbb66995e29694350cb17e2f3ad09072860b2a6b3fa95ae1c2f9c60f7.
+- На этом HEAD найдено 5 check-runs: 3 QUEUED (integrity-contracts, selftest, agent-pr-gate), 1 IN_PROGRESS (Analyze python), 1 QUEUED (Analyze actions). Ни один из пяти на момент запроса не имел заключения SUCCESS.
+- Commit status API: pending, total_count=0. Это не PASS.
+- AUDIT.md с §15.21 записан и повторно прочитан на ветке; blob SHA 8a60c1951207aed6b71ecfb8b04d6895c15b7b12c162f2f4623bcd97c63f6e82.
+- В main §15.21 отсутствует: интеграция ещё не доставлена в default branch.
+
+**Следующее обязательное действие:** обновить/перебазировать интеграционную ветку поверх актуального main, разрешить возможные конфликты AUDIT.md с сохранением новых записей, затем повторно проверить compare, точный HEAD, все required checks и review. Пока ветка diverged и mergeable=false, merge запрещён. Не использовать force-push и не закрывать источники #86/#87/#88/#92 до сверки после rebase.
+
