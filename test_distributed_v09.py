@@ -15,7 +15,13 @@ from datetime import datetime, timezone
 import unittest
 from pathlib import Path
 
-from distributed_v09 import DistributedStore, DistributedWorker
+from distributed_v09 import (
+    TERMINAL_EXIT_CODES,
+    TERMINAL_EXIT_TIMEOUT,
+    DistributedStore,
+    DistributedWorker,
+    terminal_exit_code,
+)
 from engine_v0_2 import digest
 from operator_space_v06 import GoalSpec
 from planner_v06 import DAGPlanner, ProcessCatalog, ProcessSpec
@@ -553,6 +559,82 @@ class VisualQAAndMediaPipelineTests(unittest.TestCase):
             self.assertEqual(manifest["qa_subjects"]["visual_qa"]["sha256"], video_record["sha256"])
             journal = store.journal()
             self.assertIn("RELEASE_DECISION", {e["event"] for e in journal})
+
+
+class DistributedCLIExitCodeTests(unittest.TestCase):
+    """CD-02 / issue #58: CLI exit code per terminal run state (fail-closed)."""
+
+    def test_terminal_exit_code_mapping_covers_every_terminal_state(self):
+        cases = (
+            ("accepted", {"final": "ACCEPTED", "terminal": True}, 0),
+            ("empty", {"final": "EMPTY", "terminal": True}, 0),
+            ("failed", {"final": "FAILED", "terminal": True}, 1),
+            ("blocked", {"final": "BLOCKED", "terminal": True}, 2),
+            ("stuck", {"final": "STUCK", "terminal": True}, 3),
+            ("timeout-still-running",
+             {"final": "RUNNING", "terminal": False}, TERMINAL_EXIT_TIMEOUT),
+            ("unknown-final-fails-closed",
+             {"final": "SURPRISE", "terminal": True}, 1),
+        )
+        for name, state, expected in cases:
+            with self.subTest(case=name):
+                self.assertEqual(terminal_exit_code(state), expected)
+
+    @staticmethod
+    def _run_cli(store_root, *, timeout: float = 30.0):
+        return subprocess.run(
+            [sys.executable, str(REPO / "distributed_v09.py"),
+             "--store", str(store_root),
+             "--owner", "cliexit",
+             "--module", "distributed_fixtures_v09",
+             "--ttl", "10",
+             "--timeout", str(timeout)],
+            cwd=str(REPO), capture_output=True, text=True,
+            timeout=timeout + 30,
+        )
+
+    def test_cli_exit_zero_on_accepted_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("solo", (), ("x1",), "fixture.a")], ("x1",), "cli-ok",
+            ))
+            proc = self._run_cli(Path(tmp))
+            self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
+            self.assertEqual(json.loads(proc.stdout)["final"], "ACCEPTED")
+
+    def test_cli_exit_blocked_code_on_worker_failure(self):
+        # fixture.fail raises; fail() expires the lease, so the run is
+        # BLOCKED until independent supervision evidence — exit code 2.
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("boom", (), ("x1",), "fixture.fail")],
+                ("x1",), "cli-fail",
+            ))
+            proc = self._run_cli(Path(tmp))
+            self.assertEqual(
+                proc.returncode, TERMINAL_EXIT_CODES["BLOCKED"], proc.stderr[-800:])
+            self.assertEqual(json.loads(proc.stdout)["final"], "BLOCKED")
+
+    def test_cli_exit_zero_on_empty_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = self._run_cli(Path(tmp))
+            self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
+            self.assertEqual(json.loads(proc.stdout)["final"], "EMPTY")
+
+    def test_cli_exit_timeout_code_when_task_cannot_execute(self):
+        # capability absent locally: claim -> abandon loop keeps the run
+        # RUNNING until the CLI timeout — non-zero exit code 5.
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("ghost", (), ("x1",), "absent.capability")],
+                ("x1",), "cli-timeout",
+            ))
+            proc = self._run_cli(Path(tmp), timeout=1.0)
+            self.assertEqual(proc.returncode, TERMINAL_EXIT_TIMEOUT, proc.stderr[-800:])
+            self.assertEqual(json.loads(proc.stdout)["final"], "RUNNING")
 
 
 if __name__ == "__main__":
