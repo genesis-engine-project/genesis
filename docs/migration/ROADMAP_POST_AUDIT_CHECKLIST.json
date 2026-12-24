@@ -3,27 +3,122 @@
   "schema_version": "1.0.0",
   "date": "2026-12-24",
   "target": "genesis-engine-project/genesis",
-  "streams": ["A", "B", "C", "D", "E", "F"],
+  "streams": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+  ],
   "items": [
-    {"id": "A1", "stream": "A", "title": "agent-pr-gate EXECUTED not skipped", "status": "OPEN"},
-    {"id": "A2", "stream": "A", "title": "ruleset+protection snapshot evidence", "status": "OPEN"},
-    {"id": "A3", "stream": "A", "title": "workflow permissions/timeouts/concurrency", "status": "OPEN"},
-    {"id": "A4", "stream": "A", "title": "GH-23 path filters (#53)", "status": "OPEN"},
-    {"id": "B2", "stream": "B", "title": "PR #94 rebase or close", "status": "OPEN"},
-    {"id": "B4", "stream": "B", "title": "DEFECT_REGISTRY.json", "status": "OPEN"},
-    {"id": "C1", "stream": "C", "title": "CD-03 scanner fail-closed exit", "status": "OPEN"},
-    {"id": "D0", "stream": "D", "title": "FAULT_INJECTION_PLAN_v1.md", "status": "OPEN"},
-    {"id": "D1", "stream": "D", "title": "fault-injection drill suite MVP", "status": "OPEN"},
-    {"id": "D3", "stream": "D", "title": "retry stack bottom-up merge after drills", "status": "BLOCKED", "depends_on": ["D1", "D2"]},
-    {"id": "D4", "stream": "D", "title": "production freeze explicit decision", "status": "OPEN"},
-    {"id": "E0", "stream": "E", "title": "root module inventory for F-15", "status": "OPEN"},
-    {"id": "E2", "stream": "E", "title": "editable install CI without new sys.path", "status": "OPEN"},
-    {"id": "F1", "stream": "F", "title": "release default DENY held", "status": "CLOSED"}
+    {
+      "id": "A1",
+      "stream": "A",
+      "title": "agent-pr-gate EXECUTED not skipped",
+      "status": "OPEN"
+    },
+    {
+      "id": "A2",
+      "stream": "A",
+      "title": "ruleset+protection snapshot evidence",
+      "status": "OPEN"
+    },
+    {
+      "id": "A3",
+      "stream": "A",
+      "title": "workflow permissions/timeouts/concurrency",
+      "status": "OPEN"
+    },
+    {
+      "id": "A4",
+      "stream": "A",
+      "title": "GH-23 path filters (#53)",
+      "status": "OPEN"
+    },
+    {
+      "id": "B2",
+      "stream": "B",
+      "title": "PR #94 rebase or close",
+      "status": "OPEN"
+    },
+    {
+      "id": "B4",
+      "stream": "B",
+      "title": "DEFECT_REGISTRY.json",
+      "status": "OPEN"
+    },
+    {
+      "id": "C1",
+      "stream": "C",
+      "title": "CD-03 scanner fail-closed exit",
+      "status": "OPEN"
+    },
+    {
+      "id": "D0",
+      "stream": "D",
+      "title": "FAULT_INJECTION_PLAN_v1.md",
+      "status": "CLOSED",
+      "note": "FAULT_INJECTION_PLAN + MVP tests"
+    },
+    {
+      "id": "D1",
+      "stream": "D",
+      "title": "fault-injection drill suite MVP",
+      "status": "PARTIAL",
+      "note": "FI-01/02/03 MVP on DistributedStore; full stack drills still open"
+    },
+    {
+      "id": "D3",
+      "stream": "D",
+      "title": "retry stack bottom-up merge after drills",
+      "status": "BLOCKED",
+      "depends_on": [
+        "D1",
+        "D2"
+      ]
+    },
+    {
+      "id": "D4",
+      "stream": "D",
+      "title": "production freeze explicit decision",
+      "status": "OPEN"
+    },
+    {
+      "id": "E0",
+      "stream": "E",
+      "title": "root module inventory for F-15",
+      "status": "OPEN"
+    },
+    {
+      "id": "E2",
+      "stream": "E",
+      "title": "editable install CI without new sys.path",
+      "status": "OPEN"
+    },
+    {
+      "id": "F1",
+      "stream": "F",
+      "title": "release default DENY held",
+      "status": "CLOSED"
+    }
   ],
   "non_goals": [
     "bulk_merge_open_prs",
     "lift_production_freeze_without_drills",
     "half_migrate_src_layout",
     "agent_self_authorize_release"
+  ],
+  "anti_priorities": [
+    "AP-01 bulk_merge",
+    "AP-02 lift_freeze_without_drills",
+    "AP-03 merge_top_of_retry_stack_early",
+    "AP-04 weaken_protection",
+    "AP-05 audit_doc_noise_prs",
+    "AP-06 half_src_layout",
+    "AP-07 silent_baseline_rewrite",
+    "AP-08 agent_self_release",
+    "AP-09 skipped_check_as_success",
+    "AP-10 force_push_main"
   ]
 }

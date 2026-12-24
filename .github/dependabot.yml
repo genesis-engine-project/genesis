@@ -17,3 +17,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "actions/setup-python"
         update-types: ["version-update:semver-major"]
+  # F-32 (§18.7 PR #94): python-зависимости requirements.txt (numpy/Pillow/commons-пин)
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
