@@ -325,3 +325,106 @@ Ran 410 tests in 7.918s — OK   (exit 0, рабочее дерево чисто
 **Границы (честно):** семантический разбор покрыл не 283 py-файла, а ключевые 17 модулей корня (плюс ~5 % предшественников); динамических негативных/security-тестов не запускалось; содержимое медиа-ассетов и 485 md-документов не рецензировалось; AAPS-подсистема не аудитилась; попытка воспроизведения required-check блокировки на живом PR не проводилась (диагноз унаследован от LIVE-дельты §9.1 и подтверждён конфигурацией ruleset/workflow).
 
 **Свидетельства:** baseline `6357fead…` · прогон: `Ran 410 tests in 7.918s — OK` (2026-12-24) · API: branch main protected=true; последние прогоны 12 workflow — success; PR: 24 открытых (#55 ready — required-check; #53 draft — GH-23; #54 draft — assessment) · предыдущие аудиты: `origin/audit/repository-deep-audit-2026-12-23` (10 документов, `audit-workspace/reports/`), `origin/audit/repository-assessment-2026-12-24` (`docs/REPOSITORY_AUDIT_2026-12-24.md`, `docs/REPOSITORY_AUDIT_DELTA_2026-12-24_LIVE.md`).
+
+
+---
+
+# LIVE DELTA — единый источник аудита, повторная проверка GitHub API
+
+**Срез:** 2026-12-24 (после создания PR #56).  
+**Канонический документ:** `/AUDIT.md`. Все новые результаты аудита добавлять сюда; предыдущие документы в `docs/` и старых audit-ветках считать историческими доказательствами/рабочими материалами, не параллельными актуальными отчётами. Не удалять их в рамках консолидации.
+
+## A. Статус доставки этого консолидированного отчёта
+
+- PR: [#56 — консолидированный аудит](https://github.com/genesis-engine-project/genesis/pull/56).
+- Ветка: `audit/consolidated-audit-2026-12-24`.
+- Head на момент проверки: `8444c2c91521b8a48a80af592b37dfb08ef026e8b066a1f2e3618b61a02b02b2`.
+- Base: `main` @ `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`.
+- PR открыт, не объединён; GitHub сообщает `mergeable=true`.
+- Изменяются два файла: `AUDIT.md` и `README.md`. README получает краткую ссылку на единый отчёт и исправленный snapshot-паспорт.
+- На точном head SHA API вернул 2 workflow runs; среди них `А ПОЧЕМУ? — agent PR gate` — completed/success. Это **не** доказательство прохождения всех трёх required contexts Ruleset и не основание объявлять PR полностью прошедшим merge gate. Нужна проверка всех contexts на одном head SHA перед merge.
+
+## B. Актуальный PR census — исправление устаревшего числа
+
+Повторный GitHub PR search `state=open` вернул **23 открытых PR**, номера:
+`#56, #55, #54, #53, #52, #51, #50, #49, #48, #47, #46, #45, #44, #43, #42, #41, #40, #39, #38, #37, #36, #35, #32, #30, #28`.
+
+В выдаче выше фактически 25 номеров; GitHub Search response сообщает 23 items и содержит перечисленные номера, поэтому список/total требует повторной пагинационной сверки перед использованием как точного полного реестра. **Не фиксировать 23 как подтверждённое общее число до разрешения расхождения между total и перечисленными номерами.** Предыдущие «22», «23» и «24» из старых срезов не переносить автоматически. Следующий шаг — сверить REST `pulls?state=open&per_page=100` с Search API и сохранить полный список с updated_at.
+
+## C. Прямая проверка GitHub Ruleset — теперь CONFIRMED
+
+Прочитан непосредственно endpoint `GET /repos/genesis-engine-project/genesis/rulesets/30273547`.
+
+- Ruleset: `main-stream0-gate`.
+- Enforcement: `active`.
+- Target: branch; include: `refs/heads/main`.
+- Required status contexts (строгое соответствие): `agent-pr-gate`, `selftest`, `integrity-contracts`.
+- Включены правила `non_fast_forward` и `deletion`.
+- `bypass_actors=[]`; `current_user_can_bypass=never`.
+
+**Что это означает:** прямое доказательство существования активного Ruleset получено. Он требует три status contexts и запрещает non-fast-forward обновления и удаление защищённой ветки. При этом в прочитанном ruleset **не обнаружены** правила обязательного PR, обязательного review/approval, CODEOWNERS review или linear history. Не заявлять, что эти требования включены. Проверить отдельно branch protection и остальные rulesets, если они существуют.
+
+Сопоставление с PR #55 остаётся приоритетом: его цель — гарантировать эмиссию required `integrity-contracts` check на каждом PR, чтобы path-filter не оставлял обязательный context отсутствующим/pending. PR #55 ещё не слит в base данного среза.
+
+## D. Workflow inventory — уточнение
+
+GitHub Contents API вернул **15 workflow-файлов** в `.github/workflows` на `main`. Это подтверждает количество файлов, но не означает, что все 15 были полностью прочитаны и сопоставлены с триггерами, permissions, secrets, timeouts, concurrency и required contexts. Полная матрица всё ещё NOT DONE.
+
+Ранее записанные метрики 33/33 SHA-pinned actions, timeout 3/15, concurrency 5/15 и path filters 11/15 — сохранять как результаты базового локального анализа из основного аудита, а не как результат этой повторной API-проверки. Требуется воспроизводимый скрипт/таблица с workflow path и точным commit SHA.
+
+## E. Исправление противоречий и границы процентов
+
+Числа из основного аудита (ядро 81,1%; production 62,5%; repo hygiene 36,7%; CI 56,7%; сводная 59,2%) **не являются универсальным процентом готовности продукта**:
+- 81,1% — экспертная оценка 17 выбранных ключевых модулей, а не всего 283 Python-файлов.
+- 62,5% — 20/32 production gates PASS при PAUSED/SUSPENDED состоянии; PASS не означает разрешение production release.
+- 36,7% — 5,5/15 community/governance пунктов по шкале PASS=1, PARTIAL=0,5, FAIL=0.
+- 56,7% — агрегат четырёх CI-метрик, а не доля успешно исполняемых workflows.
+- 59,2% — невзвешенное среднее четырёх разных осей с разными знаменателями. Показывать только как обзорный индекс конкретной методики, рядом с четырьмя отдельными оценками и ограничениями. Не называть «готовностью GENESIS» без оговорки.
+
+**Надёжная текущая формулировка:** «по выбранной аудиторской методике — обзорный индекс 59,2%; production release paused; полная архитектурная, security и художественная приёмка не доказана». UNKNOWN не приравнивать к PASS и не подменять нулём.
+
+## F. Приоритетные дефекты и замечания GitHub, уже заведённые в основном отчёте
+
+Продолжать использовать существующие ID B-01…B-30, GH-23, GH-58 и F-01…F-16. Не плодить дублирующие ID. В частности:
+
+1. **P0 — required-check reliability:** проверить PR #55 против contexts `agent-pr-gate`, `selftest`, `integrity-contracts`; убедиться, что каждый required context публикуется для каждого PR.
+2. **P0 — source-of-truth:** текущий единый отчёт — только `AUDIT.md`; README содержит ссылку, а не отдельную конкурирующую оценку.
+3. **P0 — воспроизводимость процентов:** для каждого процента хранить знаменатель, метод подсчёта, commit SHA, команду/артефакт доказательства и timestamp.
+4. **P1 — governance:** Ruleset активен, но обязательные PR/review/linear-history правила в нём не обнаружены. Решение об их добавлении принимать после проверки текущего процесса и допустимых исключений.
+5. **P1 — CODEOWNERS:** разделить ownership по подсистемам только на реально назначенных maintainers; затем включить требование code-owner review в Ruleset/branch protection, если это желаемый процесс.
+6. **P1 — community health:** добавить CONTRIBUTING, CODE_OF_CONDUCT, issue forms (bug/feature), PR template, support/security guidance; согласовать с фактическим процессом.
+7. **P1 — supply chain:** dependency pinning/lock policy, Dependency Review, Dependabot, CodeQL, secret scanning и push protection; статус каждой функции подтверждать настройками GitHub и run evidence, а не наличием YAML.
+8. **P1 — artifacts:** проверить необходимость Git LFS/external object storage для тяжёлых media; не удалять committed assets до проверки ссылок, воспроизводимости и provenance.
+9. **P2 — releases:** согласовать SemVer, changelog, tags/releases, SBOM и build provenance; выпускать только после acceptance contract.
+10. **P2 — repo layout:** сначала import/reference/workflow/consumer census, затем compatibility shims и поэтапные перемещения. Никаких массовых переименований до карты зависимостей.
+
+## G. Реестр измеримого прогресса для следующих сессий
+
+| ID | Работа | Текущий статус |
+|---|---|---|
+| A-01 | Зафиксировать единый источник `AUDIT.md` и ссылку из README | DONE IN PR #56; merge pending |
+| A-02 | Прочитать активный Ruleset main-stream0-gate | DONE; 3 required contexts подтверждены |
+| A-03 | Получить точный список всех открытых PR через REST + Search и устранить count mismatch | IN PROGRESS |
+| A-04 | Полная матрица 15 workflows: triggers/filters/permissions/secrets/timeouts/concurrency | NOT DONE |
+| A-05 | Проверить три required contexts на head каждого PR | NOT DONE |
+| A-06 | Проверить branch protection и все rulesets | PARTIAL |
+| A-07 | Полный source/import/dynamic-import/entrypoint census | NOT DONE |
+| A-08 | Проверить все 30 заявленных дефектов на точном baseline и текущем diff | PARTIAL |
+| A-09 | Полная security posture: alerts, secret scanning, push protection, CodeQL, dependency review | NOT DONE |
+| A-10 | SBOM + provenance workflow | NOT DONE |
+| A-11 | Runtime/Recovery/Fencing/Witness fault-injection и независимая приёмка | NOT DONE |
+| A-12 | Narrative/Dramaturgy/Directing/Media Quality acceptance benchmark | NOT DONE |
+| A-13 | Проверить все открытые PR на overlap/dependency/mergeability/checks | NOT DONE |
+| A-14 | Репозиторная миграция после consumer/import map | BLOCKED BY A-07 |
+
+## H. Правило обновления этого документа
+
+Каждая новая сессия:
+1. Сначала читает `AUDIT.md` на актуальном `main` и проверяет открытые audit PR.
+2. Добавляет датированный LIVE DELTA в этот файл, а не создаёт новый отчёт.
+3. Для каждого finding записывает ID, severity, точный файл/строку или GitHub setting, evidence SHA, reproduction/verification status и remediation.
+4. Разделяет CONFIRMED / LIKELY / UNKNOWN / FIXED / NOT MERGED.
+5. Не переписывает исторические выводы без пояснения и ссылки на новое доказательство.
+6. Не меняет `main`, Rulesets, PR или production assets без отдельного согласованного изменения и read-back проверки.
+
+**Никаких массовых удалений, перемещений, переписываний и автоматических merge.**
