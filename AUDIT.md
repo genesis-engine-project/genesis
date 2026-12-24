@@ -866,3 +866,21 @@ README называет AUDIT.md единственным источником �
 Каждый новый дефект обязан иметь: точный путь, символ/строки, SHA проверенного commit, воспроизводимый сценарий или тест, ожидаемое/фактическое поведение и статус CONFIRMED / UNVERIFIED / FIXED / REGRESSION. Наличие Issue не доказывает наличие дефекта на main. Наличие файла не доказывает работающий механизм. Успешный CI не доказывает production acceptance.
 
 Мировые практики (GitHub repository health, least privilege, immutable evidence, continuous integration, reproducible builds, independent verification) используются только как проверенные ориентиры. Архитектурные решения GENESIS принимаются по собственным критериям: причинность, целостность, обратимость, проверяемость и выпуск готового результата.
+
+
+### 15.9. Проверка выводов по первичным GitHub Docs
+
+Внешняя документация использована как сверяемый ориентир, не как нормативная конституция GENESIS:
+
+- GitHub выбирает CODEOWNERS по приоритету расположения: `.github/CODEOWNERS`, затем корень, затем `docs/CODEOWNERS`; если несколько файлов существуют, используется первый найденный. Значит в текущем дереве эффективен `.github/CODEOWNERS`, а корневой файл — не действующий параллельный набор правил. Рекомендация — оставить один источник, но не утверждать, что GitHub смешивает или применяет оба файла. Источник: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- GitHub Actions разрешает задавать GITHUB_TOKEN permissions на уровне workflow и job; неуказанные права при явном permissions становятся none. Документация рекомендует минимально необходимые права. Поэтому `contents: write` в workflow audit — конкретный scope для проверки/сужения, но само по себе не доказывает эксплуатируемую уязвимость. Источники: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax и https://docs.github.com/en/actions/reference/security/secure-use
+
+Уточнение GH-NEW-01: проблема не в том, что два CODEOWNERS одновременно применяются, а в избыточном неэффективном дубликате и риске редактирования не того файла. Канонический `.github/CODEOWNERS` уже содержит владельца для `/.github/`, что соответствует рекомендации GitHub защищать сам файл CODEOWNERS. Проверить включение «Require review from Code Owners» в branch protection отдельно; наличие файла не доказывает, что требование включено.
+
+### 15.10. PR #94 — состояние нового консолидирующего изменения
+
+- PR #94: `docs(audit): consolidated live re-audit, GitHub hygiene and new findings`.
+- Head SHA: `d1f8ffa0b997f43d44e5a494dcbe2afee2130c01e536ecee74b7d872ac76bb13`; base SHA: `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90`.
+- Compare: 1 ahead / 0 behind; изменён только `AUDIT.md` (+128 строк на момент создания PR).
+- Check-runs при последнем чтении: integrity-contracts QUEUED, selftest QUEUED, Analyze (python) QUEUED, Analyze (actions) QUEUED. Это не PASS; PR остаётся Draft.
+- Ветка создана от актуального main, поэтому в отличие от PR #91 не имеет известной behind/diverged проблемы на момент открытия.
