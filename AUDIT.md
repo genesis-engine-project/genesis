@@ -1614,3 +1614,9 @@ PR #92 заявляет о прогоне на f21767a: 2042 passed / 1 failed /
 - Dependabot and CodeQL quickstart: https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository
 
 **Correction:** GitHub recommendations/community-profile items are not all hard merge requirements. The repository should meet applicable GitHub mechanics and choose project-specific governance; a checklist score must not be presented as product quality.
+
+### 15.19. Check-runs точного HEAD интеграционного PR #91 (2026-12-24)
+
+После записи §15.18 повторно получен head branch SHA: e9c937fc5761e029794b2fa76fcb873b16155433e3de2e99092493f5ea1bd78a. Compare main...head: ahead=3, behind=0, изменён только AUDIT.md (+847/−0); mergeable=true. В выборке workflow runs для события pull_request на этом полном SHA видны два запуска: GENESIS integrity contracts — queued; «А ПОЧЕМУ? — agent PR gate» — queued. Запуск selftest в ответе API не присутствовал. Поэтому на момент проверки CI не завершён, а все три required contexts не подтверждены. Не нажимать merge и не включать auto-merge до завершения трёх обязательных проверок и review.
+
+Ветка agent/reconcile-audit-main-2026-12-24 не защищена (branch API protected=false); это ожидаемо для feature branch и не является выводом о защите main. Защита main подтверждается активным ruleset из §15.18.
