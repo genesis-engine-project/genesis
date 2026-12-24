@@ -1065,3 +1065,110 @@ passed, запись 2.1 §10). Планы коллег цифрами сост�
 Combined commit status вернул пустой список status entries на момент запроса; это не доказывает отсутствие checks, поскольку Actions workflow runs возвращают два выполняющихся workflow. Ни один из этих статусов не объявляется PASS. PR #88 остаётся open; mergeability=true — только оценка возможности слияния GitHub, не приёмка качества.
 
 **Действие:** дождаться завершения обоих runs, получить check-runs точного HEAD, отдельно подтвердить обязательный `selftest` и сопоставить все три required contexts с ruleset `main`. Если `selftest` не запускается для docs-only PR, выяснить, как required check эмитится и почему отсутствие run не создаёт обход. Не менять ruleset и не снимать требование ради зелёного статуса.
+
+
+### 15.14. Повторный live-аудит репозитория и исправление статуса CI (2026-12-24)
+
+#### 15.14.1. Граница проверки
+
+Проверены GitHub API и содержимое файлов на main, а также интеграционная ветка PR #88.
+
+- main AUDIT.md blob SHA: 690ff53330ddd9be58f089e30048771304cd2c3dd4149da0e68cee729a35062d.
+- Интеграционная ветка: agent/integrate-colleague-principles-2026-12-24; blob SHA до этой записи: 7cb5ead87a68fc16be98a8bc59e70c13df329786232ea11c69e590bcb80ff565.
+- Compare: ahead_by=3, behind_by=0; до этой записи изменён только AUDIT.md (+327/-0).
+- Живой GitHub census: 32 открытых PR и 6 открытых Issues. Запросы: repo:genesis-engine-project/genesis is:open, отдельно для PR и Issues. Срез изменяемый.
+- PR #88 открыт, не слит. Его содержимое не является состоянием main.
+
+#### 15.14.2. CI: обновление прежнего промежуточного статуса
+
+Для commit 3d5fcb229840f952f169fee6a64a55246c376a4d305548d0c75dee7043d6556d повторно получены workflow runs с event=pull_request:
+
+| Workflow | Run ID | Результат | Вердикт |
+|---|---:|---|---|
+| А ПОЧЕМУ? — agent PR gate | 51571538696 | completed / success | PASS на этом SHA |
+| GENESIS integrity contracts | 51571538838 | completed / success | PASS на этом SHA |
+| selftest | отсутствует среди полученных runs | NOT OBSERVED | UNKNOWN |
+
+**Коррекция §15.13:** IN_PROGRESS было верно только на момент первоначального запроса и теперь устарело. Два запуска завершились успешно. Это не доказывает прохождение всех required contexts: selftest не наблюдался; надо запросить check-runs/required contexts PR и ruleset, не выводить PASS из отсутствия workflow run. Успех двух workflows не является production acceptance.
+
+#### 15.14.3. Фактический GitHub/repository hygiene
+
+Повторно прочитаны README, CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT, bug_report.yml, PR template и оба CODEOWNERS на main.
+
+| Контроль | Фактическое наблюдение | Статус / действие |
+|---|---|---|
+| CONTRIBUTING.md | существует; описывает запуск и мембрану проекта | PRESENT; проверить ссылки/команды на чистом окружении |
+| CODE_OF_CONDUCT.md | существует, заявляет Contributor Covenant 2.1 (русская адаптация) | PRESENT; проверить контакт и процедуру enforcement |
+| SUPPORT.md | существует, направляет вопросы/баги/security | PRESENT; проверить ссылки и каналы |
+| Issue template | .github/ISSUE_TEMPLATE/bug_report.yml существует | PRESENT; проверить YAML и обязательные поля |
+| Pull request template | .github/pull_request_template.md вернул 404 | GAP; добавить единый PR-шаблон с What/Why, риск/область, точный SHA, CI run links, тесты, evidence, rollback и security checklist |
+| CODEOWNERS | одновременно существуют /CODEOWNERS и /.github/CODEOWNERS | DEFECT: GitHub использует .github/CODEOWNERS как приоритетный файл; оставить один канонический после сверки coverage |
+| README assets | верхний блок README ссылается на jsDelivr CDN репозитория rtynbirf/genesis-v05@main | RISK: зависимость от старого repo/ветки и CDN; перейти на относительные локальные пути, если assets есть в текущем дереве |
+| README passport | README показывает 1205 файлов, 137 папок, 2176 коммитов, дату 2026-12-24, 1 релиз | CLAIM IN README; автоматизировать пересчёт и сверять с Git/API перед релизом |
+| Packaging | pyproject.toml прямо сообщает, что wheel metadata-only; src-layout/entry points отложены как F-15 | KNOWN GAP; либо документировать «не устанавливаемый пакет», либо завершить миграцию с install/import/entry-point tests |
+| Legacy identity | CONTRIBUTING и CODEOWNERS содержат исторические имена/пути genesis-v05 | P2: различать историческую lineage и актуальное имя; не делать массовую замену без ссылочной карты |
+
+**Уточнение процента:** Community health checklist, presence checklist и deeper repository-quality rubric — разные измерения. По текущей выборке подтверждены 4/5 community artifacts (CONTRIBUTING, COC, SUPPORT, bug template); PR template отсутствует. Это 80% только для этой выборки, не общий GitHub score. Дублирование CODEOWNERS — отдельный дефект.
+
+#### 15.14.4. Текущий открытый дефектный реестр
+
+Открытых Issues на момент среза: 6.
+
+| Issue | Приоритет | Суть | Следующий проверяемый результат |
+|---|---|---|---|
+| #61 | P1 | CI hardening: timeout 3/15, concurrency 5/15; genesis-v05-watch triggers; source-account-audit privileges | Исправить и измерить 15/15; проверить push/PR/merge_group |
+| #63 | P1 | distributed_v09: max_attempts не enforced; FAILED недостижим | Тесты границ попыток и достижимости состояний |
+| #64 | P1 | README≠код lease takeover; NaN в hash domain; fsync gaps | Contract/property tests + crash tests; docs после реализации |
+| #65 | P2 | CD-09…CD-18, 10 LOW defects | Каждому дефекту — воспроизведение, severity rationale, owner, acceptance test |
+| #66 | P1 | source_dependency_graph_v01.main() fail-open exit code (R-07/CD-03) | CLI regression test: ошибка анализа → ненулевой exit code |
+| #77 | governance | все аудиторские работы консолидировать в едином AUDIT.md | Очередь evidence, один writer, перенос без потери истории |
+
+Не объявлять #63/#64/#66 исправленными по одному факту существования PR или документации. Закрытие Issue — только после merge и доказательства на конкретном SHA.
+
+#### 15.14.5. Новые баги/риски аудиторского процесса
+
+| ID | Приоритет | Наблюдение | Рекомендуемое исправление |
+|---|---|---|---|
+| AUD-NEW-06 | P1 | В §15.13 остался промежуточный IN_PROGRESS после завершения runs | Append-only correction с timestamp/SHA, не переписывать историю |
+| AUD-NEW-07 | P1 | selftest отсутствует в workflow-run result, но его обязательность не подтверждена check-runs/ruleset в этом срезе | Получить точный список required contexts и check-runs для PR HEAD; UNKNOWN сохранять до проверки |
+| AUD-NEW-08 | P1 | PR template отсутствует, CODEOWNERS задублирован | Закрыть конкретные gaps; не использовать общий «15/15» вместо файловой проверки |
+| AUD-NEW-09 | P1 | README CDN-ссылки ведут на старый repo lineage | Перевести на относительные/версионированные assets и проверить links |
+| AUD-NEW-10 | P2 | README passport — изменяемый снимок, способный расходиться с git/API | Добавить read-only generator/validator и CI drift check |
+| AUD-NEW-11 | P2 | Metadata-only wheel: пользователь может ожидать installable package | Явно объявить статус либо выполнить src-layout migration и install tests |
+
+#### 15.14.6. Новые функции с измеримой пользой
+
+1. **Repository Passport Validator** — проверяет README/CITATION/pyproject/CHANGELOG consistency, локальные ссылки, asset paths и числа, доступные из git. API-derived числа маркируются отдельно.
+2. **Required-Checks Contract Test** — проверяет, что каждый required context имеет producer job для pull_request и merge_group (если включена merge queue), не пропускается path/branch filter и корректно работает при docs-only изменении.
+3. **CODEOWNERS Coverage Test** — обнаруживает дублирующие файлы, невалидных владельцев и критические пути без владельца.
+4. **Repository Entry-Point Test** — чистая установка wheel в isolated environment и smoke test импортов/CLI; до миграции ожидаемый статус — NOT_PACKAGED, а не ложный PASS.
+5. **Evidence Freshness Registry** — каждая метрика хранит measured_at, base_sha, scope, numerator, denominator, method, evidence_uri, status; изменение main переводит зависимые claims в STALE по затронутой области.
+
+#### 15.14.7. Процентная картина — только с честными знаменателями
+
+| Область | Последнее доказуемое значение | Что означает |
+|---|---:|---|
+| PR census | 32 открытых PR | Объём очереди на timestamp запроса; не готовность |
+| Issue census | 6 открытых Issues | Открытый дефектный/governance backlog; не все дефекты проекта |
+| Community artifacts sample | 4/5 = 80% | Только перечисленные 5 файлов/артефактов; PR template отсутствует |
+| CI timeout coverage | 3/15 = 20% (замер issue #61) | Исторический замер workflow-матрицы; повторно не пересчитан |
+| CI concurrency coverage | 5/15 = 33.3% (замер issue #61) | Исторический замер workflow-матрицы; повторно не пересчитан |
+| Third-party Actions SHA pinning | 33/33 = 100% (замер issue #61) | Исторический замер; не доказывает безопасность permissions |
+| PR #88 workflows observed | 2/2 completed success | Только два обнаруженных workflow runs на конкретном SHA; selftest UNKNOWN |
+| Production film acceptance | NOT PROVEN | В этой проверке нет свежего конечного master + независимой приёмки |
+
+**Общий процент готовности GENESIS не вычисляется** из этих значений: знаменатели, области и уровни доказательности несовместимы. Готовность считать по обязательным capabilities/acceptance criteria, а не по числу файлов, тестов или закрытых PR.
+
+#### 15.14.8. Проверенные первичные источники
+
+- GitHub Status checks: https://docs.github.com/en/pull-requests/reference/status-checks — skipped job может считаться Success; required context проверяется по фактическому check-run.
+- GitHub Troubleshooting required status checks: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks — различает workflow-level path skip (pending) и job-level conditional skip (success); учитывает точный HEAD SHA и допустимые события.
+- GitHub workflow triggers: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow — фильтры веток/путей могут оставить required check pending.
+- SLSA v1.2 build requirements: https://slsa.dev/spec/v1.2/build-requirements — provenance связывает выход с digest; уровни усиливают authenticity/accuracy.
+- SLSA v1.2 provenance: https://slsa.dev/spec/v1.2/build-provenance — фиксировать build definition, external parameters и resolved dependencies.
+- SLSA v1.2 verifying artifacts: https://slsa.dev/spec/v1.2/verifying-artifacts — provenance имеет ценность только при проверке против явных expectations.
+- NIST SSDF SP 800-218: https://csrc.nist.gov/pubs/sp/800/218/final — безопасные практики интегрируются в жизненный цикл, а не добавляются одной финальной проверкой.
+
+Эти источники — сравнительные ориентиры. Решения GENESIS принимаются по доказанной полезности и внутренним принципам системы.
+
+**Выход §15.14:** аудит актуализирован; два прежних IN_PROGRESS теперь подтверждены как SUCCESS на указанном SHA; selftest остаётся UNKNOWN; зафиксированы 6 открытых Issues, 32 открытых PR, отсутствие PR template, дублирование CODEOWNERS, legacy CDN и packaging gap. Ни один производственный гейт не объявлен закрытым.
