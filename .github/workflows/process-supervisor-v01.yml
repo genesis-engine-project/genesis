@@ -1,0 +1,36 @@
+name: GENESIS durable process supervisor v0.1
+on:
+  pull_request:
+    paths:
+      - "process_supervisor_v01.py"
+      - "test_process_supervisor_v01.py"
+      - ".github/workflows/process-supervisor-v01.yml"
+  push:
+    branches:
+      - "agent/os-process-supervisor-v01"
+    paths:
+      - "process_supervisor_v01.py"
+      - "test_process_supervisor_v01.py"
+      - ".github/workflows/process-supervisor-v01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: process-supervisor-v01-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  process-supervisor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python3 -m py_compile process_supervisor_v01.py test_process_supervisor_v01.py
+      - name: Process lifecycle, timeout, descendant kill and interrupted-run tests
+        run: python3 -m unittest -v test_process_supervisor_v01

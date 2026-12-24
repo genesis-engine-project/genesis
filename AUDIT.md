@@ -2264,3 +2264,10 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Local unittest subset: core + lease + retry + supervisor + DAG bridge OK
 - Mission status unchanged: **НЕ ЗАВЕРШЁН**
 
+### §APPEND 2026-12-24 session-3 — multihost fence + supervisor + membrane bridge
+
+- `multihost_fencing_v01.py` + tests + workflow
+- upgraded `process_supervisor_v01` + kill-restore tests
+- `multihost_recovery_gate_v01` fail-closed recovery under fence epoch
+- `witness_lease_bridge_v01` issues Verification Lease only from PASS/CONFIRMED witness
+- Local suite subset 59+ core tests OK; mission **НЕ ЗАВЕРШЁН**

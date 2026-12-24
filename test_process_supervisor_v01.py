@@ -1,125 +1,228 @@
 #!/usr/bin/env python3
-import hashlib
+# -*- coding: utf-8 -*-
 import json
 import os
-import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 
-from process_supervisor_v01 import launch, recover, wait_for_exit
+from process_supervisor_v01 import inspect_execution, read_journal, register_supervised_worker, run_process
+from runtime_v06 import NonRetryableWorkerError, WorkerRegistry
 
 
-class OSProcessSupervisorTests(unittest.TestCase):
+@unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+class ProcessSupervisorTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
-        self.record = self.root / "run.json"
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
 
-    def tearDown(self):
-        self.temp.cleanup()
+    def run_py(self, code, **kwargs):
+        return run_process(execution_id="test-run", argv=[sys.executable, "-c", code],
+            cwd=self.root, journal_path=self.root / "run.jsonl", timeout_seconds=2, **kwargs)
 
-    def test_real_child_process_is_launched_and_terminal_receipt_is_durable(self):
-        result = launch([sys.executable, "-c", "print('GENESIS_CHILD_OK')"],
-                        record_path=self.record, execution_id="run-success", cwd=self.root)
-        self.assertEqual(result["status"], "RUNNING")
-        receipt = wait_for_exit(record_path=self.record, timeout=5)
-        self.assertEqual(receipt["status"], "SUCCEEDED")
-        persisted = json.loads(self.record.read_text(encoding="utf-8"))
-        self.assertEqual(persisted["terminal_receipt"]["receipt_sha256"], receipt["receipt_sha256"])
-        self.assertEqual(recover(record_path=self.record)["decision"], "NO_RETRY")
+    def test_success_records_fsynced_hash_chained_lifecycle(self):
+        result = self.run_py("print('genesis')")
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["stdout"].strip(), "genesis")
+        records = read_journal(self.root / "run.jsonl")
+        self.assertEqual([x["event"] for x in records], ["STARTED", "FINISHED"])
+        self.assertEqual(inspect_execution(self.root / "run.jsonl")["outcome"], "EXECUTED")
 
-    def test_nonzero_child_exit_is_failed_not_success(self):
-        launch([sys.executable, "-c", "raise SystemExit(7)"],
-               record_path=self.record, execution_id="run-failed", cwd=self.root)
-        receipt = wait_for_exit(record_path=self.record, timeout=5)
-        self.assertEqual(receipt["status"], "FAILED")
-        self.assertEqual(receipt["exit_code"], 7)
-
-    def test_live_child_is_classified_running_and_never_relaunched(self):
-        launch([sys.executable, "-c", "import time; time.sleep(2)"],
-               record_path=self.record, execution_id="run-live", cwd=self.root)
-        result = recover(record_path=self.record)
-        self.assertEqual(result["status"], "RUNNING")
-        self.assertEqual(result["decision"], "WAIT")
-
-    def test_supervisor_restart_without_terminal_receipt_is_unknown_not_retry(self):
-        # Simulate a durable invocation left behind by a crashed supervisor.
-        # A dead/unverifiable PID cannot establish whether side effects occurred.
-        record = {
-            "schema": "genesis.os-process-supervisor", "version": "0.1.0",
-            "execution_id": "run-uncertain", "argv": [sys.executable, "-c", "pass"],
-            "cwd": str(self.root), "pid": 2**30, "process_start_token": "unknown",
-            "started_at_unix": 1.0, "status": "RUNNING", "terminal_receipt": None,
-        }
-        invocation = {k: v for k, v in record.items() if k != "terminal_receipt"}
-        canonical = json.dumps(invocation, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-        record["record_sha256"] = hashlib.sha256(canonical).hexdigest()
-        self.record.write_text(json.dumps(record), encoding="utf-8")
-        result = recover(record_path=self.record)
-        self.assertEqual(result["status"], "UNKNOWN")
-        self.assertEqual(result["decision"], "NO_RETRY")
-
-    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux /proc process identity")
-    def test_killed_child_after_supervisor_exit_is_unknown_not_retry(self):
-        record_arg = str(self.record)
-        code = (
-            "import os, sys, time; "
-            "from process_supervisor_v01 import launch; "
-            "r=launch([sys.executable, '-c', 'import time; time.sleep(30)'], "
-            "record_path=sys.argv[1], execution_id='run-killed-child', cwd=sys.argv[2]); "
-            "print(r['pid'], flush=True); os._exit(0)"
-        )
-        supervisor = subprocess.run(
-            [sys.executable, "-c", code, record_arg, str(self.root)],
-            check=True, capture_output=True, text=True, timeout=5,
-        )
-        child_pid = int(supervisor.stdout.strip())
-        os.kill(child_pid, signal.SIGKILL)
-        # Reap the killed child when this test process is its parent (the
-        # detached supervisor may be adopted/reaped asynchronously otherwise).
-        deadline = __import__("time").monotonic() + 3
-        while __import__("time").monotonic() < deadline:
-            if not Path(f"/proc/{child_pid}").exists():
-                break
-            stat = Path(f"/proc/{child_pid}/stat")
-            if stat.exists() and stat.read_text().split(") ", 1)[-1].split()[0] in {"Z", "X"}:
-                break
-            __import__("time").sleep(0.02)
-        result = recover(record_path=self.record)
-        self.assertEqual(result["status"], "UNKNOWN")
-        self.assertEqual(result["decision"], "NO_RETRY")
-
-    def test_tampered_invocation_record_is_held(self):
-        launch([sys.executable, "-c", "import time; time.sleep(1)"],
-               record_path=self.record, execution_id="run-invocation-tamper", cwd=self.root)
-        record = json.loads(self.record.read_text(encoding="utf-8"))
-        record["argv"] = [sys.executable, "-c", "pass"]
-        self.record.write_text(json.dumps(record), encoding="utf-8")
-        result = recover(record_path=self.record)
+    def test_nonzero_exit_is_failure_not_retry(self):
+        result = self.run_py("raise SystemExit(7)")
         self.assertEqual(result["status"], "FAIL")
-        self.assertEqual(result["decision"], "HOLD")
-        # Child is intentionally allowed to finish; recovery never kills it.
+        self.assertEqual(result["returncode"], 7)
+        self.assertEqual(inspect_execution(self.root / "run.jsonl")["outcome"], "EXECUTED")
 
-    def test_tampered_terminal_receipt_is_held(self):
-        launch([sys.executable, "-c", "pass"],
-               record_path=self.record, execution_id="run-tamper", cwd=self.root)
-        wait_for_exit(record_path=self.record, timeout=5)
-        record = json.loads(self.record.read_text(encoding="utf-8"))
-        record["terminal_receipt"]["exit_code"] = 99
-        self.record.write_text(json.dumps(record), encoding="utf-8")
-        result = recover(record_path=self.record)
+    def test_timeout_terminates_process_group_and_records_execution(self):
+        result = run_process(execution_id="timeout", argv=[sys.executable, "-c", "import time; time.sleep(10)"],
+            cwd=self.root, journal_path=self.root / "timeout.jsonl",
+            timeout_seconds=0.1, terminate_grace_seconds=0.1)
         self.assertEqual(result["status"], "FAIL")
-        self.assertEqual(result["decision"], "HOLD")
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(inspect_execution(self.root / "timeout.jsonl")["outcome"], "EXECUTED")
 
-    def test_refuses_to_overwrite_an_existing_execution_record(self):
-        self.record.write_text("{}", encoding="utf-8")
+    def test_timeout_kills_descendants_that_ignore_sigterm(self):
+        child = "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"
+        parent = ("import subprocess,sys,time; "
+                  "subprocess.Popen([sys.executable,'-c'," + repr(child) + "]); "
+                  "time.sleep(30)")
+        result = run_process(execution_id="tree-timeout", argv=[sys.executable, "-c", parent],
+            cwd=self.root, journal_path=self.root / "tree.jsonl",
+            timeout_seconds=0.2, terminate_grace_seconds=0.2)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(inspect_execution(self.root / "tree.jsonl")["outcome"], "EXECUTED")
+
+    def test_output_is_bounded_in_receipt_but_digest_covers_full_stream(self):
+        result = self.run_py("print('x' * 1000)", output_limit_bytes=20)
+        self.assertTrue(result["output_truncated"])
+        self.assertEqual(len(result["stdout"]), 20)
+        self.assertEqual(len(result["stdout_sha256"]), 64)
+
+    def test_interrupted_started_record_is_unknown_never_not_executed(self):
+        journal = self.root / "crash.jsonl"
+        # Reserve the journal as run_process does before appending STARTED.
+        journal.touch(mode=0o600)
+        # A STARTED record with no FINISHED record models parent death after spawn.
+        from process_supervisor_v01 import _append_event
+        _append_event(journal, "STARTED", {"execution_id": "crash", "pid": 99999999,
+            "proc_start_ticks": "1", "command_sha256": "a" * 64})
+        observed = inspect_execution(journal)
+        self.assertEqual(observed["status"], "UNKNOWN")
+        self.assertEqual(observed["outcome"], "UNKNOWN")
+
+    def test_real_parent_sigkill_leaves_worker_outcome_unknown(self):
+        journal = self.root / "parent-kill.jsonl"
+        helper = (
+            "import sys; sys.path.insert(0, " + repr(str(Path(__file__).resolve().parent)) + "); "
+            "from process_supervisor_v01 import run_process; "
+            "from pathlib import Path; "
+            "run_process(execution_id='orphan-check', "
+            "argv=[__import__('sys').executable, '-c', 'import time; time.sleep(30)'], "
+            "cwd=Path(" + repr(str(self.root)) + "), "
+            "journal_path=Path(" + repr(str(journal)) + "), timeout_seconds=60)"
+        )
+        parent = subprocess.Popen([sys.executable, "-c", helper],
+            cwd=self.root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 8
+            while time.monotonic() < deadline:
+                if journal.exists() and journal.read_text().count('"event":"STARTED"'):
+                    break
+                if parent.poll() is not None:
+                    self.fail("supervisor parent exited before durable STARTED")
+                time.sleep(0.02)
+            else:
+                self.fail("supervisor did not durably record STARTED")
+            parent.kill()
+            parent.wait(timeout=3)
+            observed = inspect_execution(journal)
+            self.assertEqual(observed["status"], "PARTIAL")
+            self.assertEqual(observed["outcome"], "UNKNOWN")
+            self.assertEqual(observed["reason"], "process_still_running")
+        finally:
+            if parent.poll() is None:
+                parent.kill()
+                parent.wait(timeout=3)
+            records = read_journal(journal) if journal.exists() else []
+            if records and isinstance(records[0]["payload"].get("pid"), int):
+                try:
+                    os.killpg(records[0]["payload"]["pid"], 9)
+                except ProcessLookupError:
+                    pass
+
+    def test_tampered_journal_is_rejected(self):
+        journal = self.root / "tamper.jsonl"
+        self.run_py("print('ok')")
+        data = (self.root / "run.jsonl").read_text()
+        (self.root / "tamper.jsonl").write_text(data.replace('"returncode":0', '"returncode":9'))
         with self.assertRaises(ValueError):
-            launch([sys.executable, "-c", "pass"], record_path=self.record,
-                   execution_id="run-duplicate", cwd=self.root)
+            read_journal(journal) if journal.exists() else read_journal(self.root / "tamper.jsonl")
 
+    def test_runtime_registry_invokes_supervised_process_worker(self):
+        registry = WorkerRegistry()
+        register_supervised_worker(registry, "test.json-worker",
+            command_builder=lambda inputs: [sys.executable, "-c",
+                "import json; print(json.dumps({'answer': " + str(int(inputs['value'])) + "}))"],
+            cwd_builder=lambda inputs: self.root,
+            journal_dir=self.root / "runtime-journal",
+            output_name="result", timeout_seconds=2)
+        worker = registry.get("test.json-worker")
+        self.assertIsNotNone(worker)
+        self.assertEqual(worker({"execution_id": "runtime-1", "value": 42}),
+            {"result": {"answer": 42}})
+        self.assertIn("test.json-worker", registry.capabilities)
+        self.assertIn("sha256:", registry.version("test.json-worker"))
+
+    def test_runtime_registry_supervised_failure_is_nonretryable(self):
+        registry = WorkerRegistry()
+        register_supervised_worker(registry, "test.failing-worker",
+            command_builder=lambda inputs: [sys.executable, "-c", "raise SystemExit(4)"],
+            cwd_builder=lambda inputs: self.root,
+            journal_dir=self.root / "failure-journal",
+            output_name="result", timeout_seconds=2)
+        with self.assertRaises(NonRetryableWorkerError):
+            registry.get("test.failing-worker")({"execution_id": "failure-1"})
+
+    def test_runtime_registry_refuses_duplicate_capability(self):
+        registry = WorkerRegistry()
+        register_supervised_worker(registry, "test.duplicate",
+            command_builder=lambda inputs: [sys.executable, "-c", "print('{}')"],
+            cwd_builder=lambda inputs: self.root,
+            journal_dir=self.root / "duplicate-journal", output_name="result")
+        with self.assertRaises(ValueError):
+            register_supervised_worker(registry, "test.duplicate",
+                command_builder=lambda inputs: [sys.executable, "-c", "print('{}')"],
+                cwd_builder=lambda inputs: self.root,
+                journal_dir=self.root / "duplicate-journal", output_name="result")
+
+    def test_duplicate_execution_id_journal_is_rejected(self):
+        journal = self.root / "run.jsonl"
+        self.run_py("print('one')")
+        with self.assertRaises(ValueError):
+            run_process(execution_id="test-run", argv=[sys.executable, "-c", "print('two')"],
+                cwd=self.root, journal_path=journal)
+
+    def test_empty_reserved_journal_is_unknown_not_absent(self):
+        journal = self.root / "reserved.jsonl"
+        journal.touch()
+        observed = inspect_execution(journal)
+        self.assertEqual(observed["status"], "UNKNOWN")
+        self.assertEqual(observed["reason"], "journal_reserved_without_durable_started_record")
+
+    def test_invalid_environment_does_not_consume_execution_journal(self):
+        journal = self.root / "invalid-env.jsonl"
+        with self.assertRaisesRegex(ValueError, "env must map strings to strings"):
+            run_process(execution_id="invalid-env", argv=[sys.executable, "-c", "print('no')"],
+                cwd=self.root, journal_path=journal, env={"INVALID": None})
+        self.assertFalse(journal.exists())
+
+    def test_dangling_symlink_journal_is_rejected_without_target_creation(self):
+        target = self.root / "outside.jsonl"
+        journal = self.root / "dangling.jsonl"
+        journal.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            run_process(execution_id="symlink", argv=[sys.executable, "-c", "print('bad')"],
+                cwd=self.root, journal_path=journal)
+        self.assertFalse(target.exists())
+
+    def test_concurrent_same_journal_has_exactly_one_dispatch(self):
+        journal = self.root / "concurrent.jsonl"
+        barrier = threading.Barrier(3)
+        outcomes = []
+        lock = threading.Lock()
+
+        def invoke(index):
+            barrier.wait()
+            try:
+                result = run_process(
+                    execution_id=f"concurrent-{index}",
+                    argv=[sys.executable, "-c", "import time; time.sleep(0.15); print('ok')"],
+                    cwd=self.root, journal_path=journal, timeout_seconds=2,
+                )
+                value = ("PASS", result["status"])
+            except ValueError as exc:
+                value = ("REJECTED", str(exc))
+            with lock:
+                outcomes.append(value)
+
+        threads = [threading.Thread(target=invoke, args=(i,)) for i in range(2)]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join(timeout=5)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(kind == "PASS" for kind, _ in outcomes), 1)
+        self.assertEqual(sum(kind == "REJECTED" for kind, _ in outcomes), 1)
+        self.assertEqual([record["event"] for record in read_journal(journal)],
+                         ["STARTED", "FINISHED"])
 
 if __name__ == "__main__":
     unittest.main()
