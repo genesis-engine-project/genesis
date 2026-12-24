@@ -2223,3 +2223,19 @@ GENESIS = система с четырьмя взаимосвязанными с
 - partial остаются: **P-05 Independent Challenge** (адверсариальная независимая приёмка), **P-12 Repository as Memory** (сведение памяти рантайм↔репо, M0-триаж §14.4).
 - Draft/stacked очередь: цепочка retry-continuation #38→#40→#42→#50→#51→#52 (bases на других ветках), supervision #43/#45/#46/#28, preflight #49, path-filters #53.
 - Гигиена GitHub (из §21.3): squash-only/approvals — переключатели остаются владельцу; security-переключатели — UNKNOWN до успешного GET-подтверждения (P-07).
+
+### 22.5 ADDENDUM — retry-цепочка объединена (та же сессия, через ~час)
+
+После фиксации §22.1 продолжены stacked-ветки (base падал на уже объединённые родительские ветки):
+
+| PR | merge sha | Суть |
+| -- | -- | -- |
+| #38 | 6aa6bdd | Durable side-effect intent & reconciliation ledger (`retry_effect_ledger_v01`) |
+| #40 | cdb5f33 | Default-deny runtime retries (`retry_safe` явное объявление; DENY_UNDECLARED_RETRY_SAFETY) |
+| #42 | f0b5916 | Supervised one-shot retry continuation (`retry_continuation_v01`, one-way dispatch fence, PENDING_WITNESS) |
+
+Полные прогоны на каждом ребейзе: 2166 → 2167 → **2173 passed / 0 failed / 49 subtests**. Конфликты workflow содержали literal-`\n` строки (брак чужой ветки) — при разрешении брали каноническую сторону main, дубликаты уже в main.
+
+Итог по P-08 Recoverable Execution: fence (#35) + effect-ledger (#38) + default-deny (#40) + supervised continuation (#42) — весь горизонт single-host recovery собран; multi-host и DAG-интеграция остаются в draft-ветках #43/#45/#46/#50/#51/#52 (авторские draft, не тронуты).
+
+Открытые не-draft PR: только #117 (РШ-027 вердикт §22.3). Всё остальное — draft (10 шт.) или закрыто.
