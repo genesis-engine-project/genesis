@@ -979,3 +979,20 @@ GitHub documentation supports the use of clear README/contribution/security guid
 - https://docs.github.com/en/actions/reference/security/secure-use
 - https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
+
+
+### 17.9 GH-28 — exact-HEAD audit PR checks are not yet green (P0 / LIVE EVIDENCE)
+
+At the time of this update, the audit branch head is `75f5be1cf9b6b65b549e517c1295c50eafd0529b8cfebc9ab2c4dfe2e57b4059` and PR #54 remains open/Draft against main `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`.
+
+The exact-commit check-runs API returned three contexts:
+- `agent-pr-gate`: `completed / skipped`
+- `selftest`: `queued`
+- `genesis`: `in_progress`
+
+The exact-commit workflow-run lookup returned one PR-event workflow entry, `А ПОЧЕМУ? — agent PR gate`, with `queued` state. The API surfaces are not fully synchronized at observation time; preserve the observed values and re-check after completion rather than infer a final result.
+
+The repository ruleset's required contexts recorded earlier are `agent-pr-gate`, `selftest` and `integrity-contracts`. `integrity-contracts` is absent from the three check-runs returned for this exact SHA. Therefore the required-check set is not demonstrated green on this audit commit. This reinforces GH-17: required contexts must be guaranteed to publish on every relevant PR, including documentation-only changes.
+
+**Disposition:** CI = `PENDING / NOT VERIFIED`; do not mark PR checks PASS, do not merge, and do not reuse results from earlier SHAs. Re-query check-runs and workflow runs for this exact SHA; if `integrity-contracts` remains absent after all workflows settle, inspect workflow triggers/path filters and fix the publication contract in a separate implementation PR.
+
