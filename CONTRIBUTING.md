@@ -14,6 +14,12 @@ python3 test_v05.py                           # быстрый смоук кор
 
 Единственный ожидаемый локальный «red»: `AAPS/integrations/genesis/test_commons_live_smoke.py` требует pinned COMMONS из `AAPS/integrations/commons-requirements.txt` (ставится `requirements.txt`); в CI он живёт в отдельном workflow `aaps-commons-integration.yml`.
 
+## Release и бинарная политика (issue #62, волна 3)
+
+- Версия — из `pyproject.toml` (единственный источник номера); тег `v0.N.0` ставится на main HEAD; GitHub Release создаётся с notes из секции `CHANGELOG.md` (Keep a Changelog), ассет `SHA256SUMS.txt` прилагается.
+- Медиа-мастера и любые бинарники **> 5 МБ в git не хранить**: они публикуются как Release assets (или Git LFS, если нужно версионирование внутри git). Цель — клон ≤ единиц МБ.
+- `SHA256SUMS.txt` / digest-ы review-пакета обновляются при каждом изменении исходников: `tools/refresh_review_package_digests.py` → `tools/validate_review_package.py` (обязательный шаг дома).
+
 ## Правила дома (критично — нарушение = откат правки)
 
 Полный закон: [AGENTS.md](AGENTS.md). Кратко для контрибьюторов:
