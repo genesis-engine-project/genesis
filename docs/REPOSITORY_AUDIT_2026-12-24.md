@@ -363,3 +363,81 @@ The GitHub documentation used here is an orientation for repository discoverabil
 - GitHub issue and PR templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates
 
 **Updated verdict 0.3:** the repository has a substantial code, tests, documentation and CI footprint, but the public-facing entry point is still materially anchored to the old v0.5 identity. Contributor/community files and documentation navigation are incomplete; CODEOWNERS is duplicated; the required-check trigger mismatch remains a merge blocker. The new GitHub-facing hygiene score is 6/15 (40.0%) under the stated 15-control rubric. No code or structural relocation was performed. GENESIS end-to-end production film acceptance remains NOT ESTABLISHED.
+
+
+---
+
+## 13. Evidence update 0.4 — workflow security and repository policy corrections (2026-12-24)
+
+### 13.1 Important correction: CODEOWNERS precedence
+
+The repository has two copies:
+- `/.github/CODEOWNERS`
+- `/CODEOWNERS`
+
+GitHub's documented search order gives precedence to `.github/CODEOWNERS`, then root, then `docs/`. Therefore this is not two simultaneously merged ownership maps: the `.github/CODEOWNERS` file is the effective one and the root copy is ignored for CODEOWNERS evaluation while the higher-priority file exists. Finding GH-03 is refined: **redundant/confusing duplicate, not two active policies**. Keep the canonical `.github/CODEOWNERS`; remove the root copy only after reference/history review and in a dedicated PR.
+
+### 13.2 New finding GH-06 — excessive write permissions in automation need threat-model review
+
+A scan of all 15 workflow files found explicit `contents: read` in most workflows, but two workflows declare repository write access:
+
+- `.github/workflows/pentad.yml`: workflow-level `contents: write`; job runs only when `github.ref == 'refs/heads/main'`, then may commit and push changes under `dm/`.
+- `.github/workflows/source-account-audit.yml`: workflow-level `contents: write` plus read scopes for Actions, Issues, Pull Requests and Security Events. Its workflow name says “read-only source-account audit”, but the job also preserves the generated snapshot in the target repository and pushes a commit to the triggering branch. The workflow supports `workflow_dispatch` without a branch restriction in the trigger; the write token therefore deserves explicit branch/scope containment.
+
+This is not proof of exploitation or a confirmed vulnerability. It is a privilege-boundary and least-privilege review finding. GitHub recommends setting the minimum `GITHUB_TOKEN` permissions required and pinning third-party Actions to full commit SHAs. The inspected `uses:` references in these 15 workflow files are full 40-character commit SHAs; this is a positive control, but provenance of each SHA and action update process still need verification.
+
+**Required remediation:**
+1. Move permissions from workflow scope to individual jobs; declare `permissions: {}` by default where possible.
+2. Keep read-only discovery jobs on `contents: read`; isolate snapshot publication into a separate job with only the exact write permission it needs.
+3. Restrict snapshot publication to a dedicated non-main branch or use artifact upload / a PR-producing mechanism. Do not let a manually dispatched audit write to an arbitrary ref.
+4. For `pentad`, document the append-only journal write contract, concurrency, retry semantics and behavior under active main ruleset. Prefer a dedicated branch + PR or a controlled GitHub App if direct main pushes cannot satisfy the required checks.
+5. Add workflow security checks for unexpected write scopes, unpinned action references, untrusted expression interpolation in shell, missing timeouts, missing concurrency where overlapping runs can mutate state, and artifacts with excessive retention.
+6. Review whether `security-events: read` and all other source-audit scopes are needed; remove unused scopes.
+7. Test actual bot behavior against the active ruleset. Do not assume a configured write permission means the bot push can or should bypass protection.
+
+### 13.3 New finding GH-07 — SECURITY.md is present but its policy text is tied to legacy project identity
+
+`SECURITY.md` exists, which is positive. Its contents, however, refer repeatedly to `genesis-v05`, `witness_v05.py`, `engine_v0_2.py`, `genesis-v05-watch.yml`, a single named “owner/master”, and a project-specific ledger path. The current repository contains later Runtime/Core versions and a broader architecture. The policy therefore needs a scope refresh so that vulnerability reporting, supported versions, response commitments, disclosure rules and secret-handling apply to the current repository and its actual maintained components.
+
+The file states that private vulnerability reporting should be used, but the live enablement/configuration of that GitHub feature was not verified in this audit. Do not present the channel as operational until its repository setting is checked.
+
+**Required remediation:** publish a current security policy with (a) supported/released versions, (b) verified private reporting channel and fallback, (c) acknowledgement/triage targets that the maintainers can meet, (d) coordinated disclosure procedure, (e) secret and credential response, (f) security-relevant artifact/provenance handling, and (g) a clear ownership/escalation process. Remove obsolete v0.5-only instructions or label them as historical compatibility details.
+
+### 13.4 New finding GH-08 — README quickstart and product claims need a reproducible clean-environment path
+
+The README lists many direct test commands and correctly warns that synthetic media is not a production film. However, the current front page does not provide one concise clean-checkout quickstart with declared supported Python version(s), optional external tools (ffmpeg/ffprobe), installation/setup, a minimal smoke test, full test command and expected outputs. The README also refers to multiple historical versions and test generations in a single sequence.
+
+**Required remediation:** create one verified quickstart from a fresh clone in a clean environment. Separate:
+- minimal core setup and smoke test;
+- full unit/contract test suite;
+- integration tests requiring network or external services;
+- media tests requiring ffmpeg/ffprobe;
+- sandbox-only synthetic media test;
+- production execution (currently HOLD / not accepted).
+
+Record exact commands, tool versions, platform assumptions, expected artifacts and known failure modes. Run these instructions in CI or a reproducible container and link the run SHA. Do not claim an install path works until executed from a clean checkout.
+
+### 13.5 GitHub repository requirements versus recommendations — classification clarification
+
+The hygiene checklist is an operational readiness rubric, not a claim that GitHub technically requires all 15 items for every repository. In particular:
+- A license and accurate README are fundamental repository communication controls.
+- CONTRIBUTING.md improves contribution discoverability; GitHub surfaces it in the repository UI.
+- CODE_OF_CONDUCT.md is a community governance choice and should only be adopted with a real enforcement process.
+- SUPPORT.md, issue forms and PR templates are useful process controls, not universal merge requirements.
+- CODEOWNERS is effective only when placed in a supported location and when owners have suitable repository permissions.
+- The active ruleset and required-check semantics are hard merge-governance controls in this repository.
+
+The score **6/15 = 40.0%** remains a locally defined 15-control baseline. It should not be described as a GitHub certification or a mandatory GitHub compliance percentage.
+
+### 13.6 Updated remediation order
+
+1. **P0 — required check liveness:** make `integrity-contracts` emit a check for every PR; test required-context coverage against the active ruleset.
+2. **P0 — scanner fail-closed:** fix the mixed-status exit code and add regression tests.
+3. **P1 — automation privilege boundaries:** isolate the two write-capable workflows, constrain refs and scopes, verify behavior under the ruleset.
+4. **P1 — current repository identity:** rewrite README front page and quickstart; refresh SECURITY.md scope and reporting channel.
+5. **P1 — community workflow:** add CONTRIBUTING, issue forms, PR template, support instructions; decide on a CODE_OF_CONDUCT only with enforcement capacity.
+6. **P1 — canonical ownership and docs map:** keep one effective CODEOWNERS file and add docs landing navigation.
+7. **P2 — structural inventory:** build file/dependency/reference map before moving any code or assets.
+8. **P2 — end-to-end production proof:** execute one real production run and independently inspect the final master.
+
+**Updated verdict 0.4:** the repository already has several sound controls: an active strict main ruleset, read-only permissions in most workflows, full-SHA action references in the inspected workflow set, Dependabot configuration, and a substantial automated test suite. These strengths coexist with the required-check liveness defect, two write-capable automation surfaces requiring containment, stale README/SECURITY identity, missing contributor-facing entry points and weak top-level navigation. No production code, workflow, branch protection or main-branch content was changed in this update; this commit updates the audit report only.
