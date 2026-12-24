@@ -1440,3 +1440,49 @@ Thus “two workflows successful” must not be conflated with “all required c
 9. Add end-to-end production acceptance only after the production pause is explicitly and validly lifted; until then, preserve fail-closed HOLD behavior.
 
 This section is an evidence correction and extension only. It does not modify `main`, application code, workflow definitions, branch rulesets, security settings, secrets, production artifacts or production authorization.
+
+
+---
+
+## 21. Evidence correction — GitHub skipped-job semantics and exact ruleset (2026-12-24)
+
+### 21.1 Active main ruleset confirmed
+
+Direct read of repository ruleset `main-stream0-gate` (ID `30273547`) confirms active enforcement on `refs/heads/main`, with strict required status checks:
+- `agent-pr-gate`
+- `selftest`
+- `integrity-contracts`
+
+The ruleset also denies non-fast-forward updates and branch deletion. The separate branch-protection endpoint returned 403 (resource not accessible to this integration); the ruleset endpoint was readable. Therefore the exact active ruleset is confirmed, while other branch-protection settings outside this ruleset remain UNKNOWN.
+
+### 21.2 Correction to §20.2 — skipped job is not automatically a failed required check
+
+GitHub's official status-check documentation states that a skipped job reports `Success` and is treated as success for dependent checks. Therefore the earlier wording that a skipped `agent-pr-gate` must not be treated as a successful completed check was too strong and is corrected here.
+
+At exact PR #54 HEAD `a1a6b18b69d6549744bc6a60829613a0639a19d75cbc959d05b85af0d2e09ffd`, observed check-runs are:
+- `selftest`: SUCCESS
+- `genesis`: SUCCESS
+- `agent-pr-gate`: SKIPPED (the workflow condition limits this job to `agent/*` and `review/*` branches)
+- `integrity-contracts`: no check-run observed
+
+Interpretation:
+1. `agent-pr-gate=SKIPPED` is a successful GitHub job conclusion, not a failing check. The policy question remains whether a globally required context whose substantive job only runs on two branch prefixes expresses the intended admission policy.
+2. `integrity-contracts` is a separate unresolved required-check concern. Its workflow has path filters, and no check-run was observed for this documentation-only PR. GitHub documents that a workflow skipped by path filtering can leave its associated required check pending. Exact merge-blocking state must be read from the PR's merge/check UI or status API; absence from the check-runs list alone is not proof of a failure or success.
+3. Do not “fix” this by weakening the ruleset. Prefer a stable always-on required aggregator that reports PASS or an explicit successful NOT_APPLICABLE after evaluating changed paths, while the expensive domain-specific test job runs conditionally. Test docs-only, feature, agent, review, integrity-source, workflow-only and merge-queue cases.
+
+### 21.3 PR #53 exact-head checks
+
+PR #53 (`fix/gh23-pr-path-filters`) remains OPEN and DRAFT at head `c6a1b4cc9e13db4990ec10b87ba7b4afd1e69a61b065fa113f0dfd6d5799c4e3`. Its exact-head check-runs include successful `selftest`, `genesis-read-only-contract`, and `validate-reconstruction` runs; `agent-pr-gate` is SKIPPED by its branch condition. The two workflow path-filter additions are present in the PR diff. The two relevant workflow checks have not yet been demonstrated as successful on the exact PR head in the returned check-run snapshot; keep the PR draft until exact-head evidence confirms both intended workflows ran.
+
+### 21.4 Current topology and scope guard
+
+The live open-PR collection currently contains 23 open PRs (not 21). The repository metadata's `open_issues_count=23` includes PRs and must not be described as 23 standalone issues. The main branch still points to `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`; the audit PR remains separate and has not changed main.
+
+The production pipeline manifest remains version 1.9 (updated 2026-12-21) and declares project status PAUSED, an ACTIVE project-wide operational freeze, and release authorization SUSPENDED for the four listed episodes. The freeze explicitly permits read-only audit and work on the enforcement mechanism, but prohibits creative/production execution, media generation, recording, editing, QC as a production stage, packaging, release and publication until the specified user approval and resume decision are recorded. Gate coverage (20/32 = 62.5%) and historical released-episode records must not be presented as current production authorization or as a completed-production percentage.
+
+### 21.5 Required follow-up
+
+- Inspect the merge-box state and exact required contexts on PR #53 and #54; do not infer from workflow-level green alone.
+- Build an always-on required-check aggregator for the three required contexts, with explicit domain applicability and merge-queue coverage.
+- Retain the production freeze; continue read-only repository, workflow, runtime and artifact-provenance audits only.
+- Treat every status as evidence with source SHA, observation time, scope and freshness; regenerate counts rather than copying stale snapshots.
