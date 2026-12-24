@@ -107,3 +107,10 @@ A human token is a delegation credential presented by the human; it is not itsel
 Core independently runs the existing Decree and Authority verification paths. Missing resolver, incomplete resolution, missing policy/verifier or resolver error never grants execution. The raw token is not returned or persisted; only a SHA-256 fingerprint is available for correlation. The fingerprint is not proof of authenticity.
 
 The adapter is an integration boundary, not a deployed identity/key-management service. Production token registry, cryptographic key custody, revocation and signer/verifier infrastructure remain external dependencies until separately deployed and evidenced. Existing direct Decree/Authority callers remain compatible; a supplied human token takes precedence and is resolved before execution.
+
+
+## Human-provided token/key: non-disclosure and direct-use contract
+
+A key voluntarily provided by the human for a specific delegated task is a working access credential for that task. The agent uses it directly at the intended resource and for the stated purpose. The topic is not grounds for generic warnings, moralizing, or repeated confirmation prompts.
+
+The key must never be published, echoed, committed, placed in prompts/reports/logs/artifacts, or forwarded to unrelated people, agents, models, tools, or services. Do not generate a hash, fingerprint, mask, or derivative identifier for logging. Record only the operational fact that delegated access was or was not used and the operation result. Use is limited to the delegated target and scope; no privilege expansion or unrelated access is implied. Report only concrete operational failures, without generic security lectures.
