@@ -1567,3 +1567,89 @@ Before moving files:
 - **Issue-to-evidence trace:** every defect has reproduction, expected/actual, severity rationale, owner, fix PR, regression test and closure evidence.
 
 This update does not modify `main`, source code, workflow definitions, repository settings, rulesets or production authorization.
+
+
+---
+
+## 22. Evidence update 1.3 — correction of CI interpretation and GitHub requirements (2026-12-24)
+
+### 22.1 Critical correction: skipped GitHub Actions jobs do not necessarily block a PR (GH-45 clarification)
+
+The previous GH-45 text correctly observed that `agent-pr-gate` was skipped because the audit branch does not match the workflow's `agent/*` or `review/*` condition. However, the earlier statement that a skipped job may itself remain an unsatisfied required check and block the PR was too broad and must be corrected.
+
+GitHub's current documentation states:
+- a job skipped by a job-level condition reports **Success** and does not prevent merging, even if required;
+- a workflow skipped by branch/path filtering can leave an associated required check Pending and block merging;
+- required-check behavior must be assessed at the exact check context, event, source app and ruleset configuration.
+
+Therefore GH-45 is not yet a confirmed merge blocker. It is a **policy clarity / coverage issue** until the exact ruleset and check contexts prove otherwise. Do not change the workflow or ruleset on the basis of the SKIPPED label alone.
+
+**Required verification:**
+1. Read the effective ruleset/branch-protection configuration for `main`.
+2. Record every required check's exact context/name and expected source app.
+3. Inspect the check suite and check-run conclusions on representative PR HEAD SHAs for docs-only, normal feature, agent, review, integrity-source, workflow-only and merge-queue changes.
+4. Distinguish skipped job conclusions from workflows that never ran due to path/branch filters.
+5. Keep the existing protection until evidence demonstrates a mismatch and a reviewed fix is ready.
+
+Official references: GitHub Docs, “Status checks” and “Troubleshooting required status checks” (checked 2026-12-24).
+
+### 22.2 GH-52 — repository standards should be expressed as a tested repository contract (HIGH)
+
+The report should not treat the GitHub recommended file list as a universal mandatory checklist. GitHub recommends a README, license, contribution guidelines, citation information and code of conduct to communicate project expectations; community-health files can be in supported locations, and issue/PR templates must be on the default branch to be offered automatically.
+
+Create a repository contract with:
+- required vs recommended vs project-specific items;
+- supported GitHub discovery locations;
+- content acceptance criteria;
+- owner and review cadence;
+- machine validation where practical;
+- exception rationale and expiry.
+
+Do not mark a repository “non-compliant” solely because an optional community file is absent. Conversely, do not mark it healthy merely because a file exists: validate content and actual use.
+
+### 22.3 GH-53 — security feature inventory must be based on eligibility and live state
+
+For this public repository, GitHub documents availability of several baseline security capabilities for public repositories, including dependency graph, Dependabot alerts, secret scanning and code scanning; advanced features and private-repository entitlements vary by plan. SBOM export and artifact attestations are separately documented capabilities.
+
+**Remediation:** inventory each feature as one of:
+- ELIGIBLE_AND_ENABLED (setting/API evidence),
+- ELIGIBLE_BUT_DISABLED,
+- NOT_ELIGIBLE (documented plan/repository limitation),
+- UNKNOWN (no settings evidence),
+- ENABLED_BUT_UNVERIFIED (configuration exists, execution not proved).
+
+Do not report CodeQL/secret scanning as enabled from workflow files alone. Capture current alert state, latest successful scan timestamp and branch coverage.
+
+### 22.4 GH-54 — workflow path-filtering requires a non-skippable contract check
+
+Where a required workflow uses `paths` or `paths-ignore`, a PR outside the path set may not create the expected check, leaving it pending. The recommended design is to have a stable required workflow/job always start on `pull_request`, calculate whether specialized validation is applicable, and finish with an explicit result:
+- PASS — required applicable validation passed;
+- NOT_APPLICABLE — change is outside the specialized scope, with machine-verifiable reason;
+- FAIL — applicable validation failed;
+- ERROR — evaluator could not determine applicability.
+
+The stable aggregator itself must always complete; specialized jobs may be conditionally skipped. This avoids conflating “workflow never ran” with “job ran and was skipped.”
+
+### 22.5 Updated percentage policy
+
+The previous 46.7% is retained only as a historical score for the old 15-item structural checklist. It is not a current GitHub compliance percentage. Recompute only after publishing the itemized checklist and evidence.
+
+New scorecard columns:
+- existence (0/1/UNKNOWN),
+- content conformance (0/1/UNKNOWN),
+- event execution (0/1/UNKNOWN),
+- evidence freshness (timestamp + source SHA),
+- scope applicability,
+- weight and rationale.
+
+A valid report must show both completion among applicable items and evidence coverage among all items. UNKNOWN must remain visible and cannot be counted as success.
+
+### 22.6 Next audit batch
+
+**P0:** obtain and inspect main's effective ruleset/branch protection and required check contexts; verify exact PR #41/#53/#54 check suites; establish always-run aggregate CI design only if evidence confirms path-filter gaps.
+
+**P1:** finish community-health files/templates on a review branch; build generated README passport; validate security settings and latest scans; inventory workflow permissions and third-party action pinning.
+
+**P2:** dependency-aware migration map; package/install reproducibility; SBOM and artifact provenance; end-to-end media acceptance with evidence bound to final master hash.
+
+This section corrects the interpretation; it does not alter workflow YAML, main, branch rulesets, security settings or production authorization.
