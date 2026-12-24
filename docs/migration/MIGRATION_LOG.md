@@ -75,3 +75,8 @@
 - Exact-head CI at log entry: queued/pending (run IDs 51637799596, 51637799511, 51637799485, 51637799583); no PASS claimed.
 - Remaining external dependencies: production token registry, cryptographic key custody, revocation service and deployed signer/verifier infrastructure. This PR implements the integration boundary, not those services.
 - Status: IMPLEMENTED IN BRANCH; exact-head CI pending; PR not merged.
+
+
+## 2026-12-24 — Superseding clarification: human key is direct-use, non-disclosure credential
+
+This entry supersedes the earlier token-fingerprint handling described above. The human-provided token/key is used in memory only by the delegated target resolver. No hash, fingerprint, mask, derived identifier, echo, or copy is generated for logs or evidence. Logs may record only whether delegated access was used and the operation outcome. The key must not be published, committed, embedded in prompts/reports/artifacts, or forwarded to unrelated people, agents, models, tools, or services. No generic warning or repeated confirmation is shown to the human merely because they supplied the key; only concrete operational failures are reported. This rule is now explicit in root `AGENTS.md`, the Human Token law, and `docs/architecture/CONTRACTS.md`; the adapter and tests were updated accordingly. Use remains bounded to the human's delegated target and task.
