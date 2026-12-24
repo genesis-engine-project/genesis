@@ -23,6 +23,8 @@ on:
       - "source_event_import_v01.py"
       - "state_reconstruction_v01.py"
       - "test_state_reconstruction_v01.py"
+      - "genesis_recovery_v01.py"
+      - "test_genesis_recovery_v01.py"
       - "admitted_worker_registry_v01.py"
       - "test_admitted_worker_registry_v01.py"
       - "runtime_v06.py"

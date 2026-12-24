@@ -2,7 +2,11 @@
 # -*- coding: utf-8 -*-
 """Recovery replay and NOT_EXECUTED failover authorization tests."""
 import json
+import os
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -161,6 +165,74 @@ class GenesisRecoveryV01Tests(unittest.TestCase):
         self.assertEqual(recovery["status"], "BLOCKED")
         self.assertEqual(recovery["checkpoint_status"], "ABSENT")
         self.assertFalse(recovery["resume_allowed"])
+
+    def test_os_process_kill_preserves_checkpointed_state_and_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            journal = root / "events.jsonl"
+            artifacts = root / "artifacts"
+            ArtifactRegistry(artifacts).snapshot()
+            checkpoint = root / "external-checkpoint.json"
+            ready = root / "worker-ready"
+            script = r"""
+import json, os, time
+from pathlib import Path
+from genesis_core_v09 import HashChainedJournal
+root = Path(os.environ["GENESIS_DRILL_ROOT"])
+checkpoint = root / "external-checkpoint.json"
+ready = root / "worker-ready"
+def persist(payload):
+    receipt = {"stored_payload": dict(payload), "anchor": "separate-process-test-anchor"}
+    checkpoint.write_text(json.dumps({"payload": dict(payload), "receipt": receipt}), encoding="utf-8")
+    return receipt
+def verify(receipt, payload):
+    return receipt.get("stored_payload") == dict(payload)
+journal = HashChainedJournal(root / "events.jsonl", "run-process-kill-001",
+    checkpoint_writer=persist, checkpoint_verifier=verify)
+journal.append("RUN_STARTED", {"intent_id": "intent-process-kill"}, "core")
+journal.append("DECREE_STATUS_CHANGED", {"status": "PASS"}, "decree")
+journal.append("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}, "authority")
+journal.append("WORKER_STATUS_CHANGED", {
+    "worker_id": "render-worker-1", "execution_id": "run-process-kill-001",
+    "attempt": 1, "status": "UNKNOWN", "phase": "STARTED"
+}, "runtime")
+ready.write_text("durable", encoding="utf-8")
+while True:
+    time.sleep(1)
+"""
+            env = dict(os.environ, GENESIS_DRILL_ROOT=str(root))
+            process = subprocess.Popen([sys.executable, "-c", script], env=env)
+            try:
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline and not ready.exists():
+                    if process.poll() is not None:
+                        self.fail("child process exited before durable checkpoint")
+                    time.sleep(0.05)
+                self.assertTrue(ready.exists(), "child did not publish durable checkpoint")
+                self.assertGreater(journal.stat().st_size, 0)
+                self.assertTrue(checkpoint.is_file())
+                process.kill()
+                process.wait(timeout=5)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=5)
+
+            saved = json.loads(checkpoint.read_text(encoding="utf-8"))
+            recovery = recover_genesis_run(
+                journal, artifacts,
+                checkpoint_payload=saved["payload"],
+                checkpoint_receipt=saved["receipt"],
+                checkpoint_verifier=lambda receipt, payload:
+                    receipt.get("stored_payload") == dict(payload),
+                now=NOW,
+            )
+            self.assertEqual(recovery["checkpoint_status"], "PASS")
+            self.assertEqual(recovery["status"], "BLOCKED")
+            self.assertFalse(recovery["resume_allowed"])
+            self.assertFalse(recovery["retry_executed"])
+            self.assertEqual(recovery["retry_authorizations"], [])
+            self.assertEqual(recovery["retry_blockers"][0]["worker_id"], "render-worker-1")
 
     def test_oversized_journal_is_rejected_before_replay(self):
         with tempfile.TemporaryDirectory() as tmp:
