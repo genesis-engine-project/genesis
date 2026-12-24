@@ -1920,3 +1920,16 @@ The repository best-practices guide specifically recommends README, available se
 | Open non-PR issues | 6 items | backlog; not a completion percentage |
 
 **Current verdict: CONSOLIDATION IN_PROGRESS / PR #91 NOT MERGE-READY / main unchanged by this session.** Recheck all live states immediately before any merge; timestamps and check conclusions are mutable.
+
+
+### 15.25. Exact-HEAD correction after §15.24 commit (2026-12-24)
+
+Immediately after committing §15.24, the branch advanced to `b1f94f91e08664f7bd36f72772560953617b4e86ed665b2b9eb133c968ebc127`. A fresh compare and exact-HEAD check-run query returned:
+
+- Compare: still `diverged`; **11 ahead / 5 behind**; main HEAD remains `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90`; merge base remains `f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859`.
+- PR metadata again reports `mergeable=true`, which conflicts with compare status `diverged`; keep verdict **NOT READY** until branch is updated/rebased and compare is no longer diverged.
+- Exact HEAD check-runs: required `agent-pr-gate`, `selftest`, `integrity-contracts` are all `queued`; CodeQL Analyze (python) and Analyze (actions) are `in_progress`. **0/3 required checks have completed successfully**.
+- No review has been submitted (last review-list response was empty).
+- PR #91 remains OPEN and NOT MERGED. Main has not changed.
+
+This supersedes only the transient HEAD/check-run values in §15.24; all repository hygiene findings and PR dispositions there remain the observed snapshot. No merge or rebase was performed.
