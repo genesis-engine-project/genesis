@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 from math import inf, isfinite, isnan
-from typing import Iterable
+from typing import Any, Iterable
 
 from engine_v0_2 import digest
 from operator_space_v06 import GoalSpec
@@ -417,7 +417,6 @@ class DAGPlanner:
                 for parent in sorted(dependencies[child])
             ],
             "batches": batches,
-            "initial_artifacts": sorted(initial),
             "total_cost": total_cost,
             "capability_gaps": [],
             "planner": "deterministic greedy by cost+risk; not a global optimum proof",
