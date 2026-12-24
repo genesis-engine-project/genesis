@@ -342,3 +342,18 @@ The 10/15 (66.7%) repository-hygiene checklist remains a custom checklist score 
 7. Keep production media acceptance as a separate end-to-end gate with an actual master file, hashes, ffprobe, audio/video QC, and independent witness.
 
 **Evidence boundary:** this section records GitHub API observations and the cited GitHub documentation. It does not claim that fixes have been implemented, that all PRs have been audited, or that a production film has been accepted.
+
+
+## 9. Live recheck — exact required-check semantics (2026-12-24)
+
+PR #54 current head: `27e3fcbce335ffea7d109c31bb15eea05d7a8573e30841cd7d45b907ad7e62b5`. PR API: OPEN, Draft, `mergeable=true`, `mergeable_state=blocked`. Active ruleset `main-stream0-gate` (ID `30273547`) requires `agent-pr-gate`, `selftest`, `integrity-contracts`.
+
+Exact-head checks:
+- `genesis`: SUCCESS.
+- `selftest`: SUCCESS.
+- `agent-pr-gate`: SKIPPED.
+- `integrity-contracts`: absent.
+
+**Correction:** GitHub documentation says a skipped job reports Success and does not block merging even if required. The skipped `agent-pr-gate` is therefore not the demonstrated blocker. The absent `integrity-contracts` context is the confirmed mismatch, consistent with the PR's `blocked` merge state. Root cause of non-emission remains to be traced from the exact workflow run/event, path filters, job conditions and workflow enabled state.
+
+**GH-65 — audit status parser must distinguish skipped-success from absent-required-context (MEDIUM).** Record at least `SUCCESS`, `FAILURE`, `SKIPPED_SUCCESS`, `PENDING/EXPECTED`, and `ABSENT_REQUIRED_CONTEXT`. Add regression fixtures from the GitHub check-runs API. Never label a skipped job as failure or as an absent check.
