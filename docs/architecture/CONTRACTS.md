@@ -94,3 +94,16 @@ Core v0.9 release-gate integration is a separate step; until then the module is 
 ## Binary media identity versus registry-record identity
 
 A binary media descriptor uses `artifact_id == sha256` to identify the exact media bytes. The DistributedStore separately assigns an `artifact_id` to the JSON envelope record containing that descriptor. These identifiers are intentionally different. QA evidence must attest the binary descriptor identity and digest; the release manifest records both the media `artifact_id` and the enclosing `record_id`. This prevents a valid media-content attestation from being rejected because it was compared with the wrapper-record identifier, while preserving traceability to the exact registry record.
+
+
+## Human delegation token contract v0.1
+
+**Implementation:** `human_token_delegation_v01.py`  
+**Core integration:** `genesis_core_v09.py::execute_genesis`  
+**Tests:** `test_human_token_delegation_v01.py` and human-token cases in `test_genesis_core_v09.py`.
+
+A human token is a delegation credential presented by the human; it is not itself a cryptographic signature, a blanket administrator credential, or a bypass around existing gates. When `human_token` is supplied, Core requires an explicit trusted `delegation_resolver`. The resolver validates the token and its principal, exact intent/action scope, validity interval, revocation status and allowed operations, then returns the canonical Decree and Authority Decision, trusted policies and signature-verifier callbacks.
+
+Core independently runs the existing Decree and Authority verification paths. Missing resolver, incomplete resolution, missing policy/verifier or resolver error never grants execution. The raw token is not returned or persisted; only a SHA-256 fingerprint is available for correlation. The fingerprint is not proof of authenticity.
+
+The adapter is an integration boundary, not a deployed identity/key-management service. Production token registry, cryptographic key custody, revocation and signer/verifier infrastructure remain external dependencies until separately deployed and evidenced. Existing direct Decree/Authority callers remain compatible; a supplied human token takes precedence and is resolved before execution.
