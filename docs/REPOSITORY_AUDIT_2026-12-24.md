@@ -1884,3 +1884,16 @@ Inspect the exact workflow run/event corresponding to this PR head and determine
 5. exact ruleset status-check source and check name.
 
 Only after that trace should a workflow change be proposed. No ruleset relaxation or bypass is acceptable.
+
+
+### 15.4 Root cause confirmed for PR #54: path-filter exclusion
+
+The PR files endpoint confirms PR #54 changes only:
+- `docs/REPOSITORY_AUDIT_2026-12-24.md`
+- `docs/REPOSITORY_AUDIT_DELTA_2026-12-24_LIVE.md`
+
+The active `.github/workflows/integrity-contracts.yml` has a `pull_request.paths` allowlist containing integrity-specific Python modules/tests, two integrity principle/provenance documents, the constitution, and the workflow itself. Neither audit document is in that list. Therefore the workflow is skipped at the workflow-trigger level for this documentation-only PR, so GitHub emits no `integrity-contracts` check run. This explains the absent required context and the blocked merge state; the earlier statement that the root cause was still unknown is superseded.
+
+**GH-58 root cause:** confirmed path-filter mismatch between a required status check and the set of PR files. This is not a failing integrity test. It is a required-check emission/configuration defect.
+
+**Required remediation:** do not add arbitrary audit-document paths to the integrity test allowlist merely to force execution. Prefer an always-triggered required-check aggregator on every PR. It should always emit stable required contexts and call the integrity suite conditionally based on changed paths; for unrelated docs, publish an explicit successful `NOT_APPLICABLE` outcome. Alternatively, split the ruleset-required lightweight context from the path-filtered expensive integrity suite, preserving protection and clear provenance. Test docs-only, integrity-source, workflow-only and mixed PRs.
