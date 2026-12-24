@@ -264,3 +264,81 @@ Root `CODEOWNERS` currently contains `* @rtynbirf`. `.github/CODEOWNERS` adds co
 - Production film acceptance: UNKNOWN / NOT ESTABLISHED.
 
 No overall GENESIS completion percentage is claimed. Any future percentage must have a defined denominator, weighting, evidence source, and terminal-state rule.
+
+
+## 8. Recheck 4 — live repository/ruleset/required-check reconciliation (2026-12-24, current session)
+
+This section is the newest live observation and supersedes earlier counts and exact-head snapshots where they differ.
+
+### 8.1 Main and repository state
+
+- Repository: `genesis-engine-project/genesis`, public, default branch `main`.
+- Main HEAD observed: `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`.
+- Main branch metadata reports `protected: true`.
+- The repository ruleset API returns active ruleset `main-stream0-gate` (ID `30273547`), targeted only at `refs/heads/main`.
+- Ruleset rules: prevent non-fast-forward updates; prevent branch deletion; require strict status checks; no bypass actors; current user cannot bypass.
+- Required contexts in the active ruleset: `agent-pr-gate`, `selftest`, `integrity-contracts`.
+- The direct legacy branch-protection endpoint returned HTTP 403 (integration lacks access). This does not invalidate the independently readable active ruleset, but legacy branch-protection settings beyond branch metadata remain UNKNOWN.
+- Open PR inventory: **23**, superseding the earlier 21-PR count.
+- The repository-level `open_issues_count=23` is a combined Issues + PR counter. The dedicated open-PR list returned 23; therefore this snapshot has 0 standalone open Issues. Do not report 23 as standalone Issues.
+
+### 8.2 Required-check emission — exact live evidence
+
+PR #54 current head: `27e3fcbce335ffea7d109c31bb15eea05d7a8573e30841cd7d45b907ad7e62b5`.
+
+Exact-head check-runs retrieved in this session:
+- `genesis`: SUCCESS.
+- `selftest`: SUCCESS.
+- `agent-pr-gate`: SKIPPED.
+- `integrity-contracts`: **no check run emitted**.
+
+The current main HEAD check-run list contains a successful `integrity-contracts` check, proving the workflow can execute on main for a matching event/path; it does not prove that the required context is emitted for every PR.
+
+The live ruleset confirms that `integrity-contracts` is required. The workflow file on main confirms that its `pull_request` event has a finite `paths:` filter. PR #54 changes audit documentation paths outside that list. This is a concrete ruleset/workflow trigger mismatch, not a speculative code defect.
+
+GitHub's current documentation distinguishes:
+- a workflow skipped by top-level path/branch filtering: associated check remains Pending and can block a required check;
+- a job skipped inside a workflow that did run: that job reports Success for required-check evaluation.
+
+References:
+- https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+- https://docs.github.com/en/pull-requests/reference/status-checks
+
+**Required correction:** keep the ruleset strict. Ensure every required context is created on every PR. Prefer an always-triggered PR gate workflow with stable named jobs; move relevance decisions inside jobs and return an explicit successful `NOT_APPLICABLE` outcome when a suite genuinely does not apply. Add a regression matrix for branch classes (`agent/*`, `review/*`, `fix/*`, `audit/*`) and change classes (docs-only, workflow-only, source-only, tests-only, mixed). Verify the expected GitHub App source and, if merge queues are enabled, include `merge_group` coverage.
+
+### 8.3 PR #53 and PR #41 — current disposition
+
+- PR #53 remains OPEN and Draft, exact head `c6a1b4cc9e13db4990ec10b87ba7b4afd1e69a61b065fa113f0dfd6d5799c4e3`, `mergeable_state=blocked`. Its GH-23 path-filter patch is useful but does not close the independent required-check emission defect.
+- PR #41 remains OPEN, exact head `8a41d508de5e2c1b108a047bf49891e2b5d00c47f1c0ce0b0299fad7ed230228`, `mergeable_state=blocked`. Its static Python graph remains bounded evidence, not a full runtime dependency graph.
+- PR #54 remains OPEN and Draft. Its exact-head checks above are not a complete required-check pass.
+
+No PR was merged and `main` was not modified in this recheck.
+
+### 8.4 Corrected progress accounting
+
+| Workstream | Current evidence | Honest status |
+|---|---:|---|
+| Recursive tree enumeration | 1,274/1,274 entries returned in prior complete snapshot | 100% enumeration only |
+| Workflow enumeration | 15/15 | 100% enumeration only |
+| Open PR inventory | 23/23 | 100% inventory for this snapshot |
+| Active ruleset discovery | 1 active repository ruleset read | Completed for repository-level ruleset endpoint |
+| Exact-head required-check audit | PR #54 checked; required integrity context absent | Partial |
+| Semantic review of all 1,191 blobs | Not completed | Incomplete |
+| Deep behavior/security audit of 15 workflows | First-pass findings GH-59–GH-62; full runtime testing incomplete | Incomplete |
+| Full diff/dependency review of 23 PRs | Not completed | Incomplete |
+| Legacy branch-protection endpoint | 403 from integration | UNKNOWN |
+| Production film acceptance | No final master + independent QC evidence in this audit | UNKNOWN / NOT ESTABLISHED |
+
+The 10/15 (66.7%) repository-hygiene checklist remains a custom checklist score only. It is not GitHub certification, CI pass rate, engineering completion, or production readiness. No single overall GENESIS percentage is defensible without a weighted capability/acceptance register.
+
+### 8.5 Immediate execution order
+
+1. Fix required-check emission in a small dedicated PR; do not weaken `main-stream0-gate`.
+2. Run branch/path trigger regression matrix and verify all three required contexts on exact PR head.
+3. Re-run PR #53 exact-head checks after its branch is updated; keep Draft until full required checks are emitted.
+4. Review PR #41 fail-open semantics, test mixed PASS/FAIL/UNKNOWN/PARTIAL cases, and only then decide whether it can be merged.
+5. Refresh PR #54's evidence tables from exact live SHAs immediately before marking the report current.
+6. Replace stale README and normalize community/ownership files in separate reviewable PRs.
+7. Keep production media acceptance as a separate end-to-end gate with an actual master file, hashes, ffprobe, audio/video QC, and independent witness.
+
+**Evidence boundary:** this section records GitHub API observations and the cited GitHub documentation. It does not claim that fixes have been implemented, that all PRs have been audited, or that a production film has been accepted.
