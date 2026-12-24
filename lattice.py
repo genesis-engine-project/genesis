@@ -58,13 +58,36 @@ def sq_le(a: dict, b: dict) -> bool:
     return set(growth_component(a)).issubset(set(growth_component(b)))
 
 
+def _prefix_union(left: list, right: list, field: str) -> list:
+    """Merge append-only provenance only when one branch is a prefix of the other."""
+    if left == right[:len(left)]:
+        return list(right)
+    if right == left[:len(right)]:
+        return list(left)
+    raise ValueError(f"incompatible {field} provenance: neither branch is a prefix")
+
+
 def join(a: dict, b: dict) -> dict:
-    """⋁(a, b) в порядке роста: объединение capabilities, объединение data."""
+    """Join growth states without silently discarding conflicting data or provenance.
+
+    The lattice order is capabilities inclusion. Other state components are carried
+    forward only when their merge is unambiguous; divergent append-only journals and
+    conflicting values are rejected instead of selecting an arbitrary longer branch.
+    """
+    if a.get("identity") != b.get("identity"):
+        raise ValueError("identity mismatch: states belong to different processes")
+
+    data = dict(a["data"])
+    for key, value in b["data"].items():
+        if key in data and canonical(data[key]) != canonical(value):
+            raise ValueError(f"data conflict for key {key!r}")
+        data[key] = value
+
     return {
-        "identity": "PID1",
-        "origin": a["origin"] if len(a["origin"]) >= len(b["origin"]) else b["origin"],
-        "history": a["history"] if len(a["history"]) >= len(b["history"]) else b["history"],
-        "data": {**a["data"], **b["data"]},
+        "identity": a["identity"],
+        "origin": _prefix_union(a["origin"], b["origin"], "origin"),
+        "history": _prefix_union(a["history"], b["history"], "history"),
+        "data": json.loads(canonical(data)),
         "capabilities": sorted(set(a["capabilities"]) | set(b["capabilities"])),
     }
 
