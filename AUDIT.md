@@ -2256,3 +2256,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 Это **частичное** движение по направлениям 4–5 карты незавершённого. Production, recovery draft PR, P-05 — открыты.
 
+### §APPEND 2026-12-24 session-2 — recovery bridge + lease-wired release
+
+- `dag_retry_bridge_v01.py` + tests (from draft #50 lineage)
+- `process_supervisor_v01.py` + tests (from draft #28 lineage)
+- `genesis_core_v09`: optional `require_verification_lease` / `verification_lease` blocks RELEASE with reason in journal
+- Local unittest subset: core + lease + retry + supervisor + DAG bridge OK
+- Mission status unchanged: **НЕ ЗАВЕРШЁН**
+

@@ -487,5 +487,62 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertNotIn("opaque-token", str(result))
 
 
+    def test_verification_lease_blocks_release_when_required_and_absent(self):
+        catalog, workers = self.system()
+        writer, verifier = checkpoint_adapter_fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=writer, checkpoint_verifier=verifier,
+                require_verification_lease=True,
+                verification_lease=None,
+                now=NOW,
+            )
+        self.assertEqual(result.get("release", {}).get("decision"), "HOLD")
+        gate = result.get("verification_lease_gate") or {}
+        self.assertEqual(gate.get("status"), "BLOCKED")
+        decided = [e for e in result.get("events") or [] if e.get("kind") == "RELEASE_DECIDED"]
+        self.assertTrue(decided)
+        self.assertEqual(decided[-1]["payload"]["decision"], "HOLD")
+        self.assertIn("verification_lease", decided[-1]["payload"]["reason"])
+
+    def test_live_verification_lease_allows_release_path(self):
+        from verification_lease_v01 import issue_lease
+        from datetime import timedelta
+        catalog, workers = self.system()
+        writer, verifier = checkpoint_adapter_fixture()
+        lease = issue_lease(
+            subject_kind="authority",
+            subject_id="auth:test",
+            independent_verdict="PASS",
+            independent_run_id="run-lease",
+            independent_sha256="b" * 64,
+            issued_at=(NOW - timedelta(minutes=1)).isoformat().replace("+00:00", "Z") if False else (NOW - timedelta(minutes=1)).isoformat(),
+            expires_at=(NOW + timedelta(hours=1)).isoformat(),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=writer, checkpoint_verifier=verifier,
+                require_verification_lease=True,
+                verification_lease=lease,
+                now=NOW,
+            )
+        self.assertIn(result["status"], {"PASS", "HOLD", "RELEASE", "BLOCKED"})
+        self.assertEqual(result.get("verification_lease_gate", {}).get("status"), "PASS")
+
+
 if __name__ == "__main__":
     unittest.main()

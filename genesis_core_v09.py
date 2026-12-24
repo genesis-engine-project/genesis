@@ -32,6 +32,7 @@ from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
 from state_reconstruction_v01 import reconstruct_state
 from semantic_core_v01 import validate_semantic_assessment
 from human_token_delegation_v01 import resolve_human_token
+from verification_lease_v01 import check_lease, issue_lease, require_live_lease
 
 
 def _utc_now() -> str:
@@ -395,6 +396,8 @@ def execute_genesis(
     semantic_assessor: Callable[[Mapping[str, Any], Mapping[str, Any]], Mapping[str, Any]] | None = None,
     human_token: str | None = None,
     delegation_resolver: Callable[[str, Mapping[str, Any]], Mapping[str, Any]] | None = None,
+    verification_lease: Mapping[str, Any] | None = None,
+    require_verification_lease: bool = False,
     now: datetime | None = None,
 ) -> dict:
     """Run one intent through Decree, Authority, Runtime, Witness and Release.
@@ -654,22 +657,48 @@ def execute_genesis(
     principal_actions = principal_policy.get("actions", []) if isinstance(principal_policy, Mapping) else []
     release_authorized = "release" in authority_scopes and "release" in principal_actions
     semantic_pass = not semantic_required or semantic_result.get("status") == "PASS"
+    lease_gate = {"status": "NOT_REQUIRED", "live": None}
+    if require_verification_lease or verification_lease is not None:
+        lease_gate = require_live_lease(
+            verification_lease,
+            now=now if isinstance(now, datetime) else None,
+        )
+    lease_pass = lease_gate.get("status") == "PASS"
     can_attempt_release = (
-        preliminary.get("status") == "PASS" and has_checkpoint and release_authorized and semantic_pass
+        preliminary.get("status") == "PASS"
+        and has_checkpoint
+        and release_authorized
+        and semantic_pass
+        and (lease_pass if (require_verification_lease or verification_lease is not None) else True)
     )
+    if can_attempt_release:
+        release_reason = "independent_checks_passed"
+    elif require_verification_lease or verification_lease is not None:
+        if not lease_pass:
+            release_reason = lease_gate.get("reason", "verification_lease_blocked")
+        elif preliminary.get("reason"):
+            release_reason = preliminary.get("reason")
+        elif not semantic_pass:
+            release_reason = f"semantic_gate_{semantic_result.get('status')}"
+        elif not has_checkpoint:
+            release_reason = "external_checkpoint_unavailable"
+        elif not release_authorized:
+            release_reason = "release_authority_scope_missing"
+        else:
+            release_reason = "release_gate_blocked"
+    else:
+        release_reason = preliminary.get("reason") or (
+            f"semantic_gate_{semantic_result.get('status')}" if not semantic_pass
+            else "external_checkpoint_unavailable" if not has_checkpoint
+            else "release_authority_scope_missing" if not release_authorized
+            else "release_gate_blocked"
+        )
     decision = "RELEASE" if can_attempt_release else "HOLD"
     journal.append(
         "RELEASE_DECIDED",
         {
             "decision": decision,
-            "reason": "independent_checks_passed" if can_attempt_release else (
-                preliminary.get("reason") or (
-                f"semantic_gate_{semantic_result.get('status')}" if not semantic_pass
-                else "external_checkpoint_unavailable" if not has_checkpoint
-                else "release_authority_scope_missing" if not release_authorized
-                else "release_gate_blocked"
-            )
-            ),
+            "reason": release_reason,
         },
         "release-gate",
     )
@@ -853,6 +882,7 @@ def execute_genesis(
             key: value for key, value in delegation_result.items()
             if key != "resolved"
         },
+        "verification_lease_gate": lease_gate,
         "journal_checkpoint_status": journal.checkpoint_status,
         "semantic_assessment": semantic_assessment_record,
         "semantic_verification": semantic_result,

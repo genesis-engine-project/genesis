@@ -6,8 +6,8 @@
 |---|---|---|
 | 1. Full architecture inventory | PARTIAL | AUDIT.md; this map; module tree on main |
 | 2. Autonomous Intent→Accept cycle | PARTIAL | genesis_core_v09 + witness; production episodes BLOCKED |
-| 3. Recovery / DAG continuation / fencing | PARTIAL | draft PR #28 #43 #45 #46 #50 #51 #52 |
-| 4. Witness membrane + Lease + Reconcile | PARTIAL→executable core | verification_lease_v01, fixed_point_reconcile_v01, reconcile.py, witness_v05; DEC-20261224-01 |
+| 3. Recovery / DAG continuation / fencing | PARTIAL→code | `dag_retry_bridge_v01`, `process_supervisor_v01` + tests on session branch; multi-host fencing still open (#46) |
+| 4. Witness membrane + Lease + Reconcile | PARTIAL→wired | lease gate in `genesis_core_v09` RELEASE path (`require_verification_lease`); modules + DEC |
 | 5. HUMAN KEY full contour | PARTIAL | human_token_delegation_v01 + core wiring + law doc; account AGENTS pointers |
 | 6. Self-development / capability admission | PARTIAL | capability_acceptance_v01; research PR #121 |
 | 7. Real production | BLOCKED | 4 episodes BLOCKED; release SUSPENDED; 20/32 gates |
