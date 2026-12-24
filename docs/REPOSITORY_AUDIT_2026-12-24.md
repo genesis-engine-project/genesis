@@ -5621,3 +5621,60 @@ This entry supersedes earlier ambiguous summaries where the workflow-run display
 5. Keep all findings, corrections, evidence links and implementation decisions in this same repository journal and existing PR #54. Do not create a parallel report or export.
 
 
+
+
+---
+
+## 23. Canonical consolidated audit record — cross-session handoff (2026-12-24)
+
+### 23.1 Единственная точка правды
+
+- Канонический файл аудита: `docs/REPOSITORY_AUDIT_2026-12-24.md`.
+- Рабочая ветка консолидации: `audit/consolidated-audit-2026-12-24`.
+- PR консолидации: [#56 — консолидированный аудит репозитория](https://github.com/genesis-engine-project/genesis/pull/56).
+- Это продолжение существующего аудита, а не новый независимый отчёт. Все новые находки, исправления, доказательства и изменения статуса добавлять в этот файл; не плодить параллельные отчёты и не экспортировать отдельные форматы.
+- На момент этой записи файл отсутствует в `main` (чтение `main:docs/REPOSITORY_AUDIT_2026-12-24.md` вернуло NOT_FOUND). Поэтому он доступен через PR/ветку, но ещё не является частью default branch. Не заявлять, что отчёт уже опубликован в `main`.
+
+### 23.2 Сверка параллельных PR
+
+| PR | Назначение | Текущее известное состояние | Правило дальнейшей работы |
+|---|---|---|---|
+| [#53](https://github.com/genesis-engine-project/genesis/pull/53) | GH-23: два AAPS path-filter исправления | OPEN / Draft / не слит; точные целевые workflow checks ранее наблюдались успешными на head | Сохранить отдельным implementation PR; не считать исправление применённым к `main` до merge |
+| [#54](https://github.com/genesis-engine-project/genesis/pull/54) | Ранний доказательный аудит; тот же путь основного отчёта | OPEN / Draft; параллельная ветка `audit/repository-assessment-2026-12-24` | Источник исторических доказательств и уточнений; не создавать второй постоянный отчёт. Перед закрытием/слиянием сверить уникальные коммиты и evidence с #56 |
+| [#55](https://github.com/genesis-engine-project/genesis/pull/55) | GH-58: публикация обязательного `integrity-contracts` check | OPEN / не слит; integrity-contracts и selftest ранее PASS на exact head; agent-pr-gate job был SKIPPED по условию ветки | Отдельный implementation PR; сохранять правила защиты main |
+| [#56](https://github.com/genesis-engine-project/genesis/pull/56) | Интеграция аудита и обновление README | OPEN; содержит основной audit document и README | Единственный PR-кандидат для публикации консолидированного отчёта |
+
+Состояния выше — исторически подтверждённые наблюдения из GitHub API и предыдущих записей, а не утверждение о свежем повторном опросе всех PR/checks в момент каждого будущего чтения.
+
+### 23.3 Что уже собрано
+
+- Исторические и live-срезы структуры репозитория, README, дерева файлов и крупных media assets.
+- Инвентаризация 15 GitHub Actions workflows и анализ триггеров, path filters, permissions, timeouts, concurrency и action SHA pins.
+- Снимки открытых PR и зависимости/последовательности интеграции.
+- Проверка активного ruleset `main-stream0-gate`: три обязательных контекста `agent-pr-gate`, `selftest`, `integrity-contracts`; strict mode, без bypass actors.
+- Разбор дефектов GH-23 и GH-29–GH-65, включая required-check emission, ошибочные success semantics, журналирование/публикацию, production-vs-sandbox evidence, repo hygiene, security posture, dependency reproducibility и media lifecycle.
+- Ревизии процентов с явными знаменателями и оговорками; общий процент готовности GENESIS не объявлять без единого взвешенного реестра требований и свежих доказательств.
+- Предложения по CI coverage map, PR dependency graph, workflow contract auditor, evidence freshness, artifact lineage, repository passport generator, safe migration planner и production acceptance bundle.
+
+### 23.4 Обязательные исправления качества самого аудита
+
+1. **Нормализовать идентификаторы находок.** В разных слоях отчёта встречаются повторные/перекрывающиеся номера и алиасы (например, исходный GH-23 и более поздний GH-32 описывают один класс AAPS path-filter gap; GH-29/GH-58 относятся к required `integrity-contracts` emission). Создать один реестр canonical ID → aliases → root cause → evidence → fix PR → closure state. Не перенумеровывать историю молча.
+2. **Разделить факт, гипотезу, рекомендацию и закрытие.** Для каждой находки обязательны: severity, confidence, exact path/line or setting, observed SHA, reproduction/evidence URL, impact, owner, remediation PR, regression test, current state и last-verified timestamp.
+3. **Устранить временные противоречия.** Старые срезы сохранять как append-only историю, но помечать SUPERSEDED, если более поздняя проверка называет точную причину или исправляет интерпретацию.
+4. **Пересчитать только проверяемые метрики.** Раздельно показывать inventory coverage, code review coverage, test execution, conformance, evidence freshness, production acceptance и catalogue status. Не усреднять несопоставимые проценты.
+5. **Не считать PR fix закрытием дефекта.** Статусы: OBSERVED → CONFIRMED → FIX_PROPOSED → FIX_IN_PR → VERIFIED_ON_EXACT_HEAD → MERGED_TO_MAIN → VERIFIED_ON_MAIN. Только последний статус закрывает дефект в основной ветке.
+6. **Поддерживать компактный актуальный dashboard в начале файла.** Последний проверенный main SHA, audit branch SHA, дата проверки, PR state, P0/P1 открытые пункты, процент по каждому знаменателю и ссылки на подробные разделы.
+
+### 23.5 Текущие границы и следующие действия
+
+- PR #53 и #55 — предложения исправлений, не исправления `main`.
+- PR #54 и #56 — параллельные audit PR; не сливать оба отчёта как независимые документы. Сначала сравнить diff/коммиты/evidence, сохранить уникальные материалы в каноническом файле #56, затем решить судьбу #54 отдельным действием.
+- README в PR #56 получил обновлённые паспортные числа, но его верхняя идентичность всё ещё начинается с GENESIS v0.5; считать исправление README частичным, пока первый экран, quickstart и текущая точка входа не сверены с реальным Engine.
+- Основной код, workflows, ruleset, secrets, production assets и production authorization этим документальным обновлением не менялись.
+- Производственная пауза сохраняется: никакой production generation, recording, editing, QC-as-production, packaging, release или publication без предусмотренного явного resume approval.
+- Следующий технический приоритет: завершить exact-head матрицу обязательных checks для PR-классов; затем проверить diff/зависимости PR #41 и runtime/recovery цепочки; затем закрывать подтверждённые workflow defects отдельными малыми PR с регрессионными тестами.
+
+### 23.6 Session handoff contract
+
+В следующей сессии начинать с этого файла и PR #56, а не с повторного сбора отчёта с нуля. Сначала обновить live GitHub state (main SHA, audit branch SHA, PR states, exact-head checks, ruleset), затем дописать этот же документ. Любое число без источника/знаменателя/среза помечать UNKNOWN. Не объявлять commit, merge, CI PASS или defect closure без фактического ответа GitHub API.
+
