@@ -6,7 +6,7 @@
 #
 # Reproduce the audit-verified local state:
 #   python3 -m pip install -r requirements.txt
-#   python3 -m pytest -q            # 2029+ tests; the 1 commons smoke needs the pinned COMMONS below
+#   python3 -m pytest -q            # ~2000 tests; clean stdlib venv: media tests are auto-excluded (root conftest.py), the commons live smoke needs the pinned COMMONS below
 #
 # Media rendering and audio/video scripts (scripts/gen_ep001_final.py,
 # GENESIS/production/apo-chemu/scripts/real_video_engine.py):
