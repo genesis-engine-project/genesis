@@ -84,8 +84,10 @@ def _validate_join_state(state: dict, label: str) -> None:
         raise TypeError(f"{label} data must be a dict")
     if any(not isinstance(key, str) for key in state["data"]):
         raise TypeError(f"{label} data keys must be strings")
-    if any(not isinstance(cap, str) or not cap for cap in state["capabilities"]):
-        raise TypeError(f"{label} capabilities must be non-empty strings")
+    if any(not isinstance(cap, str) for cap in state["capabilities"]):
+        raise TypeError(f"{label} capabilities must contain only strings")
+    if any(not cap for cap in state["capabilities"]):
+        raise ValueError(f"{label} capabilities must be non-empty strings")
     # Ensure provenance and values can be represented canonically before merging.
     canonical(state["origin"])
     canonical(state["history"])
