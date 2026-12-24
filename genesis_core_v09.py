@@ -849,6 +849,10 @@ def execute_genesis(
         "checkpoint_receipt": checkpoint_receipt,
         "checkpoint_payload": checkpoint_payload,
         "checkpoint_status": checkpoint_status,
+        "delegation": {
+            key: value for key, value in delegation_result.items()
+            if key != "resolved"
+        },
         "journal_checkpoint_status": journal.checkpoint_status,
         "semantic_assessment": semantic_assessment_record,
         "semantic_verification": semantic_result,
