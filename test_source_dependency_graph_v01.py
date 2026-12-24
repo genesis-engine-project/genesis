@@ -150,3 +150,47 @@ class SourceDependencyGraphTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MainExitContractTests(unittest.TestCase):
+    def _run_main(self, payload):
+        import sys
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "report.json"
+            manifest = Path(directory) / "manifest.json"
+            manifest.write_text("{}", encoding="utf-8")
+            argv = ["source_dependency_graph_v01.py", "--output", str(output),
+                    "--manifest", str(manifest)]
+            with patch.object(sys, "argv", argv), patch(
+                "source_dependency_graph_v01.run_discovery", return_value=payload
+            ):
+                code = __import__("source_dependency_graph_v01").main()
+            self.assertTrue(output.exists(), "evidence report must be written on non-PASS")
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), payload)
+            return code
+
+    def test_all_pass_returns_zero(self):
+        payload = {"status": "PASS", "repository_count": 2,
+                   "repository_status_counts": {"PASS": 2, "PARTIAL": 0, "UNKNOWN": 0, "FAIL": 0}}
+        self.assertEqual(self._run_main(payload), 0)
+
+    def test_mixed_pass_and_unknown_returns_nonzero(self):
+        payload = {"status": "PARTIAL", "repository_count": 2,
+                   "repository_status_counts": {"PASS": 1, "PARTIAL": 0, "UNKNOWN": 1, "FAIL": 0}}
+        self.assertEqual(self._run_main(payload), 1)
+
+    def test_mixed_pass_and_partial_returns_nonzero(self):
+        payload = {"status": "PARTIAL", "repository_count": 2,
+                   "repository_status_counts": {"PASS": 1, "PARTIAL": 1, "UNKNOWN": 0, "FAIL": 0}}
+        self.assertEqual(self._run_main(payload), 1)
+
+    def test_all_unknown_returns_nonzero(self):
+        payload = {"status": "PARTIAL", "repository_count": 2,
+                   "repository_status_counts": {"PASS": 0, "PARTIAL": 0, "UNKNOWN": 2, "FAIL": 0}}
+        self.assertEqual(self._run_main(payload), 1)
+
+    def test_empty_inventory_cannot_claim_success(self):
+        payload = {"status": "PASS", "repository_count": 0,
+                   "repository_status_counts": {"PASS": 0, "PARTIAL": 0, "UNKNOWN": 0, "FAIL": 0}}
+        self.assertEqual(self._run_main(payload), 1)
