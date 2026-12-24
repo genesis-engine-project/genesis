@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from engine_v0_2 import GenesisCompiler, Budget, Rule, canonical, digest
-from lattice import (make_state, sq_le, growth_component, d_q, fingerprint,
+from lattice import (make_state, sq_le, growth_component, d_q, fingerprint, join,
                      iterate_fixed_point, growth_lattice_lfp, no_full_fixed_point, banach_estimate)
 from meta_operator import MetaOperator, detect_emergent, try_reach_static, Capability, contract_hash, meta_round
 from reconcile import reconcile, reconcile_into, verify_reconciliation
@@ -33,6 +33,36 @@ class TestLattice(unittest.TestCase):
         a, b = make_state(), make_state(extra_data={"k": 1})
         self.assertTrue(sq_le(a, b))          # b вырос по data, рост совпадает
         self.assertTrue(sq_le(a, a))          # рефлексивность
+
+    def test_01b_join_unions_growth_and_keeps_longer_provenance(self):
+        a = make_state(source="root")
+        a["history"] = [{"event": 1}]
+        a["capabilities"] = ["alpha"]
+        b = make_state(source="root")
+        b["origin"] = ["root", "worker-b"]
+        b["history"] = [{"event": 1}, {"event": 2}]
+        b["capabilities"] = ["beta"]
+        merged = join(a, b)
+        self.assertEqual(merged["identity"], "PID1")
+        self.assertEqual(merged["origin"], b["origin"])
+        self.assertEqual(merged["history"], b["history"])
+        self.assertEqual(merged["capabilities"], ["alpha", "beta"])
+
+    def test_01c_join_rejects_conflicting_data(self):
+        a = make_state(extra_data={"stage": "A"})
+        b = make_state(extra_data={"stage": "B"})
+        with self.assertRaisesRegex(ValueError, "data conflict"):
+            join(a, b)
+
+    def test_01d_join_rejects_divergent_provenance_and_identity(self):
+        a = make_state(source="root")
+        b = make_state(source="root")
+        b["origin"] = ["root", "other-worker"]
+        a["origin"] = ["root", "worker-a"]
+        with self.assertRaisesRegex(ValueError, "origin provenance"):
+            join(a, b)
+        with self.assertRaisesRegex(ValueError, "identity mismatch"):
+            join(dict(a, identity="OTHER"), a)
 
     def test_02_all_three_ops_are_monotone_on_growth(self):
         """x ⊑ y => T(x) ⊑ T(y) для set / derive / append_capability."""
