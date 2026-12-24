@@ -5678,3 +5678,68 @@ This entry supersedes earlier ambiguous summaries where the workflow-run display
 
 В следующей сессии начинать с этого файла и PR #56, а не с повторного сбора отчёта с нуля. Сначала обновить live GitHub state (main SHA, audit branch SHA, PR states, exact-head checks, ruleset), затем дописать этот же документ. Любое число без источника/знаменателя/среза помечать UNKNOWN. Не объявлять commit, merge, CI PASS или defect closure без фактического ответа GitHub API.
 
+
+
+---
+
+## 24. LIVE DELTA — перепроверка GitHub на 2026-12-24 (после PR #56)
+
+Этот раздел дополняет прежние снимки. При конфликте чисел приоритет у этого раздела и указанного exact SHA. Исторические значения выше не удаляются.
+
+### 24.1 Канонический путь и идентификаторы
+
+- Единственный консолидированный документ: docs/REPOSITORY_AUDIT_2026-12-24.md в ветке audit/consolidated-audit-2026-12-24, доставляется через PR #56.
+- Предыдущая ссылка на AUDIT.md в корне и commit SHA 68c9263a... не подтверждены GitHub API: путь AUDIT.md в указанной ветке возвращает 404. Не использовать эти значения как доказательство записи.
+- PR #56: head e8c1413ee85f04a1c24514c0a124638bfcd81630e9444037731fdf97215c683a, base main; изменяет README.md и добавляет этот документ.
+- Проверенный main HEAD на момент повторного среза: 6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b.
+- Recursive tree main: 1,274 entries, truncated=false. Это число объектов дерева, не число исходных файлов и не доказательство содержательного review каждого файла.
+
+### 24.2 Точное число открытых PR — исправление предыдущей ошибки
+
+REST GET /pulls?state=open&per_page=100 вернул 24 открытых PR, номера по убыванию: #56, #55, #53, #52, #51, #50, #49, #48, #47, #46, #45, #44, #43, #42, #41, #40, #39, #38, #37, #36, #35, #32, #30, #28.
+
+Предыдущая запись о 25 открытых PR была ошибочной. Удалённый PR #54 в открытый список не входит. На следующем срезе повторить REST list и Search API и сохранить совпадение.
+
+### 24.3 Exact-head CI для PR #56 — не PASS
+
+На exact head e8c1413... GitHub Check Runs API вернул три проверки:
+- agent-pr-gate: completed / skipped;
+- selftest: completed / success;
+- genesis: in_progress.
+
+Ruleset требует контексты agent-pr-gate, selftest, integrity-contracts со strict required status checks. В этом снимке integrity-contracts отсутствует среди трёх check runs, а agent-pr-gate имеет conclusion skipped. Следовательно, нельзя объявлять PR #56 CI-green или ready-to-merge. Дождаться завершения всех workflows и проверить required contexts через check-runs + combined status на том же SHA. Не считать workflow success эквивалентом required context success.
+
+### 24.4 Активный Ruleset — точное содержимое
+
+Ruleset main-stream0-gate, ID 30273547, enforcement active, target branch refs/heads/main. Включает required status checks agent-pr-gate, selftest, integrity-contracts; strict_required_status_checks_policy=true; non_fast_forward; deletion.
+
+В прочитанном объекте ruleset отсутствуют правила required pull request reviews, CODEOWNERS review и linear history. Это наблюдение только об этом repository ruleset; отдельно проверить legacy branch protection и организационные политики, если доступно.
+
+### 24.5 Фактическое состояние GitHub hygiene на main
+
+- .github/CODEOWNERS: глобальный владелец * @rtynbirf, плюс /.github/ @rtynbirf; subsystem ownership не настроен. Комментарий о владельцах «обязательны к ревью» сам по себе не включает обязательное approval в GitHub.
+- .gitignore: только __pycache__/ и *_run.txt. Это узкое покрытие; прежде чем расширять, проверить реально используемые IDE/cache/build/venv/secret paths и не игнорировать важные fixtures.
+- README.md на main по-прежнему содержит историческую идентичность GENESIS v0.5, старые паспортные показатели 343 / 29 / 188 / 2026-12-16 / 1. PR #56 предлагает обновлённые числа, но на main исправление ещё не присутствует.
+- pyproject.toml в корне отсутствует (GitHub Contents API вернул 404). Наличие/отсутствие других lock-файлов нужно проверять отдельно по полному дереву, не выводить из отсутствия pyproject.
+- В recursive tree main обнаружено 15 workflow-файлов: aaps-commons-integration.yml, aaps-cycle-registry.yml, aaps-genesis-integration.yml, aaps-singulyar-integration.yml, aaps-source-drift.yml, apo-chemu-agent-pr-gate.yml, apo-chemu-production-validation.yml, full-cycle-1585-validation.yml, genesis-v05-watch.yml, integrity-contracts.yml, invariant-witness.yml, pentad.yml, production-cycle-212.yml, source-account-audit.yml, stream0-closeout.yml. Их наличие не доказывает актуальную работоспособность или обязательность.
+
+### 24.6 Пересмотр статуса аудита и процентов
+
+- Inventory: 1,274/1,274 объектов дерева перечислено на main SHA 6357fead... — 100% именно inventory tree retrieval, не 100% code review.
+- Content review: UNKNOWN — все 1,191 файлов не прочитаны и не классифицированы по импорту/назначению.
+- PR review: 0/24 полноценно разобраны в этом live delta. Получен актуальный список; наличие заголовков и веток не равно forensic review diff, tests, dependencies и mergeability.
+- Workflow review: 0/15 полностью проверены в этом live delta. Имена перечислены; требуются триггеры, permissions, path filters, secrets exposure, pinned actions, concurrency, artifacts и exact run evidence.
+- Production acceptance: UNKNOWN. Ни tree, ни PR list, ни README не подтверждают принятие полного производственного результата.
+- Предыдущие проценты 81.1%, 62.5%, 36.7%, 56.7% и 59.2% — исторические оценки с разными знаменателями. Не переносить их в единый рейтинг и не выдавать за свежепересчитанные live метрики. До восстановления точных контрольных списков/знаменателей — current overall readiness = UNKNOWN.
+
+### 24.7 Следующие конкретные действия
+
+1. Дождаться и перепроверить PR #56 exact-head checks; не сливать автоматически.
+2. Разобрать PR #55 отдельно как потенциальное исправление обязательного integrity-contracts для docs-only PR; сравнить diff и точный результат на его HEAD.
+3. Провести PR forensic review по 24 PR: diff, changed files, base/head ancestry, mergeability, check runs, reviews, dependency edges и overlap matrix. Начать с #55, #53 и runtime/recovery цепочки #40–#52.
+4. Прочитать и классифицировать все 15 workflows, затем сопоставить фактические триггеры и emitted contexts с ruleset.
+5. Построить import graph из tracked Python source, проверить динамические imports, entrypoints, scripts, tests и external consumers; PR #41 уже заявляет dependency graph, его результат надо проверить против main.
+6. Не перемещать, не удалять и не переименовывать файлы до dependency/import census и миграционной карты.
+7. GitHub hygiene: предложить отдельный PR для CONTRIBUTING.md, issue/PR templates, subsystem CODEOWNERS (только реальные владельцы), более строгого review gate, dependency review, CodeQL/secret scanning/push protection и release provenance. Сначала проверить доступность функций по плану GitHub и фактические настройки; не заявлять включение по одному YAML.
+
+Статус этого delta: наблюдения GitHub API записаны; никаких изменений в main, Ruleset, workflows или production state не сделано.
