@@ -15,7 +15,7 @@ class HumanTokenDelegationTests(unittest.TestCase):
             "authority_signature_verifier": lambda _: True,
         }
 
-    def test_valid_resolution_returns_scoped_inputs_and_fingerprint_only(self):
+    def test_valid_resolution_returns_scoped_inputs_without_token_derived_identifier(self):
         seen = []
         result = resolve_human_token(
             "secret-token", self.intent,
