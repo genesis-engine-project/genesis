@@ -2418,3 +2418,111 @@ README описывает реальные тесты и демо, включа�
 7. Продолжить архитектурный аудит цепочки Runtime → Recovery → Retry → Fencing → Witness и конечной приёмки фильма.
 
 **Правило точности:** GitHub показывает несколько состояний на разных SHA и событиях. SUCCESS на PR #55 не означает, что PR #54 прошёл тот же check; SKIPPED не приравнивается к PASS; mergeability API не доказывает удовлетворение всех правил review.
+
+
+---
+
+# Журнал продолжения аудита — повторная live-проверка GitHub
+
+Дата среза: 2026-12-24. Проверки выполнены через GitHub connector по API; изменения внесены только в audit branch.
+
+## 1. Репозиторий и PR inventory
+
+- Репозиторий: `genesis-engine-project/genesis`, публичный, default branch `main`.
+- Подключённая GitHub identity имеет repository permissions: admin/maintain/push/pull = true. Это подтверждает доступ текущей интеграции, но не является аудитом прав всех участников.
+- Повторный поиск `is:open` вернул **23 открытых PR**.
+- PR #54 остаётся open, base `main`, head `4458e400d64d7d57dfd9d90505255d3baff836563dbe847c3583c61ed7d6cb04`, GitHub сообщает `mergeable=true`.
+- PR #54 меняет только `docs/REPOSITORY_AUDIT_2026-12-24.md`.
+- Список review submissions PR #54 пуст на момент запроса. Это означает, что review submission не найден; не следует подменять этим утверждение об отсутствии всех возможных обсуждений или проверок.
+- На head SHA PR #54 найден один workflow run: `А ПОЧЕМУ? — agent PR gate`, completed/success. Это не полный набор required checks и не доказывает прохождение всех проверок Ruleset.
+
+## 2. PR #55 — подтверждение состояния и точных доказательств
+
+PR #55 всё ещё open, base `main`, head SHA:
+`f86b4848698728b707bca01e1f97a7aae12993ed0e4905d027eabea4ffa1d44c`.
+
+Изменены ровно два файла:
+- `.github/workflows/integrity-contracts.yml`
+- `test_integrity_law_document.py`
+
+На точном head SHA через Actions API найдены два workflow runs:
+- `GENESIS integrity contracts`: completed / success;
+- `А ПОЧЕМУ? — agent PR gate`: completed / success.
+
+Это проверяет предлагаемый PR change на двух видимых workflow. Это не подтверждает merge, полный набор Ruleset contexts или прохождение тестов на `main`.
+
+## 3. PR #53 — уточнение, чтобы не спутать с PR #55
+
+PR #53 остаётся open; head SHA:
+`c6a1b4cc9e13db4990ec10b87ba7b4afd1e69a61b065fa113f0dfd6d5799c4e3`.
+
+Изменены:
+- `.github/workflows/aaps-cycle-registry.yml`
+- `.github/workflows/aaps-genesis-integration.yml`
+
+Patch добавляет недостающие пути в PR-фильтры этих двух AAPS workflows:
+- `AAPS/architecture/cycle_artifact_coverage.v0.1.0.json`;
+- `AAPS/integrations/commons_taskgraph_adapter.py`;
+- `AAPS/integrations/commons-requirements.txt`.
+
+PR #53 и PR #55 решают **разные** path-filter issues. #53 дополняет coverage отдельных workflow; #55 убирает PR-level path filter у required `integrity-contracts` workflow. Не закрывать и не объединять их как дубликаты без отдельного анализа.
+
+## 4. Подтверждённые замечания и уровень доказательств
+
+| ID | Наблюдение | Статус | Приоритет |
+|---|---|---|---|
+| GH-CI-01 | На main `integrity-contracts` workflow имеет PR-level `paths`, способный не эмитировать required check для нерелевантных по фильтру PR | CONFIRMED (конфигурация); влияние зависит от реального Ruleset context | P0 |
+| GH-CI-02 | PR #55 предлагает запускать required integrity workflow на каждом PR; два runs на его head успешны | CONFIRMED (предложение и runs), NOT MERGED | P0 |
+| GH-CI-03 | PR #53 добавляет пути в два AAPS workflow filters | CONFIRMED (diff), фактическая достаточность path coverage ещё не проверена | P1 |
+| GH-GOV-01 | PR #54 не имеет review submissions в ответе API; на его head виден только один успешный workflow run | CONFIRMED (ответы API на момент среза) | P1 |
+| DOC-01 | README на main по-прежнему идентифицирует проект как GENESIS v0.5, ссылается на genesis-v05 и содержит snapshot 343 files / 29 dirs / 188 commits | CONFIRMED (содержимое файла); актуальность snapshot относительно текущего дерева не пересчитывалась в этом шаге | P1 |
+
+## 5. README / документация: конкретное предложение
+
+Не переписывать README целиком до сверки фактических entry points. Минимальный план:
+1. В верхней части README обозначить canonical repository `genesis-engine-project/genesis` и текущий release/version только если он подтверждён tag/release metadata.
+2. Устаревший паспорт `343 files / 29 dirs / 188 commits` либо удалить, либо явно пометить как исторический snapshot с датой и ссылкой на архив/источник.
+3. Разделить историю `genesis-v05` и актуальный GENESIS Engine: исторические ссылки оставить в разделе lineage/migration, не выдавать их за текущий canonical source.
+4. Переписать quickstart только после запуска инструкций на чистом окружении и фиксации точных команд, Python version и lock/dependency source.
+5. Добавить таблицу «capability → implementation → tests → latest evidence SHA → maturity»; неизвестное помечать UNKNOWN.
+
+## 6. Ограничения этой проверки
+
+- Поиск PR перечислил 23 открытых PR, но не выполнен полный diff audit каждого из 23.
+- Не получен полный перечень 15 workflow файлов в этом шаге; поэтому матрица workflow triggers/permissions/secrets остаётся незавершённой.
+- GitHub Ruleset configuration не подтверждена прямым чтением настроек в этом шаге. Ссылка/упоминание Ruleset в предыдущей записи не заменяет свежего read-back.
+- Не выполнялся полный исходный код census, импортный граф, тестовый прогон на локальном checkout, SBOM, CodeQL или secret scan.
+- Production readiness и общий процент готовности остаются **UNKNOWN**.
+
+## 7. Методика процентов
+
+Не выводить «готовность GENESIS» из количества PR или файлов. В текущем аудите допустимо показывать только измеряемые доли с явным знаменателем:
+- PR inventory: 23/23 найдено в текущем search result; содержательный аудит PR — не 23/23.
+- PR #53/#55 diff: 2/2 рассмотрены в рамках текущего узкого CI follow-up.
+- PR #54 head: 1 workflow run найден; required-check coverage UNKNOWN.
+- Workflow inventory: 0/15 полностью проверены в рамках этой сессии; отдельные workflow прочитаны, но полная матрица не создана.
+- Полный code/import census: UNKNOWN.
+- Tests on current main HEAD: UNKNOWN.
+- Production acceptance: UNKNOWN.
+
+## 8. GitHub Docs: применённые правила
+
+Официальная документация подтверждает:
+- workflow, пропущенный из-за `paths` фильтра, может оставить check в Pending и блокировать merge;
+- required status checks должны быть успешно пройдены до merge;
+- job, пропущенный через условие внутри уже запущенного workflow, имеет иное поведение, чем workflow, который не запустился из-за trigger filter.
+
+Источники:
+- https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+- https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+- https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+
+## 9. Следующий шаг
+
+1. Получить актуальный полный набор required contexts из фактического Ruleset/branch protection UI/API, а не из YAML.
+2. Для PR #55 сопоставить все required contexts с runs на одном и том же head SHA; проверить review/approval requirements.
+3. Получить полный список workflow YAML с default branch и построить матрицу event → filters → permissions → secrets → required context.
+4. Разобрать изменённые пути и diff PR #28, #35, #38–#52; построить overlap/dependency matrix.
+5. Продолжить source/import census через checkout или tree/blob API; в текущей интеграции нет подтверждённого полного рекурсивного tree результата в этой сессии.
+
+**Не выполнены:** merge PR, изменение main, изменение Rulesets, удаление файлов, массовое перемещение, автоматическое закрытие PR.
