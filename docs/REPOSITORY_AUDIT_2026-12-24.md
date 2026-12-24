@@ -6157,3 +6157,28 @@ Ruleset endpoint доступен и проверен. Branch-protection endpoin
 Все предложения — ориентиры для собственной архитектуры GENESIS, а не обязательное копирование внешних стандартов.
 
 ---
+
+
+## 3.12. Correction and live delta — consolidation topology + latest PR head (2026-12-24)
+
+### Correction to §3.11 canonical-source wording
+
+The statement in §3.11 that this detailed document is the only canonical audit file is superseded. PR **#69** was merged into `main` at 2026-12-24 08:22 UTC. The repository now has a two-level, non-duplicating structure:
+
+- **Summary / first entry point:** root `AUDIT.md` on `main`, merged by PR #69. It is the canonical consolidated summary and points to this detailed register.
+- **Detailed evidence register:** `docs/REPOSITORY_AUDIT_2026-12-24.md`, currently maintained on PR #56 branch. It contains detailed GH/R findings, code-level defect records, evidence and session history. It is not yet part of `main` while PR #56 remains open.
+
+This is not two competing summaries: root `AUDIT.md` governs the overview and this file governs detailed findings. This correction follows root `AUDIT.md` §8 and its append-only rule §10.
+
+### Latest exact-head snapshot — PR #56
+
+- Current PR head at this check: `8f9d0a2b3fd784108d2c48837a561fafa3e3d6cf1000cce9cbc550fb29bf3895`.
+- PR #56 remains OPEN and unmerged; GitHub metadata reports `mergeable=true` (not equivalent to required-check completion).
+- For this exact SHA, two pull_request workflow runs were observed: `А ПОЧЕМУ? — agent PR gate` run `51545935677` and `GENESIS integrity contracts` run `51545935840`; both were `in_progress` at query time.
+- Combined-status endpoint returned no status entries. No PASS is inferred from in-progress or absent statuses.
+
+**Current verdict:** exact-head CI is RUNNING / NOT YET ESTABLISHED. Re-query this same SHA after completion; if the branch head changes, discard these results and inspect the new exact SHA. Do not merge based on the earlier 6f4bfd9/6d5390d snapshots.
+
+### Mainline integration status
+
+PR #69 (root `AUDIT.md` summary + README navigation link) is MERGED. PR #56 (detailed register) remains OPEN. This session did not modify `main`, rulesets, production code or workflows.
