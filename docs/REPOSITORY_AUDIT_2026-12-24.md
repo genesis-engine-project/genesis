@@ -1486,3 +1486,84 @@ The production pipeline manifest remains version 1.9 (updated 2026-12-21) and de
 - Build an always-on required-check aggregator for the three required contexts, with explicit domain applicability and merge-queue coverage.
 - Retain the production freeze; continue read-only repository, workflow, runtime and artifact-provenance audits only.
 - Treat every status as evidence with source SHA, observation time, scope and freshness; regenerate counts rather than copying stale snapshots.
+
+
+---
+
+## 21. Evidence update 1.2 — fresh repository tree and GitHub community/security baseline
+
+Snapshot retrieved during this audit continuation (2026-12-24):
+
+- Repository: `genesis-engine-project/genesis`
+- Default branch: `main`
+- Last push: `2026-12-24T06:17:46Z`
+- Repository updated: `2026-12-22T23:26:01Z`
+- Open issue counter reported by repository API: `23` (GitHub's repository counter can include open PRs; do not present this as a standalone issue count).
+- Current main tree SHA: `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`
+- Current tree entries: `1274` (includes directories and files).
+- Current PR #54: `open`, draft=`true`, head=`undefined`, commits=`15`, changed_files=`1`.
+
+### GH-47 — Community-health baseline must be checked at exact expected paths (MEDIUM)
+
+Current main tree check:
+- Present at repository root: README.md, LICENSE, SECURITY.md, CODEOWNERS, CITATION.cff, CHANGELOG.md.
+- Missing at repository root: CONTRIBUTING.md, CODE_OF_CONDUCT.md, SUPPORT.md.
+- `.github/ISSUE_TEMPLATE/` directory present: false.
+- `.github/PULL_REQUEST_TEMPLATE.md` present: false.
+- `.github/dependabot.yml` present: true.
+
+These are GitHub discoverability conventions, not universal legal requirements. GitHub supports contribution guidelines in root, `docs`, or `.github`; CODE_OF_CONDUCT and templates are useful for healthy collaboration. The audit must record path, contents, last update and operational use, not merely a boolean existence check.
+
+**Remediation:** create concise project-specific CONTRIBUTING, SUPPORT and Code of Conduct documents; add issue forms for bug, feature, production incident and evidence correction; add PR template requiring intent, scope, changed contracts, risk, tests, rollback, artifact/evidence references and whether the change affects production authorization. Do not copy generic templates blindly.
+
+### GH-48 — security posture is not proven by a configuration file (HIGH)
+
+A Dependabot YAML file alone does not establish:
+- dependency graph enabled;
+- Dependabot alerts enabled;
+- version updates enabled for every ecosystem in use;
+- secret scanning and push protection effective;
+- code scanning/CodeQL actually producing fresh alerts;
+- private vulnerability reporting enabled;
+- artifact attestations generated and verified for releases.
+
+GitHub documents dependency graph/SBOM, Dependabot, repository rulesets and artifact attestations as distinct capabilities. Some advanced features have plan or public-repository eligibility constraints.
+
+**Remediation:** create a security capability matrix with columns: feature, eligibility, setting state, last successful execution, alert state, owner, evidence URL, exception/expiry. Verify settings through repository Security/Settings APIs and UI where API access is unavailable. Never label a feature ENABLED from workflow presence alone.
+
+### GH-49 — README and generated passport need a single source of truth (HIGH)
+
+The previous GH-46 finding remains open until the README content is actually updated and CI verifies regeneration from the exact tree SHA. A generated metric must identify its source commit, generation method, timestamp and scope. File count and directory count must be defined (tracked blobs vs all tree entries; exclude git submodules or count explicitly). Historical product descriptions must be preserved but clearly marked as historical.
+
+### GH-50 — score methodology must separate existence, quality, execution and evidence (HIGH)
+
+The earlier 7/15 (46.7%) metric is only a narrow structural-presence count and must not be used as “GitHub compliance” or “repository readiness.” The audit should maintain four independent scores:
+1. **Presence** — expected artifact/config exists at a defined path.
+2. **Conformance** — content and configuration meet a stated acceptance criterion.
+3. **Operation** — the mechanism ran successfully on a representative event.
+4. **Evidence freshness** — the proof refers to the current commit/config and has not expired.
+
+For any weighted score, publish numerator, denominator, item weights, partial-credit rules, exclusions, evidence refs and UNKNOWN count. UNKNOWN must not be silently counted as PASS. Avoid one aggregate percentage for unrelated dimensions.
+
+### GH-51 — repository cleanup must be migration-safe (HIGH)
+
+Before moving files:
+1. Produce path inventory and file ownership map.
+2. Build Python import graph and entry-point map.
+3. Scan workflow references, docs links, scripts, packaging config, Docker/build files and external consumers.
+4. Detect duplicate content by hash, but classify generated/vendor/fixtures/assets before deletion.
+5. Define canonical path and compatibility window.
+6. Move in small batches; preserve history where possible; add temporary compatibility shims where required.
+7. Run tests and path-reference scans after each batch; provide rollback commit.
+8. Remove obsolete paths only after usage evidence and deprecation window.
+
+### New acceptance features
+
+- **Community Health Gate:** exact-path and content validation for project guidance and templates.
+- **Security Posture Evidence:** API-backed state plus last-run proof, not config-file inference.
+- **Repository Passport Generator:** deterministic inventory generated from the audited commit.
+- **Audit Scorecard v2:** four-axis scoring (presence/conformance/operation/freshness) and explicit UNKNOWN accounting.
+- **Safe Migration Planner:** dependency-aware moves, path rewrite plan, compatibility shims, rollback and post-move verification.
+- **Issue-to-evidence trace:** every defect has reproduction, expected/actual, severity rationale, owner, fix PR, regression test and closure evidence.
+
+This update does not modify `main`, source code, workflow definitions, repository settings, rulesets or production authorization.
