@@ -458,6 +458,161 @@ class DAGPlanner:
             **kwargs,
         )
 
+    ALTERNATIVES_NODE_BUDGET = 512
+    ALTERNATIVES_COLLECT_CAP = 32
+
+    def plan_alternatives(self, goal: GoalSpec, available_capabilities: Iterable[str],
+                          initial_artifacts: Iterable[str] = (), max_cost: float = inf,
+                          max_parallel: int = 4, excluded_processes: Iterable[str] = (),
+                          max_alternatives: int = 3) -> dict:
+        """Enumerate ranked alternative viable plans for the same goal (law P-04).
+
+        Plural Development: alternative producer choices for the goal outputs are
+        first-class — each distinct viable selection is scored and ranked by the
+        same cost+risk discipline as the greedy plan, and variants coexist until
+        evidence selects one. Supporting (non-goal) artifacts are resolved
+        greedily by ``_resolve``; the enumeration branches over goal-output
+        producers only, so the search stays deterministic and bounded.
+
+        Read-only: nothing is executed and no journal is written. The node
+        budget is fail-closed — when exhausted the result honestly reports
+        ``search.truncated = true`` instead of pretending completeness.
+        """
+        goal.validate()
+        if max_cost < 0 or max_parallel < 1:
+            raise ValueError("max_cost must be non-negative and max_parallel >= 1")
+        if not isinstance(max_alternatives, int) or isinstance(max_alternatives, bool) \
+                or max_alternatives < 1:
+            raise ValueError("max_alternatives must be a positive integer")
+
+        capabilities = set(available_capabilities)
+        initial = set(initial_artifacts)
+        excluded = set(excluded_processes)
+
+        greedy = self.plan(goal, available_capabilities, initial_artifacts=initial,
+                           max_cost=max_cost, max_parallel=max_parallel,
+                           excluded_processes=excluded)
+
+        nodes_visited = 0
+        truncated = False
+        blocked_variants = 0
+        distinct: dict[frozenset, dict[str, ProcessSpec]] = {}
+
+        def candidate_processes(artifact: str) -> list[ProcessSpec]:
+            pool = [p for p in self.catalog.processes.values()
+                    if artifact in p.produces and p.process_id not in excluded
+                    and p.capability in capabilities]
+            pool.sort(key=lambda p: (p.cost + self.risk_weight * p.risk, p.process_id))
+            return pool
+
+        def cover(index: int, selected: dict[str, ProcessSpec], resolving: frozenset) -> None:
+            nonlocal nodes_visited, truncated, blocked_variants
+            if truncated or len(distinct) >= self.ALTERNATIVES_COLLECT_CAP:
+                return
+            if index == len(goal.required_outputs):
+                distinct.setdefault(frozenset(selected), dict(selected))
+                return
+            artifact = goal.required_outputs[index]
+            if artifact in initial or any(artifact in p.produces for p in selected.values()):
+                cover(index + 1, selected, resolving)
+                return
+            for process in candidate_processes(artifact):
+                if nodes_visited >= self.ALTERNATIVES_NODE_BUDGET:
+                    truncated = True
+                    return
+                nodes_visited += 1
+                trial = dict(selected)
+                try:
+                    for required in process.requires:
+                        trial = self._resolve(required, trial, resolving | {artifact},
+                                              capabilities, initial, excluded)
+                    trial[process.process_id] = process
+                except (ValueError, LookupError):
+                    blocked_variants += 1
+                    continue
+                cover(index + 1, trial, resolving)
+
+        cover(0, {}, frozenset())
+
+        alternatives = []
+        for selection in distinct.values():
+            total_cost = sum(p.cost for p in selection.values())
+            total_risk = sum(p.risk for p in selection.values())
+            score = total_cost + self.risk_weight * total_risk
+            producer = {}
+            for pid, process in selection.items():
+                for output in process.produces:
+                    producer[output] = pid
+            dependencies: dict[str, set[str]] = {pid: set() for pid in selection}
+            for pid, process in selection.items():
+                for required in process.requires:
+                    parent = producer.get(required)
+                    if parent and parent != pid:
+                        dependencies[pid].add(parent)
+            batches = self._schedule(selection, dependencies, max_parallel)
+            feasible = batches is not None and total_cost <= max_cost
+            reason = None
+            if batches is None:
+                reason = "dependency graph contains a cycle"
+            elif total_cost > max_cost:
+                reason = f"budget exceeded: {total_cost}>{max_cost}"
+            alternatives.append({
+                "process_ids": sorted(selection),
+                "nodes": [
+                    {"process_id": pid, **asdict(selection[pid]),
+                     "depends_on": sorted(dependencies[pid])}
+                    for pid in sorted(selection)
+                ],
+                "edges": [
+                    {"from": parent, "to": child}
+                    for child in sorted(dependencies)
+                    for parent in sorted(dependencies[child])
+                ],
+                "batches": batches,
+                "total_cost": total_cost,
+                "total_risk": total_risk,
+                "score": score,
+                "feasible": feasible,
+                "reason": reason,
+            })
+
+        alternatives.sort(key=lambda a: (not a["feasible"], a["score"],
+                                         tuple(a["process_ids"])))
+        alternatives = alternatives[:max_alternatives]
+        for rank, alt in enumerate(alternatives, start=1):
+            alt["rank"] = rank
+
+        greedy_ids = sorted(n["process_id"] for n in greedy.get("nodes", [])) \
+            if greedy.get("status") == "READY" else None
+        greedy_consistent = greedy_ids is None or any(
+            a["process_ids"] == greedy_ids for a in alternatives)
+
+        return {
+            "schema": "GENESIS-EXECUTION-DAG-0.6-ALTERNATIVES",
+            "status": "ALTERNATIVES" if alternatives else "BLOCKED",
+            "goal_id": goal.goal_id,
+            "catalog_version": len(self.catalog.history) - 1,
+            "initial_artifacts": sorted(initial),
+            "greedy_status": greedy["status"],
+            "greedy_consistent": greedy_consistent,
+            "capability_gaps": [] if alternatives else
+                (greedy.get("capability_gaps") or
+                 [{"output": None, "reason": "no viable alternative found"}]),
+            "alternatives": alternatives,
+            "search": {
+                "nodes_visited": nodes_visited,
+                "node_budget": self.ALTERNATIVES_NODE_BUDGET,
+                "truncated": truncated,
+                "distinct_found": len(distinct),
+                "blocked_variants": blocked_variants,
+                "collect_cap": self.ALTERNATIVES_COLLECT_CAP,
+            },
+            "planner": "deterministic bounded alternatives enumeration over goal-output "
+                       "producers; supporting artifacts greedy by cost+risk; "
+                       "not a global optimum proof",
+        }
+
+
     @staticmethod
     def _schedule(selected: dict[str, ProcessSpec],
                   dependencies: dict[str, set[str]], max_parallel: int) -> list[list[str]] | None:

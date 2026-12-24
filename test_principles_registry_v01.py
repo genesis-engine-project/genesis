@@ -17,8 +17,9 @@ from principles_registry_v01 import (
 REPO_ROOT = Path(__file__).resolve().parent
 
 
-def doc(version="1.0.0"):
-    return canonical_document(version)
+def doc(version=None):
+    """Canonical document; explicit version only for ledger-mechanics tests."""
+    return canonical_document(version) if version else canonical_document()
 
 
 def mutated_doc(**changes):
@@ -71,6 +72,16 @@ class HonestyTests(unittest.TestCase):
             validate_principles(mutated_doc(status="pass"))
         with self.assertRaises(ValueError):
             validate_principles(mutated_doc(status="ENFORCED"))
+
+    def test_p04_promoted_with_alternatives_evidence_at_1_1_0(self):
+        payload = doc()
+        self.assertEqual(payload["version"], "1.1.0")
+        p04 = payload["laws"][3]
+        self.assertEqual(p04["principle_id"], "P-04")
+        self.assertEqual(p04["status"], "enforced")
+        evid = {(e["kind"], e["evidence"]) for e in p04["enforcement"]}
+        self.assertIn(("runtime", "planner_v06.py plan_alternatives"), evid)
+        self.assertIn(("test", "test_planner_alternatives_v06.py"), evid)
 
     def test_canonical_statuses_are_honest_no_unknown(self):
         for law in CANONICAL_PRINCIPLES:

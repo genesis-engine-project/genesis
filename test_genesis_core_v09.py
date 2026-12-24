@@ -52,7 +52,7 @@ AUTHORITY_POLICY = {
 }
 
 
-def test_checkpoint_adapter():
+def checkpoint_adapter_fixture():
     def write(payload):
         return {"stored_payload": dict(payload), "test_receipt": "fixture-only"}
 
@@ -84,7 +84,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
                 decree=DECREE, authority=AUTHORITY, intent=INTENT,
                 semantic_assessor=None):
         catalog, workers = self.system(worker_status=worker_status)
-        writer, verifier = test_checkpoint_adapter() if checkpoint else (None, None)
+        writer, verifier = checkpoint_adapter_fixture() if checkpoint else (None, None)
         return execute_genesis(
             intent, catalog, workers,
             decree=decree, decree_policy=DECREE_POLICY,
@@ -157,7 +157,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
                 }
 
             workers.register("render", render, version="fixture-render-1")
-            writer, verifier = test_checkpoint_adapter()
+            writer, verifier = checkpoint_adapter_fixture()
             result = execute_genesis(
                 intent, catalog, workers,
                 decree=DECREE, decree_policy=DECREE_POLICY,
@@ -393,7 +393,7 @@ class GenesisCoreV09Tests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             catalog, workers = self.system()
-            writer, verifier = test_checkpoint_adapter()
+            writer, verifier = checkpoint_adapter_fixture()
             result = execute_genesis(
                 INTENT, catalog, workers,
                 decree=DECREE, decree_policy=DECREE_POLICY,

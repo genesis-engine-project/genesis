@@ -72,9 +72,11 @@ CANONICAL_PRINCIPLES: tuple[dict, ...] = (
                      {"kind": "test", "evidence": "test_event_witness_v01.py"}]},
     {"principle_id": "P-04", "name": "Plural Development",
      "law": "Branching, rollback and alternatives are first-class; conflicting variants coexist until evidence selects one.",
-     "status": "partial",
+     "status": "enforced",
      "enforcement": [{"kind": "runtime", "evidence": "creative_discovery_v10.py"},
+                     {"kind": "runtime", "evidence": "planner_v06.py plan_alternatives"},
                      {"kind": "test", "evidence": "test_creative_discovery_v10.py"},
+                     {"kind": "test", "evidence": "test_planner_alternatives_v06.py"},
                      {"kind": "process", "evidence": "AUDIT.md section 10 append-only change register"}]},
     {"principle_id": "P-05", "name": "Independent Challenge",
      "law": "Claims are challenged by an instrument independent of their author; the verifier cannot reuse the author's trust.",
@@ -220,8 +222,13 @@ def verify_enforcement_paths(document: Mapping[str, Any], root: str | Path) -> d
     return {"status": "FAIL" if broken else "OK", "broken": broken}
 
 
-def canonical_document(version: str = "1.0.0") -> dict:
-    """Return the canonical twelve-law document for registry append."""
+def canonical_document(version: str = "1.1.0") -> dict:
+    """Return the canonical twelve-law document for registry append.
+
+    History: 1.0.0 = initial twelve laws (P-04 partial); 1.1.0 = P-04 promoted
+    to enforced after DAGPlanner.plan_alternatives landed with regression tests
+    (AUDIT.md section 17.7 carries the evidence chain).
+    """
     return {"schema": SCHEMA, "schema_version": SCHEMA_VERSION,
             "principles_id": "GENESIS-CANONICAL-LAWS", "version": version,
             "laws": [deepcopy(dict(p)) for p in CANONICAL_PRINCIPLES]}
