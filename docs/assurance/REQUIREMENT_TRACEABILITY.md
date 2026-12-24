@@ -98,3 +98,8 @@ The attached source also contains IR-001–IR-010 (lines 14,839–14,986). They 
 ## Distributed release QA subject binding
 
 The release manifest requires an explicit mapping from each required QA output to a required subject artifact. It verifies both the exact artifact ID and SHA-256, records the mapping and attested values in the manifest, and rejects a missing subject without raising an unhandled exception. Disabling required QA while naming required QA outputs is a contract error. This proves subject binding, not assessor independence or artistic/semantic correctness.
+
+
+## Temporal criteria / IR-004 implementation update
+
+`temporal_integrity_v01.py` provides event-time criteria selection, monotonic effective-time/version enforcement, incomplete-observation UNKNOWN handling, and immutable hash-chained assessment receipts. Tests are `test_temporal_integrity_v01.py`. This is implementation evidence for the temporal assessment primitive only; it does not close source-specific constitutional review, establish the original model baseline, or provide independent external checkpoint custody.

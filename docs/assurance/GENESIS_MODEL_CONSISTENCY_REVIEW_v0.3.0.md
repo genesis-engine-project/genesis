@@ -193,3 +193,17 @@ The original 22-section Constitutional Model and full 48-GAP register remain una
 | Implementation authorization by ratification | NOT_GRANTED |
 
 This document is a review method and working register. It does not confer authority, ratify the Constitution, authorize a production release, or declare the Constitutional Model compliant.
+
+
+## 14. Executable event-time assessment increment (engineering implementation; not ratification)
+
+`temporal_integrity_v01.py` implements a bounded event-time evaluator for the IR-004 requirement:
+- criteria revisions have semantic versions and explicit UTC `effective_from` instants;
+- revisions must be append-only, strictly increasing in effective time and semantic version; backdating and reuse are rejected;
+- each observed transition is evaluated using the revision effective at that transition's event time, not the latest revision at assessment time;
+- transition order and state-chain continuity are checked;
+- incomplete observation or a transition before the first effective criteria revision prevents an integrity PRESERVED result and yields UNKNOWN unless a violation is independently established;
+- Integrity, Identity and Continuity remain separate outputs;
+- assessment receipts are append-only, hash-chained, uniquely identified and reload-verified.
+
+The new implementation is an executable engineering primitive with deterministic unit tests. It does not establish the missing original 22-section Constitutional Model baseline, authorize criteria adoption, ratify the Law or complete an independent constitutional review. The predicates are supplied by the assessment caller; production-grade signed criteria governance, independent checkpoint custody and challenge standing remain open.

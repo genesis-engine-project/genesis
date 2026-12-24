@@ -1,0 +1,47 @@
+name: Feature request
+description: Предложение фичи — с привязкой к работающей мировой практике (не гипотеза)
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Правило проекта: фичи отбираются по соотношению польза/цена и только из **многовековых работающих практик** (см. F-01…F-12 в [AUDIT.md §6](../blob/main/AUDIT.md)). Опиши, какую практику ты переносишь и что она даст GENESIS.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую проблему решает?
+      description: Ссылка на пункт TODO/KNOWN_LIMITATIONS/issue, если есть.
+    validations:
+      required: true
+  - type: textarea
+    id: practice
+    attributes:
+      label: Мировая практика-основание
+      description: Название практики, где и сколько лет работает (PEP, GitHub standard, индустриальный стандарт).
+      placeholder: "Например: pyproject.toml + src-layout (PEP 621, PyPA, с 2016)"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+      description: Что именно сделать; по возможности — файлы/места.
+    validations:
+      required: true
+  - type: dropdown
+    id: membrane
+    attributes:
+      label: Затрагивает ли мембраны AGENTS.md?
+      description: engine_v0_2.py, witness_v05.py, Budget(24), append-only журналы, stdlib-only ядро.
+      options:
+        - "Нет"
+        - "Да (нужно явное решение хозяина)"
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: SHA коммита main, к которому относится предложение
+      placeholder: "01f727f"
+    validations:
+      required: false
