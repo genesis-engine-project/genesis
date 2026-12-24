@@ -120,9 +120,12 @@ CANONICAL_PRINCIPLES: tuple[dict, ...] = (
                      {"kind": "test", "evidence": "test_worker_evolution_v01.py"}]},
     {"principle_id": "P-11", "name": "Safe Evolution",
      "law": "New capabilities pass isolated experiments, regression checks and risk assessment before admission into the main system.",
-     "status": "partial",
+     "status": "enforced",
      "enforcement": [{"kind": "runtime", "evidence": "worker_admission_v01.py"},
+                     {"kind": "runtime", "evidence": "capability_acceptance_v01.py"},
                      {"kind": "test", "evidence": "test_worker_admission_v01.py"},
+                     {"kind": "test", "evidence": "test_capability_acceptance_v01.py"},
+                     {"kind": "ci", "evidence": ".github/workflows/genesis-v05-watch.yml runs test_capability_acceptance_v01"},
                      {"kind": "process", "evidence": "AUDIT.md section 12 branch-protection requirements"}]},
     {"principle_id": "P-12", "name": "Repository as Memory",
      "law": "Decisions, provenance and state live in the repository itself; knowledge survives sessions because records are append-only.",
@@ -222,12 +225,15 @@ def verify_enforcement_paths(document: Mapping[str, Any], root: str | Path) -> d
     return {"status": "FAIL" if broken else "OK", "broken": broken}
 
 
-def canonical_document(version: str = "1.1.0") -> dict:
+def canonical_document(version: str = "1.2.0") -> dict:
     """Return the canonical twelve-law document for registry append.
 
     History: 1.0.0 = initial twelve laws (P-04 partial); 1.1.0 = P-04 promoted
     to enforced after DAGPlanner.plan_alternatives landed with regression tests
-    (AUDIT.md section 17.7 carries the evidence chain).
+    (AUDIT.md section 17.7 carries the evidence chain); 1.2.0 = P-11 promoted
+    to enforced after capability_acceptance_v01 pre-gate merged (PR #48) with
+    eight negative/positive regressions and CI wiring in genesis-v05-watch
+    (AUDIT.md section 22 carries the evidence chain).
     """
     return {"schema": SCHEMA, "schema_version": SCHEMA_VERSION,
             "principles_id": "GENESIS-CANONICAL-LAWS", "version": version,

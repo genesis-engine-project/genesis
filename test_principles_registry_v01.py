@@ -75,13 +75,24 @@ class HonestyTests(unittest.TestCase):
 
     def test_p04_promoted_with_alternatives_evidence_at_1_1_0(self):
         payload = doc()
-        self.assertEqual(payload["version"], "1.1.0")
+        self.assertGreaterEqual(payload["version"], "1.1.0")
         p04 = payload["laws"][3]
         self.assertEqual(p04["principle_id"], "P-04")
         self.assertEqual(p04["status"], "enforced")
         evid = {(e["kind"], e["evidence"]) for e in p04["enforcement"]}
         self.assertIn(("runtime", "planner_v06.py plan_alternatives"), evid)
         self.assertIn(("test", "test_planner_alternatives_v06.py"), evid)
+
+    def test_p11_promoted_with_passport_gate_evidence_at_1_2_0(self):
+        payload = doc()
+        self.assertEqual(payload["version"], "1.2.0")
+        p11 = payload["laws"][10]
+        self.assertEqual(p11["principle_id"], "P-11")
+        self.assertEqual(p11["status"], "enforced")
+        evid = {(e["kind"], e["evidence"]) for e in p11["enforcement"]}
+        self.assertIn(("runtime", "capability_acceptance_v01.py"), evid)
+        self.assertIn(("test", "test_capability_acceptance_v01.py"), evid)
+        self.assertIn(("ci", ".github/workflows/genesis-v05-watch.yml runs test_capability_acceptance_v01"), evid)
 
     def test_canonical_statuses_are_honest_no_unknown(self):
         for law in CANONICAL_PRINCIPLES:
