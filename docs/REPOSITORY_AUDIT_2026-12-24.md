@@ -6016,3 +6016,38 @@ Merge, изменения main/ruleset/настроек/workflows, редакт�
 ## 3.10. Источники
 
 GitHub Docs (community standards checklist; best practices for repositories; Actions security hardening; workflow syntax; required status checks; rulesets; Dependabot/security APIs). Локальное evidence: `docs/assurance/test-runs/2026-12-24/`. Живые зонды GitHub API 2026-12-24 (security, ruleset, PR #53/#55, tree/commits/issues снапшоты). Статический ревью с цитатами кода — разделы 3.4 и Issues #57–#66.
+
+
+---
+
+## 3.11. Session 4 — проверка публикации консолидированного аудита (2026-12-24)
+
+**Канонический документ:** этот файл, `docs/REPOSITORY_AUDIT_2026-12-24.md`. Новые отдельные отчёты не создавались.
+
+### Точный снимок PR #56
+
+- PR: https://github.com/genesis-engine-project/genesis/pull/56
+- Branch: `audit/consolidated-audit-2026-12-24`
+- Проверенный HEAD: `6f4bfd989e233230a135f7e398848e579c1259f65bf0f17c62c0ef490c58da3d`
+- Изменённые файлы PR: `README.md`, этот консолидированный аудит и три файла test-run evidence (README, MODULE_STATUS.tsv, SHA256SUMS.txt).
+- PR открыт, не слит; `main` не изменён.
+- GitHub metadata на момент проверки: PR #56 `mergeable=true`, но это само по себе не доказывает прохождение required checks или наличие review.
+
+### CI exact-head — что доказано и чего нет
+
+Запрос workflow runs для точного HEAD и события `pull_request` вернул один запуск: workflow «А ПОЧЕМУ? — agent PR gate», run `51540840363`, conclusion `success`. Отдельных запусков/результатов required contexts `selftest` и `integrity-contracts` в этом запросе не получено; combined status endpoint вернул пустой список статусов.
+
+**Вердикт CI PR #56: PARTIAL / NOT ESTABLISHED, не CI-green.** Успех одного workflow не заменяет доказательство всех required checks. Не использовать результаты другого SHA и не считать отсутствие статуса PASS. Перед merge требуется получить на этом exact HEAD все применимые обязательные контексты (`agent-pr-gate`, `selftest`, `integrity-contracts`) в успешном состоянии и проверить обязательный review/merge gate.
+
+### Навигация и единый источник
+
+В PR #56 изменён README для ссылки на консолидированный аудит; при этом его историческая часть GENESIS v0.5 остаётся в README. Это осознанно не исправлялось в рамках документационного PR: полная перестройка публичной точки входа должна быть отдельным ограниченным изменением с сохранением исторических ссылок и проверкой зависимостей. Канонический статус аудита — только этот документ; не плодить конкурирующие `AUDIT.md`, `AUDIT_REPORT_*.md` или отчёты в иных форматах.
+
+### Следующее действие
+
+1. Довести exact-head CI PR #56 до доказанного результата по всем required contexts.
+2. Провести независимое review документа и test evidence.
+3. После этого — merge только штатным GitHub процессом; до слияния не объявлять содержание состоянием `main`.
+4. Продолжить кодовые P0/P1 исправления отдельными PR, связывая каждое с Issues и exact-SHA evidence.
+
+**Ограничение сессии:** этот проход актуализировал только доказательства состояния PR #56; он не менял `main`, ruleset, production-код, workflows или настройки безопасности.
