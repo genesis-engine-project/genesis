@@ -1357,3 +1357,86 @@ GitHub official guidance consulted:
 External guidance is used as an orientation and verification checklist, not as a substitute for GENESIS's own design decisions.
 
 This update modifies only `docs/REPOSITORY_AUDIT_2026-12-24.md` on the audit branch. It does not change `main`, application code, production files, media assets, workflows, repository settings, secrets, rulesets or production authorization.
+
+
+---
+
+## 20. Evidence update 1.1 — exact current PR #54 checks and README drift (2026-12-24)
+
+### 20.1 Current repository snapshot
+
+- Repository API reports default branch `main`, `pushed_at=2026-12-24T06:13:08Z`, and `open_issues_count=23`. GitHub's `open_issues_count` includes open pull requests; it must not be reported as 23 standalone Issues.
+- Current `main` tree SHA remains `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`, with 1,274 entries. The audit PR has not changed `main`.
+- PR #54 remains OPEN, DRAFT, base `main`, 13 commits, one changed file, latest head `f974fbefcdc1ca4979aad8f917f22d450d7266ef41e553d9e285505a413f1bb7`. The PR is mergeable according to its metadata, but remains draft and has no merge authorization.
+
+### 20.2 GH-45 — PR #54 has a skipped gate; previous broad “CI success” wording is insufficient (HIGH)
+
+Exact check-runs API for PR #54 HEAD `f974fbef...` returned three check runs:
+
+| Check | Conclusion | Interpretation |
+|---|---|---|
+| `genesis` | SUCCESS | `genesis-v05-watch.yml` push workflow |
+| `selftest` | SUCCESS | `apo-chemu-agent-pr-gate.yml` selftest job |
+| `agent-pr-gate` | SKIPPED | conditional job did not run |
+
+The `agent-pr-gate` job has this condition:
+`github.event_name == 'pull_request' && (startsWith(github.head_ref, 'agent/') || startsWith(github.head_ref, 'review/'))`.
+PR #54 branch is `audit/repository-assessment-2026-12-24`, so this job is skipped by design. This does not imply the audit PR should run the agent-specific policy checker; it does mean the check context must not be treated as a successful completed check if the branch ruleset requires it.
+
+The `integrity-contracts.yml` workflow itself is path-filtered to integrity-specific source/tests/docs and is not expected to run for a documentation-only audit report. Therefore the exact check list alone does not prove whether the repository's required check configuration is correct. The effective branch ruleset and exact required contexts must be inspected and matched to workflow behavior.
+
+**Correction to earlier report wording:** “the gate succeeded” is not an adequate description of PR #54. The selftest succeeded, the separate `genesis` workflow succeeded, and the conditional `agent-pr-gate` job was SKIPPED. No `integrity-contracts` check run is present for this docs-only change.
+
+**Remediation:**
+1. Decide whether agent policy gate is required for every PR or only `agent/*` and `review/*`. If only those branches, do not require its job as a universal required check; if universal, redesign the workflow so it emits a meaningful PASS/SKIP-with-neutral semantics or a separate always-run aggregate gate.
+2. Required checks must correspond to stable job-level check names, not an ambiguous workflow label.
+3. For path-filtered workflows, add an always-run aggregate gate that explicitly reports NOT_APPLICABLE only when no relevant files changed, and make the required check itself complete successfully under a documented policy.
+4. Test docs-only, audit-branch, ordinary feature, agent, review, integrity-source, workflow-only and merge-queue PR cases against exact HEAD SHAs.
+5. Read the actual main ruleset and required-check source-app restrictions before changing settings. Do not remove required checks merely to make PR #54 green.
+
+### 20.3 GH-46 — README's embedded repository passport is materially stale (HIGH)
+
+The current README still displays a generated passport with:
+- 343 files;
+- 29 folders;
+- 188 commits;
+- updated 2026-12-16;
+- one release.
+
+The current main tree inventory in this audit has 1,191 files and 83 directories (1,274 total tree entries), so the visible README passport is stale by a factor of about 3.47 for file count and 2.86 for directory count. The README's opening product identity also foregrounds GENESIS v0.5 and references older project lineage, while the repository contains later engine/runtime/production systems and an explicit production HOLD state in its current production documents.
+
+This is not just cosmetic: it misleads visitors about the scope, current entry point and supported status.
+
+**Remediation:**
+1. Replace manually maintained counts with a deterministic generator driven by the exact Git tree SHA; include generation timestamp and source SHA.
+2. Make the first screen explain current GENESIS Engine identity and status, distinguish sandbox capability from production authorization, and link to current architecture, quickstart and production-state manifest.
+3. Move historical v0.5 narrative into a clearly marked history section or historical document; retain attribution and traceability rather than deleting it.
+4. Add a CI freshness test that regenerates the passport and fails on a diff.
+5. Do not generate “release count” from tags alone without a release policy defining what counts as an authorized product release.
+
+### 20.4 Correction to current CI evidence
+
+At the exact PR #54 head `f974fbef...`, GitHub Actions reported:
+- `genesis-v05-watch` push run: SUCCESS;
+- `А ПОЧЕМУ? — agent PR gate` pull_request run: workflow SUCCESS, but within it `selftest=SUCCESS` and `agent-pr-gate=SKIPPED`.
+
+Thus “two workflows successful” must not be conflated with “all required checks passed.” The exact job-level conclusions above are authoritative for this snapshot. No evidence is supplied here that all other required checks were emitted or satisfied.
+
+### 20.5 New next-step order
+
+**P0**
+1. Inspect current main ruleset and required-check names; reconcile with job-level checks from all path-filtered workflows.
+2. Determine expected policy for the agent-only gate and prevent a skipped required job from silently blocking unrelated PR classes.
+3. Fix README passport generation and stale first-screen identity.
+
+**P1**
+4. Add the repository collaboration files and docs index from GH-39.
+5. Build dependency manifests and clean-environment tests from GH-38/GH-42.
+6. Establish the media/artifact lifecycle registry from GH-37.
+7. Verify repository security feature settings against the public-repository feature matrix; do not assume every Advanced Security feature has the same plan requirements.
+
+**P2**
+8. Add capability-level evidence coverage, SBOM, artifact attestations and release provenance where available.
+9. Add end-to-end production acceptance only after the production pause is explicitly and validly lifted; until then, preserve fail-closed HOLD behavior.
+
+This section is an evidence correction and extension only. It does not modify `main`, application code, workflow definitions, branch rulesets, security settings, secrets, production artifacts or production authorization.
