@@ -246,7 +246,8 @@ class TestRuntimeV06(unittest.TestCase):
         plan = self.planner.plan(GoalSpec("write", ("screenplay",)), self.workers.capabilities)
         malformed = dict(plan)
         malformed["batches"] = [list(plan["batches"][0]), list(plan["batches"][0])]
-        result = self.engine.execute(malformed)
+        engine = ExecutionEngine(self.catalog, self.workers)
+        result = engine.execute(malformed)
         self.assertEqual(result["status"], "BLOCKED")
         self.assertIn("scheduled more than once", result["reason"])
         self.assertEqual(calls, [])
@@ -256,7 +257,8 @@ class TestRuntimeV06(unittest.TestCase):
         malformed = dict(plan)
         flattened = [pid for batch in plan["batches"] for pid in batch]
         malformed["batches"] = [flattened]
-        result = self.engine.execute(malformed)
+        engine = ExecutionEngine(self.catalog, self.workers)
+        result = engine.execute(malformed)
         self.assertEqual(result["status"], "BLOCKED")
         self.assertIn("dependency is not scheduled earlier", result["reason"])
 
@@ -269,7 +271,8 @@ class TestRuntimeV06(unittest.TestCase):
         # Dependencies are deliberately removed here to isolate resource contention.
         for node in malformed["nodes"]:
             node["depends_on"] = []
-        result = self.engine.execute(malformed)
+        engine = ExecutionEngine(self.catalog, self.workers)
+        result = engine.execute(malformed)
         self.assertEqual(result["status"], "BLOCKED")
         self.assertIn("resource conflict", result["reason"])
 
