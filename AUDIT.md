@@ -1826,3 +1826,97 @@ PR #90 merged at fe04e418c1b7416f7520f404bf03afff6f6ec8db305e80efaeb24e24afab470
 
 **Решение:** merge запрещён до rebase/update branch поверх main, устранения divergence, завершения всех required checks и review. Ответ PR metadata mergeable=true не отменяет результат compare diverged.
 
+
+
+---
+
+### 15.24. Exact-main reconciliation + GitHub repository hygiene (2026-12-24, live API)
+
+> Provenance: this session; GitHub REST/API reads of `main`, PRs #86/#87/#88/#90/#91/#92, exact check-runs/reviews, repository settings and tracked root/.github files. This is an append-only correction to stale statuses above, not a new audit.
+
+#### A. Exact integration state — do not merge yet
+
+| Object | Live verified value | Consequence |
+|---|---|---|
+| `main` HEAD | `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90` | Current comparison base |
+| `main/AUDIT.md` blob | `339ee8c35093192fbb23189b368e7461ea1fbdc04f8d9ce8f329b08be4114b29` | Main still lacks §§15.20–15.23 |
+| PR #91 HEAD | `fe53c601b044849084917e6db5e04ce530ec3597a8404ccad745c7beefad035e` | Current integration branch head at this check |
+| PR #91 compare | `diverged`; 10 ahead / 5 behind; merge base `f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859` | **NOT READY**; update/rebase onto current main before merge |
+| PR #91 changed files | 1: `AUDIT.md`; +1089 / -0 | Scope remains canonical audit only |
+| Required checks | `integrity-contracts`, `selftest`, `agent-pr-gate`: all `in_progress` on exact HEAD | **0/3 completed PASS** at observation time |
+| Additional checks | CodeQL Analyze (python), Analyze (actions): both `in_progress` | Security checks not yet complete |
+| PR #91 reviews | 0 submitted reviews; 0 review threads | No independent review recorded |
+| PR #91 mergeability | PR metadata returned `mergeable=true`, but compare returned `diverged` | Conflicting API signals; compare/divergence wins for readiness. No merge. |
+
+The supplied commit `bddf0b5a5d872483d09410011f1c58dac21cbad15dd9047b9b7709be25c1eaa5` exists and its diff adds §15.20. It is not the current PR #91 HEAD; the current branch has advanced to `fe53c601…`. The current branch file was fetched and contains §§15.20–15.23; the current main file does not. Therefore the work is recorded in the PR branch, **not delivered to main**.
+
+#### B. Live PR disposition matrix
+
+| PR | Current API state | Unique material / decision |
+|---|---|---|
+| #86 | OPEN, mergeable=false | Principles and evidence claims; retain as source, transfer only verified unique material. |
+| #87 | OPEN, mergeable=true | Production lifecycle/domain model; §15.21 records it as architecture accepted, implementation not proven. Do not merge the competing file wholesale. |
+| #88 | OPEN, mergeable=false | Competing §15 numbering and consolidated claims; do not merge directly. |
+| #90 | **CLOSED + MERGED**; merge commit `fe04e418c1b7416f7520f404bf03afff6f6ec8db305e80efaeb24e24afab4706` | CI `persist-credentials: false` change is already in main; it is not an open blocker. |
+| #91 | OPEN, not merged | Sole integration vehicle; blocked by divergence, in-progress checks and absent review. |
+| #92 | OPEN, mergeable=true | Independent live findings; preserve as source until each unique item is validated/migrated. |
+
+Repository-wide live census: **34 open PRs and 6 open non-PR issues** at this API snapshot. The six issues cover audit convergence, R-07/CD-03 fail-open exit status, CD-09..18 low defects, CD-06..08, CD-04/05, and CI hardening. This is a material queue-management problem: triage by risk and dependency, identify superseded/duplicate work, and do not close any item until its disposition and evidence are recorded.
+
+#### C. GitHub repository configuration — confirmed positives and mismatches
+
+Confirmed on current repository settings/tree:
+- Public repository; default branch `main`; MIT license; README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, CITATION, issue templates and PR template exist.
+- 12 repository topics; homepage points to `/tree/main/docs`; Discussions enabled.
+- `delete_branch_on_merge=true` and `allow_update_branch=true`: both desirable collaboration/cleanup settings are enabled.
+- Root `CODEOWNERS` and `.github/CODEOWNERS` both exist. Their contents overlap: both assign `*` to `@rtynbirf`; the .github file additionally assigns `/.github/` to the same owner. Keep one canonical file (prefer `.github/CODEOWNERS`), compare intended rules, then remove the redundant root copy in a dedicated hygiene PR. Do not delete until path-specific ownership has been reviewed.
+- All three merge methods are currently enabled: squash, merge-commit and rebase. This contradicts the earlier recorded policy that only Squash should be allowed. If that policy remains authoritative, disable merge-commit and rebase in repository settings; keep squash and document the chosen commit-message convention.
+- Dependabot configuration currently covers only `github-actions`; it does not declare a Python/pip update ecosystem. Add pip only for the actual dependency manifests/lockfiles in use, with grouped patch/minor updates and CI validation; do not invent a dependency file.
+- Root `.gitignore` currently contains only `__pycache__/` and `*_run.txt`. Add tested ignores for local virtual environments, `.env`/local secrets (retain a safe `.env.example`), pytest/coverage/lint caches, build/dist, and temporary outputs. Never ignore tracked evidence or production deliverables by broad wildcard.
+- `REPORT.md` is dated 2026-11-28, reports 31 tests, and refers to the predecessor repository `rtynbirf/genesis-v05`; it is historical, not a valid current GENESIS status. Freeze it as legacy and, after checking inbound links and unique provenance, replace it with a short pointer to the current canonical documentation or move its history into an explicitly archival location. Do not update it as a second live report.
+- `AUDIT_REPORT_2026-12-24.md` is already a redirect to `AUDIT.md`; keep it as a compatibility redirect, not an active report. `docs/REPOSITORY_AUDIT_2026-12-24.md` is described by that redirect as a historical evidence archive; freeze it read-only and do not create further versions.
+- `REPO.txt` is a large raw dialogue dump (860,816 bytes on main). Review for secrets, personal data, irrelevant transcript material and provenance; do not retain raw conversations in a public repo by default. Preserve only project decisions/evidence that belong in the canonical audit, and redact/remove sensitive transcript material after owner review.
+
+#### D. GitHub standards correction — requirements vs recommendations
+
+Correction to §0 wording: GitHub's community profile checklist checks **recommended community-health files** (README, LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, templates, etc.); these are not all mandatory platform prerequisites for a public repository. Do not label every community-profile item a hard GitHub requirement. Distinguish:
+1. platform-enforced controls (active rulesets, required status checks, permissions, security feature state);
+2. recommended community standards (README, license, contribution and conduct guidance, issue/PR templates);
+3. project policy (e.g. squash-only, owner review, provenance rules);
+4. legal obligations (license, third-party/media rights, privacy and security obligations).
+Official references: GitHub community profiles https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories ; repository best practices https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories ; README guidance https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes .
+
+The repository best-practices guide specifically recommends README, available security controls for public repositories, branching/protected branches, and Git LFS for large assets. Treat these as source-backed recommendations, not as a blanket claim that GitHub refuses a repository without them.
+
+#### E. Prioritized remediation backlog (record here; implementation status remains OPEN)
+
+| Priority | Change | Concrete acceptance evidence |
+|---|---|---|
+| P0 | Reconcile PR #91 with current main; resolve AUDIT.md conflicts without losing append-only history | compare no longer diverged; one current HEAD; full diff reviewed |
+| P0 | Complete the #86/#87/#88/#92 source-delta matrix | every source marked MIGRATED / DUPLICATE / SUPERSEDED / UNRESOLVED with exact evidence and owner |
+| P0 | Finish exact-HEAD CI and independent review for #91 | 3/3 required checks SUCCESS; CodeQL checks SUCCESS; review recorded; no unresolved blocking thread |
+| P1 | Enforce the recorded squash-only policy in repository settings | merge methods show squash enabled and merge/rebase disabled, if owner policy confirmed |
+| P1 | Consolidate CODEOWNERS and make ownership meaningful | one canonical file, valid owners, sensitive paths explicitly owned, code-owner review rule aligned with available reviewers |
+| P1 | Complete CI least-privilege review after PR #90 | workflow/job permissions minimized; write-capable exceptions documented and isolated from untrusted PR code |
+| P1 | Expand Dependabot to actual Python dependency manifests | dependency graph and update PRs cover each supported ecosystem; CI green |
+| P1 | Strengthen .gitignore and secret hygiene | tests/secret scan confirm no local env, cache, build or credential files newly tracked |
+| P1 | Reduce PR backlog from 34 without deleting provenance | every open PR classified by priority, freshness, dependency, duplicate/superseded state and next action |
+| P1 | Define media storage policy (Git LFS or immutable external object storage) | size budget, restore test, checksum/provenance, retention and cost documented; migration only after dry-run |
+| P2 | Retire stale legacy REPORT.md and raw REPO.txt safely | links checked, unique decisions migrated, secrets/privacy review complete, archival disposition recorded |
+| P2 | Add automated documentation integrity checks | broken-link, Mermaid, duplicate-file and README/llms/revo metadata consistency checks in CI |
+| P2 | Add explicit Python support matrix and test configuration only where needed | minimum supported Python tested; declared version and runtime/test requirements agree |
+
+**No hygiene item in this table is claimed as implemented by this entry.** No files outside `AUDIT.md` were changed by this session.
+
+#### F. Completion metrics for this snapshot (no misleading aggregate)
+
+| Metric | Numerator / denominator | Result |
+|---|---:|---:|
+| Required PR #91 checks completed successfully | 0 / 3 | 0% at observation time; all three were still running |
+| Additional CodeQL checks completed successfully | 0 / 2 | 0% at observation time; both still running |
+| Independent PR #91 reviews submitted | 0 / 1 expected review event | 0%; no review submitted |
+| Selected audit/security source PRs merged | #90 only; #86/#87/#88/#92 remain open | #90 is delivered; audit-source consolidation remains IN_PROGRESS |
+| Open PR queue | 34 items | backlog; not a completion percentage |
+| Open non-PR issues | 6 items | backlog; not a completion percentage |
+
+**Current verdict: CONSOLIDATION IN_PROGRESS / PR #91 NOT MERGE-READY / main unchanged by this session.** Recheck all live states immediately before any merge; timestamps and check conclusions are mutable.
