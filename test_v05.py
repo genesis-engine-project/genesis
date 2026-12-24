@@ -64,6 +64,33 @@ class TestLattice(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
             join(dict(a, identity="OTHER"), a)
 
+    def test_01e_join_rejects_malformed_states(self):
+        with self.assertRaisesRegex(ValueError, "missing fields"):
+            join({"identity": "PID1"}, make_state())
+        malformed = make_state()
+        malformed["origin"] = "not-a-list"
+        with self.assertRaisesRegex(TypeError, "origin must be a list"):
+            join(malformed, make_state())
+        malformed = make_state()
+        malformed["identity"] = ""
+        with self.assertRaisesRegex(ValueError, "identity must be a non-empty string"):
+            join(malformed, make_state())
+        malformed = make_state()
+        malformed["capabilities"] = ["ok", ""]
+        with self.assertRaisesRegex(ValueError, "capabilities must be non-empty strings"):
+            join(malformed, make_state())
+
+    def test_01f_join_is_idempotent_and_commutative_when_compatible(self):
+        a = make_state(source="root")
+        a["history"] = [{"event": 1}]
+        a["capabilities"] = ["alpha"]
+        b = dict(a)
+        b["origin"] = ["root", "worker-b"]
+        b["history"] = [{"event": 1}, {"event": 2}]
+        b["capabilities"] = ["beta"]
+        self.assertEqual(join(a, a), a)
+        self.assertEqual(join(a, b), join(b, a))
+
     def test_02_all_three_ops_are_monotone_on_growth(self):
         """x ⊑ y => T(x) ⊑ T(y) для set / derive / append_capability."""
         ops = {
