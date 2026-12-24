@@ -2239,3 +2239,16 @@ GENESIS = система с четырьмя взаимосвязанными с
 Итог по P-08 Recoverable Execution: fence (#35) + effect-ledger (#38) + default-deny (#40) + supervised continuation (#42) — весь горизонт single-host recovery собран; multi-host и DAG-интеграция остаются в draft-ветках #43/#45/#46/#50/#51/#52 (авторские draft, не тронуты).
 
 Открытые не-draft PR: только #117 (РШ-027 вердикт §22.3). Всё остальное — draft (10 шт.) или закрыто.
+
+
+## 2026-12-24 — Human Token delegation integration (PR #120; append-only update)
+
+- **Scope:** connect the Human Token Privilege and Agent Work Law to the existing Decree/Authority execution boundary; do not replace or weaken existing gates.
+- **Added:** `human_token_delegation_v01.py`, `test_human_token_delegation_v01.py`, focused workflow `.github/workflows/human-token-delegation-v01.yml`.
+- **Changed:** `genesis_core_v09.py` accepts optional `human_token` and `delegation_resolver`. When a token is supplied, a trusted resolver must map it to canonical Decree and Authority records plus trust policies/verifier callbacks; Core then independently verifies both gates before planning/execution.
+- **Fail-closed cases:** absent resolver, resolver exception, incomplete resolution, missing policy/verifier and invalid Decree/Authority remain BLOCKED/UNKNOWN/UNAVAILABLE; no implicit approval.
+- **Secret handling:** raw token is not emitted in the Core result, event journal or evidence bundle; only SHA-256 fingerprint is exposed. Fingerprint is not an authenticity proof.
+- **Compatibility:** existing direct Decree/Authority callers remain supported. Supplied human token takes precedence and is resolved before execution.
+- **Evidence:** adapter and Core integration regression suites added; exact-head workflow runs triggered. CI was queued/pending at initial observation; final verdict must be checked against the latest PR HEAD SHA before any PASS claim.
+- **Not implemented / not claimed:** production token registry, key custody, revocation backend, deployed cryptographic signer/verifier, and automatic conformance enforcement across every possible external agent runtime. These remain explicit integration dependencies.
+- **Status:** IMPLEMENTED IN PR BRANCH; NOT MERGED; CI VERDICT PENDING.
