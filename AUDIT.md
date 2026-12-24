@@ -434,7 +434,6 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | сессия 4 (волна 3, дельта к §14 v2 — без параллельного плана) | **2.1 — ДЕЛЬТА СЕССИИ 4 (консолидация с §14 v2 от PR #83 и M1 от PR #85)**: параллельно с подготовкой этого PR слились §14 v2 (план M0–M4, С-01…С-12) и волна M1 (release v0.5.0, README-паспорт, CoC); чтобы не создать конкурирующий план (правило issue #77), дельта этой сессии кладётся ТОЛЬКО в эту строку + 2 файла. (1) **Диагноз красного main с run-id**: genesis-v05-watch failed на `254fb79` — шаг «Install real media tools», «The action 'Install real media tools' has timed out after 5 minutes» на apt (run 51552845892, job-log) — дефект бюджета установки, не кода; (2) **фикс доставлен этим PR**: `.github/workflows/genesis-v05-watch.yml` — timeout-minutes 5→15, Acquire::Retries 2→4, apt-install с backoff-ретраями ×3; fail-closed сохранён (внешняя сеть дрожит всегда — закон внешних зависимостей CI); (3) **config.yml доставлен этим PR**: `.github/ISSUE_TEMPLATE/config.yml` (blank_issues_enabled: false + контакт-ссылки SUPPORT/SECURITY) — на main отсутствовал, закрывает детекцию issue-шаблонов в community profile (Н5 §14.1 v2); (4) **CoC не дублируется**: моя версия снята в пользу версии PR #85 (единый источник); (5) **CodeQL default setup включён** через API (PATCH → HTTP 202, run 51555350159; первый прогон: CodeQL success, Analyze python + actions success) — security-зонды §3.2 = 5/5 (строка «Security features» §14.7: 4→5) до M2; (6) **topics заданы (8)**: autonomous-agents, ai-agents, film-production, evidence-driven, integrity, python, provenance, workflow-engine (PUT /topics → 200, GET-верификация) — находимость репо; (7) свежий полный pytest в чистом клоне `254fb79`: **2042 passed / 1 failed (ENV commons) / 1 skipped / 49 subtests**, 12.76 с — линия волн 2029→2034→2039→2042; (8) **уникальные зонды-дельты (в §14.1 v2 отсутствуют)**: 23 бинарника >2 МБ = 290 МБ в git (топ: ep002 animatic 39.6 МБ, ep002 master 38.7 МБ, 8 стемов по 12.5 МБ; клон ~211 МБ; GitHub: предупреждение >50 МБ/файл, блок >100 МБ/файл, LFS per-file до 5 ГБ); дубли CODEOWNERS (корневой 12 Б `* @rtynbirf` + `.github/CODEOWNERS` 196 Б — GitHub читает один); (9) **дополнительные фичи (сверх F-01…F-20 и §14.2 v2)**: N-01 DORA-регистр (append-only JSONL, 4 метрики delivery); N-02 авто-ченджлог/SemVer-бамп из conventional commits (коммиты дома уже в формате `fix()/feat()/docs()`); N-03 OpenSSF Scorecard Action + бейдж (scorecard.dev); N-04 Release Drafter; N-05 GitHub Pages docs (mkdocs-material по 487 .md); N-06 разнос media-шагов в отдельный не-required workflow (apt-дрожь не блокирует required-контексты); N-07 закон внешних зависимостей CI: тайм-аут + ретрай + fail-closed на каждый сетевой шаг; (10) после merge этого PR пересчитать зондом: community profile (issue_template засчитан?), метрики §14.7 (security 5/5, community health, чек-лист §12.1) |
 | 2026-12-24 | сессия 5 — волна 4 ПЛАТФОРМЕННАЯ ИНТЕГРАЦИЯ (PR из ветки `agent/wave4-platform-integration-2026-12-24`) | **4.0 — ВОЛНА 4: ПЛАТФОРМЕННАЯ ИНТЕГРАЦИЯ ПРИНЦИПОВ (исполнение §12.5 + M2 §14.4 + §12.4; доказательства — HTTP-коды и тела API-ответов, не обещания)**: (1) **§12.5 метаданные — исполнено через API**: topics PUT → 12 = union моих 7 + заявленных сессией 4 (live-зонд перед PUT вернул [] — заявка 2.1.(6) платформой не применялась; противоречие помечено исправленным, затирания нет); homepage = `/tree/main/docs` (**D-3 закрыт** — было `/tree/master`, ветки master не существует); delete_branch_on_merge = true (осиротевшие ветки кончаются); has_discussions = true (bus-factor §12.8.7); (2) **milestones 3/3 созданы** (POST → 201, знаменатель: было 0/3): «M7 — Learning Engine/q̂-теорема», «Multi-host durable очередь ↔ genesis_core», «Aesthetic QA + внешнее бинарное хранилище» (§12.4); (3) **M2 CI-hardening (issue #61) — механический патч**: job-level timeout-minutes → **15/15** (было 2/15: только full-cycle-1585, source-account-audit; шаговый 15 на apt-шаге v05-watch от сессии 4 сохранён, поверх добавлен job-level 60 на все 45 шагов); concurrency → **15/15** (было 5/15; cancel-in-progress: true на PR/paths-workflows, false на evidence-райтерах pentad/invariant-witness); все 15 YAML валидны (yaml.safe_load); (4) **genesis-v05-watch push сужен** до branches [main] + paths кода (был `on: push` без фильтра — каждый пуш в любую ветку поднимал 45-шаговый apt+ffmpeg; подтверждено: run 51571598346 event=push на head PR #88); (5) **release.yml создан** (§12.4/M1, С-02/С-03): тег `v*` → fail-closed проверка tag==pyproject (tomllib) → git archive ZIP + SHA256SUMS.txt → `gh release create` с notes из секции CHANGELOG; пин checkout — из дома; (6) **ложная тревога снята**: «branches: [ain]» в integrity-contracts.yml — артефакт рендера инструментов (поток `[main]` схлопывался визуально до `ain]`); кодпоинт-дамп (ord×16) доказал `branches: [main]` — файл НЕ повреждён, правки НЕ потребовалось; урок в духе §9: байты файлов верифицировать кодпоинтами, не глазами; (7) **сознательно НЕ применено** (решение хозяина, не забытая рекомендация): merge-методы только Squash (§12.3/§12.5) и required-ревью (GH-13) — три PR конкурентов #86/#87/#88 в полёте, 405 на merge API недопустим; (8) census волны 4: **32 PR / 6 issues** (§13.2 обновлён); (9) границы: pytest не перезапускался (workflows+docs PR; required-гейты прогонят сами); CodeQL-прогон по новому release.yml проверить после merge; community profile перепроверить зондом после merge (issue_template) |
 | 2026-12-24 | сессия 5 — волна 4b (PR #90, ветка `agent/wave4b-persist-credentials-2026-12-24`) | **4.1 — ВОЛНА 4b: persist-credentials 13/15 + корректно сработавший fail-closed гейт** (доказательства — HTTP/прогоны): (1) **п.4 issue #61 исполнен**: `persist-credentials: false` на 14 checkout-ах в 13/15 read-only workflows (было 1/15); сознательные исключения — pentad, source-account-audit, release.yml (им нужен git-push/gh-release); все 15 YAML валидны; (2) **fail-closed гейт «review-package digests» сработал как задуман**: манифест `REVIEW_PACKAGE.json` пинит дайджест `full-cycle-1585-validation.yml` (uri `repo-file:…@sha…`), изменение файла в wave-4b → локальный `--check` = STALE (воспроизведено), шаг гейта красный на PR #90 (run 51574909458, job genesis, шаг «Fail closed if review-package digests are stale vs worktree») — НЕ flake, а дизайн; `tools/refresh_review_package_digests.py` → wrote=true → `--check` PASS → head `f3705cd` → все гейты зелёные → merge `fe04e418`; урок: изменение пиннутых манифестом файлов обязано нести refresh дайджестов тем же PR (добавить в CONTRIBUTING-процесс); (3) **комментарий-доказательство на #61** (issuecomment-8031613733, С-07): п.1 (v05-watch narrowing), п.3 (timeout 15/15, concurrency 15/15), п.4 (persist-credentials 13/15) — исполнены; п.2 (W-5 source-account-audit привилегии/append-only снапшоты/устаревший триггер) и п.5 (pentad threat-model) остаются — **issue #61 сознательно НЕ закрыта** (честность выше косметики); (4) **финальные зонды после merge #89+#90**: topics 12, homepage `/tree/main/docs` (D-3), delete_branch_on_merge=true, has_discussions=true, milestones 3/3 (POST → 201), release.yml на main (2135 B), CodeQL default setup configured [actions, python] — security 5/5; **community profile 87%: issue_template всё ещё MISSING** — кэш профиля GitHub не обновился после landing шаблонов+config.yml (файлы валидны: yaml.safe_load, name:/description: на месте; перепроверить зондом позже, платформенное поведение, не файловый дефект); (5) census после волн: **34 PR / 6 issues** — гонка параллельных сессий продолжается, M0-триаж (§14.4) остаётся главной нерешённой ступенью |
-| 2026-12-24 | live re-audit / integration wave 5 (PR #94 branch; GitHub API + 16 workflow files) | **4.2 — СВЕЖАЯ ПЕРЕПРОВЕРКА ПОСЛЕ ВОЛНЫ 4b**: exact main SHA b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90; PR #94 baseline HEAD 6ea6bc777f14208ead2c33dcb64d7786b60e7a1b11dec8af8ae491faf811b0a1 (до этой записи), compare 4 ahead/0 behind, один файл AUDIT.md; exact-head checks 5 SUCCESS + 1 SKIPPED, reviews 0, Draft/Open/Not merged. Повторный census 16 workflows: timeout 16/16, concurrency 16/16, permissions 16/16, внешние Actions uses 34/34 pinned SHA-40; persist-credentials: false найдено в 13/16 workflows, три write-workflow исключения pentad/release/source-account-audit требуют отдельного least-privilege review. Новые root findings: CODEOWNERS duplicate; CONTRIBUTING называет redirect-stub детальным аудитом; llms.txt/REPORT.md/WORK_REPORT.md содержат старую идентичность genesis-v05 и метрики 31 тест; README использует CDN assets старого репозитория; metadata-only wheel намеренно не включает runtime modules. Source PR compare с текущим main: #86 2/7 diverged; #87 1/7 diverged; #88 7/7 diverged; #91 15/0 ahead; #92 2/5 diverged. Поэлементный migration sign-off не завершён; source PRs не закрывать. Код/workflows/main не изменялись. Полная pytest-матрица на новом HEAD не запускалась — прежние кодовые проценты не объявлять свежими. |
 
 ---
 
@@ -740,12 +739,6 @@ Community health score (GitHub-расчёт): **75%** на срезе волны
 
 > Граница среза §14: только docs-изменения в этом файле; код не тронут, тесты не требуются (docs-only PR); прогоны волн 1–2 (pytest 2039 passed) не перезапускались — знаменатели §1–§2 не пересчитывались.
 
-
----
-
-# 15. LIVE RE-AUDIT И КОНСОЛИДАЦИЯ — 2026-12-24 (точка среза)
-
-> Этот раздел добавлен после повторной проверки GitHub API и текущего дерева `main`. Он supersedes более ранние предположения о состоянии community-файлов и статусе PR #91. Все числа ниже относятся только к указанному срезу; отсутствие доступа к API не трактуется как PASS.
 
 ## 15.1. Идентичность и целостность среза
 
@@ -1574,3 +1567,160 @@ P2 — поставка и эксплуатация:
 - GitHub contributor guidelines: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors
 
 Источники отражают рекомендации GitHub, но не превращают все community profile files в обязательные условия GitHub. Требования main определяются применимыми rulesets/branch protection; рекомендации community profile — отдельный уровень зрелости.
+
+
+
+# 17. LIVE RECONCILIATION + NEXT EXECUTION WAVE — 2026-12-24 15:52 UTC+03
+
+> This section supersedes stale inventory figures and earlier PR-state statements in §§13–16. It records an API-backed snapshot, not an estimate of overall GENESIS readiness. The current main SHA at inspection: \`935e33e5a5c64f9c1e9e3c3bf34514f87250dcce987df68399a9da62ec20a5ec\`.
+
+## 17.1. Verified repository state
+
+| Fact | Current evidence | Meaning |
+|---|---|---|
+| Default branch | \`main\` | Confirmed |
+| Git tree | 1,304 entries, recursive, not truncated | Entries include trees and blobs; not a file count |
+| Open pull requests | 24 | Live API inventory; not 39 / 28 |
+| Open non-PR issues | 6: #61, #63, #64, #65, #66, #77 | PRs are excluded from this issue count |
+| Combined open PR + issue work items | 30 | Reconciles repository \`open_issues_count=30\` |
+| GitHub Actions workflows | 16 | Replaces stale denominator 15 |
+| Release | README claims 1 release and v0.5.0 | Verify API release/tag before treating as release acceptance |
+| Project wheel | Metadata-only by explicit pyproject configuration | Not an installable application package yet |
+
+The current main tree contains root README, LICENSE, SECURITY, CONTRIBUTING, SUPPORT, CODE_OF_CONDUCT, CHANGELOG, CITATION, root CODEOWNERS, .github/CODEOWNERS, issue templates, PR template, Dependabot config, workflows, docs, tests, tools, and a partial \`src/\` directory. Presence is not proof of content validity, enforcement, or operational use.
+
+## 17.2. Critical corrections to earlier report claims
+
+1. **PR #94 is not current with main.** It is Draft and open; compare is 8 commits ahead / 3 behind and diverged. The compare endpoint reports AUDIT.md as the changed path. It must be reconciled with current main before merge.
+2. **PR #94 exact HEAD \`9bed3226...\`:** CodeQL, selftest, integrity-contracts, Analyze (actions), Analyze (python) succeeded; required \`agent-pr-gate\` was **SKIPPED**. Since ruleset \`main-stream0-gate\` actively requires exactly \`agent-pr-gate\`, \`selftest\`, \`integrity-contracts\`, PR #94 is not merge-ready. Do not bypass or weaken the ruleset.
+3. **PR #91 is CLOSED and NOT MERGED.** The previous conversational claim that its update was integrated was wrong. Its commit must not be represented as part of main. The audit material from the PR #94 branch is being preserved here through an explicit two-parent reconciliation commit.
+4. **PR #99 remains OPEN, not merged.** Its description reports CD-19/CD-20 fixes and a clean-venv run (2,025 passed, 2 skipped), but those are branch claims until its exact HEAD is independently inspected, required checks pass, review completes, and the change reaches main.
+5. The main HEAD check-run snapshot returned \`Analyze (python)=success\`, \`Analyze (actions)=success\`, \`pentad=success\`; it did **not** return the three ruleset-required contexts. Missing from this snapshot means UNKNOWN, not PASS and not necessarily FAIL.
+6. Earlier backlog snapshots (28/32/39 PRs, 9/6 issues) are historical and must not be copied forward as current facts.
+
+## 17.3. Current required gate and workflow audit
+
+Active ruleset \`main-stream0-gate\`, ID \`30273547\`:
+- target: \`refs/heads/main\`;
+- enforcement: active;
+- strict required checks: true;
+- exact required contexts: \`agent-pr-gate\`, \`selftest\`, \`integrity-contracts\`;
+- bypass actors: none;
+- non-fast-forward and branch deletion prohibited.
+
+Fresh workflow-file inspection on main: **16/16** workflows contain a timeout, concurrency control, explicit permissions, and all third-party \`uses:\` references found are pinned to full 40-character commit SHAs. This is 100% presence coverage for those four syntactic controls, not proof that each permission is least-privilege or each workflow trigger is correct.
+
+Two workflows contain write-capable permissions and need job-level review:
+- \`.github/workflows/pentad.yml\` — \`contents: write\`;
+- \`.github/workflows/source-account-audit.yml\` — \`contents: write\` plus read scopes for Actions, issues, pull requests, and security events.
+Keep write access only on the exact job that needs it; use read-only defaults elsewhere. Review token exposure, fork PR behavior, artifact trust, and checkout credential persistence.
+
+The \`agent-pr-gate\` workflow itself has \`pull_request\` and \`workflow_dispatch\` triggers, but the live PR #94 run still produced a skipped required context. The correct fix is to make the required context execute on every applicable PR path and produce a terminal success/failure result; never convert a skipped required check into an implicit pass.
+
+## 17.4. Repository order: exact changes still required
+
+### P0 — trustworthy merge path
+- Fix and prove \`agent-pr-gate\` trigger symmetry across push, pull_request, merge_group (if merge queue is enabled), workflow_dispatch, and all relevant path filters.
+- Required contexts must be emitted on every applicable PR; add a small meta-workflow or unconditional gate job that evaluates changed paths and returns a definitive result.
+- Add a negative test: intentionally break a required contract and verify the required check fails; add a no-op/path-excluded test and verify it returns an explicit successful skip wrapper, not a skipped required check.
+- Keep strict ruleset, no bypass, stale review dismissal, conversation resolution, and required approvals. Re-fetch exact SHA and check-runs immediately before merge.
+
+### P1 — repository identity and discoverability
+- Rewrite README's product description: it still foregrounds the old \`GENESIS v0.5 — Operator Genesis\` / \`genesis-v05\` lineage, while repository metadata describes an emergent film-creation engine. State current maturity honestly, identify the engine's supported entry point, setup, test, run, output artifact, and known limitations.
+- README's file/folder/commit passport must be generated from this repository's actual Git tree and commit history, not copied from the old home. Distinguish files from tree entries and tracked files from generated/untracked artifacts.
+- Keep one active CODEOWNERS file. GitHub selects the first valid file in this precedence: \`.github/CODEOWNERS\`, repository root, then \`docs/CODEOWNERS\`. The current \`.github/CODEOWNERS\` shadows root \`CODEOWNERS\`; they are not additive. Remove the shadowed root copy only in a reviewed atomic PR after checking owner write access and ruleset review requirements.
+- Inspect and validate issue-template YAML frontmatter and PR template content; file presence alone does not establish a useful intake workflow.
+- Retain CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, LICENSE, CHANGELOG and CITATION, but verify links, contact routes, version policy, enforcement ownership, and current project identity.
+- Reconcile \`REPORT.md\`, \`WORK_REPORT.md\`, \`REPO.txt\`, \`llms.txt\`, and old brand assets. Each file must have an owner, purpose, canonical status, and freshness rule. Archive only after inbound links and generators are checked; never erase provenance.
+
+### P1 — packaging and dependency truth
+- \`pyproject.toml\` explicitly sets \`py-modules=[]\` and \`packages=[]\`; the wheel is intentionally metadata-only. Do not describe the repository as installable until packaging is real.
+- Choose one path: (a) explicitly document source-checkout-only execution, or (b) complete package layout and entry points. Then build a wheel in a clean environment, install it, import public APIs, invoke CLI entry points, and test the installed artifact outside the checkout.
+- Dependabot configuration must cover every actually used ecosystem. Review Python dependency declarations and lock/constraint strategy, including the pinned Git dependency. Add dependency review on PRs and an SBOM at release.
+- Add a reproducible build recipe and attest the exact artifact digest, source commit, workflow identity, and build inputs. A checksum proves byte identity, not who built it or from what source.
+
+### P2 — safe structural cleanup
+- Do not move all flat root Python modules in one mass refactor. Build and retain import graph, dynamic-import inventory, workflow references, entry-point map, and compatibility tests first.
+- Move one bounded module cluster at a time; preserve import shims only where required; test old and new import paths; measure the delta in public API and runtime behavior.
+- Add automated checks for broken links, stale generated passports, duplicate governance files, unexpected large/binary artifacts, untracked build outputs, and documentation references to the retired project identity.
+
+## 17.5. Defect and feature queue — evidence-led
+
+| Priority | Finding / opportunity | Required proof / next action |
+|---|---|---|
+| P0 | Required gate can be SKIPPED on PR #94 | Fix workflow trigger/path semantics; prove required context on exact HEAD |
+| P1 | CD-04/CD-05 #63 still open | Reproduce retry-budget exhaustion and distinguish NOT_EXECUTED from UNKNOWN side-effect outcome; add regression tests |
+| P1 | CD-06..08 #64 still open | Test NaN rejection in hash domain, fsync durability, and lease-takeover documentation against code |
+| P1 | R-07/CD-03 #66 still open | Non-zero exit on dependency-graph analysis failure; subprocess regression test |
+| P1 | CI hardening #61 still open | Reconcile 16-workflow matrix, reduce write scopes, verify path-filter parity |
+| P2 | CD-09..18 #65 still open | One defect per assertion, exact source line, regression test, and closure evidence |
+| P1 | PR #99 CD-19/CD-20 claims | Inspect exact changed files and exact-head checks; merge only after review and required gates |
+| P1 | README and package identity drift | Clean-checkout setup/install/run acceptance; generated passport test |
+| P2 | Repository clutter / duplicate governance | Link-aware archival, single CODEOWNERS source, no bulk deletion |
+
+### Feature proposals to adopt selectively
+1. **Merge queue + merge-group validation** for high-volume integration, only after the required gate reliably runs for merge_group.
+2. **PR dependency graph** with explicit parent/child relation and bottom-up merge for stacked runtime changes; show blockers and stale descendants.
+3. **Build provenance + SBOM + signed checksums** attached to every release, bound to exact source SHA and artifact digest.
+4. **Failure-injection acceptance suite** for worker kill, lease expiry, duplicate delivery, disk-full/fsync failure, network partition, and recovery after process restart.
+5. **Golden production acceptance corpus** sourced from real BLOCKED/HOLD failures; track false acceptance, false rejection, recovery correctness, and reproducibility.
+6. **Artifact lineage graph**: intent → plan → worker attempt → source bytes → intermediate artifacts → final master → independent witness, with immutable event history.
+7. **Repository health dashboard** with DORA throughput and instability metrics, but no vanity target for raw PR count or line count.
+
+## 17.6. Progress percentages — strict denominators
+
+| Domain | Verified result | Honest interpretation |
+|---|---:|---|
+| Workflow hardening controls (timeout + concurrency + explicit permissions + full-SHA action refs) | 16/16 = 100% presence | Semantic least-privilege and trigger correctness remain separate |
+| Required gate contexts observed on latest main check-run snapshot | 0/3 observed | UNKNOWN coverage, not 0% implementation |
+| Required contexts on PR #94 exact HEAD | 2/3 success; 1/3 skipped | Not merge-ready |
+| Workflow count | 16 | Denominator corrected from 15 |
+| Open PR inventory | 24/24 enumerated | Inventory completeness only |
+| Open issue inventory | 6/6 enumerated | Inventory completeness only |
+| Installable wheel acceptance | 0/1 | Metadata-only wheel by explicit config |
+| End-to-end verified film master on main | UNKNOWN | No current artifact-linked acceptance evidence was established in this live pass |
+| Overall GENESIS readiness | NOT CALCULATED | Do not reuse 62.5% as a fresh live score without re-running all 13 subsystem denominators |
+
+**Do not average these unlike denominators.** A repository can have 100% presence of workflow controls while still failing its required merge gate and lacking production acceptance evidence.
+
+## 17.7. Emergent execution order
+
+1. **First:** repair required gate execution; verify exact contexts on PR #94 and a negative-control PR.
+2. **Second:** independently review PR #99 and #97/#98 (where still open); re-check their current status before acting.
+3. **Third:** reproduce and fix #63, #64, #66, #61, #65 with tests and evidence; close issues only after the fix is on main.
+4. **Fourth:** correct README identity and packaging contract; generate repository passport from Git data.
+5. **Fifth:** converge the PR fleet by dependency DAG; close superseded work only after unique content is preserved in AUDIT.md and a reason is recorded.
+6. **Sixth:** perform one real GENESIS run from intent through final video/audio master; independently inspect the final artifact and attach Run Manifest, hashes, QC and witness evidence.
+7. **Seventh:** issue a release only after package/install/run, security, SBOM, provenance, rollback and production acceptance gates pass.
+
+## 17.8. Principles synthesized from durable engineering practice
+
+GENESIS adopts the underlying principles, not an external constitution:
+- **Double-entry accounting / independent reconciliation:** every important state transition has a corresponding evidence record; balances and claims must reconcile.
+- **Scientific reproducibility:** preserve inputs, method, environment, exact version, observations, uncertainty, and repeatable procedure.
+- **Chain of custody:** bind each artifact and decision to source, actor, time, digest, and transformation history.
+- **Separation of duties:** the producer does not certify its own result; witness and acceptance checks are independent.
+- **Safety engineering:** hazard analysis, explicit invariants, fail-safe defaults, fault injection, recovery drills, and verified safe states.
+- **Small-batch continuous integration:** integrate frequently, keep changes reversible, and reduce the distance between change and feedback.
+- **DORA feedback:** measure change lead time, deployment frequency, failed-deployment recovery time, change-failure rate, and deployment rework rate as trends; never optimize speed while hiding instability.
+- **Open-source project hygiene:** clear README, contribution rules, code of conduct, issue/PR intake, security contact, ownership, and release process. These are discoverability and governance tools, not creative laws.
+
+## 17.9. Sources and application boundaries
+
+- GitHub community standards / contributor guidance: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors
+- GitHub Code of Conduct: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/adding-a-code-of-conduct-to-your-project
+- GitHub Actions secure use and full-SHA pinning: https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub CODEOWNERS precedence and ownership: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- OpenSSF Scorecard review checks: https://github.com/ossf/scorecard/blob/main/docs/checks.md
+- DORA metrics (five current measures): https://dora.dev/guides/dora-metrics/
+- SLSA provenance framework: https://slsa.dev/spec/v1.1/
+- NIST SSDF (secure software development practices): https://csrc.nist.gov/Projects/ssdf
+
+**Boundary:** external practices are comparison material. GENESIS accepts a practice only when its purpose, invariants, measurable benefit, failure modes, and compatibility with GENESIS principles are explicit.
+
+## 17.10. Change record and boundary
+
+- This update reconciles the unique audit appendices from PR #94 with the latest main tree and appends this live snapshot.
+- No production source code, workflow, branch rule, issue state, or release was changed in this operation.
+- PR #94 remains Draft until required checks execute successfully on its exact new HEAD and an independent review is completed.
+- The report is append-only: later corrections add a dated section; do not silently rewrite old snapshots.
