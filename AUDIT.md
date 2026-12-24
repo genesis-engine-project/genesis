@@ -1584,3 +1584,33 @@ PR #92 заявляет о прогоне на f21767a: 2042 passed / 1 failed /
 6. Для legacy PR #28–#53 составить матрицу изменённых путей, конфликтов и зависимостей до решения о merge/close.
 
 **Safety boundary:** main не менялся; файлы не удалялись и не переименовывались; PR не закрывались и не сливались автоматически; UNKNOWN не трактуется как PASS.
+
+
+### 15.18. Проверка актуальных правил GitHub Docs (2026-12-24)
+
+Проверены актуальные официальные страницы GitHub. Это контрольный список применимости, не обязательная конституция GENESIS.
+
+| Область | Проверенное правило GitHub | Практическое действие в GENESIS |
+|---|---|---|
+| README | README — первая точка входа; объясняет назначение, пользу, quick start, помощь и сопровождение | Проверить README по этим пяти вопросам и подтвердить каждый quick-start чистым окружением |
+| CODEOWNERS | Допустимы .github/, корень и docs/; если файлов несколько, GitHub использует первый найденный в порядке .github/, корень, docs/ | Удалить неоднозначность и оставить один .github/CODEOWNERS; затем проверить ownership на PR |
+| Issue forms | YAML-файлы в .github/ISSUE_TEMPLATE; для формы нужны name и description; формы имеют поля/валидации; GitHub отмечает preview | Валидировать YAML и рендерить реальные формы; не использовать issue forms как PR template |
+| PR template | Issue forms не применяются к PR; для PR нужен отдельный template | Добавить .github/PULL_REQUEST_TEMPLATE.md с тестами, рисками, evidence и scope |
+| Rulesets | Required checks могут ограничиваться expected GitHub App; strict checks требуют актуальности ветки, loose checks уменьшают rebuilds, но повышают риск несовместимости | Явно выбрать strict/loose по риску; фиксировать check name + source app; тестировать exact SHA |
+| Actions security | pull_request_target следует использовать только при необходимости; нельзя запускать код недоверенного PR с секретами/привилегированным token | Проверить все workflow на privilege boundary, checkout PR code, permissions и token persistence |
+| Security features | Dependabot alerts зависят от dependency graph; secret scanning, push protection и code scanning — разные функции | Составить отдельную матрицу включено/не включено/неизвестно; не считать один Dependabot.yml подтверждением всей безопасности |
+| Dependency updates | Dependabot version updates требуют явной конфигурации экосистемы/директории | Проверить Actions и pip отдельно; добавить pip только после проверки lock/source layout |
+
+Официальные источники:
+- README: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes
+- Repository best practices: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- CODEOWNERS locations and precedence: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- Issue forms: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
+- Community profile requirements: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories
+- Rulesets and expected source: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- Required-check troubleshooting: https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/troubleshooting-rules
+- pull_request_target security: https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+- Security settings: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository
+- Dependabot and CodeQL quickstart: https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository
+
+**Correction:** GitHub recommendations/community-profile items are not all hard merge requirements. The repository should meet applicable GitHub mechanics and choose project-specific governance; a checklist score must not be presented as product quality.
