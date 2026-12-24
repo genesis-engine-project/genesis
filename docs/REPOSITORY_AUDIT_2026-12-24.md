@@ -2526,3 +2526,62 @@ PR #53 и PR #55 решают **разные** path-filter issues. #53 допо�
 5. Продолжить source/import census через checkout или tree/blob API; в текущей интеграции нет подтверждённого полного рекурсивного tree результата в этой сессии.
 
 **Не выполнены:** merge PR, изменение main, изменение Rulesets, удаление файлов, массовое перемещение, автоматическое закрытие PR.
+
+
+---
+
+# Live continuation — 2026-12-24: exact-head CI evidence refresh
+
+This entry supersedes earlier ambiguous summaries where the workflow-run display name was treated as if it were the job name. The job-level evidence below was fetched directly from GitHub Actions for the exact PR head SHAs.
+
+## PR #53 — GH-23 path-filter correction
+
+- State: OPEN / Draft / not merged.
+- Branch: `fix/gh23-pr-path-filters`.
+- Exact head: `c6a1b4cc9e13db4990ec10b87ba7b4afd1e69a61b065fa113f0dfd6d5799c4e3`.
+- Changed files: `.github/workflows/aaps-genesis-integration.yml`, `.github/workflows/aaps-cycle-registry.yml`.
+- Exact-head runs:
+  - Run [51426428158](https://github.com/genesis-engine-project/genesis/actions/runs/51426428158): job `validate-reconstruction` — SUCCESS; registry identity/fingerprint checks, registry regression tests, EP001–EP003 coverage validation and coverage regression tests all passed.
+  - Run [51426428165](https://github.com/genesis-engine-project/genesis/actions/runs/51426428165): job `genesis-read-only-contract` — SUCCESS; integration tests, pinned COMMONS adapter smoke test, manifest normalization/evidence verification, AAPS snapshot build and artifact publication all passed.
+  - Run [51426428164](https://github.com/genesis-engine-project/genesis/actions/runs/51426428164): `agent-pr-gate` — SUCCESS.
+- Conclusion: the two intended path-filter workflows and the agent gate ran successfully on the exact head. GH-23 is **validated in the PR**, but not present on `main` until the PR is merged. No merge performed.
+
+## PR #55 — GH-58 required-check emission correction
+
+- State: OPEN / Ready for review / not merged.
+- Branch: `fix/required-integrity-check-pr-emission`.
+- Exact head: `f86b4848698728b707bca01e1f97a7aae12993ed0e4905d027eabea4ffa1d44c`.
+- Changed files: `.github/workflows/integrity-contracts.yml`, `test_integrity_law_document.py`.
+- Exact-head jobs:
+  - Run [51536473785](https://github.com/genesis-engine-project/genesis/actions/runs/51536473785): `integrity-contracts` — SUCCESS; compile, executable integrity/criteria registry tests, normative law/constitution tests, independent Witness regression tests and GENESIS-loop integrity test all passed.
+  - Run [51536473720](https://github.com/genesis-engine-project/genesis/actions/runs/51536473720): `selftest` — SUCCESS; agent-gate unit tests, docs validator tests and C1–C6 acceptance tests passed. The same workflow run also contains job `agent-pr-gate` — SKIPPED by its existing branch condition for `fix/*`.
+- Correction to prior wording: run 51536473720 is named as the agent PR gate workflow, but its successful job is `selftest`; its separate `agent-pr-gate` job is skipped. Do not describe the whole workflow run as a successful `agent-pr-gate` job.
+- The skipped required job is treated as successful by GitHub's required-check semantics, but it is not evidence that the gate's substantive job executed on this branch. Retain this distinction in all future reports.
+- Conclusion: integrity-contracts and selftest pass on the exact PR head; agent-pr-gate is skipped by branch condition. PR #55 remains unmerged, so the defect on `main` is not yet closed. Do not weaken rulesets or bypass review.
+
+## PR #41 — tracked-Python dependency graph: scope correction
+
+- Exact PR head: `8a41d508de5e2c1b108a047bf49891e2b5d00c47f1c0ce0b0299fad7ed230228`.
+- PR-triggered run [51265348504](https://github.com/genesis-engine-project/genesis/actions/runs/51265348504): job `discover` — SUCCESS for unit tests of the static dependency analyzer; the full owner-wide scan and artifact upload steps were SKIPPED on the PR event.
+- PR-triggered run [51265348646](https://github.com/genesis-engine-project/genesis/actions/runs/51265348646): `agent-pr-gate` — SUCCESS and `selftest` — SUCCESS.
+- The full owner-wide scan evidence cited by PR #41 is a separate dedicated run [51262584612](https://github.com/genesis-engine-project/genesis/actions/runs/51262584612) on code SHA `f9a238597aa6343df3bfe6ed86cb4e8e25f023fabb0525a0033696b47f9a8b77`, not the PR-triggered run above. Keep those evidence identities separate.
+- Conclusion: PR-triggered tests and gate pass; the PR-event job did not repeat the 92-repository scan. The bounded static Python scan has separate exact-code evidence. This does not constitute a complete runtime dependency graph or a full audit of all PR #41 changes.
+
+## Current implementation state
+
+| Work item | Current evidence | Status on `main` |
+|---|---|---|
+| GH-23 path-filter fixes | Both targeted workflows + agent gate pass on PR #53 exact head | NOT MERGED |
+| GH-58 required integrity context emission | integrity-contracts + selftest pass on PR #55 exact head; agent-pr-gate job skipped by branch condition | NOT MERGED |
+| PR #41 tracked-Python graph | PR tests/gates pass; separate full scan evidence exists | NOT MERGED |
+| Repository-wide semantic/runtime audit | Not established by these checks | UNKNOWN |
+| Production master acceptance | Not established by these checks | UNKNOWN |
+
+## Next execution order
+
+1. Reconcile PR #53 and #55 with the active ruleset's exact required contexts and independent review state; do not merge automatically.
+2. Continue the 15-workflow matrix: triggers × changed paths × required contexts × permissions × timeout × concurrency × cancellation safety.
+3. For each missing timeout/concurrency policy, classify job semantics before changing it; never apply blanket cancellation to non-idempotent or publication steps.
+4. Review PR #41 changed-file diff and its source graph boundaries; keep static graph, runtime graph, and full capability review as separate claims.
+5. Keep all findings, corrections, evidence links and implementation decisions in this same repository journal and existing PR #54. Do not create a parallel report or export.
+
