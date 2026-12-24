@@ -1,4 +1,43 @@
-# CODEOWNERS тела «genesis-v05» — владельцы обязательны к ревью
-# Замер М-26: 0 живых тел без CODEOWNERS.
-*       @rtynbirf
-/.github/  @rtynbirf
+# ============================================================
+# GENESIS — Canonical CODEOWNERS (2026 best practice)
+# Location: .github/CODEOWNERS only (root and docs/ copies must be removed)
+# Last matching pattern wins. Catch-all goes first.
+# ============================================================
+
+# Default owner for everything
+*                               @rtynbirf
+
+# Protect the ownership file itself + workflows (critical)
+/.github/CODEOWNERS             @rtynbirf
+/.github/workflows/             @rtynbirf
+/.github/                       @rtynbirf
+
+# Core engine & durable runtime (highest sensitivity)
+/engine_v0_2.py                 @rtynbirf
+/lattice.py                     @rtynbirf
+/meta_operator.py               @rtynbirf
+/witness_v05.py                 @rtynbirf
+/reconcile.py                   @rtynbirf
+/planner_v06.py                 @rtynbirf
+/runtime_v06.py                 @rtynbirf
+/genesis_core_v09.py            @rtynbirf
+/distributed_v09.py             @rtynbirf
+/genesis_loop_v01.py            @rtynbirf
+
+# Production & media pipeline
+/GENESIS/production/            @rtynbirf
+/media_adapters_v07.py          @rtynbirf
+/genesis_pipeline_v07.py        @rtynbirf
+/visual_qa_v09.py               @rtynbirf
+/real_video_runtime_v08.py      @rtynbirf
+
+# Security & contracts
+/SECURITY.md                    @rtynbirf
+/**/contracts/                  @rtynbirf
+/**/integrity*                  @rtynbirf
+
+# Documentation that defines truth
+/AUDIT.md                       @rtynbirf
+/README.md                      @rtynbirf
+/KNOWN_LIMITATIONS.md           @rtynbirf
+/docs/                          @rtynbirf

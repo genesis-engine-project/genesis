@@ -251,5 +251,46 @@ class RealRules(unittest.TestCase):
                               ("open", "in_review", "accepted"))
 
 
+class OutOfSeries(unittest.TestCase):
+    """Вне-серийные ветки: EXECUTED-вердикт вместо pass-through, fail-closed при паузе (§15.3)."""
+
+    def run_v(self, changed, paused=True):
+        return g.out_of_series_verdict(changed, paused)
+
+    def test_clean_is_executed(self):
+        self.assertEqual(self.run_v(["README.md", "test_genesis_core_media_v09.py"]), [])
+
+    def test_production_content_blocked_while_paused(self):
+        e = self.run_v(["README.md", f"{APO}/ep003_SCIENCE_CARD.md"])
+        self.assertTrue(any("РШ-027" in x for x in e))
+
+    def test_pipeline_registry_blocked_while_paused(self):
+        e = self.run_v([f"{APO}/PRODUCTION_PIPELINE.json"])
+        self.assertTrue(any("PAUSED" in x or "РШ-027" in x for x in e))
+
+    def test_reviews_blocked_while_paused(self):
+        e = self.run_v([f"{APO}/reviews/apo-chemu-003__G4.r1.json"])
+        self.assertTrue(any("РШ-027" in x for x in e))
+
+    def test_nested_production_paths_blocked(self):
+        e = self.run_v([f"{APO}/assets/audio/ep003/a.wav", f"{APO}/scripts/x.py"])
+        self.assertEqual(len(e), 1)
+
+    def test_machinery_exempt_even_while_paused(self):
+        for f in (f"{APO}/agent_pr_gate.py", f"{APO}/AGENT_WORK_RULES.json",
+                  f"{APO}/tests/test_agent_pr_gate.py", f"{APO}/validate_agent_docs.py"):
+            self.assertEqual(self.run_v([f]), [], f)
+
+    def test_gate_workflow_protected_while_paused(self):
+        e = self.run_v([g.GATE_WORKFLOW])
+        self.assertTrue(any("РШ-027" in x for x in e))
+
+    def test_production_allowed_without_pause(self):
+        self.assertEqual(self.run_v([f"{APO}/ep003_SCIENCE_CARD.md"], paused=False), [])
+
+    def test_real_pipeline_reports_paused(self):
+        self.assertEqual(REAL_PIPE.get("project_status"), "PAUSED")
+
+
 if __name__ == "__main__":
     unittest.main()
