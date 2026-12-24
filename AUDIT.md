@@ -845,3 +845,24 @@ Ruleset `main-stream0-gate` (ID 30273547) активен, bypass actors отсу
 | Общая готовность продукта | старая экспертная рубрика | **не пересчитана**; прежние 62.5% — только исторический срез |
 
 > **Изменения этой волны:** append-only дополнение к единому аудиту; удалён shadowed root `CODEOWNERS`; ссылка в CONTRIBUTING приведена к единой навигации. Производственный код, медиа и Git history не изменялись.
+
+
+### 15.8 Сверка с актуальными официальными практиками GitHub
+
+| Практика | Официальная рекомендация | Применение к GENESIS |
+|---|---|---|
+| Репозиторная документация | README, LICENSE, CONTRIBUTING, Code of Conduct и citation-файл делают назначение и правила проекта понятными | Набор базовых файлов уже есть; поддерживать их непротиворечивость и актуальность важнее добавления новых документов |
+| Security baseline | Dependabot alerts, secret scanning, push protection и code scanning — рекомендуемый минимум для публичных репозиториев | В прежнем live-зонде все 5 security-функций были включены; повторно проверять их состояние после изменений настроек |
+| Большие файлы | GitHub рекомендует single object около 1 MB; предупреждение при >50 MiB; hard block >100 MiB; для крупных бинарников — Git LFS или Releases | 17 файлов >5 MiB нарушают более строгую внутреннюю политику GENESIS, но не являются сами по себе нарушением hard limit GitHub: крупнейший 37.72 MiB. Мигрировать по классам файлов, не удалять историю вслепую |
+| Размер репозитория | GitHub рекомендует держать репозиторий меньше 1 GB, настоятельно — меньше 5 GB | API size около 215726 KB; текущий объём ниже этих порогов, но медиа уже создают ненужный вес клона и истории |
+| Защита main | Для важных веток GitHub рекомендует required status checks и pull request reviews | Ruleset подтверждает 3 required contexts, но его payload не содержит правил required PR review / approvals; branch-protection API недоступен интеграции (403). Нужна проверка владельцем в Settings → Rules → Rulesets / Branch protection |
+| Actions supply chain | Минимальные `GITHUB_TOKEN` permissions и pin сторонних actions на полный commit SHA | В §7 есть старый срез 33/33 SHA-pinned; на текущих 16 workflow повторно проверить permissions, timeouts, concurrency и все action refs |
+
+Официальные источники (проверены 2026-12-24):
+- Repository best practices: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- Large files / LFS / Releases: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+- Repository limits: https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits
+- Git LFS: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage
+- Secure GitHub Actions: https://docs.github.com/en/actions/reference/security/secure-use
+- Ruleset review requirements: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- Community health files: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories
