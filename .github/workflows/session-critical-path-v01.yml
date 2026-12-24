@@ -1,0 +1,41 @@
+name: session-critical-path-v01
+on:
+  pull_request:
+    paths:
+      - "human_token_delegation_v01.py"
+      - "test_human_token_delegation_v01.py"
+      - "verification_lease_v01.py"
+      - "test_verification_lease_v01.py"
+      - "fixed_point_reconcile_v01.py"
+      - "test_fixed_point_reconcile_v01.py"
+      - "genesis_core_v09.py"
+      - "test_genesis_core_v09.py"
+      - ".github/workflows/session-critical-path-v01.yml"
+  push:
+    branches: [main]
+    paths:
+      - "human_token_delegation_v01.py"
+      - "test_human_token_delegation_v01.py"
+      - "verification_lease_v01.py"
+      - "test_verification_lease_v01.py"
+      - "fixed_point_reconcile_v01.py"
+      - "test_fixed_point_reconcile_v01.py"
+      - "genesis_core_v09.py"
+      - "test_genesis_core_v09.py"
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: human-token + lease + fixed-point + core subset
+        run: |
+          python3 -m unittest -v test_human_token_delegation_v01 test_verification_lease_v01 test_fixed_point_reconcile_v01
+          python3 -m unittest -v test_genesis_core_v09

@@ -2239,3 +2239,20 @@ GENESIS = система с четырьмя взаимосвязанными с
 Итог по P-08 Recoverable Execution: fence (#35) + effect-ledger (#38) + default-deny (#40) + supervised continuation (#42) — весь горизонт single-host recovery собран; multi-host и DAG-интеграция остаются в draft-ветках #43/#45/#46/#50/#51/#52 (авторские draft, не тронуты).
 
 Открытые не-draft PR: только #117 (РШ-027 вердикт §22.3). Всё остальное — draft (10 шт.) или закрыто.
+
+---
+
+## §APPEND 2026-12-24 session — critical-path executable delivery (не завершение миссии)
+
+**Статус миссии:** по-прежнему **НЕ ЗАВЕРШЁН**.
+
+Доставлено в код (ожидает PR/CI на SHA):
+- `human_token_delegation_v01.py` + wiring в `genesis_core_v09.py` (HUMAN KEY direct-use, без fingerprint)
+- `verification_lease_v01.py` — Verification Lease fail-closed
+- `fixed_point_reconcile_v01.py` — gate H_до ⊆ H_после
+- `docs/decisions/DEC-20261224-01_MEMBRANE_LEASE_RECONCILE.md`
+- `docs/architecture/UNFINISHED_MAP_2026-12-24.md`
+- §0 HUMAN KEY в `AGENTS.md`
+
+Это **частичное** движение по направлениям 4–5 карты незавершённого. Production, recovery draft PR, P-05 — открыты.
+
