@@ -1007,3 +1007,15 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Не закрывать чужие PR, не менять rulesets, не переписывать историю и не выпускать релиз без отдельного решения владельца.
 
 **Граница:** read-only API + чтение файлов + веб-исследование. Тесты на текущем main не запускались; settings/rulesets не менялись; PR не сливались/не закрывались.
+
+
+### 17.7 НОВАЯ КРИТИЧЕСКАЯ НАХОДКА — required gate SKIPPED на audit-ветке
+
+Проверен точный HEAD PR #96 после добавления §17: `9107e3994ea29dedfedd3611a58ac4bf855d1d3dce8e52c8bd0a3013644a9fc0`. GitHub Check Runs API вернул:
+- `agent-pr-gate`: **completed / skipped**;
+- `selftest`: in_progress;
+- `integrity-contracts`: in_progress;
+- CodeQL actions/python: in_progress.
+
+Это подтверждает, что required gate не исполняется на ветке `audit/sessions5-6-consolidated-2026-12-24` (ветка не попадает под текущий фильтр workflow), хотя ruleset требует check context `agent-pr-gate`. Не считать skipped равным фактическому выполнению. Это P0, пока не доказано обратное: merge gate должен требовать именно выполненный успешный job на каждом PR, включая `audit/*`, `governance/*`, `fix/*` и любые поддерживаемые ветки. Исправление PR #97 — кандидат, но пока не принято; проверить на нескольких классах веток после merge и read-back. Evidence: PR #96, commit указан выше, check-runs run `51583346980`, job `159430586435`.
+
