@@ -1767,3 +1767,79 @@ No single percentage may combine these layers without published weights and evid
 4. Bind every executable process to inputs, outputs, artifact hashes, owner, dependencies, acceptance criteria, retry/rework policy and evidence.
 5. Add runtime tests that execute representative end-to-end slices, then expand coverage by risk and reuse; do not bulk-mark registry rows as implemented.
 6. Keep the final-media gate separate: actual master, exact duration/FPS, all audio streams, independent media QC, manifest, approvals and release decision.
+
+
+---
+
+## 14. Live recheck 3 — workflow reliability and GitHub repository hygiene
+
+**Snapshot basis:** `main` tree SHA `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`; audit branch updated separately. This section supplements earlier findings and does not change `main`.
+
+### 14.1 Exact PR #54 required-check state
+
+At exact head `dd15b1bef68c8b1948ba204cb681c9300cd6eec39bb6d2b4219dda9df0d7a178`, the commit check-runs endpoint returned:
+- `selftest`: SUCCESS.
+- `genesis`: SUCCESS.
+- `agent-pr-gate`: SKIPPED.
+- `integrity-contracts`: no check run emitted.
+
+The active `main-stream0-gate` ruleset requires `agent-pr-gate`, `selftest`, and `integrity-contracts`. A skipped job inside a workflow that did run is not the same as a workflow skipped by top-level path filtering; confirm the final ruleset evaluation in GitHub's PR merge gate. The absent `integrity-contracts` check remains the confirmed required-context emission defect GH-58.
+
+### 14.2 Workflow structure findings
+
+All 15 workflow files were enumerated. 13/15 use `paths` or `paths-ignore` in at least one event. The required contexts are supplied by workflows with differing trigger and conditional behavior: `agent-pr-gate` is branch-prefix conditional, `selftest` is a job in that workflow, and `integrity-contracts` is path-filtered at workflow level.
+
+**GH-59 — required-check topology is distributed across conditional workflows (HIGH).**
+This makes check availability depend on branch naming and finite path lists. Keep the existing ruleset and exact context names, but create one always-triggered PR gate workflow with stable jobs for the required contexts. Evaluate path relevance inside jobs; use an explicit successful `NOT_APPLICABLE` outcome when a check is genuinely irrelevant. Add tests against the live ruleset and branch/path matrix. Never solve this by weakening protection.
+
+**GH-60 — source-account audit can mutate the repository and silently fail to persist its snapshot (MEDIUM/HIGH).**
+`.github/workflows/source-account-audit.yml` declares `contents: write` and commits generated audit output to the branch, despite being named/described as a read-only source-account audit. Its snapshot-persistence step has `continue-on-error: true`, so the workflow can finish without durable snapshot publication. Split collection (read-only permissions) from publication (separate narrowly scoped writer); make persistence failure explicit or mark the output `NOT_PERSISTED`. Bind snapshots to source SHA, run ID, schema version, timestamp and SHA-256 manifest.
+
+**GH-61 — Pentad self-write path conflicts conceptually with protected-main governance (DESIGN RISK; runtime UNKNOWN).**
+`.github/workflows/pentad.yml` has `contents: write`, commits under `dm/`, and attempts to push directly to the triggering branch. Main is protected by an active ruleset with no bypass actors. The actual push outcome was not tested here; do not report a runtime failure as fact. Prefer immutable run artifacts and a bot PR for durable journal changes. Do not introduce a protection bypass just to make the workflow push.
+
+**GH-62 — GENESIS watch suite has asymmetric PR coverage (MEDIUM).**
+`.github/workflows/genesis-v05-watch.yml` runs on every push but restricts PR runs to a finite path list, while the suite includes many runtime, worker, media, semantic-core and final-master tests. Changes outside the PR list may not receive this suite on the PR. This is a confirmed trigger configuration; the full set of omitted source dependencies still requires mapping. Build a test-to-source impact map and validate that every production-critical module receives a PR-time check.
+
+### 14.3 GitHub repository organization
+
+The inspected `.github/` directory contains `.github/CODEOWNERS`, `.github/dependabot.yml`, `.github/social-preview.png`, and `.github/workflows/`. No contributor guide, code of conduct, support page, issue forms, or PR template was found in the checked GitHub-supported root, `.github/`, and `docs/` locations.
+
+**GH-63 — missing contributor/community entry points (MEDIUM; recommendation, not a GitHub hard requirement).**
+Add:
+- `CONTRIBUTING.md`: supported setup, tests, coding rules, PR workflow, evidence requirements, generated-file and media-fixture policy.
+- `CODE_OF_CONDUCT.md`: an enforceable policy with a real reporting route.
+- `SUPPORT.md`: support channels, defect/feature intake, and links to private security reporting.
+- `.github/ISSUE_TEMPLATE/config.yml` and structured bug, feature, and production/evidence-failure issue forms.
+- `.github/pull_request_template.md`: intent, scope, changed artifacts, tests, evidence, risk, rollback, and PASS/FAIL/UNKNOWN/BLOCKED status.
+
+GitHub supports CONTRIBUTING files in root, `docs/`, or `.github/`; issue forms belong in `.github/ISSUE_TEMPLATE/` on the default branch; PR templates can be in root, `docs/`, or `.github/`. Treat these as discoverability and community-quality recommendations, not platform hard requirements.
+
+**GH-64 — duplicate CODEOWNERS files can diverge (LOW/MEDIUM).**
+Root `CODEOWNERS` contains `* @rtynbirf`; `.github/CODEOWNERS` contains a wildcard owner and a specific `/.github/` rule. Keep one canonical file, merge intended ownership rules, validate coverage of critical paths, then remove the duplicate in a dedicated reviewed PR. Do not assume comments prove effective ownership.
+
+**Positive controls:** Dependabot is configured for weekly GitHub Actions updates; major bumps are intentionally ignored for checkout, upload-artifact and setup-python. Inspected workflows generally pin common actions to full commit SHAs and declare explicit permissions. Preserve these controls and verify update PRs rather than removing pins.
+
+### 14.4 New feature proposals
+
+1. **Ruleset-to-workflow contract auditor:** parse live rulesets, workflow triggers, job IDs, branch conditions, path filters and status-check source Apps.
+2. **PR check-emission matrix:** prove all required contexts appear exactly once for docs-only, workflow-only, source-only, test-only and mixed changes across agent/review/fix/audit branch classes.
+3. **Workflow privilege budget:** compare declared token permissions with actual API operations; flag write scopes, persistent credentials and cross-branch pushes.
+4. **Artifact publication contract:** distinguish generated, uploaded, committed, attested and independently verified outputs.
+5. **Test-to-source impact map:** link production modules to test suites and trigger paths; fail if critical modules lack PR-time validation.
+6. **Repository layout linter:** enforce canonical locations for workflows, ownership, community files, templates, docs, generated outputs, media and production artifacts.
+7. **One-Run film acceptance record:** bind one intent ID to one Run Manifest, causal graph, worker receipts, media hashes, final master, independent video/audio/continuity/loudness/duration QC and final verdict.
+
+### 14.5 Percentage and completion boundaries
+
+- Recursive tree enumeration: 1,274/1,274 entries = 100% enumeration for the recorded snapshot only.
+- Workflow enumeration: 15/15 = 100% inventory; first-pass trigger/permission inspection is not a full workflow runtime/security audit.
+- 13/15 workflows have path/path-ignore filters in at least one event.
+- 1,585/1,585 production-catalogue rows are currently marked `NOT_STARTED` in the registry (see §13.1); therefore registry-recorded specification/implementation/test/acceptance coverage is 0% for that catalogue. This does not imply 0% of the separate engine codebase is implemented.
+- PR #54 exact-head required-context emission: `integrity-contracts` absent.
+- Semantic review of all 1,191 blobs: incomplete.
+- Full test-to-source mapping: incomplete.
+- Full workflow permission/runtime audit: incomplete.
+- Real final-film acceptance: UNKNOWN / NOT ESTABLISHED.
+
+No single overall GENESIS completion percentage is defensible until a weighted, evidence-backed scorecard exists. Catalogue status, implementation coverage, test coverage, acceptance evidence and production output must remain separate measures.
