@@ -1445,3 +1445,121 @@ Primary references:
 5. Continue full workflow/source/dependency census. Do not move source files until import, entry-point, packaging, test, workflow and runtime dependency evidence is complete.
 
 **Boundary:** this section records repository observations and architecture synthesis only. It does not merge or close any PR, change `main`, change branch policy, modify runtime code, lift production pause, or claim that the proposed production lifecycle is implemented.
+
+
+---
+
+## 19. LIVE RE-AUDIT — точный main и актуальные практики (2026-12-24, wave 5)
+
+> Это продолжение единственного канонического AUDIT.md. Снимок получен прямыми GitHub API-запросами в этой сессии. Внешние практики — ориентиры, не конституция GENESIS.
+
+### 19.1. Точная база и исправление прежнего статуса
+
+- Default branch: main.
+- Main HEAD: fd0764c85ee3797b21329fac50799dc8f693e6ea75f26140e2999fe2d8fabe4d.
+- Recursive Git tree: **1 304 объекта = 1 216 blobs + 88 trees**, truncated=false.
+- README passport сообщает **1 205 файлов + 137 папок**. Расхождение с live Git tree: +11 blobs и +49 каталогов при сопоставлении с Git API. Паспорт нужно генерировать автоматически и явно определять, считаются ли вложенные каталоги или только каталоги верхнего уровня.
+- Открытые PR: **27**; открытые Issues без PR: **6**.
+- PR #94: **CLOSED, NOT MERGED**. Прежнее сообщение о нём как о текущей интеграционной линии больше не актуально. Канонический AUDIT.md уже находится в main; последний объединённый аудит пришёл через PR #88 (merge commit fd0764c…).
+- PR #103 открыт, но ветка diverged: **7 ahead / 8 behind** от main; не считать её источником текущей истины без reconciliation.
+- PR #106 открыт; на его точном HEAD a40cadb6f4ad214e35c69ab577d7df8e9ce4e81851348e3f50ae1aa8c905ff40 успешно завершились agent-pr-gate и integrity-contracts. Это подтверждает только checks данного PR/HEAD, не готовность production.
+- Main HEAD check-runs: **3/3 success** (Analyze actions, Analyze python, pentad). Это не доказывает, что все required checks или production acceptance gates прошли.
+- Branch-protection API вернул 403 Resource not accessible by integration. Поэтому текущие required contexts/ruleset здесь **UNKNOWN**, а не PASS.
+- Actions workflow inventory и Community Profile API в этой проверке не удалось получить; прежние количества workflow не переносить как актуальные без нового успешного зонда.
+
+### 19.2. Подтверждённые дефекты и расхождения
+
+| ID | Приоритет | Наблюдение | Доказательство / исправление |
+|---|---|---|---|
+| LIVE-01 | HIGH | README описывает проект как GENESIS v0.5 — Operator Genesis и использует визуальные ресурсы genesis-v05, хотя репозиторий заявляет Emergent Film Creation Intelligence. | README identity drift. Переписать верхний экран: актуальное назначение, quickstart, поддерживаемые сценарии, production status, ссылки на архитектуру и acceptance. Старые материалы обозначить как lineage/legacy. |
+| LIVE-02 | MEDIUM | README passport counters не совпадают с Git tree. | 1 205/137 против 1 216 blobs/88 trees. Добавить проверяемый генератор паспорта и CI drift gate; публиковать раздельно tracked files, directories, commits, release tags и дату/HEAD. |
+| LIVE-03 | MEDIUM | Два CODEOWNERS файла. | Root CODEOWNERS содержит catch-all; .github/CODEOWNERS содержит детализированные правила. GitHub выбирает поддерживаемый файл в приоритетном расположении; корневую копию удалить после проверки diff и оставить один канонический .github/CODEOWNERS. |
+| LIVE-04 | MEDIUM / known gap | pyproject.toml явно задаёт py-modules=[] и packages=[]; комментарий подтверждает metadata-only wheel и перенос полноценной упаковки в F-15. | Это не скрытый баг, а сознательно ограниченный пакет. Не рекламировать pip install как установку рабочего engine. Реализовать F-15: явный пакетный layout, public API, package-data, clean-venv install/import/smoke tests, wheel inspection и reproducible build. |
+| LIVE-05 | HIGH / UNKNOWN | Состояние branch protection и required checks нельзя подтвердить: API ответил 403. | Не менять защиту и не считать отсутствие ответа отсутствием правил. Нужен authorized read-only admin audit: ruleset/branch protection, required contexts, strict status, review count, stale dismissal, conversation resolution, bypass actors. |
+| LIVE-06 | MEDIUM | PR #103 diverged от main (7 ahead / 8 behind), PR #94 закрыт без merge. | Снять дублирующие/устаревшие audit-линии; переносить только уникальные доказательства через reconciliation, затем закрывать superseded PR с указанием канонического PR. |
+| LIVE-07 | HIGH / production | В AUDIT уже зафиксированы 20/32 production gates PASS, четыре эпизода BLOCKED и release authorization SUSPENDED. | Не выдавать 62.5% gate coverage за готовность фильма. Нужен end-to-end acceptance конечного видео+аудио мастера с хешем, длительностью, голосами, музыкой/SFX, continuity и независимым witness. |
+
+### 19.3. Проценты — только по своим знаменателям
+
+| Область | Текущий результат | Значение |
+|---|---:|---|
+| Git tree inventory | 1 304/1 304 объектов перечислены, truncated=false | 100% полнота API tree listing, не качество репозитория |
+| Main HEAD check-runs | 3/3 success | 100% завершившихся check-runs на данном SHA; не полный набор required checks |
+| PR #106 named gates | 2/2 success | Только этот PR HEAD; не production |
+| Production gates | 20/32 PASS = 62.5% | 12/32 не PASS; четыре эпизода BLOCKED |
+| README passport | 0/2 счётчиков совпадает с live tree при сопоставлении blobs/trees | 0% совпадения двух заявленных чисел; метод подсчёта надо унифицировать |
+| Python distribution | metadata-only wheel, 0 modules/packages включено | 0% полноты поставки Python-модулей в wheel; F-15 не выполнен |
+
+**Общий процент готовности GENESIS не пересчитывается**: engineering readiness, repository hygiene, CI reliability, production gates и film acceptance имеют разные знаменатели и не должны усредняться.
+
+### 19.4. GitHub repository hygiene — что именно привести в порядок
+
+GitHub Community Standards — не один универсальный обязательный список для merge. Развести обязательные условия платформы, настройки безопасности и рекомендации сообщества.
+
+1. **README:** актуальное имя/назначение; установка и запуск только проверенных команд; минимальный пример; статус/ограничения; ссылки на CONTRIBUTING, SECURITY, SUPPORT, CODE_OF_CONDUCT, docs и releases. Убрать старую идентичность v0.5 с первого экрана.
+2. **LICENSE:** проверить, что лицензия соответствует реальному содержимому, сторонним ассетам, моделям, голосам и медиа; наличие MIT не доказывает лицензирование каждого asset.
+3. **CONTRIBUTING:** чистая установка, тесты, формат/линт, генерация evidence, правила PR, generated files, запрет секретов, правила обновления digest/review packages. Удалить фиксированные числа и устаревшие команды.
+4. **CODE_OF_CONDUCT + SUPPORT + SECURITY:** действующие контакты/процедуры, реалистичный response scope, private vulnerability reporting. Не добавлять формальные обещания, которые никто не исполняет.
+5. **Issue forms:** bug/feature/question с минимально необходимыми полями; версия, SHA, воспроизведение, expected/actual, logs без секретов.
+6. **PR template:** цель, связанный issue, scope, тесты, риск/rollback, schema/API migration, evidence links, документация и security impact.
+7. **CODEOWNERS:** одна каноническая копия; последний matching pattern учитывается; защищать сам CODEOWNERS/workflows/security/contracts; review request должен реально маршрутизироваться активным reviewers.
+8. **Actions:** минимальные permissions на уровне workflow/job; id-token: write только для job, реально создающего attestations; pinned full SHA или проверенный dependency lock; ограничить pull_request_target; не исполнять недоверенный код с секретами; ограничить environments, concurrency и artifact retention.
+9. **Security:** включённые и проверенные Dependabot alerts/updates, secret scanning и push protection, CodeQL/code scanning; фиксировать доступность и фактическую проверку. Не приравнивать наличие workflow к включённой функции GitHub.
+10. **Release & supply chain:** immutable provenance, SBOM, checksums, signed attestations, source tag ↔ commit ↔ artifact consistency; clean-room install и rollback.
+11. **Repository layout:** сначала ownership/import/runtime/dependency map; затем небольшие обратимые перемещения. Не выполнять массовый перенос ради эстетики.
+12. **Metadata:** topics, description, homepage/docs URL, default branch, release notes, milestones; проверять ссылки на существующие пути и ветки.
+
+### 19.5. Новые feature proposals для GENESIS
+
+| ID | Фича | Практический результат | Первый проверяемый acceptance |
+|---|---|---|---|
+| F-34 | Live Repository Passport | Автоматически генерирует точные counters, default branch, release, workflows, required contexts (если доступно), ссылки и HEAD. | CI сравнивает generated passport с README; drift блокирует PR с понятным diff. |
+| F-35 | Intent-to-Evidence Trace Graph | Связывает Intent → requirement → process node → worker → artifact → test/witness → release. | Для одного run можно пройти в обе стороны; отсутствующая связь даёт UNKNOWN/BLOCKED, не PASS. |
+| F-36 | Artifact-bound acceptance contract | Каждое свидетельство прикреплено к SHA-256 конечного артефакта, версии спецификации, среде и методу. | Замена любого байта master invalidates prior acceptance; проверяется отрицательным тестом. |
+| F-37 | Reproducible media build capsule | Фиксирует toolchain, codecs, fonts, plugins, models, seeds, environment и input hashes. | Повторный запуск в clean environment выдаёт идентичный либо объяснимо-недетерминированный результат. |
+| F-38 | Fault-injection & recovery matrix | Испытывает kill worker, duplicate delivery, stale lease, partial artifact, corrupted journal, lost storage/network. | Каждый сценарий имеет expected state, recovery path, evidence и PASS/FAIL/UNKNOWN. |
+| F-39 | Runtime observability contract | Correlation/run IDs, structured logs, traces, queue latency, worker failures, artifact timings, cost. | Один run прослеживается от intent до final master без ручной корреляции логов. |
+| F-40 | Human override / branchable creative history | Творческие развилки, ручные решения, revert/merge и rationale не теряются в техническом DAG. | Можно создать две ветви решения, сравнить артефакты и принять одну без потери истории второй. |
+
+### 19.6. Практики, принятые как ориентиры, а не законы
+
+- **GitHub Community Standards:** README, license, contribution guidelines, code of conduct, issue/PR templates, security policy повышают discoverability и качество вклада; применяем пропорционально реальному масштабу и возможности поддерживать процедуры.
+- **GitHub Actions security:** pin actions к полному SHA (или использовать проверенный dependency lock), минимизировать permissions, аудитировать сторонний код и изолировать недоверенные PR.
+- **W3C PROV:** фиксировать сущности, активности, агентов, derivation и provenance-of-provenance; расширять модель своими creative/production сущностями.
+- **NASA Systems Engineering:** двунаправленная трассируемость требований, версия продукта и среды, метод проверки, фактический результат, отклонения и corrective action.
+- **SLSA:** происхождение сборки, идентичность источника и автоматическая проверка provenance; уровни гарантий не заявлять без фактического выполнения.
+- **Долговечные практики инженерии:** малые изменения, разделение обязанностей, независимая проверка, журнал причин, восстановление после отказов, обратимость и контроль конфигурации.
+
+Источники:
+- GitHub — contribution guidelines: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors
+- GitHub — Code of Conduct: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/adding-a-code-of-conduct-to-your-project
+- GitHub — secure use of Actions: https://docs.github.com/en/actions/reference/security/secure-use
+- W3C PROV-DM: https://www.w3.org/TR/prov-dm/
+- NASA Systems Engineering Handbook: https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf
+- SLSA build levels: https://slsa.dev/spec/v1.0-rc1/levels
+
+### 19.7. Следующая волна исполнения — без распыления
+
+**P0**
+1. Сверить exact required contexts через доступ администратора; этот audit-интеграционный доступ получил 403 на branch-protection API. Не менять защиту до чтения.
+2. Свести audit PR-линии: PR #103 diverged; сохранить уникальные доказательства, затем закрыть как superseded или обновить на свежей базе; не держать несколько конкурирующих канонов.
+3. Исправить README passport generator, используя blobs/trees с однозначным определением единиц.
+
+**P1**
+4. Удалить shadowed root CODEOWNERS после сравнения и подтверждения, что .github/CODEOWNERS — канон.
+5. Реализовать F-15 package layout; добавить clean-venv install/import/wheel-content tests.
+6. Проверить минимальность Actions permissions и границы write jobs; получить Security tab evidence для Dependabot/secret scanning/CodeQL.
+
+**P2 — вернуть фокус к продукту**
+7. Один production run с реальным video worker до конечного master, не storyboard/animatic.
+8. Независимый acceptance: видео + аудио, duration, voice/music/SFX, continuity, loudness, file integrity, SHA-256.
+9. Run Manifest + reproducibility capsule + witness bound to final master.
+10. Только после этого пересчитать production acceptance; документы и workflow не засчитывать как фильм.
+
+### 19.8. Change record
+
+- Срез main: fd0764c85ee3797b21329fac50799dc8f693e6ea75f26140e2999fe2d8fabe4d.
+- AUDIT.md исходный blob: b76d200c5a8240fdd275364dad804c70cb81616cac67f2e3597eaccd6ec42b07.
+- Изменение этой волны: только добавление §19 в корневой AUDIT.md; исходники, workflows, settings, branch rules и production artifacts не меняются.
+- PR #94 — CLOSED / NOT MERGED; не является текущей интеграционной линией.
+- Никакой обязательный check не отключался и никакой bypass не использовался.
