@@ -146,3 +146,16 @@ story architecture).
 - The media adapter is sandbox-only while the production pause is active. A sandbox RELEASE_CANDIDATE is not a production RELEASE; the canonical release remains HOLD.
 - The independent Witness is a separate implementation, but same-process execution is not claimed to be a separate trust domain.
 - This increment is a target-native composition of existing mechanisms; no external donor is selected as the final core.
+
+
+## 12. Architecture target 2026-12-24 (append-only)
+
+See decision **DEC-20261224-01**: `docs/decisions/DEC-20261224-01_MEMBRANE_LEASE_RECONCILE.md` and `docs/architecture/ARCHITECTURE_ADOPTIONS_2026-12-24.md`.
+
+Adopted as architecture target (not production release):
+- Independent Witness as continuous fail-closed **membrane** (not pipeline stage)
+- **Verification Lease** on Capability / Authority (stale or missing independent PASS → BLOCKED)
+- **Fixed-Point Reconcile** as module 10 (x*=T(x*), H_до ⊆ H_после)
+- Block readiness claims require **status + SHA/run-id + verdict**
+
+Implementation claims still require executable evidence per block. RELEASE_POLICY default remains DENY.
