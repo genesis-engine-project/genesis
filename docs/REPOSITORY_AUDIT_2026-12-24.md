@@ -996,3 +996,163 @@ The repository ruleset's required contexts recorded earlier are `agent-pr-gate`,
 
 **Disposition:** CI = `PENDING / NOT VERIFIED`; do not mark PR checks PASS, do not merge, and do not reuse results from earlier SHAs. Re-query check-runs and workflow runs for this exact SHA; if `integrity-contracts` remains absent after all workflows settle, inspect workflow triggers/path filters and fix the publication contract in a separate implementation PR.
 
+
+
+## 18. Evidence update 0.9 — complete workflow control review and newly reproduced gate defects (2026-12-24)
+
+### 18.1 Scope and method
+
+Re-read all 15 workflow files from `main` and checked the current repository tree and active ruleset through GitHub API. The recursive tree still reports 1,274 entries and is not truncated; `.github/workflows/` contains exactly 15 workflow files. Workflow review covered triggers, path filters, job-level conditions, permissions, action references, timeout declarations, concurrency groups and write/publish behavior. This is static source inspection plus exact-SHA check-run inspection; it is not a full execution of every workflow or a complete security audit of transitive action code.
+
+### 18.2 Updated workflow control inventory
+
+| Control | Observed | Assessment |
+|---|---:|---|
+| Workflow files present | 15/15 | Inventory complete for current tree |
+| Third-party `uses:` references pinned to 40-char SHA | 33/33 | PASS for immutable pin format only; canonical origin and transitive closure not yet verified |
+| Workflows with any explicit timeout | 3/15 = 20.0% | LOW COVERAGE; only 2 have job-level timeout, 1 has a step-level timeout |
+| Workflows with concurrency control | 5/15 = 33.3% | LOW COVERAGE; shared-state writer `pentad` has none |
+| Workflows with `workflow_dispatch` | 14/15 = 93.3% | Capability presence only; dispatch authorization/ref scope must be assessed separately |
+| Workflows with PR path filters | 11/15 = 73.3% | Requires push/PR path parity review |
+| Workflows with workflow-level `contents: write` | 2/15 = 13.3% | Elevated write boundary in `pentad` and `source-account-audit` |
+| Workflows with explicit `persist-credentials: false` | 1/15 observed | Most checkouts retain default credentials; reduce token persistence where later steps do not need GitHub write/authenticated Git |
+
+Counts are a repository snapshot, not an industry benchmark. A percentage is not a security grade: the severity and placement of each control matter more than the raw count.
+
+### 18.3 GH-29 — required `integrity-contracts` context is not emitted for unrelated PRs (P0 / CONFIRMED CONFIGURATION DEFECT)
+
+The active ruleset `main-stream0-gate` requires exactly:
+- `agent-pr-gate`
+- `selftest`
+- `integrity-contracts`
+
+The workflow `.github/workflows/integrity-contracts.yml` defines `pull_request.paths` and `push.paths` for a narrow list of integrity-related files. There is no unconditional PR event path that publishes a result for changes outside that list.
+
+The exact PR #54 head `36b00599fe977e287f5f54751e681366375c158a875395d3a1715db7de217ab3` produced these check runs:
+- `genesis`: completed / success
+- `selftest`: completed / success
+- `agent-pr-gate`: completed / skipped
+- `integrity-contracts`: absent
+
+This exact-head observation proves that the required context is not present in the returned check-run set for this documentation-only PR. The workflow path filter is the source-level explanation. GitHub required checks can remain pending when their workflow is skipped by path/branch filtering; this is a merge-liveness defect, not evidence that the integrity tests failed.
+
+**Remediation:** make the required context unconditional on every PR (run a small always-on wrapper that reports explicit PASS/SKIP-with-reason and invokes the expensive integrity suite conditionally), or stop requiring a path-filtered workflow as a global required context and replace it with an always-emitted aggregate gate. Test at least: docs-only PR, unrelated source PR, integrity-code PR, workflow-only PR, rename/delete PR and merge-queue event if merge queue is enabled. Required context names must be stable and exact.
+
+### 18.4 GH-30 — `source-account-audit` is named read-only but has write authority and publishes to Git (HIGH / CONFIRMED POLICY MISMATCH)
+
+Evidence in `.github/workflows/source-account-audit.yml`:
+- Workflow name: `GENESIS read-only source-account audit`.
+- Top-level permissions include `contents: write`, plus read permissions for Actions, issues, pull requests and security events.
+- It runs on `workflow_dispatch` (without a branch restriction) and on a specific push branch.
+- The “Preserve compressed source snapshot” step copies generated output into `docs/migration/source-audit/2026-12-22`, commits it and pushes to `$GITHUB_REF_NAME`.
+- That publication step has `continue-on-error: true`, so a failed preservation/push step does not fail the job.
+- The final artifact upload is a separate step.
+
+This is not a read-only workflow end-to-end. Its discovery phase may be read-only, but the workflow as a whole mutates the triggering branch. The label can mislead operators about its actual authority. The workflow-level write permission is broader than needed for discovery.
+
+**Remediation:**
+1. Rename the discovery workflow to make the read-only phase explicit and keep it at `contents: read`.
+2. Run discovery and artifact upload in a read-only job. Publish persistent snapshots in a separate dependent job with `contents: write` only at job/step scope, only on an explicit protected target branch, and only after validation.
+3. Prefer artifact upload or a dedicated publication PR over direct push to the triggering branch.
+4. Remove `continue-on-error: true` from required publication, or explicitly surface a separate `PUBLISH=FAILED` output and fail the publication gate. Do not let a green overall run imply the snapshot was preserved.
+5. Constrain manual dispatch to an approved ref or require a reviewed publication path; verify the ref before writing.
+6. Make snapshot path/version derive from run metadata or an explicit input, avoid overwriting a dated canonical snapshot without a freshness policy, and generate the embedded repository count rather than hardcoding it.
+
+### 18.5 GH-31 — `pentad` can report success after failed journal push and has no concurrency lock (HIGH / CONFIRMED CODE PATH)
+
+Evidence in `.github/workflows/pentad.yml`:
+- Workflow-level `contents: write`.
+- Triggers include push to `main`, a weekly schedule and manual dispatch.
+- The job is restricted to `refs/heads/main`, but no concurrency group or job-level timeout is defined.
+- It writes to the append-only `dm/` journal, commits and attempts push up to three times.
+- `git pull --rebase origin "$GITHUB_REF_NAME" || true` suppresses rebase failure.
+- On push failure, the loop executes `echo ... && sleep 3`; after the last failed attempt, the shell's final command can still exit 0. There is no explicit terminal `exit 1` after exhausted retries.
+
+**Impact:** a failed append/push can be reported as a successful workflow; overlapping push/schedule/manual runs can race on the same journal and branch. This violates the intended append-only evidence reliability contract.
+
+**Remediation:**
+1. Add a concurrency group keyed to the canonical journal/branch, with `cancel-in-progress: false`.
+2. Give the job a measured timeout.
+3. Fail immediately or enter an explicit recoverable conflict path when `git pull --rebase` fails; do not suppress it.
+4. Track a `pushed=false` flag; set true only after successful push; after retries, explicitly `exit 1` if false.
+5. Add an idempotency key (event/run identity plus source SHA) and verify that retries cannot append duplicate journal events.
+6. Test two simultaneous dispatches, push-vs-schedule collision, remote advancement, conflict, permission denial and exhausted retries. Assert that failed persistence never produces a green run.
+
+### 18.6 GH-32 — push and pull-request path filters are inconsistent in two integration workflows (MEDIUM / CONFIRMED)
+
+Two exact differences were found:
+- `aaps-genesis-integration.yml`: push paths include `AAPS/integrations/commons-requirements.txt`; pull_request paths do not. A PR changing only the pinned COMMONS requirements file can avoid this integration workflow.
+- `aaps-cycle-registry.yml`: push paths include `AAPS/architecture/cycle_artifact_coverage.v0.1.0.json`; pull_request paths do not. A PR changing only the coverage contract can avoid its validator.
+
+**Remediation:** use one shared path list per workflow (or generate both event lists from the same manifest) and add a contract test comparing normalized push and PR path filters. Test additions, deletions and renames. The intended difference, if any, must be documented and tested rather than accidental.
+
+### 18.7 GH-33 — production validation can be green while production gates remain incomplete (HIGH / SEMANTIC ACCEPTANCE RISK)
+
+In `.github/workflows/apo-chemu-production-validation.yml`, the pipeline validator is run with custom shell handling:
+- exit status 2 (invalid configuration) fails;
+- a log with non-zero violations fails;
+- exit status 1 is explicitly described as expected work-in-progress when one or more production gates are not PASS, then the step continues successfully.
+
+This may be valid as a configuration/evidence-integrity check, but the workflow name “production validation” and a green check can be mistaken for production acceptance. The workflow deliberately does not require release completion.
+
+**Remediation:** split the concepts into separate check contexts:
+- `production-config-integrity`: validates schema, evidence references, invariants and absence of configuration violations; can pass while production is in progress.
+- `production-release-acceptance`: fail-closed; requires all applicable G0–G7 evidence, human sign-off where required, actual final video+audio master, duration/codec/audio/voice/music/SFX/continuity QC, hashes and release record.
+Never let the first context stand in for the second. Publish a machine-readable `NOT_READY / READY / ACCEPTED` result with explicit reason codes.
+
+### 18.8 GH-34 — media CI tests do not prove a real production release (PRODUCT EVIDENCE GAP)
+
+`genesis-v05-watch.yml` includes ffmpeg/ffprobe installation and tests described as sandbox media verification, real-media one-run tests, runtime adapter tests and intent-to-artifact tests. These are valuable automated checks, but the inspected workflow uploads `*_run.json` evidence and does not itself establish that a real episode final master was created, independently reviewed and accepted as a production deliverable.
+
+**Remediation:** maintain two distinct evidence classes:
+- `CI_TEST_ARTIFACT`: synthetic/sandbox fixtures, test media and test manifests.
+- `PRODUCTION_MASTER`: real production master, source assets/rights, Run Manifest, worker/provider versions, hashes, measured duration, audio/voice/music/SFX QC, continuity review, independent witness and release sign-off.
+A CI green badge cannot promote a sandbox fixture into a production master.
+
+### 18.9 GH-35 — timeout and concurrency coverage is insufficient for the workflows' actual work profiles (MEDIUM)
+
+Only 3 of 15 workflows define any timeout; only 2 of 15 set a job-level timeout. Only 5 of 15 define concurrency. The most important gap is not uniform absence:
+- `pentad` mutates a shared append-only journal and has neither concurrency nor timeout.
+- `genesis-v05-watch` runs a long sequence of tests, dependency installation and media-tool setup; the inspected file has a 5-minute timeout only on the media-install step, not a job-level deadline.
+- `source-account-audit` has a 30-minute job timeout and concurrency, but its write/publish semantics are covered by GH-30.
+- `full-cycle-1585-validation.yml` has a 10-minute timeout and concurrency.
+
+**Remediation:** define timeouts from measured p95 runtime plus bounded margin for every job; define concurrency by shared mutable resource, not mechanically on every workflow. Read-only independent test jobs may safely run in parallel. Journal writers, release publishers and artifact registries require serialization or explicit fencing. Avoid canceling an in-progress writer unless its transaction is safely resumable.
+
+### 18.10 GH-36 — pinned action references are not yet proven to originate from their declared upstream repositories (MEDIUM / UNKNOWN)
+
+The inventory confirms 33/33 action references use 40-character SHAs. This proves immutable reference syntax, not that every SHA belongs to the expected upstream repository or that nested/transitive actions are pinned. GitHub's current secure-use guidance recommends verifying that a SHA comes from the action's own repository and describes workflow dependency lockfiles as the stronger control for transitive action provenance.
+
+**Remediation:** create a machine-checked action inventory (declared owner/repo, SHA, resolved commit, canonical repository identity, release/tag relation, nested uses); verify each SHA against the canonical source repository; add a workflow dependency lockfile where supported; automate updates through reviewed PRs. Until checked, provenance = `UNKNOWN`, not PASS.
+
+### 18.11 Corrected exact-HEAD status for PR #54
+
+The exact SHA `36b00599fe977e287f5f54751e681366375c158a875395d3a1715db7de217ab3` ultimately settled with:
+- `genesis`: SUCCESS
+- `selftest`: SUCCESS
+- `agent-pr-gate`: SKIPPED
+- `integrity-contracts`: no check run returned
+
+The workflow run `А ПОЧЕМУ? — agent PR gate` completed SUCCESS because its `selftest` job passed; its separate `agent-pr-gate` job was skipped by the explicit branch-prefix condition (only `agent/*` or `review/*`). Thus a successful workflow conclusion does not mean the branch-specific agent PR gate executed. This is expected for the audit branch but must be visible in the required-check semantics. GH-28's statement that CI was pending is superseded by this settled exact-SHA observation; the corrected status is **PARTIAL / NOT ALL REQUIRED CONTEXTS DEMONSTRATED**.
+
+### 18.12 Revised priority
+
+**P0**
+1. Repair unconditional publication of the required `integrity-contracts` check context.
+2. Fix `pentad` false-success retry behavior and serialize journal writes.
+3. Separate source-account discovery (read-only) from snapshot publication (write-enabled).
+4. Add exact-SHA check contract tests covering docs-only, unrelated, workflow-only and integrity-related PRs.
+
+**P1**
+5. Make push/PR path filters symmetric for AAPS integration workflows.
+6. Split production configuration validation from actual release acceptance.
+7. Add timeouts/concurrency according to measured runtime and shared-state risk.
+8. Verify canonical provenance and transitive dependencies for all pinned Actions.
+
+**P2**
+9. Add CI test-artifact versus production-master evidence types and a real final-master acceptance record.
+10. Publish a workflow inventory generated from parsed workflow files and validate policy drift on every PR.
+
+### 18.13 Scope and non-actions
+
+This update changes only the audit report on `audit/repository-assessment-2026-12-24`. It does not modify workflow source, application code, repository rulesets, permissions, secrets, production artifacts or `main`. Findings are recorded for review; remediation must be implemented in separate, narrowly scoped PRs with exact-SHA checks and evidence.
