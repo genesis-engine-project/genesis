@@ -107,7 +107,7 @@
     {
       "id": "test_genesis_core_v09.py",
       "uri": "repo-file:test_genesis_core_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "dca9ed7555dc2d983bfe8d8090e725298810e4c416c679d5bdabaebd62043e8b"
+      "sha256": "c585b0dd8f6324f44daf0d8b7173a53f094cb258201f2a1d63116f3a303c33cd"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md",
@@ -137,7 +137,7 @@
     {
       "id": "genesis_core_v09.py",
       "uri": "repo-file:genesis_core_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "79b569dabd1fd4a51bf1d1438808ce6acb1c7ffaa3f4ca16cde16249b5535f81"
+      "sha256": "195ca3b36c8bd5eea48179bc025bf9064a86b5d7368f8d0aa088dba5400f2c79"
     },
     {
       "id": "visual_qa_v09.py",

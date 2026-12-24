@@ -95,13 +95,14 @@
 
 | Функция | Состояние | Доказательство (повторено 2026-12-24) |
 |---|---|---|
-| Dependabot alerts | **DISABLED** | `GET /repos/…/vulnerability-alerts` → HTTP 404 |
-| Secret scanning | **DISABLED** | `GET /repos/…/secret-scanning/alerts` → HTTP 404 (public-репо — функция доступна) |
-| Code scanning | **НЕТ анализов** | `GET /repos/…/code-scanning/analyses` → HTTP 404 |
+| Dependabot alerts | ~~DISABLED~~ → **ENABLED (2026-12-24 волна 2, PR #81)** | `PUT /vulnerability-alerts` → 204; контрольный `GET` → 204 (было 404) |
+| Secret scanning | ~~DISABLED~~ → **ENABLED (2026-12-24 волна 2, PR #81)** | `PATCH /repos/… security_and_analysis.secret_scanning=enabled`; контрольный `GET /secret-scanning/alerts` → 200 (было 404) |
+| Code scanning | **НЕТ анализов** (не менялось) | `GET /repos/…/code-scanning/analyses` → HTTP 404; включение CodeQL default setup — следующий шаг (§12.6) |
 | Private vulnerability reporting | **ENABLED** | `GET /repos/…/private-vulnerability-reporting` → HTTP 200 |
-| Push protection | UNKNOWN | через API напрямую не определяется |
+| Push protection | ~~UNKNOWN~~ → **ENABLED (2026-12-24 волна 2, PR #81)** | подтверждён телом ответа `PATCH /repos/…` (`secret_scanning_push_protection: enabled`) |
+| Dependabot security updates | **ENABLED (2026-12-24 волна 2, PR #81)** | `PUT /automated-security-fixes` → 204; контрольный `GET` → 200 |
 
-Знаменатель: 4 проверяемые API-функции, включена 1 → **25%** (+1 UNKNOWN). SECURITY.md при этом обещает private vulnerability reporting и fail-closed — обещание по PVR выполнено, по остальным — нет (GH-41).
+Знаменатель: 5 проверяемых API-функций, включены 4 → **80%** (было 25% = 1 из 4 + UNKNOWN). Остаток: code scanning (CodeQL default setup). Обещания SECURITY.md теперь выполнены и по Dependabot alerts, secret scanning, push protection — по ним GH-41/GH-48 закрыты (GH-41 остаётся по Code scanning).
 
 ### 3.3 Ruleset main — прямое чтение конфигурации
 
@@ -185,10 +186,10 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 
 | ID | Дефект | Локация | Что происходит | Issue |
 |---|---|---|---|---|
-| CD-01 | RELEASE-гейт в тупике на мультартефактных прогонах | `state_reconstruction_v01.py:221-229` | сверка `evidence_hashes != artifact_hashes` не сходима: реплей требует PASS-evidence для всех артефактов журнала, а evidence выпускается только для требуемых выходов intent. Воспроизведено 2×: полностью PASS-прогон завершается `HOLD reason=state_reconstruction_failed`. Fail-closed (опасное не выпускается), но задокументированный RELEASE-путь недостижим, причина маскируется | #57 |
+| CD-01 | RELEASE-гейт в тупике на мультартефактных прогонах | `state_reconstruction_v01.py:221-229` | сверка `evidence_hashes != artifact_hashes` не сходима: реплей требует PASS-evidence для всех артефактов журнала, а evidence выпускается только для требуемых выходов intent. Воспроизведено 2×: полностью PASS-прогон завершается `HOLD reason=state_reconstruction_failed`. Fail-closed (опасное не выпускается), но задокументированный RELEASE-путь недостижим, причина маскируется. **ИСПРАВЛЕНО 2026-12-24 волна 2 (PR #81):** `RUN_STARTED` несёт `required_outputs` из канонического intent; реплей валидирует декларацию (fail-closed на пустых/дублированных/пустых-именах списках) и трекает `latest_by_name` из `ARTIFACT_REGISTERED`; RELEASE требует PASS-evidence по последнему артефакту каждого заявленного выхода (зеркало контракта независимого witness); вспомогательные артефакты не блокируют; legacy-журналы без декларации сохраняют строгий режим «evidence==все артефакты». Регрессии: 4 unit-теста + 1 e2e мультартефактный witnessed RELEASE; полный pytest **2039 passed**. Замечание: projection-хэши `state_sha256` для тех же событий могут отличаться от прежних версий кода — fail-closed анкоринг отклонит устаревшие checkpoint’ы (осознанный выбор для v0.x) | #57 |
 | CD-02 | CLI воркера всегда exit 0 | `distributed_v09.py:845-852` | **ИСПРАВЛЕНО 2026-12-24 вечер-сессия (PR #72, волна 1 исполнения §12.9):** `TERMINAL_EXIT_CODES` + `terminal_exit_code()` — ACCEPTED/EMPTY→0, FAILED→1, BLOCKED→2, STUCK→3, timeout(RUNNING)→5, неизвестный финал fail-closed→1; JSON печатается на всех путях. Живое открытие прогона: `fixture.fail` ведёт к BLOCKED (лиз гаснет → supervision), а не FAILED — согласуется с CD-05. 5 регрессионных тестов (маппинг всех состояний + subprocess ACCEPTED/BLOCKED/EMPTY/TIMEOUT), модуль 26/26 OK, полный pytest **2034 passed**. Issue #58 готов к закрытию при merge | #58 |
 | CD-03 (=R-07) | Fail-open exit code сканера графа | `source_dependency_graph_v01.py` main() | `return 0 if counts["PASS"] > 0 else 1` — смешанный результат PARTIAL выглядит SUCCESS. **ФАКТ-ФИКС 2026-12-24 вечер-сессия (PR #72): файла НЕТ на main** (ls-tree проверка) — сканер живёт только в непринятой ветке PR #41; формулировка «всё ещё на main» устарела. Фикс должен идти с merge PR #41 (там же тесты) | #66 |
-| НОВ-01 | Required-контекст `integrity-contracts` не эмитится на unrelated PR | `.github/workflows/integrity-contracts.yml` + ruleset | **ИСПРАВЛЕНО НА MAIN 2026-12-24**: path-free pull_request-триггер (фикс из PR #55, слит через PR #67). На PR #68/#69 контекст проходил штатным pull_request-путём; workflow_dispatch-check-run merge-гейтом не засчитывается (§10.0.3). Остаток: слить/закрыть сам PR #55 | PR #55 |
+| НОВ-01 | Required-контекст `integrity-contracts` не эмитится на unrelated PR | `.github/workflows/integrity-contracts.yml` + ruleset | **ИСПРАВЛЕНО НА MAIN 2026-12-24**: path-free pull_request-триггер (фикс из PR #55, слит через PR #67). На PR #68/#69 контекст проходил штатным pull_request-путём; workflow_dispatch-check-run merge-гейтом не засчитывается (§10.0.3). Остаток закрыт 2026-12-24 волной 2 (PR #81): **PR #55 закрыт как superseded** после независимого ревью (content-equivalence обоих файлов против main проверена) | PR #55 |
 | НОВ-02 | Живой smoke COMMONS красный без внешнего пакета | `AAPS/integrations/commons_taskgraph_adapter.py:53` | любой локальный полный прогон без pinned COMMONS (`rtynbirf/commons`@7e2020a6) даёт failed — README/quickstart не предупреждают; это ENV-отсутствие, не дефект кода (единственный не-зелёный модуль `AAPS/integrations/genesis/test_commons_live_smoke` из 141) | #60 |
 
 ### 6.2 P1 — функциональные дефекты
@@ -232,7 +233,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | F821: имя `Any` не определено в аннотации (не падало случайно из-за `from __future__ import annotations`) | `planner_v06.py:32` | **ИСПРАВЛЕНО, merge PR #67** |
 | Дублирующийся ключ `"initial_artifacts"` в dict-литерале (второй молча перезаписывает первый) | `planner_v06.py:405-423` | **ИСПРАВЛЕНО, merge PR #67** |
 | Незакрываемый файл `json.load(open(...))` — ResourceWarning/утечка дескриптора | `run_operator_genesis.py:54` | **ИСПРАВЛЕНО, merge PR #67** |
-| Required-контекст не эмитится на unrelated PR | `integrity-contracts.yml` | **ИСПРАВЛЕНО, merge PR #67** (фикс PR #55) |
+| Required-контекст не эмитится на unrelated PR | `integrity-contracts.yml` | **ИСПРАВЛЕНО, merge PR #67** (фикс PR #55); PR #55 закрыт как superseded (волна 2) |
 
 ### 6.5 Ранние риски R-01…R-07 (сессии 1–2, статусы)
 
@@ -379,7 +380,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 - **source-account-audit**: 4 неиспользуемых read-разрешения; `continue-on-error: true` на шаге push; перезапись неизменяемого снапшота `docs/migration/source-audit/2026-12-22/`; push-триггер на устаревшую ветку.
 - **pentad**: `contents: write` + прямой push в main (контракт записи должен быть в threat model) — GH-31.
 - **aaps-genesis-integration / aaps-cycle-registry**: асимметрия push/PR путей (закрывается PR #53) — GH-32.
-- **integrity-contracts**: emission-дефект GH-58/НОВ-01 — **исправлен на main** (PR #67); остаток — слить/закрыть сам PR #55.
+- **integrity-contracts**: emission-дефект GH-58/НОВ-01 — **исправлен на main** (PR #67); остаток закрыт волной 2 — PR #55 закрыт как superseded 2026-12-24.
 - Позитив: 33/33 actions pinned by SHA; только GITHUB_TOKEN; ни одного dangling-файла.
 
 ---
@@ -427,13 +428,14 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | сессия консолидации | **1.0 — ЕДИНЫЙ КОНСОЛИДИРОВАНЫЙ ОТЧЁТ по прямому приказу хозяина** («СОЗДАЙ ЕДИННЫЙ КОНСОЛИДИРОВАНЫЙ ОТЧЁТ ДЛЯ ВСЕХ И В НЁМ ВСЁ ПИШИ!!»): (1) все реестры всех сессий сведены в этот файл inline — CD-01…CD-18 построчно (§6.1–6.3), НОВ-01…НОВ-11 (§6.1–6.2), R-01…R-07 (§6.5), GH-01…GH-58 полностью + delta-серия GH-59…GH-71 с пометкой о пересечении нумерации (§6.6–6.7), D-1…D-8 (§6.8); (2) добавлены отсутствовавшие здесь разделы: живое исполнение тестов 141 модуль / 2029 тестов (§7.1), матрица workflow 15/15 (§7.2), security-зонды GitHub с повтором 2026-12-24 (§3.2), 13 подсистем ~62.5% из AUDIT_REPORT (§2); (3) фактическая правка: в 0.4 утверждалось, что регистр CD и test-runs смержены из PR #67 — **неверно** (PR #67 не содержал этих файлов); они доставляются этим PR вместе с журналом 6 018 строк; (4) AUDIT_REPORT_2026-12-24.md превращён в заглушку-редирект (параллельный отчёт устранён); README указывает единственную точку входа; (5) фичи трёх списков объединены в F-01…F-20 с колонкой источника (§11); план наведения порядка по требованиям GitHub консолидирован в §12 (включая 13 подсистем чек-листа GitHub-settings из AUDIT_REPORT §5); (6) индекс issues #57–#66 и census 25 открытых PR — §13 |
 | 2026-12-24 | Сессия-2 (свежая независимая верификация) | **1.1 — независимый срез на HEAD `01f727f` до консолидации 1.0 (воспроизводимость) + дельты после неё.** (1) Полный pytest в чистом клоне `01f727f`: **2029 passed / 1 failed (commons smoke — внешний pinned-пакет) / 1 skipped / 42 subtests** за 11.15 с — независимо воспроизводит §7.1. (2) **CD-03 (issue #66, строка §6.1) — клейм «всё ещё на main» ОПРОВЕРГНУТ байтово**: `source_dependency_graph_v01.py` в дереве HEAD отсутствует (tree-API + blob-API); файл существует только в неотмерженной ветке `agent/full-source-python-graph-v01` (PR #41, blob 5cb968b9, 19 476 байт). Дефект R-07 — в PR, не в main; при merge PR #41 fail-open обязан быть исправлен до слияния. Строка §6.1 помечена исправленной (выше). (3) Живым кодом на HEAD подтверждены: CD-01 (`state_reconstruction_v01.py` ~221-229), CD-02 (`distributed_v09.py:845-852`, безусловный `return 0`; параллельная сессия готовит фикс — PR #72), CD-06/07/08 (README-клейм lease-takeover против `takeover=False`; `float()`-домен без NaN-гварда; **0 `fsync`** при 12 INSERT/UPDATE DistributedStore). (4) Триггер integrity-contracts байтово корректен на HEAD (hex-верификация: `pull_request: branches: [main]`; PyYAML-парс подтверждает); раннее подозрение сессии-2 о «повреждённом YAML» — артефакт отображения консоли, в реестр не включается. Pull_request-запуски эмитятся на каждом PR (runs 08:20–08:37, ветки agent/* и audit/*) — фикс #67 работает. (5) Свежий census (API, после консолидации 1.0, срез для §13.2): open issues **34**; открытых PR **27** — 22 stale #28–#53 (серия дублей-волн fencing/retry/supervision/DAG-resume, рекомендация §13.2 в силе), #55 `dirty`, #56 `behind` (рекомендация §13.2: закрыть/обновить), волны параллельных сессий: #70 forensics `clean`, #71 audit-refresh `clean`, #72 execution wave-1 (CD-02+F-02+GH-02) `dirty` — требует ребейза, #75 — этот PR; веток **60** (48 agent/* + 4 audit/* + 8 прочих); topics пусто; Releases 0; теги 0. **Дельта на момент merge #75 (последний пересчёт): open_issues_count 39 = 10 issues + 29 PR — новые волны #73, #76; census волатилен, каждый срез датировать.** (6) Community-файлы на `01f727f` отсутствовали (CONTRIBUTING/COC/SUPPORT/ISSUE_TEMPLATE/PR-template); PR #72 частично закрывает GH-02 — при его merge перепроверить §12. Доставлено PR #75 (ветка `agent/audit-session2-verification-2026-12-24`); merge = после зелёных agent-pr-gate/selftest/integrity-contracts |
 | 2026-12-24 | вечер-сессия исполнения (PR #72, волна 1) | **1.5 — ПЕРВАЯ ВОЛНА ИСПОЛНЕНИЯ ЭТОГО ОТЧЁТА** (числа из живых прогонов, не обещания): (1) **CD-02 ИСПРАВЛЕН** (issue #58): `distributed_v09.py` — `TERMINAL_EXIT_CODES`/`terminal_exit_code()`, exit-коды по терминальным состояниям, JSON на всех путях; 5 регрессионных тестов (маппинг всех состояний + subprocess ACCEPTED/BLOCKED/EMPTY/TIMEOUT), модуль 26/26 OK, полный pytest **2034 passed** (2029 + 5), 1 объяснимый ENV-fail COMMONS, 1 skip; живое открытие: `fixture.fail` → BLOCKED (лиз гаснет → supervision), не FAILED — согласуется с CD-05; (2) **CD-03 факт-фикс** (issue #66): сканера нет на main — только в непринятой ветке PR #41 (ls-tree); (3) **F-02 исполнен**: создан `requirements.txt` (numpy, Pillow, pinned COMMONS; остаётся lock-файл + quickstart в README); (4) **GH-02 исполнен**: `CONTRIBUTING.md`, `SUPPORT.md`, `.github/ISSUE_TEMPLATE/bug_report.yml` + `feature_request.yml`, `.github/PULL_REQUEST_TEMPLATE.md`; чек-лист §12.1: **13/15 = 86.7%** (было 10/15); (5) обязательный шаг дома воспроизведён: изменение исходников потребовало `tools/refresh_review_package_digests.py` (stale-гейт genesis-v05-watch упал на первом пушe, после resync — PASS; валидатор 40 refs PASS) — добавлено в цикл контрибьютора CONTRIBUTING; (6) конфликтная гонка сессий зафиксирована: PR #74 смержен параллельно; эта версия файла = база консолидации + пометки «ИСПРАВЛЕНО/факт-фикс», ничего не затёрто (правило append-only соблюдено); (7) обзорные проценты §1 (строки 1–10, 12–15) НЕ пересчитывались — знаменатели не изменились, кроме строки 11 (чек-лист 13/15) |
+| 2026-12-24 | вечер-сессия исполнения (PR #81, волна 2) | **2.0 — ВТОРАЯ ВОЛНА ИСПОЛНЕНИЯ: остаток P0 §12.9** (числа из живых прогонов и API-ответов, не обещания): (1) **CD-01 ИСПРАВЛЕН** (issue #57): `genesis_core_v09.py` — `RUN_STARTED` несёт `required_outputs` из канонического intent (`_JournaledExecutionEngine(..., required_outputs=...)`, payload-ключ добавлен); `state_reconstruction_v01.py` — реплей валидирует декларацию fail-closed (непустой список уникальных непустых имён), трекает `latest_by_name` из `ARTIFACT_REGISTERED`, RELEASE требует PASS-evidence по последнему артефакту каждого заявленного выхода (зеркало witness-контракта `inspect_run`), вспомогательные артефакты не блокируют, legacy-журналы без декларации сохраняют строгий режим «evidence==все артефакты»; регрессии: 4 unit (покрытие заявленных выходов; непокрытый заявленный выход блокирует; заявленный выход без артефакта блокирует; невалидные декларации fail-closed) + 1 e2e мультартефактный witnessed RELEASE (план `master`+`render-log` — точный сценарий, дававший `HOLD reason=state_reconstruction_failed`); полный pytest **2039 passed** (базис 2034 + 5 новых), 1 известный ENV-COMMONS smoke, 1 skip; честная оговорка в §6.1: projection-хэши `state_sha256` могут отличаться от прежних версий кода — fail-closed анкоринг отклонит устаревшие checkpoint’ы; (2) **F-01 исполнен частично**: `pyproject.toml` (genesis-engine 0.5.0, MIT, requires-python >=3.10, deps зеркалят requirements.txt с единым COMMONS-пином), metadata-only сборка (py-modules/packages пусты сознательно до F-15); evidence: wheel `genesis_engine-0.5.0-py3-none-any.whl` собирается, контракт-тест `test_packaging_metadata.py`; (3) **PR #55 закрыт как superseded** после независимого ревью: оба файла PR content-equivalent уже слитому в main (фикс через PR #67); комментарий-ревью оставлен в PR #55; (4) **security-функции GitHub включены через API и верифицированы**: Dependabot alerts (PUT 204 / GET 204), Dependabot security updates (PUT 204 / GET 200), secret scanning (PATCH enabled / GET alerts 200), push protection (PATCH-ответ `enabled`); §3.2: **80% (4 из 5)**, было 25%; остаток — CodeQL default setup; (5) домовый шаг воспроизведён: `tools/refresh_review_package_digests.py` PASS (digest-ы двух изменённых исходников обновлены), `tools/validate_review_package.py` PASS (40 refs); (6) чек-лист §12.1 не изменился (13/15 — README-паспорт и Release остаются); знаменатели §1 не пересчитывались; (7) issue #57 — закрыть при merge PR #81 |
 ## 11. ФИЧИ-ПРЕДЛОЖЕНИЯ (из многовековых работающих практик)
 
 Принцип отбора: только практики с длинной доказанной историей в мировой инженерии (не модные гипотезы). Три независимых списка трёх сессий объединены в один реестр; колонка «Источник» ведёт к исходным формулировкам. Порядок — по соотношению польза/цена. Классификация: **P0** = блокирует доверие/собираемость; **P1** = качество/скорость; **P2** = устойчивость/удобство.
 
 | # | Практика (мировой стандарт) | Приоритет | Что даст GENESIS | Критерий закрытия | Источник |
 |---|---|---|---|---|---|
-| F-01 | **`pyproject.toml` + src-layout пакет `genesis/`** (PEP 518/621, PyPA) | P0 | `pip install -e .`, портативные импорты, console_scripts entry points, смерть sys.path-хаков | pip-установка работает из чистого venv | §4.1 / AUDIT §4-P0.1 |
+| F-01 | **`pyproject.toml` + src-layout пакет `genesis/`** (PEP 518/621, PyPA) — **ЧАСТИЧНО ИСПОЛНЕНО 2026-12-24 волна 2 (PR #81)**: `pyproject.toml` создан — метаданные (genesis-engine 0.5.0, MIT, requires-python >=3.10), dependencies зеркалят requirements.txt (включая pinned COMMONS); metadata-only сборка (py-modules/packages пусты сознательно до F-15); evidence: wheel `genesis_engine-0.5.0-py3-none-any.whl` собирается, контракт-тест `test_packaging_metadata.py` (валидность + единый COMMONS-пин). Src-layout/entry points — за F-15 | P0 | `pip install -e .`, портативные импорты, console_scripts entry points, смерть sys.path-хаков | pip-установка работает из чистого venv | §4.1 / AUDIT §4-P0.1 |
 | F-02 | **`requirements.txt` / lock-файл** (pip-tools, uv) — **ИСПОЛНЕНО 2026-12-24 волна 1 PR #72** (файл создан: numpy, Pillow, pinned COMMONS, quickstart-комментарии; остаётся: lock-файл и quickstart-секция в README) | P0 | воспроизводимый quickstart, зелёный локальный прогон без сюрпризов COMMONS | quickstart README даёт зелёный pytest в чистом клоне | §7.3 / GH-08 |
 | F-03 | **Соединение островов**: `distributed_v09` (durable очередь/leases) в контур `genesis_core_v09`, либо честная пометка demo-слоя | P0 | модуль, который никто не импортирует, — источник ложной уверенности | либо импортируется контуром, либо помечен demo | AUDIT_REPORT §4-P0.2 |
 | F-04 | **Git LFS / Release-ассеты / контент-адресное хранилище для .wav/.mp4** (стандарт GitHub для бинарников с 2015) | P0 | клон 208 МБ → единицы МБ; медиа-мастера — в Releases, где им место | политика задокументирована; новые ассеты >5 МБ через LFS | F-03/ AUDIT_REPORT §4-P0.3 |
@@ -477,7 +479,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | Issue templates | **PRESENT (2026-12-24 волна 1 PR #72)** — были MISSING [РЕКОМЕНДАЦИЯ] | — | `.github/ISSUE_TEMPLATE/bug_report.yml` + `feature_request.yml` (form-schema; bug-шаблон требует file:line+SHA+свидетельство прогона) |
 | PR template | **PRESENT (2026-12-24 волна 1 PR #72)** — был MISSING [РЕКОМЕНДАЦИЯ] | — | `.github/PULL_REQUEST_TEMPLATE.md`: What/Why/Evidence/Tests-Done/Fail-closed-check + чек-лист мембран |
 | CI workflows | PRESENT — 15 шт., SHA-pinned 33/33 | — | дефекты конфигурации → §7.2 и §12.5 |
-| Required checks on main | PRESENT, strict (GH-55 verified); emission-дефект GH-58 исправлен PR #67 | — | остаток: закрыть/слить PR #55; проверять check-runs на точном HEAD (§10.0.2–0.3) |
+| Required checks on main | PRESENT, strict (GH-55 verified); emission-дефект GH-58 исправлен PR #67 | — | остаток закрыт: PR #55 закрыт как superseded (волна 2); проверять check-runs на точном HEAD (§10.0.2–0.3) |
 | Dependabot | PRESENT (Actions weekly) [РЕКОМЕНДАЦИЯ] | **GH-10/GH-19** | расширить скоуп + включить versioning-strategy для pip-зависимостей после F-02; снять major-version blind spots |
 | CHANGELOG | PRESENT | **почистить дубль** | удалить буквальный дубликат блока, строки 168–174; честно исправить «релизы уже стоят» (D-6) |
 | Citation | PRESENT (CITATION.cff), битый | **D-4** | `repository-code` → фактический URL; обновить версию/дату при первом Release |
@@ -486,11 +488,11 @@ Community health score (GitHub-расчёт): **50%**; углублённая л
 
 ### 12.2 P0 — сделать немедленно (держит доверие к зелёным гейтам)
 
-1. ~~**GH-29/НОВ-01**~~ — **ИСПРАВЛЕНО НА MAIN 2026-12-24 (merge PR #67)**; остаток: закрыть устаревший PR #55 после независимого ревью.
-2. **CD-01**: сверка evidence с требуемыми выходами intent + регрессионный тест RELEASE на мультартефактном прогоне. [#57]
-3. **CD-02/CD-03**: exit-коды по терминальным состояниям (distributed_v09, source_dependency_graph, visual_qa CD-10). [#58, #66]
-4. **Включить Dependabot alerts** (+ secret scanning, code scanning, push protection — оценить, §12.6). [#59]
-5. **F-02 requirements.txt + F-01 pyproject.toml** — собираемость. [#60]
+1. ~~**GH-29/НОВ-01**~~ — **ИСПРАВЛЕНО НА MAIN 2026-12-24 (merge PR #67)**; остаток закрыт волной 2: PR #55 закрыт как superseded после независимого ревью (content-equivalence против main).
+2. ~~**CD-01**~~ — **ИСПРАВЛЕНО 2026-12-24 волна 2 (PR #81)**: `required_outputs` в `RUN_STARTED` + per-output evidence-покрытие в реплее (fail-closed, зеркало witness-контракта); 5 регрессионных тестов; issue #57 — закрыть при merge PR #81.
+3. **CD-02/CD-03/CD-10**: exit-коды по терминальным состояниям — CD-02 ✓ волна 1 (PR #72); CD-03 — факт-фикс ✓ волна 1 (дефект в непринятой PR #41, фикс обязан идти с её merge); CD-10 (visual_qa) остаётся. [#58, #66]
+4. ~~**Включить Dependabot alerts** (+ secret scanning, push protection)~~ — **ИСПОЛНЕНО 2026-12-24 волна 2 (PR #81, API, верифицировано GET/PATCH-ответами)**; остаётся: CodeQL default setup (code scanning) — §12.6. [#59]
+5. ~~**F-02 requirements.txt + F-01 pyproject.toml**~~ — requirements.txt исполнен волной 1 (PR #72); pyproject.toml исполнен частично волной 2 (PR #81, metadata-only + wheel-сборка + контракт-тест); остаток — F-15 src-layout. [#60]
 
 ### 12.3 Защита ветки `main` — фактическая конфигурация vs требования GitHub
 
@@ -522,14 +524,14 @@ Community health score (GitHub-расчёт): **50%**; углублённая л
 | merge-методы | все три | Только Squash (§12.3) |
 | description | ок | не трогать |
 
-### 12.6 Security-функции GitHub — включить всё для public-репо (GH-09/GH-48; сейчас 25% = 1 из 4)
+### 12.6 Security-функции GitHub — включить всё для public-репо (GH-09/GH-48; было 25% = 1 из 4 → волна 2: **80%** = 4 из 5)
 
 | Функция | Сейчас | КАК |
 |---|---|---|
-| Dependabot alerts | **DISABLED** (404) | Settings → Code security → Enable Dependabot alerts [#59] |
-| Secret scanning | **DISABLED** (404) | Settings → Code security → Enable secret scanning |
-| Push protection | UNKNOWN | включить там же — блокирует пуш случайно закоммиченных секретов |
-| Code scanning | **НЕТ** (404) | Default setup (CodeQL) для Python — репо на 100% Python, настройка минимальна |
+| Dependabot alerts | ~~DISABLED~~ → **ENABLED (волна 2, PR #81)** | дополнительно: `PUT /automated-security-fixes` = Dependabot security updates включён [#59] |
+| Secret scanning | ~~DISABLED~~ → **ENABLED (волна 2, PR #81)** | — |
+| Push protection | ~~UNKNOWN~~ → **ENABLED (волна 2, PR #81)** | блокирует пуш случайно закоммиченных секретов |
+| Code scanning | **НЕТ** (404) | Default setup (CodeQL) для Python — репо на 100% Python, настройка минимальна — НОВЫЙ остаток P0 |
 | Private vulnerability reporting | **ENABLED** (200) | оставить; упомянуть в SECURITY.md |
 
 ### 12.7 P1 — воспроизводимость и CI-политика
@@ -556,7 +558,7 @@ Community health score (GitHub-расчёт): **50%**; углублённая л
 
 ### 12.9 Сводный порядок исполнения
 
-**P0 (сейчас)** → закрыть/слить PR #55; CD-01; CD-02/CD-03; security-функции ON; requirements.txt; pyproject.toml.
+**P0 (сейчас)** → ~~закрыть/слить PR #55~~ ✓ волна 2; ~~CD-01~~ ✓ волна 2 (PR #81); ~~CD-02~~ ✓ волна 1; CD-03 — факт-фикс ✓ волна 1 (дефект живёт в непринятой PR #41, не на main); ~~security-функции ON~~ ✓ волна 2 (API: Dependabot alerts/security updates, secret scanning, push protection); ~~requirements.txt~~ ✓ волна 1; ~~pyproject.toml~~ ✓ частично волна 2 (metadata-only; остаток F-15). **Новый остаток P0:** CodeQL default setup (code scanning), merge PR #41 с fail-open-фиксом.
 **P1 (неделя)** → README-перепись, community-файлы, workflow-permissions/таймауты, CODEOWNERS-канон, topics/docs-URL, первый Release v0.5.0 (F-06), lint-гейт advisory.
 **P2 (спринт)** → инвентаризация → src-layout переезд, LFS, дубли-консолидация, SBOM (F-10), Scorecard (F-17), интеграционные дриллы (F-18), bus-factor.
 
@@ -594,7 +596,7 @@ Community health score (GitHub-расчёт): **50%**; углублённая л
 | PR | Ветка | Суть | Рекомендация |
 |---|---|---|---|
 | #56 | `audit/consolidated-audit-2026-12-24` | старый канон-журнал + README-указатели | **закрыть как superseded этим PR** — журнал и test-runs доставлены на main отсюда |
-| #55 | `fix/required-integrity-check-pr-emission` | emission required check (GH-58) | фикс уже попал в main через PR #67 → закрыть как устаревший (после ревью) |
+| #55 | `fix/required-integrity-check-pr-emission` | emission required check (GH-58) | **ЗАКРЫТ 2026-12-24 волной 2 как superseded** — фикс уже в main через PR #67; независимое ревью перед закрытием: content-equivalence обоих файлов против main подтверждена (комментарий: https://github.com/genesis-engine-project/genesis/pull/55#issuecomment-8027584346) |
 | #53 | `fix/gh23-pr-path-filters` (draft) | path-фильтры push/PR симметрия (GH-32/R-03) | оживить/провести — дефект жив |
 | #70 | `audit/runtime-recovery-forensics-2026-12-24` (draft) | forensic-аудит другой сессии | при merge — дописать §10 этого файла, не создавать новый отчёт |
 | #67, #69 | — | audit + fixes; **смержены 2026-12-24** | — |
