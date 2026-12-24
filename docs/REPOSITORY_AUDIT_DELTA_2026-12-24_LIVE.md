@@ -357,3 +357,14 @@ Exact-head checks:
 **Correction:** GitHub documentation says a skipped job reports Success and does not block merging even if required. The skipped `agent-pr-gate` is therefore not the demonstrated blocker. The absent `integrity-contracts` context is the confirmed mismatch, consistent with the PR's `blocked` merge state. Root cause of non-emission remains to be traced from the exact workflow run/event, path filters, job conditions and workflow enabled state.
 
 **GH-65 — audit status parser must distinguish skipped-success from absent-required-context (MEDIUM).** Record at least `SUCCESS`, `FAILURE`, `SKIPPED_SUCCESS`, `PENDING/EXPECTED`, and `ABSENT_REQUIRED_CONTEXT`. Add regression fixtures from the GitHub check-runs API. Never label a skipped job as failure or as an absent check.
+
+
+### 9.1 GH-58 root cause now confirmed
+
+The PR #54 files endpoint returns only the two audit Markdown files:
+- `docs/REPOSITORY_AUDIT_2026-12-24.md`
+- `docs/REPOSITORY_AUDIT_DELTA_2026-12-24_LIVE.md`
+
+Neither path is included in `.github/workflows/integrity-contracts.yml` `pull_request.paths`. Thus the workflow is skipped at trigger level for this docs-only PR and emits no required `integrity-contracts` check. This is the confirmed cause of the absent context and blocked merge state, not a failing integrity test.
+
+**Fix:** use an always-triggered PR gate/aggregator to emit the required context on every PR, then conditionally run the expensive integrity suite by changed paths. For unrelated docs, publish an explicit successful `NOT_APPLICABLE` outcome. Do not weaken the ruleset or indiscriminately add all documentation paths to the integrity suite.
