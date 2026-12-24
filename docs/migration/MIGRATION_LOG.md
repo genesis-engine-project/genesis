@@ -62,3 +62,16 @@
 - `docs/assurance/FAULT_INJECTION_PLAN_v1.md` (D0)
 - `docs/assurance/DEFECT_REGISTRY.json`
 - Production freeze held; retry stack blocked on fault-injection
+
+
+## 2026-12-24 — Human Token delegation connected to GENESIS Core
+
+- Target: PR #120, branch `law/human-token-agent-work-v1`; exact branch HEAD at submission `459f18bc056c2858e6b4340453f1ccbda3447ee15a4062adde37b960940e5d9f`.
+- Added `human_token_delegation_v01.py`: fail-closed adapter. A trusted resolver must validate the presented token and return canonical Decree + Authority Decision, trust policies and signature-verifier callbacks.
+- Connected `execute_genesis` in `genesis_core_v09.py`: when a human token is supplied, the adapter resolves it before planning; Core then independently invokes the existing Decree and Authority gates. Existing direct-authority call sites remain compatible.
+- Raw token is not returned or persisted. Only a SHA-256 fingerprint is exposed; the fingerprint is correlation metadata, not proof of authenticity.
+- Added adapter tests and Core integration tests for successful delegated execution, missing resolver, incomplete resolution, unavailable verifier and resolver error.
+- Added focused workflow `human-token-delegation-v01` to run the adapter and Core integration suites; full suite, agent PR gate and integrity-contract workflow also triggered on the exact PR head.
+- Exact-head CI at log entry: queued/pending (run IDs 51637799596, 51637799511, 51637799485, 51637799583); no PASS claimed.
+- Remaining external dependencies: production token registry, cryptographic key custody, revocation service and deployed signer/verifier infrastructure. This PR implements the integration boundary, not those services.
+- Status: IMPLEMENTED IN BRANCH; exact-head CI pending; PR not merged.
