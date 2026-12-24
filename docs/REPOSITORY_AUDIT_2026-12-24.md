@@ -591,3 +591,87 @@ This is a target for contributor-facing documentation and navigation, not an aut
 - GitHub `pull_request_target` threat model: https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
 
 These sources orient the GitHub-facing repository controls only; they do not prescribe GENESIS creative or production architecture.
+
+
+---
+
+## 15. Evidence update 0.6 — main-branch governance gap and concrete repository layout findings (2026-12-24)
+
+### 15.1 GH-13 — active main ruleset does not require pull requests or reviews
+
+A fresh read of ruleset `30273547` confirms its complete rule list:
+- block non-fast-forward updates;
+- block branch deletion;
+- require status checks `agent-pr-gate`, `selftest`, `integrity-contracts`, with strict checks enabled.
+
+The ruleset does **not** contain a pull-request requirement, required approving-review count, required code-owner review, required conversation resolution, signed-commit requirement or linear-history requirement. The previously confirmed no-bypass setting does not compensate for absent rules.
+
+**Impact:** the configuration requires checks when GitHub evaluates the protected branch update, but it does not itself enforce the repository's stated PR-only governance. Direct fast-forward updates may remain possible for actors with write access, subject to any other settings not exposed by this ruleset. This is a governance gap, not evidence that an unauthorized push occurred.
+
+**Recommended decision and remediation:**
+1. Decide and document whether all changes to `main` must enter through a PR. Given the existing audit and agent/reviewer model, recommended answer is yes.
+2. Add the ruleset pull-request rule and set a deliberate minimum approving-review count. Do not require code-owner review until ownership is meaningful and owners are available; alternatively start with one independent approval and add CODEOWNERS enforcement for high-risk paths.
+3. Require conversation resolution if review threads are part of the accepted workflow.
+4. Evaluate signed commits and linear history as separate controls; do not enable them blindly if current automation or commit provenance cannot satisfy them.
+5. Test with a disposable branch and a non-production test repository before enforcing changes on `main`; verify legitimate bot and release workflows remain operable.
+6. Keep bypass actors empty unless a documented, audited emergency process requires a narrowly scoped bypass.
+
+### 15.2 GH-14 — README front matter describes a different/legacy project identity
+
+The current README begins with legacy FORGE/REVO branding and external images hosted under `rtynbirf/genesis-v05`. Its opening title is `GENESIS v0.5 — Operator Genesis + неподвижная точка`. The passport table reports 343 files, 29 folders, 188 commits and an update date of 2026-12-16. The live main tree at the audit point has 1,191 files and 83 directories, and the repository identity is `genesis-engine-project/genesis`.
+
+Later in the same README, current GENESIS Engine architecture, Runtime v0.8, Core v0.9 and migration governance are described. The document therefore contains both current and inherited identity without a clear hierarchy. This is more serious than merely an old heading: the first screen, image host, status snapshot and current project narrative disagree.
+
+**Required remediation:** rewrite the first screen to identify GENESIS Engine as the current repository; describe the one-intent-to-verified-result goal; state the actual production HOLD/PAUSED boundary; link to current architecture, status, quickstart, security, contribution and production acceptance records. Move legacy genesis-v05 narrative into a clearly marked history/migration section or a dedicated historical document. Replace external image references only after checking ownership, availability, license and whether the assets belong in this repository. Remove the manually maintained file/folder/commit passport or generate it from the exact commit during release; never leave an unverified snapshot as current metadata.
+
+### 15.3 GH-15 — root-level inventory confirms discoverability debt, but not permission for mass relocation
+
+A fresh root contents query reports **129 root entries: 116 files and 13 directories**. The recursive tree is complete (not truncated): **1,274 entries total, comprising 1,191 files and 83 directories**.
+
+Notable top-level concentration:
+- production/core modules and their tests are mixed with governance documents, run reports, generated inventories, media assets, legacy materials and operational journals;
+- root `REPO.txt` is 860,816 bytes and its role/lifecycle/refresh policy is not obvious from the root name;
+- `WORK_REPORT.md`, `REPORT.md`, `TODO.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`, `GENESIS_3_1_EVALUATION_2026-12-21.md`, `GENESIS_CONSTITUTION.md` and `GENESIS_ENGINE_ARCHITECTURE_TARGET_v1.md` are all at root, with no single root-level navigation contract explaining their precedence and status.
+
+The `docs/` directory already has meaningful domain folders (`architecture`, `assurance`, `decisions`, `engineering`, `governance`, `migration`, `principles`, `provenance`, `security`) and `GENESIS_LOOP.md`, but no `docs/README.md` or equivalent landing index was found. The correct action is to add navigation and classify existing files first, not to move everything into a generic structure.
+
+**Required remediation:** create a root repository map and a `docs/README.md` index that labels each document as canonical/current, supporting, historical, generated, operational, draft or superseded. Identify the source of truth, owner, update trigger and validation method for each. For large `REPO.txt`, determine whether it is generated evidence, a required source artifact or obsolete snapshot; add generator, timestamp, source commit, schema and regeneration check if it is retained as generated output.
+
+### 15.4 GH-16 — CODEOWNERS is syntactically present but ownership is not domain-specific
+
+The effective file is `.github/CODEOWNERS`, because GitHub searches `.github/` before root and uses the first match. It currently assigns `* @rtynbirf` and `/.github/ @rtynbirf`. The root `CODEOWNERS` contains only `* @rtynbirf` and is ignored by GitHub while the higher-precedence file exists.
+
+This is not two conflicting active policies. The effective file provides blanket ownership by one account, but it does not route specialist review by domain (runtime, media, security, production, governance, workflows). The current ruleset also does not require code-owner approval.
+
+**Required remediation:** keep exactly one effective file at `.github/CODEOWNERS`; protect that file explicitly; verify every owner has write access; use teams or named maintainers only when they are real and accountable. Introduce domain ownership only after the project has confirmed maintainers. Add required owner review selectively for high-risk areas after the main PR-review rule is established. Remove the ignored root duplicate only in a dedicated PR after checking references.
+
+### 15.5 Updated GitHub repository order score
+
+The local hygiene rubric remains **6/15 = 40%**. The new findings GH-13 to GH-16 refine the gap analysis but do not change the denominator or earn points because no repository controls/files were implemented in this audit pass.
+
+The score must not be interpreted as a GitHub compliance certification. GitHub does not provide a universal mandatory file checklist that maps to this score. It is a local, transparent measure of the selected public-facing controls.
+
+### 15.6 Additional feature proposals
+
+- **Repository Map Generator:** derive a current root/domain map from the Git tree, classify paths, and detect unindexed top-level files.
+- **Documentation Status Registry:** machine-readable records with `path`, `status`, `owner`, `source_of_truth`, `supersedes`, `last_verified`, `validation_command`.
+- **README Passport Generator:** replace manually typed file/folder/commit counters with data generated from the audited commit; fail when stale.
+- **Ruleset Contract Test:** fetch active rulesets and compare actual settings to an explicit repository governance contract; flag missing PR/review rules and required contexts that have no always-emitted workflow.
+- **CODEOWNERS Validator:** verify syntax, path coverage, owner permissions and self-protection of governance files.
+- **Root Sprawl Detector:** warn when new unclassified files appear at repository root; allow documented exceptions.
+- **Artifact Lifecycle Registry:** classify generated reports, snapshots, binary media and operational journals with provenance, retention and regeneration policy.
+- **GitHub Community Health Check:** verify README, contributing guidelines, license, security policy, issue/PR templates and support path from actual repository state.
+
+### 15.7 External GitHub orientation used for this update
+
+GitHub's repository guidance recommends a discoverable README and repository security features; GitHub also documents PR templates, CODEOWNERS and rulesets as tools for consistent review and branch governance. GitHub's CODEOWNERS precedence is `.github/CODEOWNERS`, then root, then `docs/CODEOWNERS`; the first existing file wins. GitHub's Actions security guidance recommends least privilege, careful treatment of untrusted code, and full-SHA action pinning or workflow dependency lockfiles.
+
+These are GitHub platform practices and security controls. They do not determine GENESIS's creative ontology, production stages or artistic decisions.
+
+### 15.8 Scope and non-actions
+
+- No source code or production assets were moved.
+- No workflow or ruleset settings were changed.
+- No repository security settings were changed.
+- `main` was not modified.
+- All new changes in this audit remain confined to `docs/REPOSITORY_AUDIT_2026-12-24.md` on the existing audit branch.
