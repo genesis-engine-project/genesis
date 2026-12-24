@@ -183,6 +183,15 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
 - Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
 
+## 2026-12-23 — per-capability passport completeness gate
+
+- Target: `genesis-engine-project/genesis`, branch `agent/capability-passport-gate-v01`.
+- Added `capability_acceptance_v01.py` with strict source/target pins, license review, contract compatibility, positive/negative/boundary/mutation/failure/recovery test evidence, runtime-use evidence, independent exact-target-digest verification, threat-model review, rollback and limitation requirements.
+- Added eight negative/positive regression tests and wired them into `genesis-v05-watch`.
+- Registered the gate under `CAP-EVOLUTION-001` and documented its boundary.
+- The positive state is only `READY_FOR_INDEPENDENT_ACCEPTANCE`; no capability is admitted and no execution authority is granted.
+- Status: IMPLEMENTED IN BRANCH; exact-head CI pending. Gates B and G remain PARTIAL.
+
 ## 2026-12-24 — Post-audit roadmap published
 
 - `docs/migration/ROADMAP_POST_AUDIT_P0_2026-12-24.md` — binding TZ / streams A–F
