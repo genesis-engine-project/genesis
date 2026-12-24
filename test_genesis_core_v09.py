@@ -136,6 +136,54 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(worker_phases, ["QUEUED", "STARTED", "ACCEPTED"])
 
 
+    def test_release_reaches_witnessed_decision_on_multi_artifact_run(self):
+        # CD-01 regression (AUDIT.md 6.1): a plan may register supporting
+        # artifacts beyond the declared intent outputs. Evidence is minted
+        # for intent outputs only, and the RELEASE path must stay reachable:
+        # before the fix this run ended in HOLD reason=state_reconstruction_failed.
+        intent = dict(INTENT, required_outputs=["master"])
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = ProcessCatalog()
+            catalog.upsert(
+                ProcessSpec("render-master", (), ("master", "render-log"), "render"),
+                reason="integration fixture",
+            )
+            workers = WorkerRegistry()
+
+            def render(_):
+                return {
+                    "master": {"kind": "test-artifact", "payload": "GENESIS"},
+                    "render-log": {"kind": "test-log", "payload": "trace"},
+                }
+
+            workers.register("render", render, version="fixture-render-1")
+            writer, verifier = test_checkpoint_adapter()
+            result = execute_genesis(
+                intent, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=writer, checkpoint_verifier=verifier,
+                now=NOW,
+            )
+        self.assertEqual(result["run"]["status"], "ACCEPTED")
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["release"]["decision"], "RELEASE")
+        self.assertEqual(result["state"]["status"], "PASS")
+        self.assertEqual(result["witness"]["status"], "PASS")
+        self.assertEqual(len(result["evidence"]), 1)
+        self.assertEqual(
+            result["evidence"][0]["subject_sha256"],
+            result["manifest"]["artifact_refs"][0]["sha256"],
+        )
+        journal_run_started = [
+            event for event in result["events"] if event["kind"] == "RUN_STARTED"
+        ][0]
+        self.assertEqual(journal_run_started["payload"]["required_outputs"], ["master"])
+
     def test_witness_rejects_release_evidence_refs_that_disagree_with_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.execute(tmp)

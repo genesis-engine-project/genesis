@@ -111,6 +111,7 @@ class _JournaledExecutionEngine(ExecutionEngine):
         artifacts: ArtifactRegistry, journal_path: str | Path,
         *, intent_id: str, decree_status: str, authority_status: str,
         intent_sha256: str, semantic_required: bool = False,
+        required_outputs: list[str] | None = None,
         checkpoint_writer=None, checkpoint_verifier=None,
     ):
         super().__init__(catalog, workers, artifacts, journal_path=None)
@@ -120,6 +121,7 @@ class _JournaledExecutionEngine(ExecutionEngine):
         self._authority_status = authority_status
         self._intent_sha256 = intent_sha256
         self._semantic_required = semantic_required
+        self._required_outputs = list(required_outputs or [])
         self._checkpoint_writer = checkpoint_writer
         self._checkpoint_verifier = checkpoint_verifier
         self.canonical_journal: HashChainedJournal | None = None
@@ -135,7 +137,8 @@ class _JournaledExecutionEngine(ExecutionEngine):
                 "RUN_STARTED",
                 {"intent_id": self._intent_id, "goal_id": fields.get("goal_id"),
                  "intent_sha256": self._intent_sha256,
-                 "semantic_required": self._semantic_required},
+                 "semantic_required": self._semantic_required,
+                 "required_outputs": self._required_outputs},
                 "runtime",
             )
             self.canonical_journal.append(
@@ -484,6 +487,7 @@ def execute_genesis(
         decree_status="PASS", authority_status="PASS",
         intent_sha256=sha256_value(canonical_intent),
         semantic_required=semantic_required,
+        required_outputs=list(canonical_intent["required_outputs"]),
         checkpoint_writer=checkpoint_writer,
         checkpoint_verifier=checkpoint_verifier,
     )
