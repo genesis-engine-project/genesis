@@ -132,7 +132,7 @@
     {
       "id": "full-cycle-1585-validation.yml",
       "uri": "repo-file:.github/workflows/full-cycle-1585-validation.yml@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "553a8e7dbc6ad246545753dc44f624fa09455b9fc3df7cd1f370f72a15b03eb4"
+      "sha256": "60b538f45c1bc46747edf2d8ab21ff4f797e609e08701017a5f3872b3e4bc5d1"
     },
     {
       "id": "genesis_core_v09.py",
