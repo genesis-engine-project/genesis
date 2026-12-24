@@ -860,3 +860,29 @@ mergeable=false — только снимок GitHub API; он не доказы
 7. Перейти от документационных улучшений к P0 дефектам Runtime/Recovery и одному полному production run до конечного master.
 
 **Запрет на ложное завершение:** открытый PR, успешный selftest, существующий модуль или документированный план не считаются исправлением/готовностью без merge, теста на итоговом SHA и evidence результата.
+
+
+---
+
+## 10.6.11 PR #41/#53/#55 — exact-base and required-check follow-up (2026-12-24)
+
+Текущий main HEAD: `699b0fc857bcad4ce271ececa50959137bd19c6a72ce00002e503514a63c9928`. Следующие PR всё ещё указывают base SHA `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`, то есть их base snapshot не совпадает с текущим main:
+
+| PR | Назначение | Exact base | Exact head | Проверки на head | Вывод |
+|---|---|---|---|---|---|
+| #41 | tracked-Python dependency graph | `6357fea…` | `8a41d50…` | genesis SUCCESS; discover SUCCESS; selftest SUCCESS; agent-pr-gate SUCCESS; **integrity-contracts не найден** | CI не подтверждает текущий main; required-context gap остаётся открытым |
+| #53 | push/PR path-filter symmetry | `6357fea…` | `c6a1b4c…` | genesis SUCCESS; selftest SUCCESS; validate-reconstruction SUCCESS; genesis-read-only-contract SUCCESS; **agent-pr-gate SKIPPED** | skipped gate не считать выполненной проверкой |
+| #55 | integrity check emission | `6357fea…` | `f86b484…` | genesis SUCCESS; selftest SUCCESS; integrity-contracts SUCCESS; **agent-pr-gate SKIPPED**; mergeable=false | не сливать; сравнить с уже merged #67 и закрывать как superseded только после доказательства эквивалентности |
+| #72 | CD-02 exit codes + requirements/community wave | base `843aae6…`; merged | head `e59b6bb…` | MERGED | изменения доставлены в main; community files wave-1 и requirements уже нельзя учитывать как «не сделанные» |
+
+### Новые findings
+
+- **AUD-BASE-01 (P0):** открытые PR #41/#53/#55 проверены на устаревшем base SHA. Перед решением по merge нужно обновить base до текущего main, разрешить конфликты, повторить CI и ревью exact final head.
+- **AUD-CHECK-02 (P0):** #41 не показывает `integrity-contracts`; #53/#55 показывают `agent-pr-gate=SKIPPED`. Наличие зелёных соседних checks не закрывает missing/skipped required context.
+- **AUD-DUP-03 (P1):** PR #55 нельзя считать нужным только по названию. PR #67 уже merged, а main commit 699b0fc указывает, что required integrity context был исправлен в #67. Нужен patch-equivalence review, после него #55 — либо закрыть superseded, либо сохранить только уникальные изменения.
+- **AUD-ISSUE-04 (P1):** issue #60 содержит историческое утверждение об отсутствии CONTRIBUTING/SUPPORT/Issue Forms/PR template, но PR #72 merged и добавил эти файлы в main. Обновить issue body/checklist: оставить открытым только CODE_OF_CONDUCT, актуализацию README, CITATION, docs URL и оставшиеся фактические дефекты.
+- **AUD-SEC-05 (P0):** issue #59 описывает HTTP 404 как доказательство DISABLED. В текущей аудиторской волне live security state не был независимо подтверждён; до повторного чтения settings и alert/analysis records использовать UNKNOWN, а не утверждать DISABLED только по 404.
+
+### Исполнение
+
+Не менялись base/head веток #41/#53/#55, не закрывались PR/Issues, не менялись правила GitHub. Это forensic finding в каноническом отчёте. Изменения веток требуют отдельного контролируемого действия и повторного CI.
