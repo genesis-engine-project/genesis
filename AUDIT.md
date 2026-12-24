@@ -429,6 +429,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | Сессия-2 (свежая независимая верификация) | **1.1 — независимый срез на HEAD `01f727f` до консолидации 1.0 (воспроизводимость) + дельты после неё.** (1) Полный pytest в чистом клоне `01f727f`: **2029 passed / 1 failed (commons smoke — внешний pinned-пакет) / 1 skipped / 42 subtests** за 11.15 с — независимо воспроизводит §7.1. (2) **CD-03 (issue #66, строка §6.1) — клейм «всё ещё на main» ОПРОВЕРГНУТ байтово**: `source_dependency_graph_v01.py` в дереве HEAD отсутствует (tree-API + blob-API); файл существует только в неотмерженной ветке `agent/full-source-python-graph-v01` (PR #41, blob 5cb968b9, 19 476 байт). Дефект R-07 — в PR, не в main; при merge PR #41 fail-open обязан быть исправлен до слияния. Строка §6.1 помечена исправленной (выше). (3) Живым кодом на HEAD подтверждены: CD-01 (`state_reconstruction_v01.py` ~221-229), CD-02 (`distributed_v09.py:845-852`, безусловный `return 0`; параллельная сессия готовит фикс — PR #72), CD-06/07/08 (README-клейм lease-takeover против `takeover=False`; `float()`-домен без NaN-гварда; **0 `fsync`** при 12 INSERT/UPDATE DistributedStore). (4) Триггер integrity-contracts байтово корректен на HEAD (hex-верификация: `pull_request: branches: [main]`; PyYAML-парс подтверждает); раннее подозрение сессии-2 о «повреждённом YAML» — артефакт отображения консоли, в реестр не включается. Pull_request-запуски эмитятся на каждом PR (runs 08:20–08:37, ветки agent/* и audit/*) — фикс #67 работает. (5) Свежий census (API, после консолидации 1.0, срез для §13.2): open issues **34**; открытых PR **27** — 22 stale #28–#53 (серия дублей-волн fencing/retry/supervision/DAG-resume, рекомендация §13.2 в силе), #55 `dirty`, #56 `behind` (рекомендация §13.2: закрыть/обновить), волны параллельных сессий: #70 forensics `clean`, #71 audit-refresh `clean`, #72 execution wave-1 (CD-02+F-02+GH-02) `dirty` — требует ребейза, #75 — этот PR; веток **60** (48 agent/* + 4 audit/* + 8 прочих); topics пусто; Releases 0; теги 0. **Дельта на момент merge #75 (последний пересчёт): open_issues_count 39 = 10 issues + 29 PR — новые волны #73, #76; census волатилен, каждый срез датировать.** (6) Community-файлы на `01f727f` отсутствовали (CONTRIBUTING/COC/SUPPORT/ISSUE_TEMPLATE/PR-template); PR #72 частично закрывает GH-02 — при его merge перепроверить §12. Доставлено PR #75 (ветка `agent/audit-session2-verification-2026-12-24`); merge = после зелёных agent-pr-gate/selftest/integrity-contracts |
 | 2026-12-24 | вечер-сессия исполнения (PR #72, волна 1) | **1.5 — ПЕРВАЯ ВОЛНА ИСПОЛНЕНИЯ ЭТОГО ОТЧЁТА** (числа из живых прогонов, не обещания): (1) **CD-02 ИСПРАВЛЕН** (issue #58): `distributed_v09.py` — `TERMINAL_EXIT_CODES`/`terminal_exit_code()`, exit-коды по терминальным состояниям, JSON на всех путях; 5 регрессионных тестов (маппинг всех состояний + subprocess ACCEPTED/BLOCKED/EMPTY/TIMEOUT), модуль 26/26 OK, полный pytest **2034 passed** (2029 + 5), 1 объяснимый ENV-fail COMMONS, 1 skip; живое открытие: `fixture.fail` → BLOCKED (лиз гаснет → supervision), не FAILED — согласуется с CD-05; (2) **CD-03 факт-фикс** (issue #66): сканера нет на main — только в непринятой ветке PR #41 (ls-tree); (3) **F-02 исполнен**: создан `requirements.txt` (numpy, Pillow, pinned COMMONS; остаётся lock-файл + quickstart в README); (4) **GH-02 исполнен**: `CONTRIBUTING.md`, `SUPPORT.md`, `.github/ISSUE_TEMPLATE/bug_report.yml` + `feature_request.yml`, `.github/PULL_REQUEST_TEMPLATE.md`; чек-лист §12.1: **13/15 = 86.7%** (было 10/15); (5) обязательный шаг дома воспроизведён: изменение исходников потребовало `tools/refresh_review_package_digests.py` (stale-гейт genesis-v05-watch упал на первом пушe, после resync — PASS; валидатор 40 refs PASS) — добавлено в цикл контрибьютора CONTRIBUTING; (6) конфликтная гонка сессий зафиксирована: PR #74 смержен параллельно; эта версия файла = база консолидации + пометки «ИСПРАВЛЕНО/факт-фикс», ничего не затёрто (правило append-only соблюдено); (7) обзорные проценты §1 (строки 1–10, 12–15) НЕ пересчитывались — знаменатели не изменились, кроме строки 11 (чек-лист 13/15) |
 | 2026-12-24 | вечер-сессия исполнения (PR #81, волна 2) | **2.0 — ВТОРАЯ ВОЛНА ИСПОЛНЕНИЯ: остаток P0 §12.9** (числа из живых прогонов и API-ответов, не обещания): (1) **CD-01 ИСПРАВЛЕН** (issue #57): `genesis_core_v09.py` — `RUN_STARTED` несёт `required_outputs` из канонического intent (`_JournaledExecutionEngine(..., required_outputs=...)`, payload-ключ добавлен); `state_reconstruction_v01.py` — реплей валидирует декларацию fail-closed (непустой список уникальных непустых имён), трекает `latest_by_name` из `ARTIFACT_REGISTERED`, RELEASE требует PASS-evidence по последнему артефакту каждого заявленного выхода (зеркало witness-контракта `inspect_run`), вспомогательные артефакты не блокируют, legacy-журналы без декларации сохраняют строгий режим «evidence==все артефакты»; регрессии: 4 unit (покрытие заявленных выходов; непокрытый заявленный выход блокирует; заявленный выход без артефакта блокирует; невалидные декларации fail-closed) + 1 e2e мультартефактный witnessed RELEASE (план `master`+`render-log` — точный сценарий, дававший `HOLD reason=state_reconstruction_failed`); полный pytest **2039 passed** (базис 2034 + 5 новых), 1 известный ENV-COMMONS smoke, 1 skip; честная оговорка в §6.1: projection-хэши `state_sha256` могут отличаться от прежних версий кода — fail-closed анкоринг отклонит устаревшие checkpoint’ы; (2) **F-01 исполнен частично**: `pyproject.toml` (genesis-engine 0.5.0, MIT, requires-python >=3.10, deps зеркалят requirements.txt с единым COMMONS-пином), metadata-only сборка (py-modules/packages пусты сознательно до F-15); evidence: wheel `genesis_engine-0.5.0-py3-none-any.whl` собирается, контракт-тест `test_packaging_metadata.py`; (3) **PR #55 закрыт как superseded** после независимого ревью: оба файла PR content-equivalent уже слитому в main (фикс через PR #67); комментарий-ревью оставлен в PR #55; (4) **security-функции GitHub включены через API и верифицированы**: Dependabot alerts (PUT 204 / GET 204), Dependabot security updates (PUT 204 / GET 200), secret scanning (PATCH enabled / GET alerts 200), push protection (PATCH-ответ `enabled`); §3.2: **80% (4 из 5)**, было 25%; остаток — CodeQL default setup; (5) домовый шаг воспроизведён: `tools/refresh_review_package_digests.py` PASS (digest-ы двух изменённых исходников обновлены), `tools/validate_review_package.py` PASS (40 refs); (6) чек-лист §12.1 не изменился (13/15 — README-паспорт и Release остаются); знаменатели §1 не пересчитывались; (7) issue #57 — закрыть при merge PR #81 |
+| 2026-12-24 | вечер-сессия, эмерджентный план (доставляется PR из ветки `agent/emergent-plan-2026-12-24`) | **2.5 — СИНГУЛЯРНЫЙ ЭМЕРДЖЕНТНЫЙ ПЛАН v2 (§14) по заданию хозяина** («иди в веб, изучи многовековые лучшие мировые практики, выведи сингулярный эмерджентный план с советами и предложениями»): (1) веб-исследование исполнено в этой же сессии: 2 раунда × 5 запросов, 10 практик / 16 URL зафиксированы в §14.2 (GitHub community standards; Fowler branching patterns; Trunk-Based Development; GitHub Actions hardening; SemVer/semantic-release; PR-triage qodo + Trail of Bits; Eval-Driven Development/golden datasets; SBOM CycloneDX/EO 14028; Keep a Changelog; метрики здоровья в духе CHAOSS); (2) живой срез платформы API в этой же сессии: **28 открытых PR** (22 stale-драфта #28–#53 + 6 свежих аудиторских #70–#80), **9 открытых issues** (#59–#66, #77), **0 тегов / 0 релизов**, community profile **75%** (`CODE_OF_CONDUCT` отсутствует; issue-шаблоны на main есть, но профилем не засчитаны — frontmatter-валидность под вопросом), README-паспорт несёт числа **старого дома-источника** (343 файла / 188 коммитов / релизов 1 / 2026-12-16); (3) сингулярная формула плана: **КОНВЕРГЕНЦИЯ → РЕЛИЗ → ЖЁСТКОСТЬ → ДОСТОВЕРНОСТЬ → ПРОДУКТ** — лестница M0–M4 с критериями выхода со знаменателями (§14.4); (4) советы С-01…С-12 (§14.5), анти-цели (§14.6), база метрик §14.7: PR 28, issues 9, releases 0, чек-лист 13/15, security 4/5, health 75%, timeouts 3/15, concurrency 5/15, открытые P1-дефекты 6 позиций, эпизоды BLOCKED 4; (5) исполнение M1 стартует сразу после merge этого PR: тег v0.5.0 + первый GitHub Release + README-паспорт фактическими числами + CODE_OF_CONDUCT (волна 3) |
 ## 11. ФИЧИ-ПРЕДЛОЖЕНИЯ (из многовековых работающих практик)
 
 Принцип отбора: только практики с длинной доказанной историей в мировой инженерии (не модные гипотезы). Три независимых списка трёх сессий объединены в один реестр; колонка «Источник» ведёт к исходным формулировкам. Порядок — по соотношению польза/цена. Классификация: **P0** = блокирует доверие/собираемость; **P1** = качество/скорость; **P2** = устойчивость/удобство.
@@ -608,3 +609,123 @@ Community health score (GitHub-расчёт): **50%**; углублённая л
 - Не меняет ruleset/настройки/workflows (всё — через issues #57–#66 и план §12).
 - Не редактирует код/README сверх этого отчёта и указателя точки входа.
 - Не читала секреты; не все 1274 записи дерева и 25 PR разобраны по содержимому/diff (границы §9.8).
+
+---
+
+## 14. СИНГУЛЯРНЫЙ ЭМЕРДЖЕНТНЫЙ ПЛАН v2 — веб-исследование мировых практик × вновь открывшиеся обстоятельства (2026-12-24, вечер)
+
+> Задание хозяина (2026-12-24, вечер): «СОВЕТЫ ЕСТЬ? ПРЕДЛОЖЕНИЯ ЕСТЬ? ИСХОДЯ ИЗ ВНОВЬ ОТКРЫВШИХСЯ ОБСТОЯТЕЛЬСТВ, СОГЛАСНО ЛОГИКИ? ПРЕЖДЕ ЧЕМ ДАВАТЬ ОТВЕТ ИДИ В ВЭБ ИЗУЧИ МНОГОВЕКОВЫЕ ЛУЧШИЕ МИРОВЫЕ ТРЕНДЫ ПРАКТИК И ВЫВЕДИ СВОЙ СИНГУЛЯРНЫЙ ЭМЕРДЖЕНТНЫЙ ПЛАН С СОВЕТАМИ И ПРЕДЛОЖЕНИЯМИ». Выполнено в этой же сессии: 2 раунда × 5 веб-запросов (§14.2) + 4 живых API-зонда платформы (§14.1). Все проценты — со знаменателями (§0); все числа среза — из API-ответов и живых прогонов, не из памяти.
+
+### 14.1 Вновь открывшиеся обстоятельства (срез 2026-12-24, вечер, после волн 1–2)
+
+| # | Факт | Знаменатель / источник |
+|---|---|---|
+| Н1 | Волны 1–2 исполнены за один вечер: CD-01/CD-02 исправлены (issues #57/#58), F-01 (pyproject `genesis-engine 0.5.0`), F-02 (requirements.txt), GH-02 (community-файлы), PR #55 закрыт как superseded, security **4/5**, pytest **2039 passed** | §10 записи 1.5 и 2.0; волны исполнены параллельными сессиями |
+| Н2 | **28 открытых PR**: 22 stale-драфта (#28–#53, серии fencing/retry/supervision/DAG-resume) + 6 свежих аудиторских (#70, #71, #73, #76, #78, #80) — все аудиторские гонятся за одним файлом AUDIT.md | API GET /pulls?state=open (число подтверждено дважды в сессии) |
+| Н3 | **9 открытых issues**: #59 (SEC), #60 (community), #61 (CI), #62 (release), #63/#64/#65 (CD-реестры P1/P2), #66 (R-07), #77 (губернанса аудитов) | API GET /issues?state=open |
+| Н4 | **0 тегов / 0 релизов** — при pyproject-версии 0.5.0 и непустом CHANGELOG [Unreleased]; артефакт непингибаем | API GET /releases, /tags; pyproject.toml; CHANGELOG.md |
+| Н5 | Community profile **75%**: `code_of_conduct` отсутствует; `issue_template` не засчитан профилем, хотя `.github/ISSUE_TEMPLATE/bug_report.yml`+`feature_request.yml` лежат на main (frontmatter-валидность — на проверку) | API GET /community/profile; git ls-tree main .github |
+| Н6 | README-паспорт несёт числа **старого дома-источника** (343 файла / 188 коммитов / релизов 1 / обновлено 2026-12-16) — этому репозиторию они не принадлежат | README.md «ФОРЖ:ПАСПОРТ» таблица |
+| Н7 | CI-жёсткость: timeouts **3/15**, concurrency **5/15**, минимальные права **13/15** | §7.2 матрица; issue #61 |
+| Н8 | Кодовые дефекты открыты: P1 — CD-04/05 (#63), CD-06/07/08 (#64), R-07 (живёт в PR #41, не на main — #66); P2 — CD-09…18 (#65) | §6.1–6.3; §13.1 |
+| Н9 | Губернанса уже сформулирована issue #77: только корневой AUDIT.md; переносить только новое с provenance; конкурирующие сводки запрещены | issue #77 (тело прочитано API) |
+| Н10 | Три инварианта дома подтверждены практикой: append-only выдержал ≥3 гонки параллельных сессий; всё через PR (ruleset main-stream0-gate, без bypass); проценты со знаменателем | §10 записи 0.5–2.0 |
+
+### 14.2 Изученные мировые практики (10 практик / 16 URL, 2 раунда веб-поиска)
+
+| Практика | Источник (URL) | Куда применена |
+|---|---|---|
+| Community standards checklist (README, LICENSE, CONTRIBUTING, CoC, шаблоны) | https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories | Н5 → С-11, M1 |
+| Здоровый mainline / частая интеграция / release train | https://martinfowler.com/articles/branching-patterns.html | M0, формула §14.3 |
+| Trunk-Based Development («main всегда релизно-годен») | https://trunkbaseddevelopment.com/branch-for-release | M0→M1 |
+| GitHub Actions hardening: timeout, concurrency, least-privilege, SHA-pin | https://exercism.org/docs/building/github/gha-best-practices ; https://www.stephane-robert.info/en/docs/github-actions/security | M2 (issue #61) |
+| SemVer + автоматизация релизов (единый источник версии, старт 0.x) | https://aws.amazon.com/blogs/devops/using-semantic-versioning-to-simplify-release-management/ ; https://oneuptime.com/blog/post/2026-01-25-semantic-versioning-automation/view ; https://github.com/semantic-release/semantic-release | M1 (С-02, С-03) |
+| Триаж PR/issue: close с причиной (superseded / stale / duplicate) | https://docs.qodo.ai/governance/pr-triage ; https://trailofbits.com/skills/github-triage ; https://github.com/orgs/community/discussions/163134 | M0 (С-01, С-05) |
+| Eval-Driven Development: golden dataset ~100, 3–5 бинарных метрик, regression-гейт в CI | https://deepeval.com/blog/eval-driven-development ; https://langfuse.com/resources/engineering/golden-dataset-evaluation | M4 (С-08) |
+| SBOM CycloneDX/SPDX (supply chain) | https://openssf.org/tag/spdx-cyclonedx-standards ; https://www.nist.gov/itl/executive-order-14028-improving-nations-cybersecurity/software-security-supply-chains-software-1 | M4 (С-09) |
+| Keep a Changelog (дома уже ведётся) | https://keepachangelog.com | M1 (секция [0.5.0]) |
+| Метрики здоровья проекта со знаменателями (в духе CHAOSS) | https://chaoss.community | §14.7 |
+
+### 14.3 Сингулярный вывод (одна формула)
+
+Дом доказал способность исполнять план (2 волны за один вечер), но **структура репозитория стала узким местом**: 28 параллельных PR и 6 аудиторских гонок за один файл умножают divergence быстрее, чем main сходится, а 0 релизов делают каждый результат непингибаемым и непотребляемым. Из всех изученных практик самая давняя и самая применимая — Fowler: **здоровый mainline + частая интеграция** важнее любого нового функционала. Отсюда единственная формула плана:
+
+**КОНВЕРГЕНЦИЯ → РЕЛИЗ → ЖЁСТКОСТЬ → ДОСТОВЕРНОСТЬ → ПРОДУКТ**
+
+Каждая ступень открывает следующую: конвергенция делает main честным; релиз делает main потребляемым (тег = пин, Release = поставка); жёсткость конвейера делает каждый следующий merge дешевле; достоверность ядра снимает оговорки с продуктовых клеймов; продукт (эпизоды, миссия ONE INTENT → ONE VERIFIED FILM) завершает всё. Прыжок через ступень возвращает назад: новый функционал до M0 умножит divergence, релиз до M0 закрепит нечестный main.
+
+### 14.4 Лестница M0–M4 (критерии выхода — со знаменателями)
+
+**M0 — КОНВЕРГЕНЦИЯ ФЛОТА PR (P0, одна волна)** — практика: триаж qodo/Trail of Bits, Fowler.
+- Триаж 28 открытых PR по трём корзинам, каждая — с комментарием-причиной и SHA: (а) **merge** — активные недрафты (#53 оживить: дефект GH-32/R-03 жив; retry-кластер #38→#40→#42→#51→#52 ревьюить по зависимостям, §13.2); (б) **superseded** — контент уже на main; (в) **stale** — драфты волн, закрытых на main (#28–#53 при отсутствии уникального контента).
+- Аудиторские #70/#71/#73/#76/#78/#80: перенести только новые находки в §10 этого файла (правило issue #77), затем закрыть; содержимое не терять.
+- Закрыть исполненные issues с комментарием-доказательством (#59 после CodeQL; #60 после README-паспорта).
+- Критерий выхода: открытых PR ≤ 8; каждый либо активен с задачей, либо закрыт с причиной; «висит без движения > 14 дней» = 0.
+
+**M1 — ПЕРВЫЙ РЕЛИЗ v0.5.0 (P0, одна волна)** — практика: SemVer (AWS), TBD, Keep a Changelog, GitHub community standards.
+- Тег `v0.5.0` на main HEAD; номер версии — из pyproject (единственный источник, С-02); GitHub Release с notes из CHANGELOG → новая секция [0.5.0].
+- README-паспорт фактическими числами этого репозитория (файлы/папки/коммиты — git count; релизы — API), желательно генератором (С-10).
+- Бинарная политика (issue #62, F-04): медиа-мастера > 5 МБ — в Release assets, не в git; цель — клон ≤ единиц МБ.
+- CODE_OF_CONDUCT.md + валидный frontmatter issue-шаблонов → community profile 100% (С-11).
+- Критерий выхода: Releases ≥ 1; чек-лист §12.1 = **15/15**; health_profile = **100%**.
+
+**M2 — ЖЁСТКИЙ КОНВЕЙЕР (P1, одна волна)** — практика: GHA hardening.
+- timeouts 15/15 + concurrency 15/15 (issue #61) одним механическим патчем; SHA-пин сторонних actions; `permissions: contents: read` по умолчанию 13/15 → 15/15.
+- CodeQL default setup → security **5/5** (issue #59 закрывается с доказательством).
+- ruff: advisory → required (F-05); coverage-гейт ядра (F-12).
+- Критерий выхода: timeouts 15/15, concurrency 15/15, security 5/5, lint-гейт required.
+
+**M3 — ДОСТОВЕРНОСТЬ ЯДРА (P1, 2–3 волны)** — практика: hermetic testing, property-based testing.
+- CD-04/05 (#63), CD-06/07/08 (#64: NaN-гвард домена float(), fsync при записи DistributedStore, README = код по lease-takeover), CD-09…18 (#65), R-07 — исправить до merge PR #41 (#66).
+- Hermetic LLM test double (F-07): полный loop офлайн, без API-ключа, в CI.
+- Property-тесты инвариантов (F-13): hash-chain / lattice / lease.
+- Независимая семантика свидетеля (KNOWN_ISSUES №4).
+- Критерий выхода: открытых P0/P1 = 0 (знаменатель §6); офлайн-прогон loop зелёный в CI.
+
+**M4 — ПРОДУКТ (P2, горизонт)** — практика: Eval-Driven Development, SBOM, MADR.
+- Разблокировать 4 эпизода BLOCKED (§5) → сквозной прогон ONE INTENT → ONE VERIFIED FILM с R5 evidence-пакетом.
+- Golden-набор креативных гейтов: ~100 кейсов из реальных отказов (BLOCKED/HOLD-журналы), 3–5 бинарных метрик, regression-гейт в CI (С-08).
+- VBench как внешний объективный QC (TODO); SBOM CycloneDX к каждому Release (С-09); ADR-журнал (MADR) в docs/decisions; src-layout + entry points (F-15/F-16).
+- Критерий выхода: ≥ 1 эпизод ACCEPTED end-to-end; SBOM приложен к релизу; ADR ≥ 10.
+
+### 14.5 Советы С-01…С-12 (по одному конкретному действию)
+
+| ID | Совет | Ступень | Источник практики |
+|---|---|---|---|
+| С-01 | Триаж-таблицу 28 PR вести прямо в §13.2 (новая колонка «корзина + причина»), не в новом документе — канон один | M0 | qodo pr-triage |
+| С-02 | Тег и Release создавать из pyproject-версии — один источник номера, никакой ручной дублирующей версии | M1 | AWS SemVer |
+| С-03 | Release notes = copy секции CHANGELOG, не автогенерация: дом пишет осмысленные notes по-русски | M1 | Keep a Changelog |
+| С-04 | Медиана lead-time PR (открытие → merge) — считать в каждой волне в §10; главный health-показатель mainline | M0+ | Fowler |
+| С-05 | Draft-PR без движения 14 дней → close с причиной stale; reopen в один клик; чистота очереди важнее осторожности | M0 | community discussion #163134 |
+| С-06 | Правило «одна волна = один PR в AUDIT.md»: перед append — fetch main, merge, потом append; гонки #70–#80 не повторять | губернанса | урок волны 1 (§10:1.5) |
+| С-07 | Issue закрывать только с комментарием-доказательством (SHA PR + числа прогона) — как сделано в волнах 1–2 | губернанса | практика волн |
+| С-08 | Golden-кейсы брать из реальных отказов гейтов (BLOCKED/HOLD-журналы), не выдумывать: ~100 кейсов, 3–5 метрик, бинарные вердикты | M4 | deepeval / langfuse |
+| С-09 | Каждый Release = SBOM-asset (CycloneDX JSON) + SHA256SUMS | M4 | OpenSSF / EO 14028 |
+| С-10 | README-паспорт генерировать скриптом tools/ из git/API, не руками — конец устаревшим числам старого дома | M1 | урок Н6 |
+| С-11 | CODE_OF_CONDUCT.md — Contributor Covenant; issue-шаблоны — валидные name:/description: в YAML (профиль их не видит) | M1 | GitHub docs |
+| С-12 | Каждая новая практика дома = строка в §14.2 с URL и местом применения; не импортировать практики молча | губернанса | правило issue #77 |
+
+### 14.6 Анти-цели (что делать запрещено логикой практик)
+
+1. Новые фичи до M0/M1: при 28 открытых PR каждая новая ветка умножает divergence (Fowler: интеграционная частота важнее новизны).
+2. Автогенерация release-номеров/notes от conventional commits: у дома свой язык и свой CHANGELOG; автоматизировать тег, а не смысл.
+3. Силовое закрытие чужих PR без ревью diff на уникальный контент (урок #70: 226 строк forensic-аудита нельзя терять).
+4. Правка журналов/§10 задним числом — только новые строки (правило дома + issue #77).
+5. Рантайм-зависимости в ядро (stdlib-only, CONTRIBUTING п. 6); новые зависимости — только через requirements.txt.
+
+### 14.7 Эмерджентные метрики прогресса (обновлять в §10 каждой волной)
+
+| Метрика | Знаменатель | Срез 24.12 вечер | После M0 | После M1 | После M2 | После M4 |
+|---|---|---|---|---|---|---|
+| Открытые PR | шт. | 28 | ≤8 | ≤5 | ≤5 | ≤5 |
+| Открытые issues | шт. | 9 | 6 | 4 | 2 | 0 без исполнения |
+| Releases / теги | шт. | 0 / 0 | 0 / 0 | 1 / 1 | 2+ / 2+ | по календарю |
+| Чек-лист §12.1 | из 15 | 13 | 13 | 15 | 15 | 15 |
+| Security features | из 5 | 4 | 4 | 5 | 5 | 5 |
+| Community health | % | 75 | 75 | 100 | 100 | 100 |
+| timeouts / concurrency | из 15 | 3 / 5 | 3 / 5 | 3 / 5 | 15 / 15 | 15 / 15 |
+| Открытые P1-дефекты | шт. (§6) | 6 | 6 | 6 | 6 | 0 |
+| Эпизоды BLOCKED | шт. | 4 | 4 | 4 | 4 | 0 |
+| Медиана lead-time PR | часы | не измерялась | базовая точка | ведётся | ведётся | ведётся |
+
+> Граница среза §14: только docs-изменения в этом файле; код не тронут, тесты не требуются (docs-only PR); прогоны волн 1–2 (pytest 2039 passed) не перезапускались — знаменатели §1–§2 не пересчитывались.
