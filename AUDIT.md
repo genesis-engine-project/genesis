@@ -767,3 +767,12 @@ mergeable=false — только снимок GitHub API; он не доказы
 | P1 | Production/creative acceptance | Один end-to-end эпизод от Intent до human-approved output |
 
 Принцип безопасности сохраняется: не удалять, не переписывать, не закрывать и не сливать PR автоматически. Сначала происхождение, diff, зависимости, тесты и acceptance evidence; затем отдельное решение владельца.
+
+### 10.6.9 Снимок после открытия PR #78
+
+После публикации этого обновления повторный GitHub Search показал **29 открытых PR**, поскольку сам audit PR #78 добавился к ранее найденным 28. Следовательно:
+- 28 — базовый census до создания PR #78, полный список приведён в §10.6.2;
+- 29 — текущее количество после открытия PR #78, включая этот audit PR;
+- PR #78 открыт как draft, меняет только AUDIT.md, основан на main SHA 699b0fc857bcad4ce271ececa50959137bd19c6a72ce00002e503514a63c9928;
+- compare main...branch: ahead_by=1, behind_by=0, changed files=1 (AUDIT.md), +161/-0 на момент создания PR;
+- exact-head Actions на момент повторной проверки: «А ПОЧЕМУ? — agent PR gate» queued; «GENESIS integrity contracts» in_progress. Это НЕ PASS и не основание для merge.
