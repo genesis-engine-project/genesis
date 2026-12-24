@@ -1812,3 +1812,17 @@ PR #90 merged at fe04e418c1b7416f7520f404bf03afff6f6ec8db305e80efaeb24e24afab470
 
 **Следующее обязательное действие:** обновить/перебазировать интеграционную ветку поверх актуального main, разрешить возможные конфликты AUDIT.md с сохранением новых записей, затем повторно проверить compare, точный HEAD, все required checks и review. Пока ветка diverged и mergeable=false, merge запрещён. Не использовать force-push и не закрывать источники #86/#87/#88/#92 до сверки после rebase.
 
+
+
+### 15.23. Повторный exact-HEAD статус после обновления описания PR #91 (2026-12-24)
+
+Проверка точного HEAD a0327e1aa016eaafcd4fe95a63b69e0894f097c8d95f0c710b7beccb2a78b852:
+
+- Compare main...integration branch: diverged; **9 ahead / 5 behind**; merge base f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859; main head b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90.
+- PR metadata endpoint сообщил mergeable=true, тогда как compare endpoint сообщает diverged. Это противоречивые API-сигналы; mergeability считается UNKNOWN/NOT READY до устранения расхождения и успешного update/rebase.
+- Check-runs на exact HEAD: integrity-contracts QUEUED; agent-pr-gate QUEUED; selftest QUEUED; Analyze (actions) QUEUED; Analyze (python) IN_PROGRESS. Итого 0/5 завершённых PASS на момент запроса.
+- AUDIT.md повторно прочитан: §§15.21, 15.22, 15.23 присутствуют; blob SHA 307511c31dfb7348cac348ac06bbae91063bba1ee022b7870635e5d49269842e.
+- Изменения всё ещё только в интеграционной ветке. Main не содержит этих секций.
+
+**Решение:** merge запрещён до rebase/update branch поверх main, устранения divergence, завершения всех required checks и review. Ответ PR metadata mergeable=true не отменяет результат compare diverged.
+
