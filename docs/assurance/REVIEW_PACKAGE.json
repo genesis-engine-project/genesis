@@ -62,7 +62,7 @@
     {
       "id": "CAPABILITY_REGISTRY.json",
       "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "4139d7c7502511c3dbc38f21d778a0fae15f3296f1bcf43482aa6b08c1ba2e1f"
+      "sha256": "ac4a99dc42c133722c4b2bae2385cd2474fcaec64cf2c27e55deee00f0bbab4a"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
@@ -204,7 +204,7 @@
     {
       "id": "MIGRATION_ACCEPTANCE.md",
       "uri": "repo-file:docs/migration/MIGRATION_ACCEPTANCE.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "8bd486705920f3c3391ed1e1d72fdacfce42e06f83ffb5f78e1925f020a06182"
+      "sha256": "42f89750c129488ab10ed2e2e59e94ff6171c82f44af490edc4d20a8d60ccf71"
     },
     {
       "id": "THREAT_MODEL.md",
@@ -219,7 +219,7 @@
     {
       "id": "KNOWN_LIMITATIONS.md",
       "uri": "repo-file:docs/migration/KNOWN_LIMITATIONS.md@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "60ed82fb757d368f43a5125a0c20fff93adea8e8371bfa424bc349991a2a6193"
+      "sha256": "b3b848584cac47f72618f41241040925858b7831015a4f96c4cf4b8ffcd8e075"
     }
   ],
   "tests": [

@@ -42,7 +42,7 @@
 | 3 — Foundation | Transfer mechanisms one by one with source SHA, tests, provenance and comparison | PARTIAL | Core v0.9 composes Decree, Authority, DAG, Runtime, journal, artifacts, independent Witness and Release Gate; external checkpoint custody, key lifecycle and full process supervision remain open |
 | 4 — Integration | Positive/negative end-to-end paths, worker loss, unknown result, journal tampering, process recovery | PARTIAL | Generic Core and real-ffmpeg sandbox paths pass positive/negative integration tests; interruption/resume, process-kill recovery and multi-host recovery remain unproven |
 | 5 — Real production | Real artifact, technical + semantic + artistic QA, complete Evidence Bundle | BLOCKED / PARTIAL | Project-wide production pause is active; synthetic FFmpeg/FFprobe tests are not a real production artifact |
-| 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | PARTIAL | `worker_evolution_v01.py` now orchestrates proposal → candidate build → independent exact-source test → existing admission → process-local registration in PR #20. Five regression tests are wired into CI. CI rerun is pending; OS-isolated generated-code execution, durable deployment and autonomous authority remain unimplemented. |
+| 6 — Self-expansion | System detects a gap, creates a worker, tests and admits it independently | PARTIAL | `worker_evolution_v01.py` orchestrates proposal → candidate build → independent exact-source test → existing admission → process-local registration. New `capability_acceptance_v01.py` adds a fail-closed passport completeness pre-gate: source/target pins, license, contract compatibility, test classes, recovery, runtime use, independent exact-digest verification, threat model and rollback. It returns only READY_FOR_INDEPENDENT_ACCEPTANCE, never ADMITTED. Eight regression tests are wired into CI. OS-isolated generated-code execution, durable deployment and autonomous authority remain unimplemented. |
 | 7 — Parallel operation and switch | Compare old/new, verified rollback, independent acceptance, autonomy from source account | NOT_RUN | No accepted parallel-operation dossier or rollback drill |
 
 ## Capability-level status
@@ -118,7 +118,7 @@ This closes an accidental/mismatched source-to-callable gap but does not prove s
 | E | Resolve duplicates, harden sandbox/fail-closed, external journal checkpoints | NOT_RUN / PARTIAL | Comparative tests, independent checker and trusted external checkpoint |
 | F | Real production artifact with Run Manifest and independent technical/semantic/artistic QA | BLOCKED | Current production pause remains; require the explicit production gate and human sign-offs |
 | G | Self-discovered capability gap → build → sandbox → independent tests → admission | PARTIAL | Admission contract exists; full discovery/build/sandbox/activation/revocation cycle remains |
-| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | NOT_RUN | One real end-to-end run with controlled fault injection and restored state |
+| H | Reproducible autonomous run including interruption, recovery, worker failure and re-verification | PARTIAL | A real child OS process is now hard-killed after fsynced events and a separately persisted checkpoint; replay verifies the anchor and correctly BLOCKS resumption without independent NOT_EXECUTED proof. Full media-run interruption/resume and restore acceptance remain open |
 | I | Target GitHub home protected, reproducible and independent of source account | PARTIAL | Organization/repository exist; root and `.github/CODEOWNERS` both assign `@rtynbirf`; agent PR gate exists. Branch protection/rulesets, environments, backups and isolated operation are not yet verified |
 | J | Parallel comparison, tested rollback and independent switching acceptance | NOT_RUN | Run side-by-side comparison and accepted rollback drill; separate switching decision |
 
@@ -193,3 +193,12 @@ Five regression tests cover successful admission, failed independent testing, wr
 `temporal_integrity_v01.py` now evaluates each transition under the integrity-criteria revision effective at that event time. It rejects backdated/non-monotonic criteria revisions and out-of-order transitions, treats incomplete observations as UNKNOWN, keeps Integrity/Identity/Continuity separate, and records immutable hash-chained assessment receipts. Regression suite: `test_temporal_integrity_v01.py`, wired into `integrity-contracts.yml`.
 
 Disposition remains PARTIAL until exact-head CI passes, criteria governance is independently authorized, external checkpoint custody is deployed, and adversarial challenge/review is completed. This increment does not ratify MCR or the Law.
+
+## Immutable source-object verification increment — 2026-12-23
+
+- Added `source_pin_verifier_v01.py`, a read-only verifier for the exact Git object identity behind every source-capability evidence record.
+- For each unique `(source_repository, source_commit)`, it resolves the commit tree once and checks every cited license/evidence path is a Git blob with the recorded full blob SHA.
+- Missing paths, non-blob entries and digest mismatches are FAIL. Inaccessible source repositories, API errors and truncated recursive trees are UNKNOWN; they are never converted into PASS or ABSENT.
+- Added seven deterministic regression tests and `.github/workflows/source-pin-verification.yml` (pull request, manual and weekly scheduled execution; `contents: read` only).
+- Exact verification on target HEAD `0f296ff6f0464ad983bb7168dd5e59c955ab97568b1fff89db722b230859421c`: 19/19 source records PASS, 105/105 Git blob pins verified, 0 FAIL, 0 UNKNOWN. GitHub Actions run `51260414332` SUCCESS; artifact `genesis-source-pin-verification` ID `17631134103`.
+- This establishes immutable object identity only. It does not prove source behavior, test validity, licensing obligations, capability equivalence, or donor admission. Gate B remains PARTIAL until functional passports, full dependency/call graph and independent property acceptance are complete.

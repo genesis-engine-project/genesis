@@ -355,7 +355,8 @@
       "target": [
         "operator_space_v06.py",
         "creative_discovery_v10.py",
-        "worker_admission_v01.py"
+        "worker_admission_v01.py",
+        "capability_acceptance_v01.py"
       ],
       "source_candidates": [
         "rtynbirf/polymath-multiagent"
@@ -365,11 +366,13 @@
       "tests": [
         "test_v06.py",
         "test_creative_discovery_v10.py",
-        "test_worker_admission_v01.py"
+        "test_worker_admission_v01.py",
+        "test_capability_acceptance_v01.py"
       ],
       "provenance": "docs/provenance/evolution.md",
       "limitations": [
-        "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle"
+        "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle",
+        "per-capability passport completeness pre-gate now requires source/target pins, license review, contract compatibility, positive/negative/boundary/mutation/failure/recovery tests, runtime trace, independent exact-digest verification, threat model and rollback; it returns READY_FOR_INDEPENDENT_ACCEPTANCE only and never admits or authorizes execution"
       ],
       "reclassified_sources": [
         "rtynbirf/polymath-gen — creative prompt-pattern evolution from run reports; not autonomous worker/capability admission"

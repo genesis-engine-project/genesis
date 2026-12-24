@@ -23,6 +23,8 @@ on:
       - "source_event_import_v01.py"
       - "state_reconstruction_v01.py"
       - "test_state_reconstruction_v01.py"
+      - "genesis_recovery_v01.py"
+      - "test_genesis_recovery_v01.py"
       - "admitted_worker_registry_v01.py"
       - "test_admitted_worker_registry_v01.py"
       - "runtime_v06.py"
@@ -30,6 +32,8 @@ on:
       - "test_distributed_v09.py"
       - "worker_admission_v01.py"
       - "test_worker_admission_v01.py"
+      - "capability_acceptance_v01.py"
+      - "test_capability_acceptance_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
@@ -71,6 +75,8 @@ jobs:
         run: python3 -m unittest -v test_capability_registry
       - name: Контракт безопасного допуска workers
         run: python3 -m unittest -v test_worker_admission_v01
+      - name: Fail-closed completeness gate for migration capability passports
+        run: python3 -m unittest -v test_capability_acceptance_v01
       - name: Активация worker только после admission и hash-chain receipt
         run: python3 -m unittest -v test_admitted_worker_registry_v01
       - name: Полный цикл обнаружения, создания, независимого тестирования и допуска worker
