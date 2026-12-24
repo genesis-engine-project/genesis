@@ -22,8 +22,8 @@ class HumanTokenDelegationTests(unittest.TestCase):
             resolver=lambda token, intent: (seen.append((token, intent)) or self.resolution),
         )
         self.assertEqual(result["status"], "PASS")
-        self.assertEqual(len(result["token_fingerprint"]), 64)
         self.assertNotIn("secret-token", str(result))
+        self.assertNotIn("fingerprint", str(result))
         self.assertEqual(seen[0][0], "secret-token")
 
     def test_missing_token_or_resolver_never_passes(self):
@@ -41,6 +41,7 @@ class HumanTokenDelegationTests(unittest.TestCase):
         result = resolve_human_token("secret-token", self.intent, resolver=lambda *_: (_ for _ in ()).throw(RuntimeError("offline")))
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertNotIn("secret-token", str(result))
+        self.assertNotIn("fingerprint", str(result))
 
 
 if __name__ == "__main__":
