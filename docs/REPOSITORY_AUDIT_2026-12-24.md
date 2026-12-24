@@ -6194,3 +6194,95 @@ PR #69 (root `AUDIT.md` summary + README navigation link) is MERGED. PR #56 (det
 - combined status endpoint — пустой список.
 
 **Вердикт на SHA 606ca13: RUNNING / NOT ESTABLISHED.** Ни один из этих статусов не является PASS. После завершения требуется повторная проверка exact SHA; при любом новом коммите проверка начинается заново. PR #56 остаётся открытым, не слитым; PR #69 уже merged в main.
+
+---
+
+## 3.14. Новая сверка main, PR #67 и завершившихся CI-проверок PR #56 (2026-12-24)
+
+Эта запись имеет приоритет над более ранними снимками, в которых PR #67 ещё считался открытым, а проверки PR #56 — выполняющимися. Исторические записи сохранены; ниже — исправление по повторному чтению GitHub API.
+
+### 3.14.1. Main и интеграция PR #67
+
+- Default branch: `main`.
+- HEAD main при сверке: `01f727f93fc213a236ced1cfb8eb91721060811e34f25205b59ed6d5ef07673e`, commit date `2026-12-24T08:22:05Z`.
+- PR **#67** «audit: verified repository assessment 2026-12-24 + 3 critical fixes» — **MERGED**.
+- Merge внесены шесть файлов:
+  1. `.github/workflows/integrity-contracts.yml`;
+  2. `AUDIT_REPORT_2026-12-24.md`;
+  3. `README.md`;
+  4. `planner_v06.py`;
+  5. `run_operator_genesis.py`;
+  6. `test_integrity_law_document.py`.
+
+Подтверждённые изменения кода:
+- Добавлен импорт `Any` в `planner_v06.py` — устранён NameError при использовании аннотации.
+- Удалён повторный ключ `initial_artifacts` из словаря плана — устранена неоднозначность/перезапись значения.
+- `run_operator_genesis.py` теперь читает JSON через контекстный менеджер `with open(...)` — дескриптор закрывается детерминированно.
+- Workflow `integrity-contracts.yml` лишился workflow-level `pull_request.paths`; теперь PR-trigger действует для `main` без path-фильтра. Push-фильтр сохранён. Это устраняет отсутствие обязательного контекста на PR, меняющих файлы вне старого allowlist.
+- Структурный тест обновлён: допускает либо полный allowlist, либо path-free PR trigger, ограниченный `branches: [main]`.
+
+Эти три исправления кода считать **слитыми в main**, но не объявлять автоматически доказанными все соседние дефекты из реестра. Для каждого закрытия нужны тест/репро на текущем main SHA. PR #67 также добавил `AUDIT_REPORT_2026-12-24.md`; это исторически появившийся подробный исходный аудит. Он не должен конкурировать с живым реестром: уникальные выводы сохраняются, а навигация должна указывать на единую актуальную точку входа.
+
+### 3.14.2. PR #56: CI на фактическом HEAD завершился
+
+Повторно полученная метаинформация PR #56:
+- state: OPEN; merged: false; draft: false; mergeable: true;
+- branch: `audit/consolidated-audit-2026-12-24`;
+- exact HEAD: `465760d8b4dc6199e5bf1b086a5be75b539a551bf4a41adf0ff0b9beea8bf7bd`;
+- 16 commits, 5 changed files, 6 391 additions, 1 deletion.
+
+Check Runs API для **этого exact HEAD** вернул:
+
+| Check | Status | Conclusion | Интерпретация |
+|---|---|---|---|
+| `genesis` | completed | success | PASS |
+| `agent-pr-gate` | completed | skipped | SKIPPED; не называть выполненным тестом |
+| `integrity-contracts` | completed | success | PASS |
+| `selftest` | completed | success | PASS |
+
+Важное уточнение: прежние записи 3.12–3.13 со статусами IN_PROGRESS/QUEUED относятся к старым SHA и больше не описывают текущий HEAD. На текущем HEAD все четыре check-runs завершены; три success, один skipped. По правилам GitHub skipped job может считаться успешным при оценке required check, однако он не доказывает выполнение содержимого agent gate. Поэтому:
+- CI-контексты `integrity-contracts`, `selftest` и `genesis` на данном SHA имеют PASS;
+- `agent-pr-gate` остаётся SKIPPED из-за веточной логики workflow;
+- PR #56 mergeable=true, но это не заменяет review, проверку diff и соблюдение branch ruleset;
+- не заявлять «все четыре проверки выполнены».
+
+### 3.14.3. PR #55 и PR #68/#69 — состояние и устранение дублирования
+
+- PR #55 («ci: emit required integrity check on every pull request») остаётся OPEN, не merged; mergeable=false на момент сверки. Его изменение больше нельзя описывать как единственное активное исправление: аналогичный path-free PR trigger уже попал в main через PR #67. PR #55 теперь следует рассматривать как потенциально дублирующий/устаревший кандидат; перед закрытием проверить, не содержит ли он уникальных исправлений, и оставить ссылку на интегрированный PR #67.
+- PR #68 закрыт, не merged.
+- PR #69 закрыт, merged. Он добавил root `AUDIT.md` и README-навигацию.
+- Main `AUDIT.md` — краткая точка входа/сводка; данный файл — подробный реестр доказательств, дефектов и истории. Это допустимая двухуровневая навигация, но не два самостоятельных конкурирующих аудита. Root README и AUDIT.md должны ссылаться на этот подробный реестр как на единственный актуальный источник деталей.
+- PR #56 остаётся OPEN и не merged; следовательно, подробный реестр, его 6 391 additions и evidence-каталог ещё не являются частью main.
+
+### 3.14.4. Актуальные проценты: что можно и нельзя утверждать
+
+Не пересчитывать интегральную готовность GENESIS из количества строк, PR или тестов. На текущем снимке можно сообщать только независимые измерения:
+
+1. **Архитектурная/подсистемная оценка ~62,5%** — экспертная взвешенная оценка 13 подсистем из исходного аудита PR #67. Это не acceptance score и не объективный процент завершённого фильма.
+2. **Production gates: 20/32 = 62,5%** — отдельный чек-лист. Он не эквивалентен оценке 13 подсистем.
+3. **Repository hygiene: 10/15 = 66,7%** — только ранее определённый список из 15 пунктов; после PR #67 требуется повторно пройти каждый пункт на main.
+4. **Тестовая выборка 2 027 PASS / 1 SKIP / 1 ERROR из 2 029** — статус evidence, описанный в `docs/assurance/test-runs/2026-12-24/` в ветке PR #56. ERROR по COMMONS/`taskgraph` не становится PASS; требуется воспроизвести на закреплённой среде или классифицировать как отдельный non-gating smoke.
+5. **Production film acceptance: UNKNOWN / NOT ACCEPTED** до получения финального видео- и аудиомастера, ffprobe/длительности, аудио QC, непрерывности персонажей и независимого Witness по конкретному хэшу мастера.
+
+Проценты не усреднять. Неизвестные/недоступные параметры GitHub Security, protection и внешних зависимостей оставлять UNKNOWN, а не считать выполненными или отсутствующими без подтверждения.
+
+### 3.14.5. Следующие действия, скорректированные по новым фактам
+
+**P0**
+- На main проверить, что path-free `integrity-contracts` создаёт required context на обычном docs PR, code PR, agent PR и workflow PR.
+- Проверить exact-SHA check-runs после каждого изменения; не считать SKIPPED выполнением gate.
+- Разобрать веточное условие `agent-pr-gate`: либо сделать универсальный обязательный aggregator, который всегда создаётся и явно выдаёт PASS/NOT_APPLICABLE/BLOCKED, либо документировать и тестировать модель, при которой skipped-job засчитывается GitHub, но не выдаётся за исполнение agent checks.
+- Пересмотреть PR #55 как дублирующий после интеграции исправления в #67; не сливать его вслепую.
+
+**P1**
+- Провести повторный пунктовый GitHub Community Profile audit на main после PR #67: CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT, issue forms/templates, PR template, topics, SECURITY policy, CODEOWNERS. Наличие файла проверять отдельно от качества и применимости.
+- Проверить README passport: метод подсчёта tracked files/directories, submodules, LFS, commit count и дату/SHA. Не смешивать tree entries с количеством файлов.
+- Свести root `AUDIT.md`, `AUDIT_REPORT_2026-12-24.md`, `AUDIT.md` и данный подробный реестр к ясной схеме: одна summary-точка входа и один детальный регистр; исторические артефакты маркировать superseded, уникальные findings не удалять.
+- Перепроверить CD-01…CD-18 и связанные NOV/GH/DOC/SEC записи по текущему main, изменяя статус только при наличии exact-SHA теста и доказательства.
+
+**P2**
+- Выполнить один настоящий end-to-end запуск Intent → Runtime → Media Workers → Independent QA → Final Artifact.
+- Отделить synthetic/sandbox media от production acceptance.
+- Сформировать manifest, содержащий source SHA, intent, DAG, версии runtime/workers, artifact hashes, QA evidence и независимый verdict.
+
+**Правило актуализации:** новые данные всегда добавлять с датой, источником, exact SHA, командой/endpoint и выводом; прежние snapshots не стирать. При конфликте snapshots явно указывать, какой из них новее и почему.
