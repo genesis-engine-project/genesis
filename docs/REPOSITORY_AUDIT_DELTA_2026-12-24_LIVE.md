@@ -392,3 +392,83 @@ The three emitted check runs include two SUCCESS and one SKIPPED. The required `
 ### Next verification cases
 
 After a proposed gate correction, test four PR classes: docs-only, integrity-source-only, workflow-only, and mixed changes. Confirm every class emits all required stable contexts; verify applicable expensive suites actually execute; record `NOT_APPLICABLE` only through a successful always-running aggregator with explicit reason and source evidence.
+
+
+## 11. Live recheck — PR #54 exact current state (2026-12-24)
+
+Rechecked through GitHub API.
+
+- PR #54 is OPEN, Draft, not merged; mergeable=true.
+- HEAD: `1da7e717faf0cc3887028644d802e64b4089c88bd2199a4b5b1abd45bba4e4c4`.
+- 30 commits; exactly 2 changed files: the main audit report and this live delta.
+- Current exact-HEAD check-runs: `genesis=SUCCESS`, `selftest=SUCCESS`, `agent-pr-gate=SKIPPED`; `integrity-contracts` is absent.
+- Exact-HEAD workflow runs: `А ПОЧЕМУ? — agent PR gate` completed success for pull_request; `genesis-v05-watch` completed success for push.
+- Recursive main tree contains 1,274 entries; GitHub reports `truncated=false`.
+
+**Interpretation:** this is a point-in-time state for the exact SHA above. The previous report's statement that checks for this HEAD were still pending is superseded. The absent `integrity-contracts` context remains unresolved; do not infer a PASS from other checks. PR #54 remains Draft and has not been merged.
+
+## 12. GitHub repository-organization findings — implementation requirements
+
+GitHub does not prescribe a universal mandatory folder tree or require every optional community file. Distinguish GitHub-supported conventions and security recommendations from project-specific architecture choices.
+
+### Required audit and remediation work
+1. Reconcile root README with the actual supported product, current install/run path, architecture, status, limitations, and links to docs. Generate inventory facts from the same commit, not manually copied stale counts.
+2. Add and validate `CONTRIBUTING.md`: supported development setup, branch/PR process, test commands, coding conventions, decision process, and security-sensitive contribution rules.
+3. Add a project-enforceable `CODE_OF_CONDUCT.md` only with a real reporting and enforcement contact/process.
+4. Add `SUPPORT.md` with supported channels, response expectations, and out-of-scope requests.
+5. Add `.github/ISSUE_TEMPLATE/config.yml` and issue forms for bug, feature, and security-sensitive reports (security reports must route to private disclosure, not public issue forms).
+6. Add `.github/PULL_REQUEST_TEMPLATE.md` with purpose, linked issue, impact/scope, tests/evidence, migration/rollback, and reviewer checklist.
+7. Audit `CODEOWNERS`: ensure paths exist, owners are valid GitHub users/teams, rules are ordered intentionally, sensitive paths are covered, and required owner review is enabled where appropriate. Remove duplicate/conflicting ownership declarations only after checking precedence.
+8. Security: verify actual enabled state and results for Dependabot alerts/updates, secret scanning and push protection, code scanning, dependency review, private vulnerability reporting, and least-privilege workflow permissions. A file or workflow existing is not proof the feature is enabled.
+9. CI: make required status contexts stable and always emitted. Use an always-triggered aggregator for required checks; let it invoke path-scoped suites conditionally and report an explicit, evidenced NOT_APPLICABLE result. Test docs-only, source-only, workflow-only, and mixed PRs.
+10. Inventory all 1,274 tree entries by type, purpose, ownership, import/reference graph, test coverage, generated/vendor/binary status, duplication evidence, and lifecycle. Do not bulk-move source files before dependency mapping and compatibility tests.
+
+### Proposed target layout — conditional, not a mandatory GitHub template
+
+```text
+/
+  README.md
+  LICENSE
+  CHANGELOG.md
+  CITATION.cff
+  CONTRIBUTING.md
+  CODE_OF_CONDUCT.md
+  SECURITY.md
+  SUPPORT.md
+  CODEOWNERS
+  .github/
+    ISSUE_TEMPLATE/
+    PULL_REQUEST_TEMPLATE.md
+    workflows/
+    dependabot.yml
+  src/                  # only if consistent with actual package/import layout
+  tests/
+    unit/
+    integration/
+    recovery/
+    acceptance/
+  docs/
+    architecture/
+    principles/
+    decisions/
+    engineering/
+    security/
+    provenance/
+    audits/
+    history/
+  schemas/
+  configs/
+  tools/
+  evidence/
+```
+
+No mass relocation is authorized by this proposal. First establish package boundaries, public import contracts, entry points, generated-file policy, and rollback plan.
+
+## 13. Percentage reporting rule
+
+Do not publish a single overall completion percentage until an exhaustive, deduplicated acceptance register exists. For each domain, report: denominator, items evidenced complete, partial, failed, not started, unknown, and the exact evidence revision. Current verifiable counts are inventory-level facts, not completion percentages:
+- main Git tree entries: 1,274, not truncated;
+- PR #54: 2 documentation files, 30 commits, Draft/Open;
+- exact-head check-runs: 2 SUCCESS, 1 SKIPPED, 1 required context absent.
+
+A repository-wide implementation, security, architecture, and film-production completion percentage remains UNKNOWN until those scopes have explicit acceptance criteria and evidence.
