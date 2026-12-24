@@ -1,6 +1,23 @@
 name: genesis-v05-watch
 on:
   push:
+    branches:
+      - main
+    paths:
+      - "source_event_import_v01.py"
+      - "state_reconstruction_v01.py"
+      - "test_state_reconstruction_v01.py"
+      - "admitted_worker_registry_v01.py"
+      - "test_admitted_worker_registry_v01.py"
+      - "runtime_v06.py"
+      - "distributed_v09.py"
+      - "test_distributed_v09.py"
+      - "worker_admission_v01.py"
+      - "test_worker_admission_v01.py"
+      - "planner_v06.py"
+      - "test_planner_v06.py"
+      - "docs/assurance/REVIEW_PACKAGE.json"
+      - ".github/workflows/genesis-v05-watch.yml"
   pull_request:
     paths:
       - "source_event_import_v01.py"
@@ -30,6 +47,9 @@ permissions:
 jobs:
   genesis:
     runs-on: ubuntu-latest
+    # Wave-4 (issue #61, M2 §14.4): job-level timeout — страховка всех 45 шагов
+    # поверх шагового timeout-minutes: 15 на apt-шаге (сессия 4, §10.2.1).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned checkout
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # pinned setup-python
