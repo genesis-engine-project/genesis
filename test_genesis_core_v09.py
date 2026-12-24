@@ -475,7 +475,15 @@ class GenesisCoreV09Tests(unittest.TestCase):
                 now=NOW,
             )
         self.assertEqual(result["status"], "BLOCKED")
-        self.assertEqual(result["authority"]["status"], "BLOCKED")
+        self.assertEqual(
+            result["reason"],
+            "human_delegation_unavailable:delegated_target_resolver_unavailable",
+        )
+        self.assertTrue(any(
+            event["event_type"] == "AUTHORITY_STATUS_CHANGED"
+            and event["payload"]["status"] == "BLOCKED"
+            for event in result["events"]
+        ))
         self.assertNotIn("opaque-token", str(result))
 
 if __name__ == "__main__":
