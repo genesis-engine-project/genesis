@@ -1,0 +1,38 @@
+name: human-token-delegation-v01
+on:
+  pull_request:
+    paths:
+      - "human_token_delegation_v01.py"
+      - "test_human_token_delegation_v01.py"
+      - "genesis_core_v09.py"
+      - "test_genesis_core_v09.py"
+      - "decree_verification_v01.py"
+      - "genesis_contracts_v01.py"
+      - ".github/workflows/human-token-delegation-v01.yml"
+  push:
+    branches: [main]
+    paths:
+      - "human_token_delegation_v01.py"
+      - "test_human_token_delegation_v01.py"
+      - "genesis_core_v09.py"
+      - "test_genesis_core_v09.py"
+      - "decree_verification_v01.py"
+      - "genesis_contracts_v01.py"
+      - ".github/workflows/human-token-delegation-v01.yml"
+permissions:
+  contents: read
+jobs:
+  delegation-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Human token adapter conformance
+        run: python3 -m unittest -v test_human_token_delegation_v01
+      - name: Core authority-gate integration
+        run: python3 -m unittest -v test_genesis_core_v09
