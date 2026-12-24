@@ -1,13 +1,19 @@
 name: invariant-witness
 on:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   witness:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # SHA-256-совместимый пин (верифицирован прогоном genesis в новом доме)
+        with:
+          persist-credentials: false
       - name: СВИДЕТЕЛЬ РОЯ · подпись дерева
         run: |
           mkdir -p witness
@@ -22,7 +28,7 @@ jobs:
             echo "}"
           } > witness/WITNESS.json
           cat witness/WITNESS.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # был v4 — канон М-28
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # был v4 — канон М-28
         with:
           name: invariant-witness
           path: witness/WITNESS.json

@@ -16,7 +16,11 @@ processes that share one storage root:
   remain fenced even when a worker identity is reused.
 - Worker-reported exceptions never auto-retry: they expire the current lease and
   leave the run BLOCKED until independent supervisor evidence is supplied. The
-  persisted max_attempts budget applies to explicitly authorized requeues.
+  persisted max_attempts budget is enforced on every path back to QUEUED:
+  authorized requeues (supervisor), worker abandons and fresh claims. A task
+  whose attempts are exhausted becomes FAILED — budget exhaustion is pure
+  arithmetic, so no assumption about side effects is required and a run can
+  reach its terminal FAILED state instead of looping forever.
 - Content-addressed JSON artifacts (same id formula as runtime_v06) and an
   append-only event journal live in the same store.
 - A fail-closed release gate re-verifies record integrity and QA verdicts
@@ -45,6 +49,34 @@ from execution_supervisor_v01 import evaluate_failover
 STORE_SCHEMA = "GENESIS-DISTRIBUTED-STORE-1"
 RUN_SCHEMA = "GENESIS-RUNTIME-RUN-0.9"
 RELEASE_SCHEMA = "GENESIS-RELEASE-MANIFEST-1"
+
+# CD-02 / issue #58 (2026-12-24): process exit codes per terminal run state,
+# so CI/schedulers can distinguish success from worker failure by exit code
+# instead of parsing JSON. Fail-closed: only ACCEPTED/EMPTY are success;
+# FAILED/BLOCKED/STUCK and a timeout (still RUNNING) are distinct non-zero
+# codes. JSON state is printed on every path regardless of the code.
+TERMINAL_EXIT_CODES = {
+    "ACCEPTED": 0,  # every task DONE: the run is verified end-to-end
+    "EMPTY": 0,     # nothing queued: clean no-op (idempotent invocation)
+    "FAILED": 1,    # recorded failures exist and no work is executable
+    "BLOCKED": 2,   # only expired leases remain: supervision is required
+    "STUCK": 3,     # queued work exists but nothing is executable
+}
+TERMINAL_EXIT_TIMEOUT = 5  # run_until_terminal returned while still RUNNING
+
+
+def terminal_exit_code(state: dict) -> int:
+    """Map a run state (see run_state) to a process exit code.
+
+    Success only for ACCEPTED (all tasks DONE) and EMPTY (nothing queued,
+    documented deliberate choice from issue #58's non-zero list which covers
+    FAILED/BLOCKED/STUCK/timeout only). Unknown final states fail closed
+    with a non-zero code.
+    """
+    final = state.get("final")
+    if final == "RUNNING" and state.get("terminal") is not True:
+        return TERMINAL_EXIT_TIMEOUT
+    return TERMINAL_EXIT_CODES.get(final, 1)
 
 BUSY_TIMEOUT_MS = 20000
 
@@ -296,18 +328,39 @@ class DistributedStore:
             raise ValueError("owner and finite positive ttl_seconds are required")
         now = time()
         chosen = None
+        exhausted = 0
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 latest = dict(conn.execute("SELECT name, artifact_id FROM latest"))
                 rows = conn.execute(
-                    "SELECT process_id, capability, requires, produces, status"
+                    "SELECT process_id, capability, requires, produces, status,"
+                    " attempt, max_attempts"
                     " FROM tasks ORDER BY created_at, process_id"
                 ).fetchall()
-                for (pid, cap, req_json, prod_json, status) in rows:
+                for (pid, cap, req_json, prod_json, status,
+                     attempt, max_attempts) in rows:
                     if status != "QUEUED":
                         # An expired RUNNING lease is not proof the previous
                         # worker did not execute its side effect.
+                        continue
+                    if attempt >= max_attempts:
+                        # Fail-closed budget enforcement (CD-04/CD-05): exhaustion
+                        # is pure arithmetic about attempt counters, so marking
+                        # FAILED assumes nothing about worker side effects and
+                        # keeps the run's terminal FAILED state reachable.
+                        conn.execute(
+                            "UPDATE tasks SET status='FAILED', claim_owner=NULL,"
+                            " claim_token=NULL, claim_expires=NULL, last_error=?,"
+                            " updated_at=?"
+                            " WHERE process_id=? AND status='QUEUED' AND attempt>=?",
+                            (f"attempts exhausted: {attempt}/{max_attempts}",
+                             now, pid, attempt),
+                        )
+                        self._event(conn, "TASK_ATTEMPTS_EXHAUSTED", task_id=pid,
+                                    attempt=attempt, max_attempts=max_attempts,
+                                    reason="claim_budget_exhausted")
+                        exhausted += 1
                         continue
                     requires = json.loads(req_json)
                     if any(name not in latest for name in requires):
@@ -318,7 +371,12 @@ class DistributedStore:
                     }
                     break
                 if chosen is None:
-                    conn.rollback()
+                    # Exhaustion transitions are committed even when nothing
+                    # is claimable; only the pure no-work case rolls back.
+                    if exhausted:
+                        conn.commit()
+                    else:
+                        conn.rollback()
                     return None
                 claim_token = secrets.token_urlsafe(32)
                 updated = conn.execute(
@@ -328,7 +386,10 @@ class DistributedStore:
                     (owner, claim_token, now + ttl_seconds, now, chosen["task_id"]),
                 ).rowcount
                 if updated != 1:
-                    conn.rollback()
+                    if exhausted:
+                        conn.commit()
+                    else:
+                        conn.rollback()
                     return None
                 attempt = conn.execute(
                     "SELECT attempt FROM tasks WHERE process_id=?",
@@ -568,23 +629,64 @@ class DistributedStore:
         return True
 
     def abandon(self, task_id: str, owner: str, reason: str, *, claim_token: str | None = None) -> bool:
-        """Release an unstarted claim only while its lease is still live."""
+        """Release an unstarted claim only while its lease is still live.
+
+        Requeueing is allowed only while the attempt budget has room left;
+        an exhausted task becomes FAILED instead of returning to QUEUED.
+        """
         if not isinstance(claim_token, str) or not claim_token:
             return False
         now = time()
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
-                updated = conn.execute(
-                    "UPDATE tasks SET status='QUEUED', claim_owner=NULL, claim_token=NULL,"
-                    " claim_expires=NULL, updated_at=?"
-                    " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'"
-                    " AND claim_expires IS NOT NULL AND claim_expires >= ?",
-                    (now, task_id, owner, claim_token, now),
-                ).rowcount
-                if updated:
-                    self._event(conn, "TASK_ABANDONED", task_id=task_id,
-                                owner=owner, reason=str(reason)[:500])
+                row = conn.execute(
+                    "SELECT status, claim_owner, claim_token, claim_expires,"
+                    " attempt, max_attempts FROM tasks WHERE process_id=?",
+                    (task_id,),
+                ).fetchone()
+                if row is None:
+                    conn.rollback()
+                    return False
+                (status, lease_owner, current_token, claim_expires,
+                 attempt, max_attempts) = row
+                live_lease = (
+                    status == "RUNNING" and lease_owner == owner
+                    and current_token == claim_token
+                    and claim_expires is not None
+                    and float(claim_expires) >= now
+                )
+                if not live_lease:
+                    conn.commit()
+                    return False
+                if attempt >= max_attempts:
+                    # Fail-closed budget enforcement (CD-04/CD-05).
+                    updated = conn.execute(
+                        "UPDATE tasks SET status='FAILED', claim_owner=NULL,"
+                        " claim_token=NULL, claim_expires=NULL, last_error=?,"
+                        " updated_at=?"
+                        " WHERE process_id=? AND status='RUNNING'"
+                        " AND claim_owner=? AND claim_token=? AND attempt=?",
+                        (f"attempts exhausted: {attempt}/{max_attempts}",
+                         now, task_id, owner, claim_token, attempt),
+                    ).rowcount
+                    if updated == 1:
+                        self._event(conn, "TASK_ATTEMPTS_EXHAUSTED",
+                                    task_id=task_id, owner=owner,
+                                    attempt=attempt, max_attempts=max_attempts,
+                                    reason="abandon_budget_exhausted")
+                else:
+                    updated = conn.execute(
+                        "UPDATE tasks SET status='QUEUED', claim_owner=NULL,"
+                        " claim_token=NULL, claim_expires=NULL, updated_at=?"
+                        " WHERE process_id=? AND claim_owner=? AND claim_token=?"
+                        " AND status='RUNNING'"
+                        " AND claim_expires IS NOT NULL AND claim_expires >= ?",
+                        (now, task_id, owner, claim_token, now),
+                    ).rowcount
+                    if updated:
+                        self._event(conn, "TASK_ABANDONED", task_id=task_id,
+                                    owner=owner, reason=str(reason)[:500])
                 conn.commit()
             except Exception:
                 conn.rollback()
@@ -849,7 +951,7 @@ def main(argv: list[str] | None = None) -> int:
     worker = DistributedWorker(args.owner, store, registry, ttl_seconds=args.ttl)
     state = worker.run_until_terminal(timeout=args.timeout)
     print(json.dumps(state, ensure_ascii=False, sort_keys=True))
-    return 0
+    return terminal_exit_code(state)
 
 
 if __name__ == "__main__":

@@ -26,6 +26,19 @@ PIPE = f"{APO}/PRODUCTION_PIPELINE.json"
 RULES = f"{APO}/AGENT_WORK_RULES.json"
 REVIEWS = f"{APO}/reviews"
 GATES = [f"G{i}" for i in range(8)]
+# Файл оркестратора ворот: вне-серийный PR, переписывающий триггер/if:, снова
+# открывает дыру skipped-гейта — защищён при паузе (§15.3 AUDIT.md).
+GATE_WORKFLOW = ".github/workflows/apo-chemu-agent-pr-gate.yml"
+# Инфраструктура самих ворот: exempt для волн гейт-фиксов при активной паузе
+# (компенсирующий контроль — чекер читается из БАЗОВОЙ ветки, ревью владельца).
+MACHINERY_EXEMPT = frozenset((
+    f"{APO}/agent_pr_gate.py",
+    f"{APO}/AGENT_WORK_RULES.json",
+    f"{APO}/AGENT_WORK_PROTOCOL.md",
+    f"{APO}/validate_agent_docs.py",
+    f"{APO}/tests/test_agent_pr_gate.py",
+    f"{APO}/tests/test_validate_agent_docs.py",
+))
 WORK_BRANCH = re.compile(r"^agent/([a-z][a-z_]+)/([a-z0-9][a-z0-9-]*)/(G[0-7])$")
 REVIEW_BRANCH = re.compile(r"^review/([a-z][a-z_]+)/([a-z0-9][a-z0-9-]*)/(G[0-7])$")
 REVIEW_FILE = re.compile(r"^([a-z0-9][a-z0-9-]*)__(G[0-7])\.r(\d+)\.json$")
@@ -181,6 +194,28 @@ def validate_review(doc: Any, role: str, product: str, gate: str, gate_status: s
     return errs
 
 
+def out_of_series_verdict(changed: list[str], paused: bool) -> list[str]:
+    """Fail-closed для вне-серийных веток: EXECUTED-вердикт вместо pass-through.
+
+    Пустой список ошибок = «NOT-APPLICABLE (branch series) — EXECUTED».
+    При активной паузе производства (РШ-027, project_status=PAUSED) изменение
+    production-контента (весь GENESIS/production/apo-chemu/**, кроме инфраструктуры
+    самих ворот MACHINERY_EXEMPT, и файл workflow ворот) вне серии agent/*|review/* —
+    нарушение: обход ворот через произвольный префикс ветки блокируется.
+    """
+    protected = [
+        f for f in changed
+        if (f == GATE_WORKFLOW or glob_match(f"{APO}/**", f))
+        and f not in MACHINERY_EXEMPT
+    ]
+    if not protected:
+        return []
+    if paused:
+        return ["production-контент изменён вне серии agent/*|review/* при активной "
+                f"приостановке производства (РШ-027): {protected}"]
+    return []
+
+
 def check_review(rules: dict, base_pipe: dict, reviews: dict, role: str, product: str, gate: str,
                  changed: list[str], read_head) -> list[str]:
     errs: list[str] = []
@@ -260,7 +295,28 @@ def cmd_check_pr(a: argparse.Namespace) -> int:
     if not m:
         m, kind = REVIEW_BRANCH.match(a.branch), "review"
     if not m:
-        print(f"[agent-pr-gate] ветка «{a.branch}» не agent/* и не review/* — политикой не управляется.")
+        # Вне-серийная ветка: job исполняется (EXECUTED, не SKIP) и fail-closed
+        # проверяет, что production-контент при паузе не трогается (§15.3 AUDIT.md).
+        rc, out = _git(root, "diff", "--name-only", f"{a.base}...{a.head}")
+        if rc != 0:
+            print("FATAL: не удалось получить список изменённых файлов", file=sys.stderr)
+            return 2
+        changed = [x for x in out.splitlines() if x]
+        pipe_text = _show(root, a.base, PIPE)
+        paused = True  # fail-closed: нет/повреждён реестр — считаем паузу активной
+        if pipe_text is not None:
+            try:
+                paused = json.loads(pipe_text).get("project_status") == "PAUSED"
+            except ValueError:
+                paused = True
+        errs = out_of_series_verdict(changed, paused)
+        print(f"[agent-pr-gate] вне-серийная ветка «{a.branch}»: файлов={len(changed)}, пауза={paused}")
+        for e in errs:
+            print(f"  ✗ {e}")
+        if errs:
+            print("ИТОГ: BLOCKED — production-контент вне серии agent/*|review/* при активной паузе")
+            return 1
+        print("ИТОГ: NOT-APPLICABLE (branch series) — EXECUTED (production-контент не затронут)")
         return 0
     role, product, gate = m.groups()
     rules_text = _show(root, a.base, RULES)

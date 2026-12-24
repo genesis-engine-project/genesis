@@ -85,6 +85,72 @@ class StateReconstructionTests(unittest.TestCase):
         ])
         self.assertEqual(reconstruct_state(missing_evidence)["status"], "FAIL")
 
+    def test_release_requires_evidence_only_for_declared_intent_outputs(self):
+        # CD-01 regression (AUDIT.md 6.1): a multi-artifact run registers
+        # supporting artifacts that never receive evidence; the documented
+        # RELEASE path must stay reachable when every declared intent output
+        # is covered by current PASS evidence.
+        events = chain([
+            ("RUN_STARTED", {"required_outputs": ["film"]}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
+            ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
+            ("ARTIFACT_REGISTERED", {"artifact_id": "film-1", "sha256": ARTIFACT_SHA,
+             "name": "film"}),
+            ("ARTIFACT_REGISTERED", {"artifact_id": "log-1", "sha256": "b" * 64,
+             "name": "render-log"}),
+            ("EVIDENCE_REGISTERED", {"evidence_id": "e-1", "subject_sha256": ARTIFACT_SHA,
+             "status": "PASS", "verifier_id": "witness", "producer_id": "worker"}),
+            ("RUN_STATUS_CHANGED", {"status": "PASS"}),
+            ("RELEASE_DECIDED", {"decision": "RELEASE"}),
+        ])
+        result = reconstruct_state(events)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["state"]["release_decision"], "RELEASE")
+        self.assertEqual(result["state"]["latest_by_name"]["film"], ARTIFACT_SHA)
+
+    def test_release_requires_current_pass_evidence_for_every_declared_output(self):
+        # A declared intent output whose latest artifact has no PASS evidence
+        # still blocks RELEASE (fail-closed) even when other outputs are covered.
+        events = chain([
+            ("RUN_STARTED", {"required_outputs": ["film", "sound"]}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
+            ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
+            ("ARTIFACT_REGISTERED", {"artifact_id": "film-1", "sha256": ARTIFACT_SHA,
+             "name": "film"}),
+            ("ARTIFACT_REGISTERED", {"artifact_id": "sound-1", "sha256": "b" * 64,
+             "name": "sound"}),
+            ("EVIDENCE_REGISTERED", {"evidence_id": "e-1", "subject_sha256": ARTIFACT_SHA,
+             "status": "PASS", "verifier_id": "witness", "producer_id": "worker"}),
+            ("RUN_STATUS_CHANGED", {"status": "PASS"}),
+            ("RELEASE_DECIDED", {"decision": "RELEASE"}),
+        ])
+        result = reconstruct_state(events)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertIn("sound", result["reason"])
+
+    def test_declared_output_without_registered_artifact_blocks_release(self):
+        events = chain([
+            ("RUN_STARTED", {"required_outputs": ["film", "sound"]}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
+            ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
+            ("ARTIFACT_REGISTERED", {"artifact_id": "film-1", "sha256": ARTIFACT_SHA,
+             "name": "film"}),
+            ("EVIDENCE_REGISTERED", {"evidence_id": "e-1", "subject_sha256": ARTIFACT_SHA,
+             "status": "PASS", "verifier_id": "witness", "producer_id": "worker"}),
+            ("RUN_STATUS_CHANGED", {"status": "PASS"}),
+            ("RELEASE_DECIDED", {"decision": "RELEASE"}),
+        ])
+        result = reconstruct_state(events)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertIn("sound", result["reason"])
+
+    def test_invalid_declared_outputs_fail_closed(self):
+        for bad in ([], ["film", "film"], ["film", ""], ["film", 7]):
+            events = chain([("RUN_STARTED", {"required_outputs": bad})])
+            result = reconstruct_state(events)
+            self.assertEqual(result["status"], "FAIL", f"required_outputs={bad!r}")
+            self.assertIn("required_outputs", result["reason"])
+
     def test_pass_evidence_cannot_be_self_verified(self):
         events = chain([
             ("RUN_STARTED", {}),

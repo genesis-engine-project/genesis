@@ -155,6 +155,30 @@
   исправление доставлено коммитом 6235baf8 и merge f6ef55bb.
 
 
+## [Unreleased]
+
+## [0.5.0] — 2026-12-24 · первый релиз нового дома (tag v0.5.0 на main `8aa128fcd025`, release id 495894129)
+
+### Fixed
+- **CD-01**: RELEASE-гейт в тупике на мультартефактных прогонах — `required_outputs` из канонического intent в `RUN_STARTED`, per-output PASS-evidence в реплее, fail-closed (PR #81, issue #57); полный pytest 2039 passed.
+- **CD-02**: CLI exit-коды `distributed_v09.py` по терминальным состояниям (`TERMINAL_EXIT_CODES`), JSON на всех путях; 5 регрессионных тестов (PR #72, issue #58); полный pytest 2034 passed.
+
+### Added
+- `pyproject.toml` (genesis-engine 0.5.0, MIT, Python >= 3.10; единый COMMONS-пин с requirements.txt) — metadata-сборка wheel верифицирована контракт-тестом (PR #81).
+- `requirements.txt` (numpy, Pillow, pinned COMMONS) (PR #72).
+- `CONTRIBUTING.md`, `SUPPORT.md`, `.github/ISSUE_TEMPLATE/*` (bug_report.yml, feature_request.yml), `.github/PULL_REQUEST_TEMPLATE.md` (PR #72).
+- CODE_OF_CONDUCT.md (Contributor Covenant 2.1, русская адаптация) — волна 3.
+- Security-функции GitHub **5/5**: Dependabot alerts, Dependabot security updates, secret scanning, push protection (волна 2, PR #81), CodeQL default setup [actions, python] (волна 3).
+- AUDIT.md §14 — сингулярный эмерджентный план v2 из веб-исследования мировых практик: КОНВЕРГЕНЦИЯ → РЕЛИЗ → ЖЁСТКОСТЬ → ДОСТОВЕРНОСТЬ → ПРОДУКТ (PR #83).
+- Первый GitHub Release v0.5.0 с ассетом SHA256SUMS.txt (волна 3).
+
+### Changed
+- README-паспорт — фактическими числами этого репозитория (1205 файлов / 137 папок / 2176 коммитов / 2026-12-24 / 1 релиз); прежние 343/29/188/2026-12-16/1 были числами старого дома genesis-v05 (волна 3).
+- CITATION.cff — repository-code → genesis-engine-project/genesis, date-released → 2026-12-24 (D-4); CONTRIBUTING — блок «Release и бинарная политика» (issue #62).
+
+### Removed
+- Буквальный дубликат блока «Added structural validators…» в этом CHANGELOG (D-6, волна 3).
+
 ## Unreleased — agreement implementation wave 1
 
 - Added GENESIS Constitution and a requirement-by-requirement implementation matrix derived from `REPO.txt` v1.0.
@@ -164,10 +188,6 @@
 - Added regression tests and wired them into the main CI workflow.
 - Clarified that the episode-specific GEN-PROD sequence is local to that production domain, not a universal GENESIS chronology.
 - Clarified that technical autonomy does not replace human sign-off, rights or publication authority.
-
-- Added structural validators for the 92-repository source baseline and capability registry.
-- Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.
-- CI now keeps only the latest run per branch to avoid redundant queued runs.
 
 - Added structural validators for the 92-repository source baseline and capability registry.
 - Added a fail-closed worker admission contract with regression tests; full self-expansion remains PARTIAL.

@@ -90,15 +90,71 @@ def failures(checks: list, value, inputs) -> list[str]:
 
 
 def validate_contract(k: dict) -> None:
-    produced = [n for p in k["processes"] for n in p["produces"]]
-    if not k["required_outputs"] or not set(k["required_outputs"]) <= set(produced):
+    if not isinstance(k, dict):
+        raise ValueError("contract must be an object")
+    processes = k.get("processes")
+    required = k.get("required_outputs")
+    checks_by_output = k.get("checks")
+    if not isinstance(processes, list) or not processes:
+        raise ValueError("processes must be a non-empty list")
+    if not isinstance(required, list) or not required:
+        raise ValueError("required_outputs must be a non-empty list")
+    if any(not isinstance(x, str) or not x.strip() for x in required):
+        raise ValueError("required_outputs must contain non-empty strings")
+    if len(required) != len(set(required)):
+        raise ValueError("required_outputs contains duplicate names")
+    if not isinstance(checks_by_output, dict):
+        raise ValueError("checks must be an object")
+
+    process_ids = []
+    produced = []
+    for index, proc in enumerate(processes):
+        if not isinstance(proc, dict):
+            raise ValueError(f"processes[{index}] must be an object")
+        process_id = proc.get("id")
+        if not isinstance(process_id, str) or not process_id.strip():
+            raise ValueError(f"processes[{index}].id must be a non-empty string")
+        process_ids.append(process_id)
+        for field in ("requires", "produces"):
+            values = proc.get(field)
+            if not isinstance(values, list):
+                raise ValueError(f"process {process_id}: {field} must be a list")
+            if any(not isinstance(x, str) or not x.strip() for x in values):
+                raise ValueError(f"process {process_id}: {field} must contain non-empty strings")
+            if len(values) != len(set(values)):
+                raise ValueError(f"process {process_id}: {field} contains duplicates")
+        if not isinstance(proc.get("task"), str) or not proc["task"].strip():
+            raise ValueError(f"process {process_id}: task must be a non-empty string")
+        produced.extend(proc["produces"])
+
+    if len(process_ids) != len(set(process_ids)):
+        raise ValueError("process IDs must be unique; duplicate IDs overwrite catalog entries")
+    if not set(required) <= set(produced):
         raise ValueError("required outputs are not produced by the processes")
     if len(produced) != len(set(produced)):
         raise ValueError("one output has two producers")
+
+    available = set(produced)
+    for proc in processes:
+        missing = set(proc["requires"]) - available
+        if missing:
+            raise ValueError(f"process {proc['id']} requires unknown outputs: {sorted(missing)}")
+        if set(proc["requires"]) & set(proc["produces"]):
+            raise ValueError(f"process {proc['id']} cannot require its own outputs")
+
     for name in produced:
-        checks = k["checks"].get(name)
-        if not checks:
+        checks = checks_by_output.get(name)
+        if not isinstance(checks, list) or not checks:
             raise ValueError(f"no checks for {name}: integrity cannot be established")
+        for check in checks:
+            if not isinstance(check, dict) or not isinstance(check.get("id"), str) or not check["id"].strip():
+                raise ValueError(f"checks for {name} must have non-empty IDs")
+            if not isinstance(check.get("description"), str) or not check["description"].strip():
+                raise ValueError(f"checks for {name} must have descriptions")
+            if not isinstance(check.get("code"), str) or not check["code"].strip():
+                raise ValueError(f"checks for {name} must contain executable code")
+        if len([c["id"] for c in checks]) != len(set(c["id"] for c in checks)):
+            raise ValueError(f"checks for {name} contain duplicate IDs")
         # Falsifiability: a set of conditions that lets junk through is void.
         for junk in JUNK:
             if not failures(checks, junk, {}):
@@ -123,7 +179,7 @@ def freeze(objective: str, k: dict, run_dir: Path) -> str:
 
 
 def run_loop(objective: str, llm, run_dir: str | Path, *, contract: dict | None = None,
-             attempts: int = 3) -> dict:
+             attempts: int = 3, allow_local_exec: bool = False) -> dict:
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     log = []
@@ -133,6 +189,15 @@ def run_loop(objective: str, llm, run_dir: str | Path, *, contract: dict | None 
         (run_dir / "report.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         return report
+
+    # Generated contract checks, workers and final transition predicates all run
+    # as Python code. A programmatic caller must opt in explicitly too; the CLI
+    # flag alone is not a security boundary and must not be bypassed via API use.
+    if allow_local_exec is not True:
+        return done("BLOCKED", reason=(
+            "generated code execution is disabled; pass allow_local_exec=True only "
+            "in a deliberately trusted environment. This is not a sandbox."
+        ), execution_started=False)
 
     try:
         k = contract or json.loads(strip_fence(llm(CONTRACT_PROMPT + objective)))
@@ -239,7 +304,8 @@ def main() -> int:
         print("Refused: run dir already holds frozen criteria. Use a new --run-dir.")
         return 2
     k = json.loads(Path(a.contract).read_text(encoding="utf-8")) if a.contract else None
-    r = run_loop(a.objective, command_llm(a.llm), a.run_dir, contract=k)
+    r = run_loop(a.objective, command_llm(a.llm), a.run_dir, contract=k,
+                 allow_local_exec=a.allow_local_exec)
     print(json.dumps({x: r.get(x) for x in ("status", "reason", "outputs", "law")},
                      ensure_ascii=False, indent=2))
     return 0 if r["status"] == "ACCEPTED" else 1

@@ -1,5 +1,6 @@
 """Loop tests with a SCRIPTED llm: they prove the wiring and the gates, not model quality."""
 import json, tempfile, unittest
+from pathlib import Path
 
 from genesis_loop_v01 import run_loop
 
@@ -21,10 +22,23 @@ def scripted(*workers, contract=CONTRACT):
 
 def go(llm):
     with tempfile.TemporaryDirectory() as d:
-        return run_loop("смета ремонта кухни", llm, d)
+        return run_loop("смета ремонта кухни", llm, d, allow_local_exec=True)
 
 
 class LoopTests(unittest.TestCase):
+    def test_programmatic_execution_is_blocked_by_default_before_llm_or_checks(self):
+        called = []
+        def forbidden_llm(prompt):
+            called.append(prompt)
+            raise AssertionError("LLM must not be called before explicit execution opt-in")
+        with tempfile.TemporaryDirectory() as d:
+            r = run_loop("untrusted objective", forbidden_llm, d, contract=CONTRACT)
+            self.assertEqual(r["status"], "BLOCKED")
+            self.assertFalse(r["execution_started"])
+            self.assertEqual(called, [])
+            self.assertFalse((Path(d) / "criteria.jsonl").exists())
+            self.assertIn("not a sandbox", r["reason"])
+
     def test_lol_is_rejected(self):
         r = go(scripted(LOL, LOL, LOL))
         self.assertEqual(r["status"], "REJECTED")
@@ -46,6 +60,36 @@ class LoopTests(unittest.TestCase):
     def test_output_without_checks_is_blocked(self):
         bare = {**CONTRACT, "checks": {}}
         self.assertEqual(go(scripted(GOOD, contract=bare))["status"], "BLOCKED")
+
+    def test_duplicate_process_ids_are_rejected_before_execution(self):
+        duplicate = json.loads(json.dumps(CONTRACT))
+        duplicate["processes"].append({
+            "id": "p1", "requires": [], "produces": ["other"], "task": "second producer"
+        })
+        duplicate["checks"]["other"] = [{
+            "id": "valid", "description": "not junk",
+            "code": "def check(v, i):\\n    return isinstance(v, dict) and v.get('ok') is True"
+        }]
+        called = []
+        def forbidden_llm(prompt):
+            called.append(prompt)
+            raise AssertionError("a supplied contract must be rejected before LLM execution")
+        with tempfile.TemporaryDirectory() as d:
+            result = run_loop("duplicate process identity", forbidden_llm, d,
+                              contract=duplicate, allow_local_exec=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("process IDs must be unique", result["reason"])
+        self.assertEqual(called, [])
+        self.assertFalse((Path(d) / "criteria.jsonl").exists())
+
+    def test_duplicate_required_outputs_are_rejected(self):
+        duplicate = json.loads(json.dumps(CONTRACT))
+        duplicate["required_outputs"] = ["estimate", "estimate"]
+        with tempfile.TemporaryDirectory() as d:
+            result = run_loop("duplicate output requirement", lambda _: "", d,
+                              contract=duplicate, allow_local_exec=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("required_outputs contains duplicate names", result["reason"])
 
     def test_two_step_chain(self):
         c = json.loads(json.dumps(CONTRACT))
