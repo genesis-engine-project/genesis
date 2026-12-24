@@ -156,6 +156,11 @@ class MainExitContractTests(unittest.TestCase):
     def _run_main(self, payload):
         import sys
         from pathlib import Path
+        payload = dict(payload)
+        payload.setdefault("python_file_count", 0)
+        payload.setdefault("internal_import_edge_count", 0)
+        payload.setdefault("same_file_call_edge_count", 0)
+        payload.setdefault("external_or_unresolved_import_count", 0)
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "report.json"
             manifest = Path(directory) / "manifest.json"
