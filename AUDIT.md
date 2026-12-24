@@ -2174,3 +2174,52 @@ GENESIS = система с четырьмя взаимосвязанными с
 > Граница среза §21: код-изменения = 2 новых файла (реестр + тесты) волной 6a, полный прогон 2072/0; AUDIT.md правится только append-only (§10 строки 5.0–5.1, §21); настройки GitHub этой сессией не менялись (только зонды) — переключатели из §21.3 остаются владельцу.
 
 
+
+---
+
+## 22. MERGE-ВОЛНА 2026-12-24 — 12 PR объединены, P-11 → enforced, вердикт РШ-027 по #117
+
+### 22.1 Волна merge-ей (все required-гейты зелёные, метод — merge-коммит, delete_branch_on_merge=true)
+
+| PR | merge sha | Суть | Эффект для 12 законов |
+| -- | -- | -- | -- |
+| #106 | eb64ccf | 12 законов как исполняемый hash-chained реестр | сам реестр (P-01..P-12) |
+| #114 | (squash-коммит dependabot) | actions/upload-artifact 4.6.0→4.6.2 | инфраструктура CI |
+| #116 | (merge) | AUDIT-канон проходит reconciliation | P-07/P-06 гигиена аудита |
+| #47 | eb18726 | Reject ambiguous process identities | P-03 Causal Integrity |
+| #36 | 6df160e | Event-time temporal integrity | P-03/P-07 |
+| #41 | (merge) | Full tracked-Python source dependency graph | P-09/P-11 карта зависимостей |
+| #32 | c3100c8 | Worker evolution source binding | P-10 Verified Learning |
+| #30 | 70f6d76 | G0 census evidence 92/92 | P-06 Evidence Integrity |
+| #48 | 06a7158 | Fail-closed capability passport pre-gate | **P-11 Safe Evolution** |
+| #44 | 5d6cc1d | Process-kill recovery drill | P-08 Recoverable Execution |
+| #39 | 5fa18b0 | Source pin verifier (git-object identity) | P-06/P-10 |
+| #35 | 4e31454 | Durable single-use retry fencing | P-08 (идемпотентность допуска) |
+| #99 | deff97a | Чистый pytest-гейт + fail-closed llm_anthropic_v01 | P-05/P-07 |
+
+Полный прогон после каждого ребейза: 2090 → 2133 → 2142 → 2147 → 2148 → **2159 passed / 0 failed / 49 subtests** (рост = чужие волны + этот код).
+
+Техника волны: гонка параллельных сессий снята конвейером «update-branch → poll clean → merge»; конфликты (MIGRATION_LOG.md, AGREEMENT_IMPLEMENTATION_MATRIX.md, genesis-v05-watch.yml, REVIEW_PACKAGE.json, llm_anthropic_v01.py) разрешены union-по-хронологии; digest REVIEW_PACKAGE пересчитан git-blob-oid по валидатору. Ноль потерь содержимого: обе стороны каждого конфликта сохранены.
+
+### 22.2 P-11 Safe Evolution → enforced (реестр 1.2.0)
+
+Доказательства (fail-closed `verify_enforcement_paths` проходит в репозитории):
+
+- runtime: `capability_acceptance_v01.py` — пред-гейт допуска способностей (строгие source/target-пины, лицензии, контрактная совместимость, позитив/негатив/граница/мутация/сбой/восстановление, runtime-use-свидетельства, независимая верификация exact-target-digest, threat-model, rollback и ограничения; позитивный итог только `READY_FOR_INDEPENDENT_ACCEPTANCE`, без права исполнения).
+- test: `test_capability_acceptance_v01.py` (8 негативных/позитивных регрессий).
+- ci: `.github/workflows/genesis-v05-watch.yml` шаг `python3 -m unittest -v test_capability_acceptance_v01`.
+- Дополнительно сохранены прежние привязки worker_admission. Статусная модель реестра после промоции: **10 enforced / 2 partial** (остаются P-12 и P-05? нет — см. §22.4 знаменатель: partial остаются P-04? нет: P-04 enforced с 1.1.0; partial остаются **P-12** и ни один более).
+
+Точная модель 1.2.0 (источник истины — `CANONICAL_PRINCIPLES` в `principles_registry_v01.py`, не этот текст): **11 enforced / 1 partial**. Enforced = P-01..P-11 (включая P-05 Independent Challenge — enforced с волны 6a, P-04 — с 1.1.0, P-11 — с 1.2.0 этой волны). Partial остаётся единственный — **P-12 Repository as Memory** (сведение памяти рантайм↔репо, M0-триаж §14.4).
+
+### 22.3 РШ-027: вердикт по #37 → #117 (episode-registry machinery при паузе)
+
+- Факты: PR #37 (ветка `governance/dynamic-episode-registry-v2`) блокирован agent-pr-gate: вне-серийная ветка + production-контент (`PRODUCTION_VALIDATOR.py`, `episode_registry_contract.py`, его тесты) при `project_status=PAUSED`. Пересадка head в `agent/*` (PR #117) не лечит: формат серии жёсткий `agent/<role>/<product>/G<n>`, а machinery-файлы не входят ни в `MACHINERY_EXEMPT`, ни в per-gate scopes G0–G7.
+- Правомерные пути (оставлены владельцу, PR #117 открыт с комментарием): (1) governance-решение о расширении `MACHINERY_EXEMPT` с регресс-тестами на новый exempt (файлы той же класса-машинарии, что и сам `agent_pr_gate.py`); (2) in-series ветка + `Agent-Role:` трейлер + ревью по протоколу.
+- Принцип: judge из вне-серийного PR не переписывается (checker берётся из BASE) — обход ворот запрещён.
+
+### 22.4 Знаменатель следующей волны
+
+- partial остаются: **P-05 Independent Challenge** (адверсариальная независимая приёмка), **P-12 Repository as Memory** (сведение памяти рантайм↔репо, M0-триаж §14.4).
+- Draft/stacked очередь: цепочка retry-continuation #38→#40→#42→#50→#51→#52 (bases на других ветках), supervision #43/#45/#46/#28, preflight #49, path-filters #53.
+- Гигиена GitHub (из §21.3): squash-only/approvals — переключатели остаются владельцу; security-переключатели — UNKNOWN до успешного GET-подтверждения (P-07).
