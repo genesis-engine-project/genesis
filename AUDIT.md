@@ -1278,3 +1278,76 @@ Combined commit status вернул пустой список status entries н�
 7. Только после этого подготовить отдельные малые PR для hygiene и архитектурной миграции. Не менять production pause, не удалять данные и не сливать функциональные PR автоматически.
 
 **Итог delta:** текущее дерево и PR backlog стали больше, чем в предыдущих снимках; GitHub Ruleset реально активен, но review/linear-history не подтверждены этим ruleset; #88 уже содержит интеграцию принципов, однако его CI ещё pending. Следующий шаг — доказательная консолидация и проверка, не новая пачка файлов или параллельных планов.
+
+
+---
+
+## 15.15. LIVE SNAPSHOT: повторная проверка GitHub и точного HEAD PR #88 (2026-12-24)
+
+Дата среза: 2026-12-24. Источники: GitHub REST API, recursive Git tree, ruleset API, check-runs API. Это добавление сделано в существующий канонический `AUDIT.md` на ветке интеграционного PR #88; новые файлы отчётов не создавались.
+
+### Подтверждённые факты
+
+| Область | Факт на момент проверки | Что это доказывает / чего не доказывает |
+|---|---|---|
+| Репозиторий | `genesis-engine-project/genesis`, default branch `main`, public, not archived | Идентичность и доступность репозитория подтверждены API |
+| Git tree | 1 293 объекта: 1 207 файлов + 86 каталогов; recursive tree `truncated=false` | Снимок дерева полный; это не содержательный аудит каждого файла |
+| Python | 284 файла `.py`; 142 файла `test_*.py` | Инвентаризация по расширению/имени, не подтверждение качества или запуска |
+| Документация | 495 файлов Markdown | Не означает, что все документы актуальны и непротиворечивы |
+| GitHub Actions | 15 workflow-файлов в `.github/workflows/` | Все 15 обнаружены; их содержательный аудит и проверка каждого триггера ещё требуются |
+| Открытые PR | 32 PR: поиск `is:open` в репозитории вернул 32 результата | 32/32 инвентаризированы по карточкам поиска; полный forensic-review всех diff не завершён |
+| Rulesets | Один ruleset `main-stream0-gate`, ID `30273547`, target `refs/heads/main`, enforcement `active`, bypass actors пусты, current_user_can_bypass=`never` | Наличие активной политики доказано непосредственно через API |
+| Ruleset: запреты | В ruleset присутствуют `non_fast_forward` и `deletion` | Запрет force-push и удаления main подтверждён этим ruleset |
+| Ruleset: CI | Обязательные контексты: `agent-pr-gate`, `selftest`, `integrity-contracts`; strict up-to-date policy = true | Required checks и требование актуальности ветки подтверждены |
+| Ruleset: review | В полученном JSON ruleset нет правил require-pull-request, required-approving-review-count, require-code-owner-review, conversation-resolution или linear-history | Эти требования не заданы в данном ruleset; классическая branch protection отдельно не подтверждена |
+| Classic branch protection | Запрос endpoint `branches/main/protection` вернул HTTP 403 `Resource not accessible by integration` | Статус classic protection остаётся UNKNOWN; нельзя объявлять её выключенной |
+| PR #88 | Head SHA `50b4eed3c2f712f97186d0553987b025ba3706ba2eb8fdf5af932e1d5c0411cf`; base main SHA `f21767a252433dc812012141e0b7033aa0e65761d6744143c0aee1fbfe2e02eb` | Текущая проверка относится к конкретному head/base, а не ко всем будущим коммитам |
+| CI PR #88 | 7/7 check-runs завершены `success`: `agent-pr-gate`, `selftest`, `integrity-contracts`, `genesis`, `CodeQL`, `Analyze (python)`, `Analyze (actions)` | На точном HEAD все 3 required contexts и 4 дополнительных check-runs успешны |
+| CodeQL | CodeQL и Analyze (python/actions) завершены success на SHA PR #88 | Проверка данного diff прошла; это не доказывает отсутствие всех уязвимостей в проекте |
+
+### Коррекция оценки готовности
+
+- **Tree inventory:** 1 293 / 1 293 объектов получены без усечения = 100% полноты снимка дерева.
+- **Содержательный аудит исходников:** UNKNOWN; 284 Python-файла не прошли в этом цикле полный построчный аудит.
+- **Аудит workflow:** 15 / 15 файлов перечислены = 100% инвентаризации; содержательная проверка безопасности/триггеров = NOT COMPLETE.
+- **PR backlog:** 32 / 32 обнаружены = 100% инвентаризации; forensic review = NOT COMPLETE.
+- **Required CI для PR #88:** 3 / 3 обязательных контекста успешны на точном SHA; дополнительные проверки 4 / 4 успешны.
+- **GitHub governance:** 1 / 1 ruleset прочитан; classic branch protection = UNKNOWN из-за 403; review/approval/linear-history не подтверждены.
+- **Общая готовность GENESIS:** UNKNOWN. Проценты выше относятся только к явно названным знаменателям и не суммируются в общий процент.
+
+### Новое замечание P0/P1: политика merge неполна в видимом ruleset
+
+**Finding GH-GOV-01 — P1, требует решения владельца.** Активный ruleset защищает main от force-push и удаления и требует три CI-контекста, но сам по себе не требует PR, одобрения review, review от CODEOWNERS, разрешения conversation threads или linear history. Classic branch protection endpoint недоступен текущей интеграции, поэтому итоговый эффективный набор правил ещё не установлен.
+
+**Действие:** администратору репозитория вручную проверить Settings → Rules → Rulesets и Settings → Branches для `main`; получить экспорт/скриншот effective rules; решить, нужны ли обязательный PR, минимум одно независимое approval, dismiss stale approvals, approval последнего push, CODEOWNERS review и conversation resolution. Не включать их вслепую: сначала подтвердить реальных независимых reviewers и учесть bus factor. Если классическая защита уже задаёт эти правила, не дублировать без причины — проверить layering и фактическое поведение на тестовом PR.
+
+**Finding GH-GOV-02 — P1.** Требуемые status checks заданы по имени контекста, но в ruleset не зафиксирован ожидаемый GitHub App source. Для чувствительных checks следует рассмотреть привязку expected source к GitHub Actions app после проверки владельца check-run; это снижает риск подмены одноимённого статуса другой интеграцией.
+
+### Новые предложения, не объявлять реализованными
+
+1. **Required-Checks Contract Test:** тестировать на каждом PR, что все пути/типы изменений получают реальные check-runs, а не успешный SKIP из-за branch/path filters. Отдельно проверять workflow_dispatch и merge_group, если используются merge queue.
+2. **CODEOWNERS Coverage Test:** каждый чувствительный путь (runtime, recovery, fencing, witness, media, release, workflows) должен иметь существующего владельца; не назначать фиктивные команды.
+3. **Repository Passport Validator:** сверять README-паспорт, pyproject, CHANGELOG, tags/releases, package metadata и фактическое дерево одним воспроизводимым скриптом.
+4. **Evidence Freshness Registry:** каждое доказательство хранит commit SHA, время, команду/источник, результат и срок актуальности; после изменения исходного SHA доказательство стареет автоматически.
+5. **Artifact Attestation Gate:** для каждого релиза связывать digest артефакта, source commit, workflow identity и provenance; постепенно повышать SLSA Build Track, не заявляя уровень без выполнения требований.
+6. **Creative Acceptance Pack:** для художественного результата хранить версионированный Acceptance Contract, human review, мультимодальные измерения и независимый Witness; метрики модели не заменяют режиссёрскую/художественную приёмку.
+
+### Основания внешних практик
+
+- GitHub Rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
+- Доступные правила, required checks и strict policy: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- PR templates, CODEOWNERS, protected branches и rulesets: https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- Безопасное использование Actions, least privilege и работа с third-party actions: https://docs.github.com/en/actions/reference/security/secure-use
+- SLSA v1.2 build/provenance: https://slsa.dev/spec/v1.2/build-requirements и https://slsa.dev/spec/v1.2/build-provenance
+- NIST SSDF: SP 800-218 Rev.1 опубликован как initial public draft 2025-12-17, а не как финальная редакция; учитывать его как draft и сохранять SP 800-218 v1.1 как финальную базу до выхода новой финальной версии: https://csrc.nist.gov/projects/ssdf/publications
+
+### Следующая очередь
+
+1. Довести PR #88: повторно проверить exact-head checks непосредственно перед merge; не считать успешный CI разрешением на автоматический merge.
+2. Получить административный экспорт effective branch policy, включая classic protection.
+3. Провести diff/dependency triage всех 32 открытых PR; не закрывать и не сливать автоматически.
+4. Выполнить полный import/dependency census 284 Python-файлов и связать результаты с 142 тестовыми файлами.
+5. Разобрать 15 workflows по triggers, path filters, permissions, SHA-pinned actions, secrets exposure, timeouts, concurrency и required-check semantics.
+6. Только после census готовить отдельные малые PR для исправлений и структурной миграции.
+
+**Граница этой записи:** изменён только `AUDIT.md` в ветке PR #88. `main`, исходники, workflows, rulesets, issues и остальные PR не изменялись. Ни один PR не смержен и не закрыт.
