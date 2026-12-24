@@ -475,7 +475,15 @@ def observe(url):
 
 def tick(ledger, observe_url, emit):
     led = read_ledger(ledger)
-    fresh = observe(observe_url)
+    ok, n, _ = verify_chain(led)
+    if not ok:
+        print(f"ledger chain broken at entry {n}; refusing to append", file=sys.stderr)
+        return 1
+    try:
+        fresh = observe(observe_url)
+    except OSError as exc:
+        print(f"observation failed: {exc}", file=sys.stderr)
+        return 3
     last = None
     for e in led:
         if e.get("type") == "наблюдение" and e.get("src") == observe_url:

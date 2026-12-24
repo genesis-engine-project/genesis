@@ -17,14 +17,20 @@ on:
       - ".github/workflows/aaps-genesis-integration.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 
 jobs:
   genesis-read-only-contract:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
@@ -55,7 +61,7 @@ jobs:
             --output "$RUNNER_TEMP/aaps-genesis-snapshot.json"
 
       - name: Publish immutable run snapshot
-        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: aaps-genesis-snapshot-${{ github.sha }}
           path: ${{ runner.temp }}/aaps-genesis-snapshot.json

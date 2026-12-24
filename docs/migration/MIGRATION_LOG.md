@@ -182,3 +182,11 @@ Evaluator reports `mechanism_pack_ready` separately from `stream0_closed` and al
 - STREAM0 open questions / checklist marked CLOSED (donors DEFERRED with metadata).
 - `stream0_closeout_status` reports `stream0_closed=true`, `release_authorized=false`.
 - Added `event_witness_v01` hash-chain journal witness (verify returns FAIL on malformed reorder).
+
+## 2026-12-24 — Post-audit roadmap published
+
+- `docs/migration/ROADMAP_POST_AUDIT_P0_2026-12-24.md` — binding TZ / streams A–F
+- `docs/migration/ROADMAP_POST_AUDIT_CHECKLIST.json`
+- `docs/assurance/FAULT_INJECTION_PLAN_v1.md` (D0)
+- `docs/assurance/DEFECT_REGISTRY.json`
+- Production freeze held; retry stack blocked on fault-injection

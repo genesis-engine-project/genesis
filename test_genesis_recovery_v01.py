@@ -14,7 +14,7 @@ from runtime_v06 import ArtifactRegistry, WorkerRegistry
 from state_reconstruction_v01 import reconstruct_state
 from test_genesis_core_v09 import (
     AUTHORITY, AUTHORITY_POLICY, DECREE, DECREE_POLICY, INTENT, NOW,
-    test_checkpoint_adapter,
+    checkpoint_adapter_fixture,
 )
 
 
@@ -31,7 +31,7 @@ class GenesisRecoveryV01Tests(unittest.TestCase):
             lambda _: {"master": {"kind": "test-artifact", "payload": "recovery"}},
             version="recovery-render-1",
         )
-        writer, verifier = test_checkpoint_adapter()
+        writer, verifier = checkpoint_adapter_fixture()
         result = execute_genesis(
             INTENT, catalog, workers,
             decree=DECREE, decree_policy=DECREE_POLICY,

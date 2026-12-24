@@ -1,0 +1,12 @@
+# Документы-контакты для issue-шаблонов.
+# Без config.yml детектор community profile GitHub не засчитывал issue-шаблоны
+# (известная особенность: docs.github.com «Configuring issue templates»;
+# community discussions #188484, #207705).
+blank_issues_enabled: false
+contact_links:
+  - name: Вопросы по архитектуре и «как это работает»
+    url: https://github.com/genesis-engine-project/genesis/blob/main/SUPPORT.md
+    about: Каналы помощи, известные ограничения и локальный запуск (SUPPORT.md)
+  - name: Уязвимости и секреты — НЕ в issues
+    url: https://github.com/genesis-engine-project/genesis/blob/main/SECURITY.md
+    about: Private vulnerability reporting / SECURITY.md (признание инцидента за 24 часа)
