@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned checkout
+        with:
+          persist-credentials: false
 
       - name: Fail closed if tag does not match pyproject version (С-02, single version source)
         run: |
@@ -32,6 +34,16 @@ jobs:
             echo "::error::tag v$TAG does not match pyproject.toml version $PYPROJECT_VERSION (С-02)"
             exit 1
           fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Fail closed unless the full test suite passes on the tagged commit
+        run: |
+          command -v ffmpeg >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
+          python -m pip install -r requirements.txt pytest==9.2.0
+          python -m pytest -q -p no:cacheprovider
 
       - name: Build ZIP and SHA256SUMS.txt
         run: |
