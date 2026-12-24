@@ -172,7 +172,7 @@
 | required_linear_history | false | true + squash-only мерж (все три метода мержа включены — противоречие линейной истории; 1617 коммитов читаются как журнал) | Settings → Merge buttons: включить только «Squash and merge» |
 | required_signatures | false | Опционально: подписанные коммиты (GPG/SSH) для прод-контента | там же |
 
-**Признанный в этом аудите дефект контура required-checks**: контекст `integrity-contracts` появляется на PR только если PR меняет файлы из path-фильтра workflow — проверка «собрана» dispatch'ем вручную (как в этом PR). Требование GitHub: required check должен воспроизводиться автоматически для любого PR. КАК: в `integrity-contracts.yml` добавить лёгкий PR-путь `pull_request: branches: [main]` без path-фильтра (прогон ~15 с) — тогда контекст гарантирован каждому PR.
+**Признанный в этом аудите дефект контура required-checks**: контекст `integrity-contracts` появляется на PR только если PR меняет файлы из path-фильтра workflow; GitHub при мерже НЕ засчитывает check-run, запущенный `workflow_dispatch` (ошибка 405 «Required status check "integrity-contracts" is expected»). Требование GitHub: required check должен воспроизводиться автоматически для любого PR. КАК: в `integrity-contracts.yml` добавить лёгкий PR-путь `pull_request: branches: [main]` без path-фильтра (прогон ~15 с) — тогда контекст гарантирован каждому PR. **РЕАЛИЗОВАНО в этом PR** (тот же PR, что и этот отчёт).
 
 ### 5.3 Релизы и теги — 0 при заполненном CITATION.cff
 

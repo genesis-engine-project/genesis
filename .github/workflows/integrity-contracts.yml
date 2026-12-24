@@ -20,23 +20,10 @@ on:
       - "docs/provenance/witness.md"
       - ".github/workflows/integrity-contracts.yml"
   pull_request:
-    paths:
-      - "integrity_model_v01.py"
-      - "genesis_loop_v01.py"
-      - "test_genesis_loop_v01.py"
-      - "test_integrity_model_v01.py"
-      - "integrity_criteria_registry_v01.py"
-      - "test_integrity_criteria_registry_v01.py"
-      - "execution_claim_ledger_v01.py"
-      - "test_execution_claim_ledger_v01.py"
-      - "test_integrity_law_document.py"
-      - "docs/principles/LAW_OF_INTEGRITY_PRESERVATION_v1.0.md"
-      - "docs/principles/INTEGRITY_LAW_COVERAGE_MAP_2026-12-22.md"
-      - "GENESIS_CONSTITUTION.md"
-      - "independent_witness_v01.py"
-      - "test_independent_witness_v01.py"
-      - "docs/provenance/witness.md"
-      - ".github/workflows/integrity-contracts.yml"
+    # AUDIT 2026-12-24 (§5.2): path-free PR trigger so the required
+    # `integrity-contracts` context is present on EVERY PR head.
+    # workflow_dispatch runs are NOT credited by the merge gate.
+    branches: [main]
   workflow_dispatch:
 
 permissions:
