@@ -67,6 +67,31 @@ def _prefix_union(left: list, right: list, field: str) -> list:
     raise ValueError(f"incompatible {field} provenance: neither branch is a prefix")
 
 
+def _validate_join_state(state: dict, label: str) -> None:
+    """Reject malformed states before attempting a partial join."""
+    if not isinstance(state, dict):
+        raise TypeError(f"{label} state must be a dict")
+    required = {"identity", "origin", "history", "data", "capabilities"}
+    missing = required - state.keys()
+    if missing:
+        raise ValueError(f"{label} state missing fields: {sorted(missing)}")
+    if not isinstance(state["identity"], str) or not state["identity"].strip():
+        raise ValueError(f"{label} identity must be a non-empty string")
+    for field in ("origin", "history", "capabilities"):
+        if not isinstance(state[field], list):
+            raise TypeError(f"{label} {field} must be a list")
+    if not isinstance(state["data"], dict):
+        raise TypeError(f"{label} data must be a dict")
+    if any(not isinstance(key, str) for key in state["data"]):
+        raise TypeError(f"{label} data keys must be strings")
+    if any(not isinstance(cap, str) or not cap for cap in state["capabilities"]):
+        raise TypeError(f"{label} capabilities must be non-empty strings")
+    # Ensure provenance and values can be represented canonically before merging.
+    canonical(state["origin"])
+    canonical(state["history"])
+    canonical(state["data"])
+
+
 def join(a: dict, b: dict) -> dict:
     """Join growth states without silently discarding conflicting data or provenance.
 
@@ -74,7 +99,9 @@ def join(a: dict, b: dict) -> dict:
     forward only when their merge is unambiguous; divergent append-only journals and
     conflicting values are rejected instead of selecting an arbitrary longer branch.
     """
-    if a.get("identity") != b.get("identity"):
+    _validate_join_state(a, "left")
+    _validate_join_state(b, "right")
+    if a["identity"] != b["identity"]:
         raise ValueError("identity mismatch: states belong to different processes")
 
     data = dict(a["data"])
