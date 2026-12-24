@@ -2018,3 +2018,70 @@ This supersedes only the transient HEAD/check-run values in §15.24; all reposit
 - #86/#87/#88/#92 остаются открытыми до закрытия миграционной матрицы.
 - §15.28 — исторический snapshot предыдущего HEAD `568104f`; его compare/check state не описывает merge commit.
 - PR #91 не сливать до зелёных required checks на окончательном SHA, независимого review и подтверждения уникальных остатков исходных PR.
+
+### 15.30. Повторный live-аудит PR #91, GitHub hygiene и кодового P1 (2026-12-24)
+
+Проверено повторно после обновления main. Снимок относится к точным SHA ниже; последующие изменения требуют нового снимка.
+
+#### PR #91 — фактический diff и CI
+
+- PR #91: OPEN, non-draft, mergeable=true, mergeable_state=clean.
+- PR head: 211b22f5fbc00228ac9b777d2fd85652769a097b56c65741140822b611d0cba6.
+- PR base SHA: f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859; текущий main уже ушёл вперёд до b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90.
+- GitHub Pulls Files API показывает 14 файлов, а не один: AUDIT.md (+1281), 12 workflow-файлов (+2 или +3 строки каждый), docs/assurance/REVIEW_PACKAGE.json (1 изменение).
+- Отдельный Compare API по имени ветки показывает только AUDIT.md и 15 commits ahead / 0 behind. Это расходится с Pulls Files API; до слияния обязательно сверить точный PR diff/patch по всем 14 путям и объяснить расхождение. Не повторять прежнее утверждение «изменён только AUDIT.md» как характеристику PR #91.
+- На точном PR HEAD все 6 check-runs SUCCESS: CodeQL, agent-pr-gate, selftest, integrity-contracts, Analyze (python), Analyze (actions).
+- Reviews API возвращает 0 reviews. Зелёный CI не заменяет независимое review.
+- Решение: NOT READY TO MERGE до синхронизации с актуальным main, проверки всех 14 файлов, повторного CI на итоговом SHA и независимого review.
+
+#### Текущее состояние GitHub и структура
+
+- Открытые PR: 35; открытые Issues без PR: 6 (#77, #66, #65, #64, #63, #61) на снимке API.
+- В корне присутствует CODEOWNERS, также .github/CODEOWNERS. Два файла создают неоднозначность: GitHub применяет только один поддерживаемый путь CODEOWNERS с приоритетом .github/, затем корень. Оставить один канонический файл в .github/CODEOWNERS, удалить корневой дубль отдельным PR после сравнения правил и проверки владельцев.
+- .github/ISSUE_TEMPLATE/ и .github/PULL_REQUEST_TEMPLATE.md уже существуют; прежний общий вывод «шаблонов нет» устарел и должен быть заменён проверкой полноты/качества их содержимого.
+- Dependabot содержит только github-actions; в pyproject.toml есть Python-зависимости numpy, Pillow и VCS dependency commons. Добавить Dependabot ecosystem pip (корень), затем проверить lock/constraints и совместимость обновлений; не считать один Dependabot Actions достаточным покрытием.
+- pyproject.toml намеренно задаёт пустые py-modules=[] и packages=[]: текущая сборка wheel является metadata-only. Это явное ограничение упаковки, не случайная поломка. До миграции flat root modules в поддерживаемую package layout не рекламировать wheel как устанавливаемый движок; добавить smoke-test, который проверяет, что wheel не обещает отсутствующий runtime.
+- README паспорт показывает 1205 tracked files / 137 folders / 2176 commits; Git tree API ранее показывал 1208 blobs / 86 tree objects. Это разные методы подсчёта и не должны сравниваться как одна метрика. Зафиксировать единый скрипт подсчёта tracked files и directories и генерировать паспорт из него.
+- README по-прежнему позиционирует проект как GENESIS v0.5 и содержит визуальные ресурсы CDN из rtynbirf/genesis-v05@main. Требуется обновить проектный паспорт и заменить внешние mutable @main ресурсы на локальные assets либо immutable commit URLs.
+- README содержит прямую ссылку на AUDIT.md как единый канон; это правильно. Не создавать дополнительные master reports.
+
+#### Проверка кодового P1: issue #63 (distributed_v09.py)
+
+Текущий main содержит claim(), которая выбирает QUEUED-задачу и увеличивает attempt, но SQL-выбор не читает max_attempts, а UPDATE не ограничивает попытку бюджетом. Следовательно, повторные claim → abandon способны увеличить attempt сверх max_attempts. Это подтверждает CD-04 на актуальном main.
+
+authorize_failover() передаёт max_attempts в evaluate_failover и повторная постановка защищена supervisor-путём, но явное терминальное состояние FAILED не записывается при отказе в повторе. fail() сохраняет last_error и истекающую lease, оставляя задачу RUNNING до supervision; run_state выводит BLOCKED для stale lease. Это подтверждает проблему CD-05 как отсутствие persisted terminal failure state в проверяемом пути. Перед исправлением необходимо определить семантику: FAILED допустим только при доказанном исходе/исчерпании бюджета, когда повтор небезопасен; неизвестный side-effect outcome остаётся BLOCKED, а не превращается в FAILED.
+
+Следующее кодовое исправление: отдельный узкий PR для CD-04/CD-05:
+1. включить attempt и max_attempts в claim query; отказать в claim при attempt >= max_attempts (и записать структурированное событие, не теряя задачу);
+2. в supervisor failover после проверки exact-attempt независимого NOT_EXECUTED evidence: если retry budget исчерпан — атомарно перевести задачу в FAILED и записать терминальное событие; если evidence отсутствует/неопределён — оставить BLOCKED;
+3. добавить тесты claim/abandon exhaustion, последнего разрешённого retry, исчерпанного бюджета, неизвестного исхода и гонки CAS;
+4. проверить run_state, CLI exit code и release gate для FAILED/BLOCKED.
+Не смешивать это исправление с массовой реорганизацией файлов.
+
+#### Проценты — только по определённым знаменателям
+
+| Область | Проверяемый результат | Доля | Что означает |
+|---|---:|---:|---|
+| Базовая repo hygiene checklist | 10/15 | 66.7% | Исторический чек-лист; пересчитать после проверки шаблонов и CODEOWNERS |
+| Actions pinned SHA | 33/33 | 100% | Пины, не безопасность всего workflow |
+| Workflow timeout | 3/15 | 20% | 12 workflow требуют явных timeout |
+| Workflow concurrency | 5/15 | 33.3% | 10 workflow требуют политики concurrency |
+| Least privilege | 13/15 | 86.7% | Оценка матрицы issue #61; перепроверить актуальные файлы перед исправлением |
+| Checkout persist-credentials=false | 1/15 | 6.7% | 14 workflow требуют анализа; применять только где credentials не нужны |
+| Push/PR path symmetry | 12/15 | 80% | 3 workflow имеют расхождения по матрице issue #61 |
+| PR #91 exact-HEAD checks | 6/6 | 100% | CI завершился успешно; review отсутствует |
+| Production film acceptance | NOT MEASURED | — | Не заявлять процент: нет подтверждённого полного production run и принятого конечного мастера |
+
+Сводная готовность GENESIS не пересчитывается простым средним этих процентов: знаменатели описывают разные уровни и неравноценные риски. В отчёте отдельно вести repository hygiene, CI controls, code correctness, runtime/recovery, media production и independent acceptance. Общий процент допускается только после утверждения весов и набора обязательных acceptance criteria; до этого статус системы — PARTIAL / NOT PROVEN FOR PRODUCTION.
+
+#### Новые GitHub hygiene задачи (приоритет)
+
+- P0: единый CODEOWNERS в .github/CODEOWNERS; защитить изменения workflow, release, evidence и production gates соответствующими owners.
+- P1: добавить Dependabot pip; задать timeout/concurrency; проверить минимальные permissions и credentials persistence во всех workflow.
+- P1: добавить обязательный лёгкий PR CI для тестов/линтеров без тяжёлого media setup; тяжёлые интеграционные и media тесты запускать по изменённым областям, schedule и workflow_dispatch.
+- P1: issue templates должны собирать reproduction, expected/actual, environment, exact SHA и evidence; PR template — scope, tests, risk, rollback, migration, evidence.
+- P1: добавить .gitattributes только после инвентаризации line endings/binary/media; определить LFS policy и пределы размеров. Отсутствие файла само по себе не баг.
+- P2: README quickstart и packaging contract привести к фактическому install/run behavior; отдельно описать source checkout, developer setup и release/installable artifact.
+- P2: не перемещать flat Python modules до import graph, entry-point inventory, workflow path audit и совместимого migration plan. Сначала package migration design + compatibility tests, затем малыми обратимыми PR.
+
+Источник текущего среза: GitHub REST Pulls/Files, Checks, Reviews, Issues, Branches и Contents API; точные refs приведены выше. Issue #61 остаётся reported matrix и требует повторного автоматизированного сканирования workflow на текущем main. Все статусы и проценты имеют дату 2026-12-24.
