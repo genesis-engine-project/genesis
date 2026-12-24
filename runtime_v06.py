@@ -260,6 +260,73 @@ class ExecutionEngine:
                 stream.flush()
                 os.fsync(stream.fileno())
 
+    @staticmethod
+    def _validate_schedule(plan: dict) -> str | None:
+        """Validate the DAG schedule as a partition before any worker can run.
+
+        A plan is executable only when every node occurs exactly once, every
+        dependency is present in a strictly earlier batch, and agents sharing
+        a batch do not contend for the same declared resource.
+        """
+        if not isinstance(plan, dict):
+            return "plan must be an object"
+        nodes = plan.get("nodes")
+        batches = plan.get("batches")
+        if not isinstance(nodes, list) or not nodes:
+            return "plan nodes must be a non-empty list"
+        if not isinstance(batches, list) or not batches:
+            return "plan batches must be a non-empty list"
+
+        by_id = {}
+        for node in nodes:
+            if not isinstance(node, dict):
+                return "each plan node must be an object"
+            pid = node.get("process_id")
+            if not isinstance(pid, str) or not pid.strip():
+                return "each plan node requires a process_id"
+            if pid in by_id:
+                return f"duplicate plan node: {pid}"
+            deps = node.get("depends_on", [])
+            resources = node.get("resources", [])
+            if (not isinstance(deps, (list, tuple))
+                    or any(not isinstance(dep, str) or not dep.strip() for dep in deps)):
+                return f"invalid dependency list: {pid}"
+            if len(set(deps)) != len(deps) or pid in deps:
+                return f"duplicate or self dependency: {pid}"
+            if (not isinstance(resources, (list, tuple))
+                    or any(not isinstance(item, str) or not item.strip() for item in resources)):
+                return f"invalid resource list: {pid}"
+            if len(set(resources)) != len(resources):
+                return f"duplicate resource declaration: {pid}"
+            by_id[pid] = node
+
+        batch_of = {}
+        for batch_index, batch in enumerate(batches):
+            if not isinstance(batch, list) or not batch:
+                return "each schedule batch must be a non-empty list"
+            locked = set()
+            for pid in batch:
+                if not isinstance(pid, str) or pid not in by_id:
+                    return f"schedule references unknown node: {pid}"
+                if pid in batch_of:
+                    return f"node scheduled more than once: {pid}"
+                batch_of[pid] = batch_index
+                resources = set(by_id[pid].get("resources", []))
+                if locked & resources:
+                    return f"resource conflict inside batch {batch_index}: {pid}"
+                locked.update(resources)
+
+        if set(batch_of) != set(by_id):
+            missing = sorted(set(by_id) - set(batch_of))
+            return "nodes missing from schedule: " + ", ".join(missing)
+        for pid, node in by_id.items():
+            for dep in node.get("depends_on", []):
+                if dep not in by_id:
+                    return f"unknown dependency for {pid}: {dep}"
+                if batch_of[dep] >= batch_of[pid]:
+                    return f"dependency is not scheduled earlier: {dep} -> {pid}"
+        return None
+
     def execute(self, plan: dict, initial_artifacts: dict[str, object] | None = None,
                 max_retries: int = 0, cancelled_tasks: set[str] | None = None,
                 approval_evidence: set[str] | None = None) -> dict:
@@ -267,6 +334,13 @@ class ExecutionEngine:
             raise ValueError("max_retries must be non-negative")
         if plan.get("status") != "READY":
             return {"status": "BLOCKED", "reason": "plan is not READY", "tasks": {}}
+        schedule_error = self._validate_schedule(plan)
+        if schedule_error:
+            return {
+                "status": "BLOCKED",
+                "reason": "invalid DAG schedule: " + schedule_error,
+                "tasks": {},
+            }
         missing_approvals = set(plan.get("required_approvals", ())) - set(approval_evidence or ())
         if missing_approvals:
             return {
