@@ -1387,3 +1387,45 @@ PR #98 — OPEN, non-draft, head b1c2ffd29c99d1456a860f51e1c32254548b6a5c0e2cc5e
 7. После convergence — release candidate, SBOM/provenance, smoke install/run, rollback drill.
 
 **Граница:** API-снимок получен 2026-12-24 15:20 UTC+03; все PR/issues и checks могут измениться. В этом проходе не запускались локальные тесты GENESIS и не выполнялся полный review всех 39 PR. Никаких merge/close/delete действий не выполнялось.
+
+
+### 16.12.10. КРИТИЧЕСКАЯ СВЕРКА RULESET: required gate реально SKIPPED
+
+Дополнительно прочитан ruleset ID 30273547:
+- name: main-stream0-gate;
+- enforcement: active;
+- target: refs/heads/main;
+- bypass actors: none;
+- strict required status checks: true;
+- обязательные контексты: **agent-pr-gate**, **selftest**, **integrity-contracts**;
+- non_fast_forward и deletion запрещены.
+
+Это превращает skipped agent-pr-gate на PR #94 из косметического замечания в конкретный merge blocker: на HEAD 592e6cc... GitHub снова показывает agent-pr-gate = skipped, тогда как этот контекст обязателен ruleset. Следовательно, PR #94 **не удовлетворяет обязательной проверке**, пока базовая ветка main не получит исправление триггера (#97) либо пока check не будет выполнен другим допустимым способом. Не обходить gate и не ослаблять ruleset. PR #97 ещё OPEN, значит его исправление пока не действует на main. Это наиболее приоритетная зависимость для audit PR.
+
+На точном HEAD 592e6cc...:
+- selftest — success;
+- integrity-contracts — in_progress на момент проверки;
+- Analyze (python) — in_progress;
+- Analyze (actions) — in_progress;
+- agent-pr-gate — skipped.
+CodeQL в текущем наборе check-runs не вернулся; не считать его PASS или FAIL без отдельной проверки.
+
+**Доступность настроек:** чтение endpoint branch protection вернуло 403 (недостаточно прав интеграции). Это не означает, что protection отсутствует. Ruleset endpoint доступен и его фактическая конфигурация приведена выше.
+
+### 16.12.11. УТОЧНЕНИЕ GITHUB CODEOWNERS: дубли не равнозначны двум активным политикам
+
+На main существуют:
+- root CODEOWNERS: '* @rtynbirf';
+- .github/CODEOWNERS: глобальный '* @rtynbirf' и '/.github/ @rtynbirf'.
+
+По официальной документации GitHub, если CODEOWNERS есть в нескольких допустимых местах, GitHub ищет их в порядке **.github/** → root → docs/ и использует **первый найденный файл**. Значит, текущий root CODEOWNERS не складывается с .github/CODEOWNERS и фактически затенён. PR #98 удаляет избыточный/затенённый файл — полезная уборка и устранение неоднозначности для людей и инструментов, но не исправление двух одновременно применяемых наборов владельцев. После merge всё равно нужно проверить, что .github/CODEOWNERS валиден и @rtynbirf имеет write access. Сам ruleset 30273547, который удалось прочитать, **не содержит** правила required code-owner reviews; обязательность CODEOWNERS approval этим ruleset не доказана. Не утверждать, что enforcement включён, пока не проверен другой применимый ruleset/branch protection или не добавлено соответствующее правило.
+
+### 16.12.12. Официальные практики GitHub — как применить без ошибочной интерпретации
+
+- Stacked PR — официальный механизм GitHub для маленьких независимых слоёв; каждый PR оценивается относительно trunk/base стека, а merge требует соблюдения правил всеми нижними PR и линейной истории. Поэтому #35→#38→#40→#42→#50→#51→#52 нельзя сплющивать в независимые PR и нельзя сливать сверху вниз. Источник: https://docs.github.com/en/pull-requests/reference/stacked-pull-requests
+- Required checks: важны точные имена контекстов и их обязательность в ruleset; наличие успешного другого workflow не заменяет required context. Источник: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- CODEOWNERS: GitHub использует первый найденный файл по приоритету .github/, root, docs/; владельцы должны иметь write access; required approval включается отдельной настройкой. Источник: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- Merge queue полезна при большом потоке PR: повторно проверяет группу изменений относительно актуального target branch, уменьшая риск конфликтующего merge. Источник: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue
+- Data integrity: проверять критичные данные независимыми валидаторами, практиковать восстановление, а не считать наличие backup/recovery-кода доказательством. Источник: https://sre.google/sre-book/data-integrity/
+
+**Решение на сейчас:** P0 = довести PR #97 до main безопасным review/merge-процессом, поскольку он исправляет обязательный gate, который уже фактически skipped на PR #94. До этого PR #94 не готов к merge. Ни один required check не ослаблять.
