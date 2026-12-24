@@ -64,6 +64,24 @@ class TestLattice(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
             join(dict(a, identity="OTHER"), a)
 
+    def test_01e_join_rejects_missing_or_malformed_state_envelopes(self):
+        valid = make_state(source="root")
+        malformed = [
+            None,
+            {},
+            dict(valid, identity=""),
+            dict(valid, origin=None),
+            dict(valid, history={}),
+            dict(valid, data=[]),
+            dict(valid, capabilities=["ok", 7]),
+        ]
+        for state in malformed:
+            with self.subTest(state=state):
+                with self.assertRaises(ValueError):
+                    join(state, valid)
+                with self.assertRaises(ValueError):
+                    join(valid, state)
+
     def test_02_all_three_ops_are_monotone_on_growth(self):
         """x ⊑ y => T(x) ⊑ T(y) для set / derive / append_capability."""
         ops = {
