@@ -1546,3 +1546,41 @@ Primary references:
 #### Граница доказательства
 
 Срез получен из GitHub API 2026-12-24 около 11:35 UTC. HEAD main и все 13 check-runs привязаны к полному SHA, указанному выше. Состояние classic branch protection/rulesets и security-analysis settings не подтверждено из-за ограничений доступа. Этот раздел не меняет код, workflows, secrets, branch rules или main; не объявляет фильм принятым.
+
+### 15.18. Governance и интеграционная сверка после обновления ветки (2026-12-24)
+
+Повторное чтение GitHub API подтвердило следующие факты на текущем срезе:
+
+- main HEAD: f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859.
+- В выдаче GitHub — 32 открытых PR. Это очередь изменений, не 32 независимые функции.
+- PR #91 открыт, base=main, head=agent/reconcile-audit-main-2026-12-24; GitHub сообщил mergeable=true. Это не доказывает прохождение CI и review.
+- PR #92 открыт, base=main, head=audit/independent-delta-2026-12-24; GitHub сообщил mergeable=false. Его §16 содержит отдельную независимую дельту; нельзя механически объединять с §15/§15.16 без устранения коллизий нумерации и сверки provenance.
+- PR #90 открыт; diff затрагивает 12 файлов (+25/−0) и добавляет persist-credentials: false для checkout в 13 из 15 workflows. Это ещё не состояние main; два workflow остаются вне изменения.
+- Ruleset main-stream0-gate (ID 30273547) прочитан непосредственно через GitHub API: enforcement=active, target=refs/heads/main, bypass_actors=[], current_user_can_bypass=never. Включены запрет удаления, запрет non-fast-forward и required status checks agent-pr-gate, selftest, integrity-contracts; strict_required_status_checks_policy=true.
+
+#### Найденный governance gap
+
+В этом ruleset не обнаружены правила pull_request, required_approving_review_count, require_code_owner_review или required_linear_history. Поэтому текущий ruleset подтверждает обязательные статусы и защиту от удаления/переписывания истории, но не подтверждает обязательный PR review, одобрение CODEOWNERS или линейную историю. CODEOWNERS и PR template сами по себе эти требования не включают. Предлагается отдельный governance PR: включить PR rule, 1 approval, dismiss stale approvals, conversation resolution, CODEOWNERS review для критичных путей и linear history. До применения проверить реальных maintainers и сценарий восстановления доступа, чтобы не заблокировать единственного поддерживающего.
+
+#### Репозиторная гигиена — подтверждённые наблюдения
+
+- README.md всё ещё идентифицирует проект как GENESIS v0.5 и загружает ключевые изображения с cdn.jsdelivr.net/gh/rtynbirf/genesis-v05@main, хотя актуальный репозиторий — genesis-engine-project/genesis. Исправлять в отдельном PR с сохранением исторической атрибуции и проверкой всех внешних ссылок.
+- .gitignore содержит только __pycache__/ и *_run.txt. Это слабая базовая политика для Python-проекта; перед расширением выполнить tracked-file census, затем добавить только действительно генерируемые кэши, venv, coverage и локальные секретные конфиги, не игнорируя артефакты, являющиеся входными данными.
+- .github/CODEOWNERS назначает * и /.github/ одному аккаунту @rtynbirf. Нет разбиения по подсистемам. Сначала подтвердить фактических владельцев runtime/security/media/narrative/CI, затем назначить только существующих командных владельцев.
+
+#### Тестовые доказательства и проценты
+
+PR #92 заявляет о прогоне на f21767a: 2042 passed / 1 failed / 1 skipped / 49 subtests и 2044 collected. Это evidence, указанное автором PR, а не прогон этой сессии; f21767a старше текущего main f3a0d937. Один failure описан как внешний ENV commons live smoke. Полный pytest на текущем main в рамках этой сверки не запускался. Поэтому нельзя маркировать текущий main полностью зелёным.
+
+Общий процент готовности GENESIS не пересчитывать: нет единого верифицированного знаменателя capabilities и актуального полного прогона на текущем SHA. Любые проценты из отдельных PR сохранять с авторством, SHA, знаменателем и датой; не усреднять несовместимые метрики.
+
+#### Следующие действия
+
+1. Получить check-runs и job logs для полных SHA PR #91, #92 и #90; отдельно сверить три required contexts.
+2. Разрешить конкурирующие секции PR #86/#87/#88/#91/#92 с сохранением происхождения каждого уникального фрагмента.
+3. Проверить два workflow, не затронутых PR #90; затем проверить permissions, untrusted PR execution, cache/artifact poisoning и pinning Actions. persist-credentials: false не заменяет минимальные permissions.
+4. Создать отдельный governance PR для правил review/CODEOWNERS/linear history; не менять настройки из аудиторской ветки.
+5. Выполнить воспроизводимый source/import census и полный тестовый прогон на точном актуальном main SHA до любых перемещений файлов.
+6. Для legacy PR #28–#53 составить матрицу изменённых путей, конфликтов и зависимостей до решения о merge/close.
+
+**Safety boundary:** main не менялся; файлы не удалялись и не переименовывались; PR не закрывались и не сливались автоматически; UNKNOWN не трактуется как PASS.
