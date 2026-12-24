@@ -130,6 +130,7 @@
 | НОВ-04 | KeyError с traceback вместо чистого сообщения при отсутствии `ANTHROPIC_API_KEY`; модель по умолчанию `claude-sonnet-5-6` выглядит несуществующей | `llm_anthropic_v01.py:10` |
 | НОВ-05 | Фабрики-хелперы названы `test_*` → pytest собирает их как тесты, возвращающие значение (PytestReturnNotNoneWarning; при `filterwarnings=error` упадёт весь прогон) | `test_genesis_core_v09.py:55`, `test_genesis_recovery_v01.py` |
 | НОВ-06 | Автоматизация с `contents: write` и workflow-уровневыми разрешениями: `source-account-audit.yml` «read-only по имени», но пишет audit-вывод в триггерящую ветку, dispatch без ограничения ref | `.github/workflows/source-account-audit.yml` (GH-30/GH-06/GH-20) |
+| НОВ-11 | `exec()` LLM-генерированного кода воркеров: частичные mitigations есть (subprocess `-I`, `env={}`, RLIMIT_CPU/AS, timeout, tmp-cwd), но без сетевой/файловой изоляции — соответствует честному L-24 «not a sandbox»; подтверждено независимым срезом PR #67 | `genesis_loop_v01.py:57` |
 | CD-04/05 | `max_attempts` + недостижимый FAILED в распределённом контуре | `distributed_v09.py` |
 
 ### 5.3 P2 — гигиена и маскировка ошибок
@@ -191,7 +192,7 @@
 | Citation | PRESENT (CITATION.cff) | — | обновить версию/дату при первом Release |
 
 ### 7.2 P0 — сделать немедленно (это держит доверие к зелёным гейтам)
-1. **GH-29/НОВ-01**: `integrity-contracts` должен публиковать check-run на **каждом** PR (сейчас path-filter не покрывает docs-only PR → обязательный контекст отсутствует). Как: убрать path-фильтр или добавить `if: always()` emission-шаг; проверить на docs-only PR.
+1. **GH-29/НОВ-01 — ИСПРАВЛЕНО НА MAIN 2026-12-24 (merge PR #67):** pull_request-триггер освобождён от path-фильтра (`branches: [main]`, проверено YAML-парсом) → обязательный контекст эмитится на каждом PR. Остаток: PR #55 (если ещё открыт) должен быть закрыт как устаревший. Свидетельство платформы: workflow_dispatch-check-run при этом НЕ засчитывается merge-гейтом (воспроизведено, §10.0.3).
 2. **CD-03**: fail-closed exit-коды сканера (`PARTIAL ≠ SUCCESS`) + регрессионный тест.
 3. **CD-02**: exit-коды `distributed_v09.py` CLI по терминальным состояниям.
 4. **GH-28**: довести проверку audit-PR #56/#67 до зелёной на точном HEAD (сейчас required-контексты не подтверждены на их SHA).
@@ -227,9 +228,10 @@
 
 | Аудит | Где живёт | Статус | Отношение к этому файлу |
 |---|---|---|---|
-| **AUDIT.md (этот файл)** | корень main | **КАНОН** | единственная точка входа; все % с знаменателями |
+| **AUDIT.md (этот файл)** | корень main | **КАНОН — сводная точка входа** | все % с знаменателями; карта аудитов ниже |
+| AUDIT_REPORT_2026-12-24.md (322 строки) | корень main (смержен из PR #67) | детальный срез по 13 подсистемам (≈62,5% взвешенно); частично пересекается с этим файлом | §1–§7 их отчёта = детализация; их §0-«баги» учтены здесь (НОВ-03/11, CD-*) |
 | Живой регистр GH/R-0x, 5 623 строки | `docs/REPOSITORY_AUDIT_2026-12-24.md` в PR #56 (`audit/consolidated-audit-2026-12-24`) | открыт, не смержен | детализация §7; после merge — каноничный регистр находок |
-| Регистр CD-01…CD-18 + свидетельства тестов + test-runs | `docs/REPOSITORY_AUDIT_2026-12-24.md` + `docs/assurance/test-runs/2026-12-24/` в PR #67 (`audit/repository-assessment-2026-12-24`) | открыт, не смержен | детализация §5; test-runs артефакты (MODULE_STATUS.tsv, SHA256SUMS) |
+| Регистр CD-01…CD-18 + свидетельства тестов + test-runs | `docs/REPOSITORY_AUDIT_2026-12-24.md` + `docs/assurance/test-runs/2026-12-24/` на main (смержен из PR #67) | смержен | детализация §5; test-runs артефакты (MODULE_STATUS.tsv, SHA256SUMS); их 3 критических фикса уже на main |
 | Delta-аудит 2026-12-24 08:23 | `docs/assurance/reports/GENESIS-AUDIT-DELTA-2026-12-24-0823.md` в PR ветке `audit/repository-deep-audit-2026-12-23` | — | дельта к предыдущему состоянию |
 | SESSION_AUDIT_2026-12-22 | `docs/migration/SESSION_AUDIT_2026-12-22.md` на main | исторический | срез миграции |
 | KNOWN_ISSUES.md | корень main | частично устарел (№7) | не путать с KNOWN_LIMITATIONS.md (актуальный, 43 пункта) |
@@ -257,3 +259,4 @@
 | 2026-12-24 | Мультиагентный аудит (Полимат-Универсум) | 0.1 — создан консолидированный AUDIT.md: срез HEAD 6357fea, живой тест-прогон 2029/2031, реестры CD/GH/НОВ, 12 фич-практик, план порядка P0/P1/P2, §8 консолидация аудитов |
 | 2026-12-24 | тот же (live evidence) | 0.2 — фактофиксы живым прогоном: (1) **GH-13 опровергнут** — прямые пуши в main блокируются ruleset («Changes must be made through a pull request», воспроизведено); (2) **уточнён НОВ-01**: на PR #68 `integrity-contracts` (job `genesis`) прошёл (постат-фикс PR #55 работает), но `agent-pr-gate` SKIPPED из-за веточной серии `if: startsWith(head_ref, 'agent/')||'review/'` — на ветке `audit/...` merge заблокирован (`mergeable_state: blocked`); первопричина — ветка вне серии, обход по конвенции дома: серия `agent/*`; (3) selftest — success. Отчёт доставлен в репо как PR #68; merge = после зелёного agent-pr-gate |
 | 2026-12-24 | тот же (live evidence) | 0.3 — **НОВ-01 подтверждён платформой окончательно**: на PR #69 (ветка `agent/*`) все 3 job-гейта зелёные (agent-pr-gate, selftest, genesis-v05-watch), `integrity-contracts` запущен через `workflow_dispatch` и прошёл на head SHA (check-run виден в Check Runs API), НО merge API всё равно отвечает `Required status check "integrity-contracts" is expected` — **GitHub не засчитывает check-run из workflow_dispatch в оценку обязательных проверок PR** (оцениваются только suite'ы событий push/pull_request). Это превращает НОВ-01 из конфигурационного замечания в доказанный блокер доставки отчётов. Практический обход: инертный коммит, касающийся самого `.github/workflows/integrity-contracts.yml` (файл в path-листе) → штатный pull_request-запуск → контекст эмитится. Системное исправление — PR #55 (emit на каждый PR) требует слияния |
+| 2026-12-24 | тот же (live evidence) | 0.4 — **Пока шла работа, PR #67 смержен в main** (tip `cbbbc47`): на main появились AUDIT_REPORT_2026-12-24.md (322 строки, 13 подсистем), регистр CD + test-runs, фикс НОВ-01 (path-free PR-триггер integrity-contracts), фиксы «неимпортированный Any» + дублирующийся ключ dict в planner_v06 и утечки дескриптора в run_operator_genesis. Проверено живым merge main в ветку PR #69: конфликтов нет; НОВ-03 (raw argv, строка 131) на main всё ещё открыт; НОВ-11 (exec LLM-кода, строка 57) подтверждён с mitigations. Веточная инфраструктура этого отчёта обновлена: серия `agent/*` обязательна для agent-pr-gate; workflow_dispatch-check-run merge-гейтом не засчитывается |
