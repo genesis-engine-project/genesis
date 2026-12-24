@@ -180,3 +180,10 @@ Five regression tests cover successful admission, failed independent testing, wr
 **Verification state:** initial workflow run `51189943379` failed, but GitHub did not provide job steps or downloadable logs (the logs endpoint returned BlobNotFound). A job rerun was requested; the rerun is queued. No PASS is claimed until the rerun completes against the exact PR head.
 
 **Remaining Gate F/G boundary:** the injected builder and test runner are extension points, not autonomous code generation or a security sandbox. No generated source is executed by this orchestrator. OS/container isolation, resource quotas, durable worker deployment, revocation, restart recovery, and independent adversarial acceptance remain open.
+
+
+## Temporal integrity implementation increment — 2026-12-23
+
+`temporal_integrity_v01.py` now evaluates each transition under the integrity-criteria revision effective at that event time. It rejects backdated/non-monotonic criteria revisions and out-of-order transitions, treats incomplete observations as UNKNOWN, keeps Integrity/Identity/Continuity separate, and records immutable hash-chained assessment receipts. Regression suite: `test_temporal_integrity_v01.py`, wired into `integrity-contracts.yml`.
+
+Disposition remains PARTIAL until exact-head CI passes, criteria governance is independently authorized, external checkpoint custody is deployed, and adversarial challenge/review is completed. This increment does not ratify MCR or the Law.

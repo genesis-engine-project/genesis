@@ -61,6 +61,36 @@ class LoopTests(unittest.TestCase):
         bare = {**CONTRACT, "checks": {}}
         self.assertEqual(go(scripted(GOOD, contract=bare))["status"], "BLOCKED")
 
+    def test_duplicate_process_ids_are_rejected_before_execution(self):
+        duplicate = json.loads(json.dumps(CONTRACT))
+        duplicate["processes"].append({
+            "id": "p1", "requires": [], "produces": ["other"], "task": "second producer"
+        })
+        duplicate["checks"]["other"] = [{
+            "id": "valid", "description": "not junk",
+            "code": "def check(v, i):\\n    return isinstance(v, dict) and v.get('ok') is True"
+        }]
+        called = []
+        def forbidden_llm(prompt):
+            called.append(prompt)
+            raise AssertionError("a supplied contract must be rejected before LLM execution")
+        with tempfile.TemporaryDirectory() as d:
+            result = run_loop("duplicate process identity", forbidden_llm, d,
+                              contract=duplicate, allow_local_exec=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("process IDs must be unique", result["reason"])
+        self.assertEqual(called, [])
+        self.assertFalse((Path(d) / "criteria.jsonl").exists())
+
+    def test_duplicate_required_outputs_are_rejected(self):
+        duplicate = json.loads(json.dumps(CONTRACT))
+        duplicate["required_outputs"] = ["estimate", "estimate"]
+        with tempfile.TemporaryDirectory() as d:
+            result = run_loop("duplicate output requirement", lambda _: "", d,
+                              contract=duplicate, allow_local_exec=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("required_outputs contains duplicate names", result["reason"])
+
     def test_two_step_chain(self):
         c = json.loads(json.dumps(CONTRACT))
         c["processes"].append({"id": "p2", "requires": ["estimate"], "produces": ["brief"], "task": "brief"})

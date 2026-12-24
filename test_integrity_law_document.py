@@ -41,7 +41,15 @@ class IntegrityLawDocumentTests(unittest.TestCase):
         )
         for path in required:
             self.assertIn(path, push)
-            self.assertIn(path, pull_request)
+        if "paths:" in pull_request:
+            for path in required:
+                self.assertIn(path, pull_request)
+        else:
+            # AUDIT 2026-12-24 §5.2: a path-free pull_request trigger watches
+            # EVERY source on every PR — a strict superset of the normative
+            # list, so the law's "CI watches normative sources on PR" intent
+            # is preserved. Pin it to the protected default branch.
+            self.assertIn("branches: [main]", pull_request)
         self.assertIn("python -m unittest -v test_integrity_law_document", workflow)
         self.assertIn("python -m unittest -v test_independent_witness_v01", workflow)
 

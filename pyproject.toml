@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# F-01 (AUDIT.md §11 / §12): machine-readable project metadata and dependency
+# declaration. The executable engine core stays stdlib-only by design
+# (AGENTS.md membrane); the dependencies below mirror requirements.txt and are
+# needed only by media/production scripts and the AAPS COMMONS bridge.
+# Packaging the 89 flat root modules into an installable src-layout is tracked
+# as F-15; until that migration this file intentionally publishes metadata
+# only (py-modules/packages are empty on purpose, so `pip install` builds a
+# metadata-only wheel and never silently bundles half-migrated modules).
+
+[project]
+name = "genesis-engine"
+version = "0.5.0"
+description = "GENESIS intent-to-release engine: hash-chained canonical journals, independent witness, fail-closed release gates"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Полимат-Универсум (rtynbirf)" }]
+dependencies = [
+    "numpy>=1.26",
+    "Pillow>=10.0",
+    # COMMONS TaskGraph bridge, pinned to the MI-007 inspected commit
+    # (mirrors AAPS/integrations/commons-requirements.txt).
+    "commons-organism @ git+https://github.com/rtynbirf/commons.git@7e2020a686d4e167aefd5b1be296558574d8091d",
+]
+
+[tool.setuptools]
+py-modules = []
+packages = []
