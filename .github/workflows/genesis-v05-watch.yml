@@ -104,11 +104,18 @@ jobs:
       - name: Final Artifact Gate и Run Manifest v0.7.1
         run: python3 -m unittest -v test_final_artifact_gate_v07
       - name: Install real media tools
-        timeout-minutes: 5
+        # Волна 3 (AUDIT.md §14, V-1): тайм-аут 5 мин на apt оказался слишком мал
+        # (run 51552845892: «timed out after 5 minutes») — подняты бюджет и ретраи.
+        # Fail-closed сохранён: если ffmpeg/ffprobe не появились, шаг красный.
+        timeout-minutes: 15
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
-            sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            sudo apt-get update -o Acquire::Retries=4 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+            for attempt in 1 2 3; do
+              sudo apt-get install -y --no-install-recommends ffmpeg && break
+              echo "apt install attempt $attempt failed; backoff and retry"
+              sleep $((attempt * 20))
+            done
           fi
           ffmpeg -version
           ffprobe -version
