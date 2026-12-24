@@ -320,3 +320,138 @@ These are sensible minimal fixes, but remain **proposed** until merged. The PR b
 - PR #67 HEAD `fdb59f88bae7f82a35466d8d45598c7db3f502e02243f48edd8cd1f97889e2d9`: `selftest=success`, `integrity-contracts=success`, `agent-pr-gate=skipped`; two `genesis=success` check runs are also present. The skipped gate is consistent with the workflow's branch-name condition for non-`agent/*` / non-`review/*` heads. GitHub documents skipped jobs as successful for required-check evaluation, but verify the PR's live mergeability summary before any merge.
 - PR #56 HEAD `fe9cb6ef87dcc4e12eb2e283d7cde15d46b68803fea303c31029e641e67ec795`: check-runs returned `selftest=success`, `agent-pr-gate=skipped`, `genesis=success`; **`integrity-contracts` is absent**. This independently demonstrates why #56's current head does not satisfy the required-context set, unlike #67's current head.
 - PR #67 has **no submitted reviews** in the reviews endpoint at this snapshot. Passing checks do not replace required human review if/when that policy is enabled.
+
+
+---
+
+## 12. Forensic review — Runtime / Recovery / Fencing PR stack (2026-12-24)
+
+### 12.1 Evidence boundary
+
+This review reads live GitHub Pull Request REST metadata for PRs #40–#55, including exact head/base refs and SHAs, draft state, change counts, and PR descriptions. These are **proposed changes on open branches**, not proof that code is merged or production-ready. PR descriptions are author-supplied evidence; each mechanism still requires diff review, exact-head CI, tests, and adversarial validation.
+
+### 12.2 Confirmed dependency topology
+
+The following PRs form explicit stacked branches (base branch shown exactly as returned by GitHub):
+
+```text
+main
+├── #40 default-deny retry (base: #38 branch)
+│   └── #42 supervised one-shot retry continuation (base: #40)
+│       └── #50 DAG retry + artifact publication (base: #42)
+│           └── #51 OS-process termination / restore drill (base: #50)
+│               └── #52 DAG Runtime resume after witnessed continuation (base: #51)
+├── #43 POSIX process supervision (base: main)
+│   └── #45 process journal creation fencing (base: #43)
+├── #44 hard OS-process recovery drill (base: main)
+├── #46 durable multi-host fencing (base: main)
+├── #47 process identity contract guard (base: main)
+├── #48 capability passport pre-gate (base: main)
+├── #49 real-engine production preflight (base: main)
+├── #53 PR path-filter alignment (base: main; draft)
+└── #55 required integrity check emission (base: main)
+```
+
+Additional base edges: #40 is based on #38 (`agent/retry-effect-reconciliation-v01`), not main; #41 (full tracked-Python dependency graph) targets main and is a separate inventory capability.
+
+A safe merge plan must preserve ancestry/order or deliberately rebase and revalidate each child. A green check on a child branch does not validate the final rebased stack.
+
+### 12.3 PR metadata snapshot
+
+| PR | State | Draft | Base | Changed files | Additions / deletions | Initial forensic note |
+|---|---|---:|---|---:|---:|---|
+| #40 | open | no | #38 branch | 6 | +42 / -5 | Default-deny retry policy |
+| #42 | open | no | #40 branch | 7 | +287 / -3 | One-shot continuation + effect intent |
+| #43 | open | yes | main | 10 | +554 / -5 | POSIX process supervisor |
+| #44 | open | no | main | 6 | +88 / -3 | Hard process-kill recovery drill |
+| #45 | open | yes | #43 branch | 3 | +99 / -7 | Atomic journal reservation/fencing |
+| #46 | open | yes | main | 4 | +888 / 0 | Durable multi-host fencing |
+| #47 | open | no | main | 2 | +90 / -4 | Reject ambiguous process identities |
+| #48 | open | no | main | 9 | +358 / -6 | Capability passport acceptance gate |
+| #49 | open | yes | main | 7 | +147 / -3 | Real-engine preflight |
+| #50 | open | yes | #42 branch | 5 | +472 / -1 | DAG-bound continuation and artifact publication |
+| #51 | open | yes | #50 branch | 2 | +151 / 0 | Real OS-process kill/restore drills |
+| #52 | open | yes | #51 branch | 3 | +129 / -1 | Resume normal DAG after witnessed continuation |
+| #53 | open | yes | main | 2 | +3 / 0 | Align PR path filters with push coverage |
+| #55 | open | no | main | 2 | +16 / -18 | Emit required integrity check on every PR |
+
+Counts reflect GitHub metadata at this read and may change with branch updates.
+
+### 12.4 High-value mechanisms and required adversarial tests
+
+**#40 — Default-deny retries**
+- Proposed behavior: default retry budget becomes zero; positive retry budget is insufficient unless worker explicitly declares `retry_safe = True`; effective policy is recorded in task receipts.
+- Risk: a declaration alone does not prove idempotency. Require capability-specific contract evidence, provider idempotency-key semantics, bounded retries, and tests for ambiguous timeout/connection loss after provider acceptance.
+- Tests: remote side effect succeeds but response is lost; process crashes before local receipt; duplicate invocation; non-idempotent worker is never retried.
+
+**#42 — One-shot continuation**
+- Proposed behavior: persist PREPARED → UNKNOWN before provider invocation; continuation consumes retry authorization and binds effect intent to token/contract digest.
+- Review: transaction boundaries, token uniqueness/scope, crash windows, replay protection, concurrent controller race.
+- Tests: concurrent dispatch, crash immediately before/after durable transition, stale token, altered contract digest, ambiguous provider response.
+
+**#43/#45 — OS supervision and journal fencing**
+- Proposed behavior: shell-free POSIX launch, new session/process group, durable hash-chained receipts, PID plus process start-time observation, timeout and process-group termination; #45 adds exclusive journal reservation and fsync before dispatch.
+- Review: Linux/POSIX assumptions, symlink/TOCTOU resistance, directory-fsync portability, partial writes, descendant escape from process group, output bounds, secret redaction, journal corruption recovery.
+- Tests: concurrent journal creation, symlink substitution, PID reuse, orphan descendants, power-loss windows, truncated/corrupt journal, unsupported OS behavior.
+
+**#44/#51 — Recovery drills**
+- #44 describes a real child-process kill after durable journal/checkpoint state and expects BLOCKED when no independent NOT_EXECUTED evidence exists.
+- #51 describes separate SQLite files reopened by a parent process, testing pre-dispatch and post-dispatch crash windows.
+- Review: confirm separate process termination, provider invocation counts, and strict distinction between UNKNOWN and NOT_EXECUTED. A safe BLOCKED result is correct but does not prove automatic recovery is complete.
+- #51 is based on #50 and must be validated with its complete parent chain.
+
+**#46 — Multi-host fencing**
+- Proposed durable epochs and fail-closed takeover for shared external resources.
+- Review: authoritative lease/epoch store, atomic compare-and-swap, clock assumptions, partition behavior, stale-owner rejection at the resource boundary, epoch persistence, and provider enforcement. A local SQLite lock alone cannot establish cross-host exclusion.
+- Tests: two hosts race; old owner resumes after takeover; network partition; lease expires during a long operation; resource rejects stale epoch; coordinator restart.
+
+**#47 — Process identity**
+- Proposed rejection of duplicate process IDs and malformed contracts before catalog mutation.
+- Review: validation before every mutation path, including imports/migrations/API callers; normalized IDs must not collide through case/Unicode/path normalization.
+- Tests: duplicate IDs/outputs, missing dependencies, cycles, malformed acceptance checks, no partial catalog writes.
+
+**#48 — Capability passport gate**
+- Proposed evidence binding to source repo/commit/blob, license, contract versions/digests, target commit/file hashes, positive/negative/boundary/mutation/failure tests, recovery evidence, runtime trace, and independent verifier.
+- Review: cryptographic binding to exact artifacts, verifier independence, stale evidence invalidation on source/target change, auditable license review.
+- Tests: mutate bound artifacts, replay stale passport, substitute verifier, omit negative test, alter source provenance.
+
+**#49 — Real-engine preflight**
+- Proposed read-only validation of episode contract and referenced audio assets before production mutation.
+- Review: preflight and render must consume the same immutable input snapshot; defend against TOCTOU; validate paths, symlinks, codecs, duration/sample rate, report schema.
+- Tests: asset replaced after preflight, missing/zero-byte/corrupt media, path traversal, malformed report, engine binary/version mismatch.
+
+**#50/#52 — DAG continuation and resume**
+- Proposed binding to exact failed DAG task/run/process contract/attempt; no release while effect UNKNOWN; artifact publication only after APPLIED reconciliation, provider read-back, separate verifier; #52 resumes ordinary DAG with retries disabled.
+- Review: atomic publication of artifact and cache pointer, idempotent reconciliation, exact task identity, no downstream execution before proof, stale task-cache prevention.
+- Tests: crash between artifact write and cache pointer, concurrent resume, mismatched run/task/attempt, stale cache, verifier disagreement, UNKNOWN effect.
+
+### 12.5 CI / governance PRs
+
+**#55 — Required integrity context**
+- Open, non-draft; 2 files, +16/-18; proposes removing workflow-level `pull_request.paths` while retaining the push path filter, plus a 10-minute timeout.
+- The reported issue is material: active Ruleset requires `integrity-contracts`; if the workflow is skipped at workflow level for unrelated PR changes, GitHub may not receive the required context.
+- #55 is a direct candidate fix but is not merged in this snapshot. Verify exact-head checks, then merge after review; afterward observe an unrelated-file PR to prove the context is emitted consistently.
+
+**#53 — PR path-filter alignment**
+- Open draft; 2 files, +3/-0; adds two workflow-consumed AAPS files to corresponding pull_request path filters.
+- Review all workflows for the invariant: every file consumed by a workflow must trigger it on pull_request, or an always-running aggregator must emit a required check. Validate both additions against actual workflow commands and representative changed paths.
+
+### 12.6 Prioritized review sequence
+
+1. Governance: review #55 and #53 separately. Preserve required checks on every PR; do not make required contexts conditional on path filters.
+2. Single-host retry chain: review #38 → #40 → #42 → #50 → #51 → #52 in strict ancestry order.
+3. Process supervision: review #43 → #45 as a separate stack; validate interaction with #44.
+4. Cross-cutting controls: review #46 against actual persistence/resource enforcement; #47/#48/#49 can be evaluated independently but still require full diff and CI review.
+5. Before each merge, capture exact base/head SHA, changed-file list, check-runs, review threads, mergeability, then revalidate after merge.
+
+### 12.7 Current limits
+
+This is a metadata- and PR-description-based forensic map, not a complete code review of every diff. PR descriptions are not independently verified implementation claims. No production behavior is certified here. No issue is labelled a confirmed bug without a reproduced failure or inspected faulty code path. Full source/import census, full workflow review, exact-head test evidence for every PR, and adversarial runtime execution remain outstanding.
+
+## 13. Reconciliation — PR #67 merged into main
+
+A fresh GitHub REST read after the earlier snapshot shows PR #67 is now **closed and merged** (`merged=true`, merged at `2026-12-24T08:14:25Z`). Its head SHA at merge is `283ba348cfdd0b9af9c8a97805ba284a0ca52911e851df41035443247cc22d00`. Therefore the previous wording that the report existed only as an unmerged candidate branch is obsolete: `AUDIT_REPORT_2026-12-24.md` is now present on main.
+
+PR #56 remains open and unmerged at this read (head `8f9d0a2b3fd784108d2c48837a561fafa3e3d6cf1000cce9cbc550fb29bf3895`). Treat it as a competing audit proposal. Do not merge it unchanged; reconcile any unique evidence into the main report first, then close/mark superseded only with maintainers' agreement and without deleting its branch/history.
+
+The PR #67 exact-head check-run observations in §11 refer to its earlier head SHA `fdb59f88...`; they must not be presented as checks for the final merged head `283ba348...`. Re-fetch checks and inspect the merge commit before making any claim about final merge validation.
