@@ -2271,3 +2271,13 @@ GENESIS = система с четырьмя взаимосвязанными с
 - `multihost_recovery_gate_v01` fail-closed recovery under fence epoch
 - `witness_lease_bridge_v01` issues Verification Lease only from PASS/CONFIRMED witness
 - Local suite subset 59+ core tests OK; mission **НЕ ЗАВЕРШЁН**
+
+
+### §APPEND 2026-12-24 session-4 — witness lease issuance trust boundary
+
+- `witness_lease_bridge_v01.lease_from_witness` no longer treats a caller-supplied PASS-shaped mapping as proof.
+- Lease issuance now requires an explicit independent `witness_verifier` callback and blocks missing, false, or raising verifiers.
+- Added strict subject, positive TTL, 64-hex digest, run-id, and witness-identity validation.
+- Added adversarial tests for forged PASS, verifier failure/exception, malformed digest, missing verifier identity, and invalid TTL.
+- `session-critical-path-v01.yml` now runs the witness-lease bridge test.
+- Mission status unchanged: **НЕ ЗАВЕРШЁН**.
