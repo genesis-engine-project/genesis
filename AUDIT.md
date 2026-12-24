@@ -434,6 +434,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | сессия 4 (волна 3, дельта к §14 v2 — без параллельного плана) | **2.1 — ДЕЛЬТА СЕССИИ 4 (консолидация с §14 v2 от PR #83 и M1 от PR #85)**: параллельно с подготовкой этого PR слились §14 v2 (план M0–M4, С-01…С-12) и волна M1 (release v0.5.0, README-паспорт, CoC); чтобы не создать конкурирующий план (правило issue #77), дельта этой сессии кладётся ТОЛЬКО в эту строку + 2 файла. (1) **Диагноз красного main с run-id**: genesis-v05-watch failed на `254fb79` — шаг «Install real media tools», «The action 'Install real media tools' has timed out after 5 minutes» на apt (run 51552845892, job-log) — дефект бюджета установки, не кода; (2) **фикс доставлен этим PR**: `.github/workflows/genesis-v05-watch.yml` — timeout-minutes 5→15, Acquire::Retries 2→4, apt-install с backoff-ретраями ×3; fail-closed сохранён (внешняя сеть дрожит всегда — закон внешних зависимостей CI); (3) **config.yml доставлен этим PR**: `.github/ISSUE_TEMPLATE/config.yml` (blank_issues_enabled: false + контакт-ссылки SUPPORT/SECURITY) — на main отсутствовал, закрывает детекцию issue-шаблонов в community profile (Н5 §14.1 v2); (4) **CoC не дублируется**: моя версия снята в пользу версии PR #85 (единый источник); (5) **CodeQL default setup включён** через API (PATCH → HTTP 202, run 51555350159; первый прогон: CodeQL success, Analyze python + actions success) — security-зонды §3.2 = 5/5 (строка «Security features» §14.7: 4→5) до M2; (6) **topics заданы (8)**: autonomous-agents, ai-agents, film-production, evidence-driven, integrity, python, provenance, workflow-engine (PUT /topics → 200, GET-верификация) — находимость репо; (7) свежий полный pytest в чистом клоне `254fb79`: **2042 passed / 1 failed (ENV commons) / 1 skipped / 49 subtests**, 12.76 с — линия волн 2029→2034→2039→2042; (8) **уникальные зонды-дельты (в §14.1 v2 отсутствуют)**: 23 бинарника >2 МБ = 290 МБ в git (топ: ep002 animatic 39.6 МБ, ep002 master 38.7 МБ, 8 стемов по 12.5 МБ; клон ~211 МБ; GitHub: предупреждение >50 МБ/файл, блок >100 МБ/файл, LFS per-file до 5 ГБ); дубли CODEOWNERS (корневой 12 Б `* @rtynbirf` + `.github/CODEOWNERS` 196 Б — GitHub читает один); (9) **дополнительные фичи (сверх F-01…F-20 и §14.2 v2)**: N-01 DORA-регистр (append-only JSONL, 4 метрики delivery); N-02 авто-ченджлог/SemVer-бамп из conventional commits (коммиты дома уже в формате `fix()/feat()/docs()`); N-03 OpenSSF Scorecard Action + бейдж (scorecard.dev); N-04 Release Drafter; N-05 GitHub Pages docs (mkdocs-material по 487 .md); N-06 разнос media-шагов в отдельный не-required workflow (apt-дрожь не блокирует required-контексты); N-07 закон внешних зависимостей CI: тайм-аут + ретрай + fail-closed на каждый сетевой шаг; (10) после merge этого PR пересчитать зондом: community profile (issue_template засчитан?), метрики §14.7 (security 5/5, community health, чек-лист §12.1) |
 | 2026-12-24 | сессия 5 — волна 4 ПЛАТФОРМЕННАЯ ИНТЕГРАЦИЯ (PR из ветки `agent/wave4-platform-integration-2026-12-24`) | **4.0 — ВОЛНА 4: ПЛАТФОРМЕННАЯ ИНТЕГРАЦИЯ ПРИНЦИПОВ (исполнение §12.5 + M2 §14.4 + §12.4; доказательства — HTTP-коды и тела API-ответов, не обещания)**: (1) **§12.5 метаданные — исполнено через API**: topics PUT → 12 = union моих 7 + заявленных сессией 4 (live-зонд перед PUT вернул [] — заявка 2.1.(6) платформой не применялась; противоречие помечено исправленным, затирания нет); homepage = `/tree/main/docs` (**D-3 закрыт** — было `/tree/master`, ветки master не существует); delete_branch_on_merge = true (осиротевшие ветки кончаются); has_discussions = true (bus-factor §12.8.7); (2) **milestones 3/3 созданы** (POST → 201, знаменатель: было 0/3): «M7 — Learning Engine/q̂-теорема», «Multi-host durable очередь ↔ genesis_core», «Aesthetic QA + внешнее бинарное хранилище» (§12.4); (3) **M2 CI-hardening (issue #61) — механический патч**: job-level timeout-minutes → **15/15** (было 2/15: только full-cycle-1585, source-account-audit; шаговый 15 на apt-шаге v05-watch от сессии 4 сохранён, поверх добавлен job-level 60 на все 45 шагов); concurrency → **15/15** (было 5/15; cancel-in-progress: true на PR/paths-workflows, false на evidence-райтерах pentad/invariant-witness); все 15 YAML валидны (yaml.safe_load); (4) **genesis-v05-watch push сужен** до branches [main] + paths кода (был `on: push` без фильтра — каждый пуш в любую ветку поднимал 45-шаговый apt+ffmpeg; подтверждено: run 51571598346 event=push на head PR #88); (5) **release.yml создан** (§12.4/M1, С-02/С-03): тег `v*` → fail-closed проверка tag==pyproject (tomllib) → git archive ZIP + SHA256SUMS.txt → `gh release create` с notes из секции CHANGELOG; пин checkout — из дома; (6) **ложная тревога снята**: «branches: [ain]» в integrity-contracts.yml — артефакт рендера инструментов (поток `[main]` схлопывался визуально до `ain]`); кодпоинт-дамп (ord×16) доказал `branches: [main]` — файл НЕ повреждён, правки НЕ потребовалось; урок в духе §9: байты файлов верифицировать кодпоинтами, не глазами; (7) **сознательно НЕ применено** (решение хозяина, не забытая рекомендация): merge-методы только Squash (§12.3/§12.5) и required-ревью (GH-13) — три PR конкурентов #86/#87/#88 в полёте, 405 на merge API недопустим; (8) census волны 4: **32 PR / 6 issues** (§13.2 обновлён); (9) границы: pytest не перезапускался (workflows+docs PR; required-гейты прогонят сами); CodeQL-прогон по новому release.yml проверить после merge; community profile перепроверить зондом после merge (issue_template) |
 | 2026-12-24 | сессия 5 — волна 4b (PR #90, ветка `agent/wave4b-persist-credentials-2026-12-24`) | **4.1 — ВОЛНА 4b: persist-credentials 13/15 + корректно сработавший fail-closed гейт** (доказательства — HTTP/прогоны): (1) **п.4 issue #61 исполнен**: `persist-credentials: false` на 14 checkout-ах в 13/15 read-only workflows (было 1/15); сознательные исключения — pentad, source-account-audit, release.yml (им нужен git-push/gh-release); все 15 YAML валидны; (2) **fail-closed гейт «review-package digests» сработал как задуман**: манифест `REVIEW_PACKAGE.json` пинит дайджест `full-cycle-1585-validation.yml` (uri `repo-file:…@sha…`), изменение файла в wave-4b → локальный `--check` = STALE (воспроизведено), шаг гейта красный на PR #90 (run 51574909458, job genesis, шаг «Fail closed if review-package digests are stale vs worktree») — НЕ flake, а дизайн; `tools/refresh_review_package_digests.py` → wrote=true → `--check` PASS → head `f3705cd` → все гейты зелёные → merge `fe04e418`; урок: изменение пиннутых манифестом файлов обязано нести refresh дайджестов тем же PR (добавить в CONTRIBUTING-процесс); (3) **комментарий-доказательство на #61** (issuecomment-8031613733, С-07): п.1 (v05-watch narrowing), п.3 (timeout 15/15, concurrency 15/15), п.4 (persist-credentials 13/15) — исполнены; п.2 (W-5 source-account-audit привилегии/append-only снапшоты/устаревший триггер) и п.5 (pentad threat-model) остаются — **issue #61 сознательно НЕ закрыта** (честность выше косметики); (4) **финальные зонды после merge #89+#90**: topics 12, homepage `/tree/main/docs` (D-3), delete_branch_on_merge=true, has_discussions=true, milestones 3/3 (POST → 201), release.yml на main (2135 B), CodeQL default setup configured [actions, python] — security 5/5; **community profile 87%: issue_template всё ещё MISSING** — кэш профиля GitHub не обновился после landing шаблонов+config.yml (файлы валидны: yaml.safe_load, name:/description: на месте; перепроверить зондом позже, платформенное поведение, не файловый дефект); (5) census после волн: **34 PR / 6 issues** — гонка параллельных сессий продолжается, M0-триаж (§14.4) остаётся главной нерешённой ступенью |
+| 2026-12-24 | сессия Z — независимая дельта + инженерные фиксы (PR #99 ветка `agent/fix-pytest-clean-env-llm-failclosed-2026-12-24` head `62e27ba` + этот PR ветка `agent/audit-delta-17-2026-12-24`) | **4.2 — ЖИВЫЕ ЗОНДЫ ПОСЛЕ ВОЛНЫ 4b + КОЛЛИЗИЯ НУМЕРАЦИИ §15 + CD-19/CD-20 С ДОСТАВЛЕННЫМИ ФИКСАМИ (подробно §17):** (1) живые зонды API: main protected=true; релиз v0.5.0 подтверждён (published 2026-12-24T09:31:43Z, tag@8aa128fc); CodeQL default setup state=configured [actions, python]; secret scanning + push protection + dependabot security updates enabled; community profile 87% (issue_template по-прежнему не засчитан платформой — кэш GitHub, файлы валидны); topics 12; homepage /tree/main/docs; delete_branch_on_merge=true; census **39 PR / 6 issues**; последние 6 прогонов CI на main — success; (2) **строка §2.13 устарела** (доказательная колонка «0 релизов/topics пуст/security выключены» описывает состояние до волн 2–3) — помечена ИСПРАВЛЕНО без затирания, см. §17.2; (3) **карта коллизии нумерации**: пять открытых PR одновременно добавляют «## 15.» (#86 +136, #87 +262, #88 +707, #91 +1280, #94 +191), #92 — «## 16.» (+125); сливать только по порядку §17.3 с перенумерацией последующих, #88 → superseded by #91 после сверки diff; страж доставлен PR #99 (`tools/validate_audit_sections.py`, fail-closed); (4) свежий полный pytest чистого venv на `b394978`: до фикса — `2015 passed / 1 failed / 1 skipped / 2 collection errors / 49 subtests`; **CD-19** (документированная команда `python3 -m pytest -q` невоспроизводима в чистом venv; CI pytest не запускает вовсе) и **CD-20** (`llm_anthropic_v01.py:10` KeyError fail-open, 0 тестов) — **оба исправлены PR #99** → после — `2025 passed / 2 skipped / 0 failed / 0 errors / 49 subtests` за 11.86 с; `python3 -m unittest test_llm_anthropic_v01 test_validate_audit_sections` → OK; `tools/validate_review_package.py` → PASS (40 refs; llm-стаб манифестом не пиннут, digest-гейт не задет); (5) измерения гигиены: docstrings 110/846 функций (13%) / 32/108 классов (30%) по AST 90 корневых модулей; канонический JSON-хэш дублирован в ≥20 модулях (F-21); sys.path-хаки 13; `__init__.py` — 0; артефакты REPO.txt 860 КБ / .dom/ / noo/ в git; TODO/FIXME — 0; py_compile 284/284; (6) **P0 безопасность: PAT раскрыт в чате хозяина повторно** — отозвать немедленно, заменить fine-grained минимальных прав (Contents RW + PR write только на этот репо), проверить security log; значение нигде не приводится; (7) границы: rulesets недоступны правам текущего токена — UNKNOWN (последнее байтовое чтение — §3.3); знаменатели §2 (≈62.5%) не пересчитывались |
 
 ---
 
@@ -738,3 +739,101 @@ Community health score (GitHub-расчёт): **75%** на срезе волны
 | Медиана lead-time PR | часы | не измерялась | базовая точка | ведётся | ведётся | ведётся |
 
 > Граница среза §14: только docs-изменения в этом файле; код не тронут, тесты не требуются (docs-only PR); прогоны волн 1–2 (pytest 2039 passed) не перезапускались — знаменатели §1–§2 не пересчитывались.
+
+---
+
+## 17. ДЕЛЬТА СЕССИИ Z — независимая проверка после волны 4b: живые зонды, коллизия нумерации «§15», новые дефекты CD-19/CD-20 с доставленными фиксами (2026-12-24, HEAD `b394978`)
+
+> **Номер §17 выбран сознательно:** §15 занят пятью открытыми PR (#86/#87/#88/#91/#94), §16 — PR #92 (карта — §17.3). Номер этой дельты не конфликтует ни с одной открытой веткой. На срезе AUDIT.md содержит 15 нумерованных H2-разделов без дубликатов (`python3 tools/validate_audit_sections.py` → OK; инструмент доставлен PR #99).
+
+### 17.1 Идентичность среза и метод
+
+- **Код:** main `b394978` (merge PR #93), 1208 файлов (git ls-files), 2185 коммитов, дерево чистое, `py_compile` 284/284 .py — 0 ошибок.
+- **Тесты:** полный прогон в чистом venv без numpy и без pinned COMMONS (pytest 9.2.0).
+- **Платформа:** GitHub API-зонды 2026-12-24 сразу после merge PR #93 (pushed_at main 11:58:32Z).
+- Правило §0 соблюдено: каждый процент со знаменателем; UNKNOWN не превращаются в PASS.
+
+### 17.2 Живые зонды платформы (срез этой сессии)
+
+| Параметр | Прежний клейм | Зонд этой сессии | Вердикт |
+|---|---|---|---|
+| Branch main protected | ruleset байтово (§3.3) | GET /branches/main → protected=true | PASS |
+| Releases | §1.13: 1 (клейм волны 3) | GET /releases → v0.5.0, published=2026-12-24T09:31:43Z, tag@`8aa128fc` | PASS (клейм подтверждён) |
+| Secret scanning / push protection | §3.2: 5/5 | enabled / enabled | PASS |
+| Dependabot security updates | §3.2: 5/5 | enabled | PASS |
+| CodeQL default setup | §10 2.6/4.0 | GET /code-scanning/default-setup → state=configured, languages=[actions, python] | PASS (клейм подтверждён) |
+| Community profile | §10 4.1(4): 87% | GET /community/profile → 87%: readme, license, code_of_conduct, contributing, pull_request_template | PASS; issue_template по-прежнему не засчитан платформой (кэш GitHub; файлы валидны) |
+| topics / homepage / delete_branch_on_merge | §12.5 | 12 topics; `/tree/main/docs`; true | PASS |
+| Открытые PR | §13.2: 32 (волна 4) | **39** | дрейф +7 — гонка сессий продолжается |
+| Открытые issues | §10 4.1: 6 | **6** (#61 #63 #64 #65 #66 #77) | PASS |
+| CI на main | — | последние 6 прогонов (Push on main, pentad, AAPS-гейты, STREAM-0) — success | PASS |
+
+**Устаревшая строка найдена (append-only метка, затирания нет):** таблица §2, строка 13 (GitHub-гигиена, 30%) в колонке доказательств держит текст «0 релизов/тегов/milestones; topics пуст; security-функции выключены» — это состояние **до** волн 2–3. Актуальное состояние — §1 строки 11/13/15 и §17.2 выше. Доказательная колонка §2.13 помечена **ИСПРАВЛЕНО**: считать недействительной её, а не готовность кода; сам 30%-знаменатель §2 этой сессией не пересчитывался (граница среза §14).
+
+### 17.3 Карта коллизии нумерации AUDIT.md — P0 губернанса
+
+Пять открытых PR одновременно добавляют «## 15.», один — «## 16.»:
+
+| PR | Добавляемый раздел | Объём (diff AUDIT.md) |
+|---|---|---:|
+| #86 | «## 15. ИНТЕГРАЦИЯ ПРИНЦИПОВ ДЛЯ GENESIS — РЕШЕНИЕ ПО СИНТЕЗУ» | +136 |
+| #87 | «## 15. ИНТЕГРАЦИЯ ПРОИЗВОДСТВЕННЫХ ПРАКТИК — доменная модель v1.0» | +262 |
+| #88 | «## 15. ИНТЕГРАЦИЯ ПРИНЦИПОВ КОЛЛЕГ» | +707 |
+| #91 | «## 15. …» (тот же заголовок, расширенная версия #88) | +1280 |
+| #94 | «## 15. LIVE RE-AUDIT И КОНСОЛИДАЦИЯ» | +191 |
+| #92 | «## 16. НЕЗАВИСИМАЯ ДЕЛЬТА ВНЕШНЕЙ СЕССИИ» | +125 |
+| #82 | «### 12.11 …» (H3-дельта внутрь §12) | +65 |
+
+Сливаемость: чисто сольётся только первый по очереди; каждый следующий потребует перенумерации заголовков вручную (EOF-append конфликт). Рекомендуемый порядок (предложение владельцу, не приказ):
+
+1. **#94** → остаётся §15 (самый свежий live re-audit, компактный);
+2. **#92** → остаётся §16 (уже согласован с коллизией);
+3. **эта дельта** → §17 (номер зарезервирован, конфликтов нет);
+4. **#86 → §18, #87 → §19** перед merge (перенумерация заголовков, контент не терять — анти-цель 3 §14.6);
+5. **#88 закрыть как superseded by #91** после сверки diff (тот же заголовок, у #91 объём вдвое больше);
+6. **#91 → §20** после перенумерации.
+
+Страж повторения: `tools/validate_audit_sections.py` (доставлен PR #99) — fail-closed проверка дубликатов нумерованных H2 перед каждым пушем AUDIT-дельты. Встраивание в CI обязательным контекстом — P1-предложение F-22.
+
+### 17.4 Свежий полный pytest чистого venv: CD-19 и CD-20 (оба с доставленными фиксами)
+
+- **До фикса** (main `b394978`): `1 failed, 2015 passed, 1 skipped, 2 errors, 49 subtests passed` за 11.95 с.
+  - **CD-19 (P2, test-infra):** документированная команда `python3 -m pytest -q` (requirements.txt:9) невоспроизводима в чистом stdlib-venv: commons live smoke падает `TaskGraphAdapterError` вместо честного skip — сосед `AAPS/integrations/test_commons_taskgraph_adapter.py:64-68` давно делает skip корректно; плюс 2 collection errors: `real_video_engine.py:57` импортирует numpy на уровне модуля. CI pytest не запускает вовсе (только unittest) → единого pytest-гейта не существует, а репродуктивность обещания requirements.txt не проверяется ни одним контуром.
+  - **CD-20 (P2, fail-open краш):** `llm_anthropic_v01.py:10` — `os.environ["ANTHROPIC_API_KEY"]` без обработки отсутствия: KeyError-traceback вместо внятного отказа; 0 тестов; единственный потребитель — subprocess (`genesis_loop_v01.py:239`, `--llm`).
+- **Фикс доставлен PR #99** (ветка `agent/fix-pytest-clean-env-llm-failclosed-2026-12-24`, head `62e27ba`): корневой `conftest.py` (numpy-условное исключение ровно 2 медиа-тестов из collection), честный `skipUnless(HAS_PINNED_COMMONS)` в smoke (та же политика, что у соседа), fail-closed `SystemExit` с внятным сообщением в llm-стабе (контракт stdin→stdout для subprocess сохранён), 10 новых тестов (5 llm + 5 стража), комментарий requirements.txt приведён к наблюдаемому поведению.
+- **После фикса:** `2025 passed, 2 skipped, 0 failed, 0 errors, 49 subtests` за 11.86 с; `python3 -m unittest test_llm_anthropic_v01 test_validate_audit_sections` → OK (unittest-контур CI подхватывает новые тесты); `tools/validate_review_package.py` → PASS (40 refs; `llm_anthropic_v01.py` манифестом не пиннут — digest-гейт не задет).
+- Линия полных прогонов: 2029 (§7.1, сессия 1) → 2034 (волна 1) → 2039 (волна 2) → 2042 (сессия 4) → **2025 pytest / 0 failed** (срез этой сессии). Знаменатели разных методов не смешивать (§0).
+
+### 17.5 Измерения кодовой гигиены (эта сессия, AST/rg, воспроизводимо §9)
+
+- **docstrings:** 110/846 функций (**13%**), 32/108 классов (**30%**) по 90 корневым модулям; module-level докстринги качественные (fail-closed семантика описана), методы классов — преимущественно без докстринга.
+- **Дублирование канонического JSON-хэша:** минимум 6 корневых модулей (`genesis_contracts_v01.py:54`, `event_witness_v01.py:28`, `witness_v05.py:116`, `independent_witness_v01.py:29,36`, `admitted_worker_registry_v01.py:28`, `worker_evolution_v01.py:24,29`) + ~15 модулей cycle-212 со своими `_digest` → **F-21 (P2-рефакторинг):** консолидация в один источник, остальные — импортируют.
+- `sys.path.insert/append` — 13 файлов; `__init__.py` — 0 на весь репозиторий (F-15 src-layout в силе).
+- Артефакты в git: `REPO.txt` (860 КБ дамп репозитория), `.dom/`, `noo/badge.json`, корневой `production/apo-chemu/` с единственным файлом вне основного контура — кандидаты на вычистку по бинарной политике issue #62.
+- TODO/FIXME/HACK/XXX в .py — 0; секреты-паттерны в tracked-файлах — 0.
+
+### 17.6 Безопасность — P0: повторное раскрытие PAT в чате (вне репозитория)
+
+- GitHub-токен хозяина (классический, права вплоть до `repo`, `workflow`, `admin:org`, `delete_repo` — полный список виден в заголовке `X-OAuth-Scopes`) раскрыт в переписке повторно. **Значение нигде в этом файле не приводится сознательно.**
+- Обязательные действия (немедленно): (1) отозвать токен (Settings → Developer settings → Personal access tokens); (2) выпустить замену — fine-grained минимальных прав: Contents read/write + Pull requests write **только на этот репозиторий**; (3) проверить Settings → Security log на посторонние использования; (4) впредь не передавать токен в чате — для сессионных работ короткоживущие fine-grained токены.
+- Live-статус защит репозитория (зонд §17.2): secret scanning enabled, push protection enabled — репо-сторона закрыта, но чат-канал они не защищают; ротация обязательна.
+- Трекаемые файлы и история: паттерн `ghp_…` — 0 живых значений; 5 исторических коммитов содержат строку `ghp_` в тексте регламента сканирования (не значения) — чисто.
+
+### 17.7 Границы среза — честные UNKNOWN
+
+- Rulesets API текущими правами недоступен → конфигурация `main-stream0-gate` не перепроверялась; последнее байтовое чтение — §3.3.
+- Community profile 87% — платформенное поведение (кэш issue_template), не файловый дефект; перепроверять зондом после merge.
+- Знаменатели §2 (13 подсистем, ≈62.5%) этой сессией не пересчитывались; пересчёт целесообразен после merge PR #99 (затрагивает только тест-инфра и llm-стаб — веса §2 не меняются).
+- Census 39 PR волатилен: срез датирован, перепроверять перед каждым обновлением (правило §13.2).
+
+### 17.8 Дела этой сессии (как проверить каждую)
+
+| Дело | Где | Проверка |
+|---|---|---|
+| Воспроизводимый pytest-гейт чистого venv | PR #99 (`conftest.py`, smoke-skip) | `python3 -m pytest -q` в чистом venv → 0 failed / 0 errors |
+| fail-closed llm-стаб + 5 тестов | PR #99 | `python3 -m unittest test_llm_anthropic_v01` → OK |
+| Страж нумерации AUDIT.md + 5 тестов | PR #99 (`tools/validate_audit_sections.py`) | `python3 tools/validate_audit_sections.py` → OK; exit 1 при дублях |
+| Дельта-раздел §17 + регистр 4.2 | этот PR | читается здесь; валидатор на этот файл → OK |
+| Live-зонды §17.2 | GitHub API | повторяемы по методу §9 |
+
+> Граница среза §17: код этой сессии не менялся на main (фиксы — только в PR #99); AUDIT.md дополнен только этим разделом и строкой 4.2 регистра; merge — после зелёных agent-pr-gate / selftest / integrity-contracts.
