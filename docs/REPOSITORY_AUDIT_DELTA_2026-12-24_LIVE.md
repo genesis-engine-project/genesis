@@ -78,3 +78,94 @@ The repository tree inventory and workflow inventory are complete for this bound
 - Production readiness: UNKNOWN / NOT ESTABLISHED by this repository snapshot.
 
 **Safety boundary:** this delta is documentation-only on the existing audit branch. No merge was performed and `main` was not changed.
+
+
+---
+
+## 6. Recheck 2 — authoritative exact-head correction (2026-12-24 09:xx UTC)
+
+This section supersedes earlier PR #54 head/check snapshots above. Older snapshots are retained as history and must not be interpreted as current.
+
+### 6.1 Current inventory
+
+- Main tree SHA: `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`.
+- Recursive tree: 1,274 entries, 1,191 blobs.
+- Python files: 283.
+- Workflow files: 15.
+- Open PRs returned by the dedicated pulls endpoint: 23.
+- Open Issues excluding PRs: 0.
+- Repository API `open_issues_count=23` is the combined open Issue + PR counter, not the standalone Issue count.
+
+Root community-file presence (default branch):
+- Present: `README.md`, `LICENSE`, `SECURITY.md`, `CODEOWNERS`, `CITATION.cff`, `CHANGELOG.md`.
+- Absent at root: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`.
+- This is a root-path check only. GitHub supports some community files in `.github/` or `docs/`; a complete community-health check must inspect supported locations and content before declaring absence.
+
+### 6.2 Current PR #54 — exact head and files
+
+- Current PR head: `67409e6ee7b759a5fc27598b7364ba3c199bd87eb8c44b5bf7a45519d3b7e343`.
+- State: OPEN, Draft.
+- Commits: 20.
+- Changed files: 2.
+- Files:
+  - `docs/REPOSITORY_AUDIT_2026-12-24.md` — added, 1,769 lines.
+  - `docs/REPOSITORY_AUDIT_DELTA_2026-12-24_LIVE.md` — added, 80 lines at this recheck.
+- Exact-head check runs:
+  - `selftest`: SUCCESS.
+  - `genesis`: SUCCESS.
+  - `agent-pr-gate`: SKIPPED.
+  - `integrity-contracts`: no check run found.
+
+This supersedes earlier statements that PR #54 changes only one file or has 18 commits. Those were valid only for earlier snapshots.
+
+### 6.3 Confirmed defect — GH-58: required integrity context can be omitted by workflow-level path filters (HIGH)
+
+Direct inspection of `.github/workflows/integrity-contracts.yml` on `main` confirms that both `push` and `pull_request` triggers use a finite `paths:` list. The workflow contains the required job/context `integrity-contracts`.
+
+For PR #54, the two changed files are audit documentation paths that do not match that list. Therefore the workflow is not started for the PR, and no `integrity-contracts` check run is emitted, while the active `main-stream0-gate` ruleset requires that exact context.
+
+This is not merely a theoretical risk. The exact-head check-run API response for PR #54 contains no `integrity-contracts` run. The same absence is observed on PR #53 and PR #41 exact heads in the queried check-run sets.
+
+**Why this matters:** GitHub documents that a workflow skipped by branch/path filtering can leave its associated required check Pending and block merging. This is distinct from a job skipped inside an invoked workflow, which reports Success for required-check evaluation. See official GitHub documentation: Status checks and Skipping workflow runs.
+
+**Proposed fix — do not weaken ruleset:**
+1. Remove workflow-level `paths:` filters from the workflow that supplies a globally required check.
+2. Always trigger the workflow on `pull_request` (and `push` as intended).
+3. Inside the workflow, detect whether integrity-relevant paths changed.
+4. Always create the required `integrity-contracts` job. If relevant files changed, run the full integrity test suite. If not, complete successfully with an explicit, logged `NOT_APPLICABLE` rationale.
+5. Keep the required context name exactly `integrity-contracts`; verify the GitHub App source.
+6. Add regression cases for docs-only, workflow-only, integrity-source, test-only, and mixed changes.
+7. Test on a separate PR before changing the workflow on the audit branch.
+
+Do not use a separate condition that skips the required job itself if that risks ambiguous status behavior. Prefer an always-created aggregator job whose result is deterministic.
+
+### 6.4 Reconciliation of PR check observations
+
+- PR #41 exact head `8a41d508de5e2c1b108a047bf49891e2b5d00c47f1c0ce0b0299fad7ed230228`: observed `agent-pr-gate`, `selftest`, `genesis`, `discover` success; no `integrity-contracts` run in queried check-runs.
+- PR #53 exact head `c6a1b4cc9e13db4990ec10b87ba7b4afd1e69a61b065fa113f0dfd6d5799c4e3`: observed `selftest`, `genesis`, `validate-reconstruction`, `genesis-read-only-contract` success; `agent-pr-gate` skipped; no `integrity-contracts` run in queried check-runs.
+- PR #54 exact head as above: `selftest` and `genesis` success; `agent-pr-gate` skipped; no `integrity-contracts` run.
+
+Absence of a check run in the exact-head query is evidence that the required context was not emitted for that SHA at retrieval time. The ruleset evaluation/merge-blocking status should still be confirmed in the PR merge box or ruleset evaluation API; do not infer mergeability solely from the REST `mergeable` field, which primarily indicates merge-conflict state.
+
+### 6.5 Updated percentage and status policy
+
+- Tree enumeration: 1,274/1,274 entries returned = 100% enumeration for this snapshot.
+- Workflow enumeration: 15/15 = 100% enumeration.
+- Root community-file presence check: 9/9 requested root paths evaluated; 6 present, 3 absent. This is not a GitHub compliance score.
+- PR #54 exact-head check-run inspection: completed for the four observed check contexts; required `integrity-contracts` absent.
+- Semantic review of all 1,191 blobs: NOT COMPLETE.
+- Full audit of 15 workflows: NOT COMPLETE.
+- Full audit of all open PR diffs/dependencies: NOT COMPLETE.
+- Production film acceptance: UNKNOWN / NOT ESTABLISHED.
+
+No single overall GENESIS completion percentage is defensible yet. The prior 66.7% checklist score is historical and narrowly scoped.
+
+### 6.6 New feature proposals
+
+- **Required-Check Contract Test:** compare active ruleset required contexts to actual workflow/job names and trigger coverage.
+- **Check Emission Matrix:** for each PR change class, prove every required context is emitted exactly once and reaches a terminal conclusion.
+- **Evidence Freshness Monitor:** detect when report tables cite a stale PR head or stale workflow run.
+- **Community Health Validator:** inspect GitHub-supported locations, YAML frontmatter, and actual discoverability rather than root-file presence alone.
+- **Repository Passport:** deterministic inventory generated from a pinned main SHA, with separate counts for blobs, directories, languages, workflows, tests, and generated assets.
+
+This recheck changes only the audit delta document on the existing audit branch. It does not change `main`, workflows, rulesets, security settings, or production code.
