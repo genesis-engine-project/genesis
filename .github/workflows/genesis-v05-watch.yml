@@ -21,6 +21,22 @@ on:
       - "test_retry_effect_ledger_v01.py"
       - "retry_continuation_v01.py"
       - "test_retry_continuation_v01.py"
+      - "dag_retry_bridge_v01.py"
+      - "test_dag_retry_bridge_v01.py"
+      - "process_supervisor_v01.py"
+      - "test_process_supervisor_v01.py"
+      - "multihost_fencing_v01.py"
+      - "test_multihost_fencing_v01.py"
+      - "multihost_recovery_gate_v01.py"
+      - "test_multihost_recovery_gate_v01.py"
+      - "witness_lease_bridge_v01.py"
+      - "test_witness_lease_bridge_v01.py"
+      - "verification_lease_v01.py"
+      - "test_verification_lease_v01.py"
+      - "fixed_point_reconcile_v01.py"
+      - "test_fixed_point_reconcile_v01.py"
+      - "human_token_delegation_v01.py"
+      - "test_human_token_delegation_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
@@ -47,6 +63,22 @@ on:
       - "test_retry_effect_ledger_v01.py"
       - "retry_continuation_v01.py"
       - "test_retry_continuation_v01.py"
+      - "dag_retry_bridge_v01.py"
+      - "test_dag_retry_bridge_v01.py"
+      - "process_supervisor_v01.py"
+      - "test_process_supervisor_v01.py"
+      - "multihost_fencing_v01.py"
+      - "test_multihost_fencing_v01.py"
+      - "multihost_recovery_gate_v01.py"
+      - "test_multihost_recovery_gate_v01.py"
+      - "witness_lease_bridge_v01.py"
+      - "test_witness_lease_bridge_v01.py"
+      - "verification_lease_v01.py"
+      - "test_verification_lease_v01.py"
+      - "fixed_point_reconcile_v01.py"
+      - "test_fixed_point_reconcile_v01.py"
+      - "human_token_delegation_v01.py"
+      - "test_human_token_delegation_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
@@ -92,6 +124,30 @@ jobs:
         run: python3 -m unittest -v test_retry_effect_ledger_v01
       - name: Supervised one-shot retry continuation and crash fencing
         run: python3 -m unittest -v test_retry_continuation_v01
+      - name: DAG-aware retry continuation bridge
+        if: hashFiles('test_dag_retry_bridge_v01.py') != ''
+        run: python3 -m unittest -v test_dag_retry_bridge_v01
+      - name: Durable process supervisor and interrupted-run recovery
+        if: hashFiles('test_process_supervisor_v01.py') != ''
+        run: python3 -m unittest -v test_process_supervisor_v01
+      - name: Multi-host fencing and split-brain prevention
+        if: hashFiles('test_multihost_fencing_v01.py') != ''
+        run: python3 -m unittest -v test_multihost_fencing_v01
+      - name: Multi-host recovery gate
+        if: hashFiles('test_multihost_recovery_gate_v01.py') != ''
+        run: python3 -m unittest -v test_multihost_recovery_gate_v01
+      - name: Independent Witness to Verification Lease bridge
+        if: hashFiles('test_witness_lease_bridge_v01.py') != ''
+        run: python3 -m unittest -v test_witness_lease_bridge_v01
+      - name: Verification Lease validity and expiry
+        if: hashFiles('test_verification_lease_v01.py') != ''
+        run: python3 -m unittest -v test_verification_lease_v01
+      - name: Fixed-point reconcile monotonicity gate
+        if: hashFiles('test_fixed_point_reconcile_v01.py') != ''
+        run: python3 -m unittest -v test_fixed_point_reconcile_v01
+      - name: Human token delegation zero-disclosure contract
+        if: hashFiles('test_human_token_delegation_v01.py') != ''
+        run: python3 -m unittest -v test_human_token_delegation_v01
       - name: Контракт безопасного допуска workers
         run: python3 -m unittest -v test_worker_admission_v01
       - name: Fail-closed completeness gate for migration capability passports
