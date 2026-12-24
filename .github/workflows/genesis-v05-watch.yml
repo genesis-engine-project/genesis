@@ -11,7 +11,6 @@ on:
       - "test_admitted_worker_registry_v01.py"
       - "runtime_v06.py"
       - "distributed_v09.py"
-      - "runtime_v06.py"
       - "test_runtime_v06.py"
       - "test_distributed_v09.py"
       - "worker_admission_v01.py"
@@ -44,6 +43,10 @@ on:
       - "test_capability_acceptance_v01.py"
       - "retry_fence_v01.py"
       - "test_retry_fence_v01.py"
+      - "retry_effect_ledger_v01.py"
+      - "test_retry_effect_ledger_v01.py"
+      - "retry_continuation_v01.py"
+      - "test_retry_continuation_v01.py"
       - "planner_v06.py"
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
@@ -85,27 +88,11 @@ jobs:
         run: python3 -m unittest -v test_capability_registry
       - name: Durable single-use retry fencing across processes
         run: python3 -m unittest -v test_retry_fence_v01
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
       - name: Durable side-effect intent and independent reconciliation ledger
         run: python3 -m unittest -v test_retry_effect_ledger_v01
       - name: Supervised one-shot retry continuation and crash fencing
         run: python3 -m unittest -v test_retry_continuation_v01
       - name: Контракт безопасного допуска workers
-=======
-      - name: Durable side-effect intent and independent reconciliation ledger
-        run: python3 -m unittest -v test_retry_effect_ledger_v01
-      - name: Контракт безопасного допуска workers
->>>>>>> 5cf1502 (Fix workflow line breaks for reconciliation CI wiring)
-=======
-      - name: Durable side-effect intent and independent reconciliation ledger\n        run: python3 -m unittest -v test_retry_effect_ledger_v01\n      - name: Контракт безопасного допуска workers
->>>>>>> 5459cd0 (Run side-effect reconciliation tests in required CI)
-=======
-      - name: Durable side-effect intent and independent reconciliation ledger
-        run: python3 -m unittest -v test_retry_effect_ledger_v01
-      - name: Контракт безопасного допуска workers
->>>>>>> 5cf1502 (Fix workflow line breaks for reconciliation CI wiring)
         run: python3 -m unittest -v test_worker_admission_v01
       - name: Fail-closed completeness gate for migration capability passports
         run: python3 -m unittest -v test_capability_acceptance_v01
