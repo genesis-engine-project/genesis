@@ -16,6 +16,8 @@
 | 343 | 29 | 188 | 2026-12-16 | 1 |
 <!--ФОРЖ:ПАСПОРТ:КОНЕЦ-->
 
+> **АУДИТ 2026-12-24:** канонический срез состояния репозитория — [AUDIT_REPORT_2026-12-24.md](AUDIT_REPORT_2026-12-24.md): готовность ~62,5% по 13 подсистемам, проверенные баги (file:line), фичи по мировым практикам и план приведения к требованиям GitHub (community standards, защита main, релизы).
+
 # GENESIS v0.5 — Operator Genesis + неподвижная точка
 
 <p align="center"><img src="https://cdn.jsdelivr.net/gh/rtynbirf/genesis-v05@main/.github/social-preview.png" alt="genesis-v05" width="100%"></p>
