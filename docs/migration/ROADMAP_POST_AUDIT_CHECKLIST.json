@@ -1,0 +1,29 @@
+{
+  "schema": "genesis.roadmap-post-audit-checklist",
+  "schema_version": "1.0.0",
+  "date": "2026-12-24",
+  "target": "genesis-engine-project/genesis",
+  "streams": ["A", "B", "C", "D", "E", "F"],
+  "items": [
+    {"id": "A1", "stream": "A", "title": "agent-pr-gate EXECUTED not skipped", "status": "OPEN"},
+    {"id": "A2", "stream": "A", "title": "ruleset+protection snapshot evidence", "status": "OPEN"},
+    {"id": "A3", "stream": "A", "title": "workflow permissions/timeouts/concurrency", "status": "OPEN"},
+    {"id": "A4", "stream": "A", "title": "GH-23 path filters (#53)", "status": "OPEN"},
+    {"id": "B2", "stream": "B", "title": "PR #94 rebase or close", "status": "OPEN"},
+    {"id": "B4", "stream": "B", "title": "DEFECT_REGISTRY.json", "status": "OPEN"},
+    {"id": "C1", "stream": "C", "title": "CD-03 scanner fail-closed exit", "status": "OPEN"},
+    {"id": "D0", "stream": "D", "title": "FAULT_INJECTION_PLAN_v1.md", "status": "OPEN"},
+    {"id": "D1", "stream": "D", "title": "fault-injection drill suite MVP", "status": "OPEN"},
+    {"id": "D3", "stream": "D", "title": "retry stack bottom-up merge after drills", "status": "BLOCKED", "depends_on": ["D1", "D2"]},
+    {"id": "D4", "stream": "D", "title": "production freeze explicit decision", "status": "OPEN"},
+    {"id": "E0", "stream": "E", "title": "root module inventory for F-15", "status": "OPEN"},
+    {"id": "E2", "stream": "E", "title": "editable install CI without new sys.path", "status": "OPEN"},
+    {"id": "F1", "stream": "F", "title": "release default DENY held", "status": "CLOSED"}
+  ],
+  "non_goals": [
+    "bulk_merge_open_prs",
+    "lift_production_freeze_without_drills",
+    "half_migrate_src_layout",
+    "agent_self_authorize_release"
+  ]
+}
