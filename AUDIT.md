@@ -982,3 +982,127 @@ These practices are not a constitution for GENESIS. Each adopted mechanism must 
 ### 16.8. Change boundary
 
 This section adds a corrected live status and consolidated synthesis to the single canonical audit. The PR #103 branch contains only the audit append, removal of duplicate root CODEOWNERS, and correction of CONTRIBUTING navigation/count claims. No production source code, media, runtime behavior, branch rules, or releases are changed by these edits. Historical snapshots remain intact; corrections are append-only.
+
+ 
+---
+ 
+## 16. LIVE RECONCILIATION И ИНТЕГРАЦИЯ АУДИТОВ — 2026-12-24 15:59 UTC+03
+ 
+> Источник — GitHub REST API, Git tree и точные check-runs. Проверенный main HEAD: 935e33e5a5c64f9c1e9e3c3bf34514f87250dcce987df68399a9da62ec20a5ec. Не переносить статусы/проценты на другой SHA.
+ 
+### 16.1. Новая контрольная точка
+ 
+| Контроль | Факт | Интерпретация |
+|---|---:|---|
+| Открытые PR | 25 | Полный список API; включает зависимые ветки, не только PR к main |
+| Открытые issues без PR | 6 | #61, #63, #64, #65, #66, #77 |
+| Root Python files | 92 | Структурный долг; число файлов само по себе не доказывает дефект |
+| Workflows | 16 | Проверять intent/event/path/permissions и фактические required contexts |
+| Blobs >5 MiB | 17 / 257.58 MiB | Нарушение собственной политики CONTRIBUTING; не универсальное требование GitHub |
+| Releases | 1 | Ранее опубликованный v0.5.0; tag SHA и release assets требуют отдельной сверки |
+| main SHA | 935e33e5a5c64f9c1e9e3c3bf34514f87250dcce987df68399a9da62ec20a5ec | База live-среза |
+ 
+### 16.2. Исправление ошибочных прежних статусов PR
+ 
+| PR | Точный HEAD / состояние | Checks на exact HEAD | Решение |
+|---|---|---|---|
+| #103 | 9b58b8d6f5725ba81d2101362ac2dbd7d387038389e85a827cf44e3519abb83b; OPEN, ready, clean | 6/6 SUCCESS | Единственный активный интеграционный кандидат: AUDIT.md + удаление дублирующего root CODEOWNERS + правка CONTRIBUTING |
+| #94 | ce18c7fcb6ae9f1100b66bd81ae41f4380bc92de776bde1a6aa13094cd81b373; OPEN, Draft, clean, 10 ahead / 0 behind | 8/8 SUCCESS | Донор уникальных выводов; не сливать отдельно, переносить только неповторяющиеся и актуальные пункты в #103 |
+| #99 | 62e27baaae4fd4a80702d492db896acd92a7f1ff517026a0811b9ecc15bd8ebb; OPEN, dirty | Требует синхронизации | Не считать исправления pytest/LLM внедрёнными; сначала разрешить divergence и повторить тесты |
+| #53 | OPEN, Draft, behind | Behind | Проверить GH-23/path-filter матрицу; не закрывать как stale без сравнения уникального diff |
+| #52/#51/#50 | Открытые зависимые runtime-ветки с base не main | Не независимые PR к main | Ревьюить как DAG: retry → process-kill proof → supervised DAG resume |
+ 
+**Коррекция:** #94 больше не отстаёт от main; предыдущая формулировка «3 behind» устарела. Его exact HEAD имеет 8/8 успешных check-runs, однако Draft и отсутствие независимого review не позволяют считать его готовым к merge. #103 имеет 6/6 успешных check-runs на собственном exact HEAD.
+ 
+### 16.3. Уникальные результаты #94 для переноса в единый аудит
+ 
+1. Производственная доменная карта DEV / ASSET / SHOT / IMAGE / POST / QC / REL / LIFE / SPEC. Это карта ответственности и паспортов процессов, не второй runtime и не жёсткий линейный конвейер.
+2. Инварианты GENESIS: intent preservation; no evidence — no completion; fail-closed uncertainty; idempotent recovery; bounded autonomy; independent challenge; version-scoped evidence; reversible changes; creative freedom under invariants; learning loop; source/build provenance.
+3. Контроли: audit-number/provenance lint; evidence freshness by exact SHA; PR dependency/convergence graph; workflow event×path×permission matrix; production proof gate от intent до проверенного release.
+4. Реестр дефектов #61/#63/#64/#65/#66 с сохранением issue, file/line, reproduction и статуса VERIFIED/REPORTED/UNKNOWN. Не повышать issue title до подтверждённого дефекта без воспроизведения.
+5. Проценты всегда имеют numerator/denominator/method/SHA/date; PR checks не доказывают production readiness; SKIPPED нельзя выдавать за исполненный тест.
+ 
+Перенос не считается полностью завершённым до построчной migration matrix. Не переносить повторно merged исправления, исторические метрики со старых SHA, повторяющиеся разделы и гипотезы без воспроизводителя.
+ 
+### 16.4. Канонический документ и документы-свидетельства
+ 
+- Единственная текущая сводка: корневой AUDIT.md.
+- AUDIT_REPORT_2026-12-24.md в main — redirect-stub, прямо объявляющий, что отчёт перенесён в AUDIT.md; это не второй живой отчёт. Сохранять до проверки внешних ссылок, затем удалить или оставить redirect по решению владельца.
+- docs/REPOSITORY_AUDIT_2026-12-24.md — evidence/history archive с собственным старым HEAD. Это не источник текущих статусов и процентов; использовать только для происхождения и подробных доказательств, с явной пометкой ARCHIVE / historical snapshot.
+- Не создавать новые AUDIT_REPORT_*, MASTER_AUDIT или параллельные документы. Новые выводы, статусы и план исполнения — только в AUDIT.md; исходные артефакты остаются evidence, если на них есть ссылка и SHA.
+ 
+### 16.5. GitHub hygiene: проверенные изменения и оставшиеся действия
+ 
+| Приоритет | Найдено | Действие | Acceptance |
+|---|---|---|---|
+| P1 | 17 больших tracked blobs / 257.58 MiB нарушают собственную политику >5 MiB | Инвентаризировать usage каждого файла; masters/releases вынести в Release/object storage с SHA-256; изменяемые исходники при необходимости Git LFS | Чистый clone, production paths работают, hashes сверены; history rewrite только отдельным согласованным планом |
+| P1 | 92 Python-файла в корне | Мигрировать инкрементально в src/package по доменам с compatibility shims, tests/import graph и малыми PR | Импорт из чистого venv; старые entrypoints не ломаются |
+| P1 | Source-account-audit собирает read-only данные, но публикация snapshot требует write | Разделить collector (read-only) и publisher (минимальный contents:write); убрать continue-on-error у обязательной публикации; тестировать fail path | Отсутствие публикации не может завершиться ложным PASS; write token доступен только publisher job |
+| P1 | PR #99 dirty; runtime PR образуют цепочки зависимостей | Sync/resolve, затем checks и review на каждом узле DAG | Нет merge поверх невыполненной зависимости; каждый merge привязан к exact SHA |
+| P2 | Дублирующий root CODEOWNERS | PR #103 удаляет root-копию; оставить .github/CODEOWNERS и проверить matching patterns / effective rules | Один активный CODEOWNERS; validation test; owner review |
+| P2 | README/llms/CONTRIBUTING могут содержать исторические repo identity и несопоставимые числа | Один источник версии из pyproject; генерируемые счётчики; проверка внутренних ссылок | Link check + metadata consistency test |
+| P2 | Root redirect и подробный evidence archive легко принять за параллельные отчёты | Явно пометить stub/archive; навигация только через AUDIT.md | Нет второго файла, выдающего себя за актуальный статус |
+| P2 | Нет полного live-измерителя потока изменений | Метрики PR lead time, deployment frequency, change fail rate, failed deployment recovery time и deployment rework rate, если telemetry доступна | Определение, окно, источник и знаменатель у каждой метрики |
+ 
+**Граница GitHub:** GitHub не требует универсальной раскладки каталогов, src/, Git LFS или 100% community profile для существования репозитория. Это проектные стандарты GENESIS и/или рекомендации. Обязательность определяется выбранными rulesets, security settings и собственными контрактами проекта.
+ 
+### 16.6. Новые функции с измеримой пользой
+ 
+- **F-31 PR Dependency Graph Gate:** строить DAG по base/head; блокировать merge потомка до интеграции предка; показывать impact и порядок.
+- **F-32 Evidence Freshness Gate:** каждый факт содержит exact SHA, время, источник и validity; смена main автоматически делает старое доказательство STALE.
+- **F-33 Audit Integrity Linter:** уникальные номера, append-only change log, provenance, ссылки, запрет второго master-report и процентов без знаменателя.
+- **F-34 Workflow Permission/Trigger Matrix:** тестировать event × paths × permissions × secrets × required checks; выявлять skipped required gate.
+- **F-35 Artifact Registry:** manifest каждого media/build artifact: content digest, source commit, toolchain, inputs, license, QC receipt, storage URI и retention.
+- **F-36 Production Acceptance Graph:** трассировать intent → plan → asset → shot → render → QC → release; незакрытая критическая связь блокирует ACCEPTED.
+- **F-37 DORA Delivery Telemetry:** пять метрик потока/нестабильности; использовать для улучшения системы, не для соревнования агентов.
+ 
+### 16.7. Процентная оценка — только доказуемые знаменатели
+ 
+| Область | Числитель / знаменатель | Результат | Ограничение |
+|---|---:|---:|---|
+| Получение открытого PR inventory | 25 / 25 записей в полном ответе API | 100% | Инвентаризация, не triage |
+| Получение открытых issues | 6 / 6 | 100% | Инвентаризация, не закрытие дефектов |
+| Checks PR #103 | 6 / 6 SUCCESS | 100% | Только docs/hygiene exact HEAD |
+| Check-runs PR #94 | 8 / 8 SUCCESS | 100% | Draft, донор; не merge и не доказательство переноса |
+| CODEOWNERS cleanup | 1 / 1 изменённый файл в PR #103; 0 / 1 merged в main | 0% delivery | После merge требуется повторная проверка |
+| Консолидация уникальных выводов #94 → #103 | Нет завершённой построчной migration matrix | UNKNOWN | Не объявлять 100% по факту добавления текста |
+| Открытые P1 issues | 4: #61/#63/#64/#66 | 4 остаются | Нужны reproduction, code fix, regression test и merge |
+| Готовность GENESIS к автономному production/release | Нет свежего end-to-end acceptance на exact main SHA | NOT MEASURED | Общий процент запрещён до сквозной приёмки |
+ 
+### 16.8. Эмерджентный план исполнения
+ 
+1. **CONVERGE:** использовать #103 как единственную интеграционную линию; #94 оставить донором; составить migration matrix и не терять provenance.
+2. **SECURE MAIN:** проверить required checks, review requirements и workflow permissions; тестом доказать, что gate не может быть skipped в целевых PR.
+3. **RECONCILE CODE:** сначала dependency DAG runtime PR, затем #99 и #53; ни один PR не считать доставленным до merge в main.
+4. **FIX P1:** воспроизвести #61/#63/#64/#66; добавить regression tests; merge малых тематических исправлений.
+5. **CLEAN REPOSITORY:** binaries → external/LFS by class; root Python → incremental package; README and dependency metadata → generated/validated truth.
+6. **PROVE PRODUCT:** один production run от intent до QC-approved release с digest-bound evidence, длительностью, media/voice checks и независимой приёмкой.
+ 
+### 16.9. Устойчивые практики, отобранные для GENESIS
+ 
+- Малые изменения и частая интеграция: уменьшать batch size и стоимость восстановления; не наращивать параллельные долгоживущие ветки.
+- PDCA / научный метод: наблюдение → гипотеза → эксперимент → измерение → стандартизация; не выдавать мнение за дефект.
+- Lean flow: ограничивать WIP, делать блокировки видимыми, завершать начатое до открытия новой волны.
+- Defense in depth: least privilege, независимая проверка, immutable provenance, fail-closed критические переходы.
+- Systems engineering: требования ↔ архитектура ↔ реализация ↔ verification ↔ validation ↔ эксплуатация — сквозная трассировка.
+- DORA: пять метрик delivery throughput/instability (change lead time, deployment frequency, failed deployment recovery time, change fail rate, deployment rework rate); измерять динамику на одном сервисе, не сравнивать несопоставимые системы.
+- SLSA/SBOM: связывать source, build, artifact digest и provenance; не объявлять supply-chain assurance по наличию одного файла.
+ 
+### 16.10. Источники и пределы применения
+ 
+- GitHub repository best practices: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- GitHub Actions secure use / least privilege: https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub CODEOWNERS: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- GitHub community health: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories
+- DORA metrics: https://dora.dev/guides/dora-metrics/
+- NIST SSDF SP 800-218: https://csrc.nist.gov/pubs/sp/800/218/final
+- SLSA provenance: https://slsa.dev/spec/v1.2/provenance
+ 
+Эти практики применяются как проверяемые инструменты, а не как внешняя конституция GENESIS. Встраивать только то, что снижает измеренный риск, улучшает поток или повышает доказуемость результата.
+ 
+### 16.11. Change record
+ 
+- Updated branch: agent/live-audit-and-repo-hygiene-2026-12-24 (PR #103).
+- This section reconciles PR #94 as a donor and supersedes its older live counts where explicitly stated.
+- No production code, runtime behavior, release, branch ruleset or main branch changed by this audit append.
+- No PR merged or closed by this update.
