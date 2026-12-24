@@ -436,6 +436,8 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | сессия 5 — волна 4b (PR #90, ветка `agent/wave4b-persist-credentials-2026-12-24`) | **4.1 — ВОЛНА 4b: persist-credentials 13/15 + корректно сработавший fail-closed гейт** (доказательства — HTTP/прогоны): (1) **п.4 issue #61 исполнен**: `persist-credentials: false` на 14 checkout-ах в 13/15 read-only workflows (было 1/15); сознательные исключения — pentad, source-account-audit, release.yml (им нужен git-push/gh-release); все 15 YAML валидны; (2) **fail-closed гейт «review-package digests» сработал как задуман**: манифест `REVIEW_PACKAGE.json` пинит дайджест `full-cycle-1585-validation.yml` (uri `repo-file:…@sha…`), изменение файла в wave-4b → локальный `--check` = STALE (воспроизведено), шаг гейта красный на PR #90 (run 51574909458, job genesis, шаг «Fail closed if review-package digests are stale vs worktree») — НЕ flake, а дизайн; `tools/refresh_review_package_digests.py` → wrote=true → `--check` PASS → head `f3705cd` → все гейты зелёные → merge `fe04e418`; урок: изменение пиннутых манифестом файлов обязано нести refresh дайджестов тем же PR (добавить в CONTRIBUTING-процесс); (3) **комментарий-доказательство на #61** (issuecomment-8031613733, С-07): п.1 (v05-watch narrowing), п.3 (timeout 15/15, concurrency 15/15), п.4 (persist-credentials 13/15) — исполнены; п.2 (W-5 source-account-audit привилегии/append-only снапшоты/устаревший триггер) и п.5 (pentad threat-model) остаются — **issue #61 сознательно НЕ закрыта** (честность выше косметики); (4) **финальные зонды после merge #89+#90**: topics 12, homepage `/tree/main/docs` (D-3), delete_branch_on_merge=true, has_discussions=true, milestones 3/3 (POST → 201), release.yml на main (2135 B), CodeQL default setup configured [actions, python] — security 5/5; **community profile 87%: issue_template всё ещё MISSING** — кэш профиля GitHub не обновился после landing шаблонов+config.yml (файлы валидны: yaml.safe_load, name:/description: на месте; перепроверить зондом позже, платформенное поведение, не файловый дефект); (5) census после волн: **34 PR / 6 issues** — гонка параллельных сессий продолжается, M0-триаж (§14.4) остаётся главной нерешённой ступенью |
 | 2026-12-24 | сессия интеграции коллег (PR из ветки `agent/integrate-colleague-principles-2026-12-24`) | **3.0 — ИНТЕГРАЦИЯ ПРИНЦИПОВ КОЛЛЕГ §15 по приказу хозяина** («ЭТО ВСЕ ВАШИ ПЛАНЫ И СОВЕТЫ!!! ЗАБИРАЙ ИНТЕГРИРУЙ ПРИНЦИПЫ КОТОРЫЕ НЕОБХОДИМЫ GENESIS»): получен внешний свод 3203 строки — 9 поколений планов 5+ сессий; сведены ОДНИМ разделом §15 без параллельных документов и БЕЗ новых глобальных номеров F/P/C (требование финальной ревизии свода). (1) §15.2 — семь законов GENESIS: No Evidence — No Completion (закон 0) + двойная запись + оборона в глубину + суд доказательств + поручение (Auftragstaktik) + закон садовника + закон шва + принцип ценности; (2) §15.3 — разрешение коллизий: F-29/F-32/F-33/P-10/P-11 в разных поколениях свода означали РАЗНЫЕ механизмы — реестры F-01…F-20 и N-01…N-07 остаются единственными, прочие предложения дескриптивно §15.5; противоречие «обязательное human review ↔ не требовать при bus factor=1» разрешено: агенты не мерджат собственные PR, merge — владелец либо независимая сессия; учтены РШ-027 (пауза производства) и РШ-030 (Film State Graph уже принят); (3) §15.4 — P0-дыра гейта подтверждена байтово: `apo-chemu-agent-pr-gate.yml:27` триггерит только на agent/*|review/*, вне серии job SKIP → required-контекст зелёный → гейт обходим именем ветки; фикс: триггер на каждый PR + path-based проверка производства при активной паузе; (4) §15.5 — консолидированный реестр 25 механизмов-предложений с якорями на канон: главная дедупликация — «Living Film State» коллег = уже принятый РШ-030 Film State Graph; SLSA-provenance = F-10; Chaos Drills = F-18; правило дефермента: до пробоя пути EP001 новые механизмы не стартуют; (5) §15.6 — первый инженерный шаг: read-only верификация пути EP001 Intent→Runtime→Witness (мастер собран скриптом `scripts/gen_ep001_final.py` вне Runtime; при РШ-027 — только верификация, без новых мастеров); чинить только найденный обрыв; (6) §15.7 — Золотой производственный прогон = M4 §14 с отдельным контуром художественной приёмки (один AI-score не заменяет); маппинг E0–E5 коллег на лестницу M0–M4; (7) §15.8 — метрика-вектор: 7 новых метрик со знаменателями (Evidence Integrity, Independent Witness Ratio, Recovery Coverage = 9 сценариев отказа, Integration Rework Rate, Verified Lead Time, Experiment Survival, Reproducibility Index); UNKNOWN ≠ PASS ≠ 0; at-least-once + идемпотентность, exactly-once наружу не обещать; (8) §15.9 — анти-паттерны + квота волны «отчёты/дефекты» + квартальный Lindy Review; (9) §15.10 — семь обязательных решений Р1–Р7. Зонды этой сессии: 29 открытых PR (API-срез при подготовке), main HEAD `f21767a`; pytest не перезапускался (docs-only волна); непомерженные аудиторские PR #70–#82: план-фрагменты суперсидят §14/§15, при merge переносить только уникальные доказательства (Р1). |
 
+| 2026-12-24 | Сессия интеграции производственных практик | **4.2 — добавлен §15: производственный цикл нормализован в доменный каталог DEV/ASSET/SHOT/IMAGE/POST/QC/REL/LIFE/SPEC; определены связи с GENESIS Core, crosswalk к G01–G16 и G0–G7, паспорта процессов, роли, QC/evidence, change/rework и implementation backlog. Код и production authorization не менялись; это архитектурная интеграция/план, не заявление о реализованном runtime. ** |
+
 ---
 
 ## 11. ФИЧИ-ПРЕДЛОЖЕНИЯ (из многовековых работающих практик)
@@ -1445,3 +1447,262 @@ Primary references:
 5. Continue full workflow/source/dependency census. Do not move source files until import, entry-point, packaging, test, workflow and runtime dependency evidence is complete.
 
 **Boundary:** this section records repository observations and architecture synthesis only. It does not merge or close any PR, change `main`, change branch policy, modify runtime code, lift production pause, or claim that the proposed production lifecycle is implemented.
+
+---
+
+## 16. ИНТЕГРАЦИЯ ПРОИЗВОДСТВЕННЫХ ПРАКТИК В GENESIS — доменная модель v1.0
+
+**Дата:** 2026-12-24  
+**Основание:** полный производственный цикл видео/анимации, переданный владельцем; сверка с README, Конституцией GENESIS, canonical contracts, dependency graph и локальным PRODUCTION_PIPELINE.json.  
+**Статус:** ПРИНЦИПЫ ИНТЕГРИРОВАНЫ В КАНОНИЧЕСКИЙ ПЛАН. Это не заявление, что все процессы уже реализованы в коде. Код, production pause и полномочия на производство этим разделом не меняются.
+
+### 16.1 Главный архитектурный вывод
+
+GENESIS уже имеет универсальную причинно-доказательную цепочку:
+
+Intent → Authority → Planning → Execution → Events → Artifacts → Evidence → Independent Verification → Release.
+
+Производственный цикл не должен становиться вторым runtime, отдельным планировщиком или обязательным глобальным конвейером. Он становится **доменным каталогом производственных процессов и контрактов**, который компилируется существующими Planner/Runtime/Core в исполняемый DAG конкретного проекта.
+
+- **Творческий процесс нелинеен:** исследование, драматургия, режиссура и визуальная разработка могут ветвиться, возвращаться, пересматриваться и объединяться.
+- **Конкретный запуск исполняем:** выбранные операции, зависимости, ресурсы и критерии приёмки образуют DAG; независимые задачи идут параллельно.
+- **Локальные ворота обязательны:** утверждённый сценарий, права, безопасность, канон персонажей, Picture Lock и release authorization могут быть обязательными для конкретного продукта, но не становятся глобальным законом для всех задач GENESIS.
+
+Это соответствует §3 Конституции: DAG — представление исполнения, а не онтология творчества.
+
+### 16.2 Принципы, которые принимаются в GENESIS
+
+| ID | Принцип | Как должен работать | Состояние по имеющимся доказательствам |
+|---|---|---|---|
+| PP-01 | Полный жизненный цикл | Intent охватывает разработку, производство, пост, QC, публикацию, мониторинг и архив | Частично: media path и release есть; полный lifecycle orchestration не доказан |
+| PP-02 | Процесс = контракт | Цель, входы, операции, выходы, зависимости, capability, критерии, владелец, риски, recovery | Частично: canonical contracts есть; универсальный production process schema не подтверждён |
+| PP-03 | Артефактная прослеживаемость | Каждый выход имеет ID, SHA-256, producer, input refs, provenance и evidence | Основа есть в Artifact/Run Manifest; покрытие всех production assets не доказано |
+| PP-04 | Ворота по доказательствам | PASS только при точном evidence для точного subject; UNKNOWN/BLOCKED не превращаются в PASS | Основа есть в Core/Release Gate; полное покрытие художественных и производственных ворот частичное |
+| PP-05 | Итерации и возвраты | NEEDS REVISION создаёт новую версию/задачи и impact analysis; старое evidence не переносится на новый hash | Требует общей change/rework-модели |
+| PP-06 | Параллельность по зависимостям | Независимые процессы параллельны; конфликты ресурсов и эксклюзивные операции сериализуются | DAG/runtime существуют; производственная карта зависимостей частичная |
+| PP-07 | Разделение полномочий | Создатель не утверждает сам себя; творческий, технический, научный, правовой и релизный sign-off разделены | Основа Authority/Witness есть; полный production role matrix требует внедрения |
+| PP-08 | Раздельная QA | Структурный QA, семантика, художественная оценка и юридическая проверка — разные вердикты | Частично: structural/visual/semantic QA capabilities есть; единая матрица отсутствует |
+| PP-09 | Права и безопасность на входе | Источники, лицензии, согласия, детская безопасность, privacy и AI provenance проверяются до использования/публикации | Отдельные production controls есть; общая сквозная автоматизация не доказана |
+| PP-10 | Повторяемость и восстановление | Run Manifest, immutable artifacts, checkpoints, leases, bounded retries и recovery drill | Основа реализована фрагментами; production recovery drill не доказан |
+| PP-11 | Ресурсная дисциплина | Стоимость, длительность, capacity, render budget, iteration budget и риски входят в Plan | Частично; единый cost/schedule feedback loop не доказан |
+| PP-12 | Обучение после выпуска | Monitoring, аналитика, postmortem и lessons learned создают проверяемые улучшения | Требует реализации замкнутого feedback loop |
+
+### 16.3 Единый каталог производственных доменов
+
+Каталог — адресация процессов, а не 1585 равноправных пунктов и не обязательная линейная последовательность. Операции получают дочерние ID (например, DEV-05.01). Каталог должен быть машиночитаемым и связанным с Capability Registry.
+
+| Домен | Диапазон ID | Содержание | Основные выходы |
+|---|---|---|---|
+| DEVELOPMENT | DEV-01…DEV-18 | Инициация; исследование и права; концепция; история/драматургия; сценарий; breakdown; режиссёрское видение; персонажи; окружение; стиль; композиция/камера; storyboard; animatic; previs; голоса; звуковая основа; тест-просмотр; финансы/риски/договоры | Project Charter, Research Package, Rights Filter, Concept Package, Story Bible, Screenplay, Shot List, Visual Direction Bible, Character/Environment/Style Packages, Composition Blueprint, Storyboard, Animatic, Previs, Voice Library, Sound Cue Sheet, Budget, Risk Register |
+| ASSET PRODUCTION | ASSET-01…ASSET-08 | Планирование и учёт ассетов; 3D-модели; 2D model sheets; retopo/UV/LOD; материалы/текстуры; rigging; окружение/декор; animation-ready validation | Asset Package, Model Sheets, Rig Package, Material Package, Asset Tracking, Animation-Ready Record |
+| SHOT PRODUCTION | SHOT-01…SHOT-13 | Shot assembly; layout; acting reference; blocking; primary animation; facial/lip sync; character interaction; special/secondary animation; polish/dailies; simulation/FX; lighting; render preparation/final render | Shot Package, Layout, Animation Passes, Dailies, FX/Simulation Pass, Lighting Pass, Render Sequence, Render Report |
+| IMAGE PRODUCTION | IMG-01…IMG-04 | Композитинг; интеграция слоёв; image-level QC; picture assembly/lock boundary | Composite, Image Review, Picture Candidate, Picture Lock Record |
+| POST-PRODUCTION | POST-01…POST-10 | Editorial assembly/Picture Lock; color grading; SFX/Foley; music; dialogue final/ADR; mix/master; titles/captions/accessibility; final assembly; rough/final screening; mastering handoff | Edit Decision List, Picture Lock, Color Master, Audio Stems, Mix Master, Captions/SDH, Audio Description, Final Master Candidate, Screening Report |
+| QUALITY & ACCEPTANCE | QC-01…QC-08 | Artistic; image technical; audio technical; automated; continuity; audience/platform/compliance; fix/regression; final acceptance | Separate QC Verdicts, Defect Records, Regression Evidence, Acceptance Bundle |
+| RELEASE & DISTRIBUTION | REL-01…REL-08 | Encoding/mastering; localization; promotion; publishing prep; publication; monitoring; archive; postmortem | Delivery Package, Localized Masters, Promo Package, Publication Record, Monitoring Report, Archive Manifest, Postmortem |
+| SPECIALIZED PROFILES | SPEC-* | 2D, 3D, stop-motion, hybrid, VFX-heavy, episodic/series, educational, AI-assisted, security-sensitive | Profile-specific contracts, workers, checks and gates |
+
+Порядок не кодируется одним глобальным списком. Звук может начинаться на DEV-16, уточняться на animatic, производиться параллельно со shot production и финализироваться в POST. Сценарий может вернуться на редактуру после test screening; ассет может использоваться несколькими эпизодами. Связи задаются зависимостями и change impact, а не искусственной нумерацией этапов.
+
+### 16.4 Обязательный паспорт каждого процесса
+
+Каждый процесс каталога обязан иметь стандартный контракт:
+
+1. process_id, название, версия, домен и статус (ACTIVE / PROPOSED / DEPRECATED).
+2. Цель и Definition of Done.
+3. Входные артефакты, версии, обязательность и schema.
+4. Предусловия, Authority/Decree scope и ограничения.
+5. Операции и выбранные capabilities/workers.
+6. Выходные артефакты и точные output contracts.
+7. Зависимости: required/produced/optional inputs, conflicts и resource locks.
+8. Критерии QC/acceptance с методами и допустимой неопределённостью.
+9. Роли: Responsible, Accountable, Consulted, Informed; независимый approver там, где нужен.
+10. Риски, failure modes, timeout, cancellation и recovery semantics.
+11. Версионность, provenance, source/license/AI disclosure при применимости.
+12. Feedback: метрики, defect destination и влияние на будущие планы.
+
+Процесс без паспорта не допускается в production DAG как подтверждённая capability: он может существовать только как явно помеченная гипотеза/UNKNOWN.
+
+### 16.5 Ролевая модель и независимость приёмки
+
+GENESIS должен поддерживать ролевые паспорта, а не просто набор имён агентов:
+
+- **Showrunner / владелец произведения:** целостность продукта и финальное творческое решение в рамках делегированных полномочий.
+- **Драматург:** структура, конфликт, причинность, тема, смысл, ставки, эмоциональные и персонажные дуги; не подменяет режиссуру, бюджет или юридический sign-off.
+- **Сценарист:** сценарное содержание, сцены, диалоги, ремарки и Story Bible в пределах поручения; передаёт сценарий в breakdown.
+- **Режиссёр:** художественная интерпретация, постановка, мизансцена, композиция, камера, performance и ритм.
+- **Продюсер:** ресурсы, бюджет, сроки, риски, договоры и выпуск.
+- **Арт-директор:** visual language, Style Identity, Character/Environment/Visual Bible.
+- **Editorial:** storyboard/animatic, dailies, turnover, edit decisions, Picture Lock и ретейки.
+- **Animation Supervisor / TD / Rig / FX / Lighting / Compositing:** технические и исполнительские зоны с собственными проверяемыми критериями.
+- **Sound Supervisor / Composer:** речь, музыка, Foley, SFX, stems и mix.
+- **Science/Fact Editor и Child Safety Reviewer:** обязательны для образовательного детского продукта в пределах соответствующего риска.
+- **Legal/Rights:** лицензии, chain of title, releases и права публикации.
+- **AI Governance:** модели, версии, prompts/seed где допустимо, provenance, ограничения, disclosure и human review.
+- **Accessibility Lead:** captions, SDH, audio description и проверка доступности.
+- **QC/Witness:** независимая техническая/структурная/семантическая проверка; не производитель проверяемого результата.
+- **Security/Data Steward:** доступы, секреты, резервное копирование, retention и архив.
+
+Один агент может совмещать роли только если это разрешено Authority policy и не уничтожает требуемую независимость. Разные имена не доказывают независимость producer и verifier.
+
+### 16.6 Ворота: не создавать вторую систему
+
+У GENESIS уже существуют два уровня ворот, которые нужно связать, а не дублировать:
+
+1. **GENESIS Core gates:** Decree, Authority, canonical contracts, Witness, Evidence и Release Gate — универсальные границы полномочий и достоверности.
+2. **Production gates:** локальные творческие/технические контрольные точки конкретного фильма/эпизода.
+
+Существующие G01–G16 в AUDIT.md §1/§4 и локальные G0–G7 в GENESIS/production/apo-chemu/PRODUCTION_PIPELINE.json остаются источниками статуса до отдельной миграции. Не переименовывать и не пересчитывать их автоматически.
+
+| Производственная точка | Существующий gate | Дополнительное доказательство |
+|---|---|---|
+| Project/rights/safety authorization | G01; локальные G0/G1 | Charter, rights/contract manifest, safety review, valid sign-off |
+| Story/script approval | G02; локальный G2 | Story Bible, screenplay revision, dramaturgy review, fact-check |
+| Visual development / identity | G03 | Character/Style/Environment identity checks, canonical approvals |
+| Composition / camera | G04 | Composition Blueprint, Camera Package, continuity evidence |
+| Storyboard / animatic / previs | G05 | Storyboard/Animatic, timing, temp audio, screening report |
+| Asset and rig readiness | G06/G07 | Asset manifests, rig validation, animation-ready checks |
+| Animation / acting / polish | G08 | Shot-level animation criteria, dailies, supervisor acceptance |
+| FX / lighting / render | G09/G10 | Simulation, lighting, render logs, reproducibility |
+| Picture / compositing / lock / grade | G11 | exact picture hash, edit lock, color pipeline report |
+| Sound | G12 | dialogue/music/SFX/stems, loudness/true-peak and mix report |
+| Final master | G13 | exact final-master hash and complete package manifest |
+| Independent QC | G14 | separate artistic, technical, semantic, legal and regression verdicts |
+| Delivery / archive | G15 | delivery manifest, checksums, archive restore test |
+| Publication / monitoring | G16 | publication record, platform validation, monitoring and postmortem |
+
+Если существующие ворота не покрывают критерий, добавить доказательство/подкритерий к соответствующему локальному gate или отдельный доменный gate с явной ссылкой. Не создавать G17+ автоматически и не считать таблицу доказательством выполнения.
+
+### 16.7 QC-матрица: разные виды качества не смешивать
+
+| Контур | Примеры проверок | Что он НЕ доказывает |
+|---|---|---|
+| Драматургический/семантический | причинность, ясность конфликта, ставки, дуги, тема, непротиворечивость, сохранение смысла | научную истинность и техническую исправность |
+| Научный/фактический | claim → source → assumption → method → evidence, единицы, квалификаторы, актуальность | художественную выразительность |
+| Детская безопасность | возрастная уместность, опасные подражательные действия, тревожность/мерцание, privacy/platform rules | все юридические права |
+| Визуальный/художественный | staging, композиция, readability, identity/style consistency, выразительность, continuity | корректность кодека/контейнера |
+| Анимационный | acting, timing, arcs, contacts, foot sliding, lip sync, polish | научную/драматургическую состоятельность |
+| Изображение/видео технически | resolution, fps, frame count, codec, color metadata, dropped/black/frozen frames, render integrity | эстетическое качество |
+| Аудио технически | sync, clipping, loudness, true peak, channel layout, silence/dropouts, stems | музыкальную уместность |
+| Правовой/provenance | licenses, releases, chain of title, usage scope, AI disclosure | художественное качество |
+| Платформа/доступность | captions, SDH, audio description, thumbnail, aspect variants, metadata, platform policy | фактическую публикацию |
+| Release integrity | exact hash, manifest, current evidence, authorization, archive restore | аудиторию/успешность распространения |
+
+Любой QC verdict обязан указывать subject hash, метод, версию инструмента, raw evidence, независимого проверяющего, дату, scope и статус. PASS одного контура не заменяет PASS другого.
+
+### 16.8 Сквозные процессы
+
+- Story/World Continuity; Character Identity; Style Identity; Visual Bible.
+- Asset Registry, deduplication, reuse policy, dependency and lineage graph.
+- Version Control, immutable revisions, change request and impact analysis.
+- Production Tracking, schedule/cost/capacity and critical path.
+- Risk, issue, defect, escalation and decision management.
+- Approval/Authority, rights, privacy, security and access control.
+- AI Governance and model/prompt provenance where AI is used.
+- QA, independent Witness, regression and evidence freshness.
+- Dailies, reviews, test screenings and structured feedback.
+- Backup/restore, archive, retention and disaster recovery.
+- Monitoring, release analytics, postmortem and capability learning.
+
+Каждый сквозной процесс должен иметь owner, canonical state store, event types, failure semantics, retention policy, evidence requirements и escalation route.
+
+### 16.9 Изменения, ретейки и контроль дрейфа
+
+Любое изменение утверждённого артефакта создаёт новую revision и change record:
+
+1. Зафиксировать инициатора, причину, affected artifact IDs и требуемый результат.
+2. Вычислить downstream dependency closure по графу.
+3. Классифицировать затронутые доказательства: STILL_VALID / STALE / NEEDS_REVIEW / UNKNOWN.
+4. Пересобрать только затронутые процессы, сохраняя валидные неизменяемые результаты.
+5. Повторить все обязательные downstream checks.
+6. Сохранить старый и новый результат, стоимость ретейка и решение о принятии.
+7. При изменении канона (story/character/style/world) версионировать Bible и провести continuity/identity impact review.
+
+Запрещено переносить PASS на изменённый бинарный артефакт только потому, что имя файла осталось прежним.
+
+### 16.10 Новые GENESIS capabilities — приоритеты
+
+| ID | Capability | Польза | Приоритет | Приёмочный тест |
+|---|---|---|---|---|
+| PC-01 | Production Process Registry | Единый каталог паспортов процессов, версий, входов/выходов и owners | P0 | schema validation, уникальные IDs, ссылки на реальные tests/contracts |
+| PC-02 | Production DAG Compiler | Компиляция выбранного production profile в существующий Planner DAG | P0 | branching, revisions, cycle rejection in execution DAG, parallel frontiers |
+| PC-03 | Gate/Artifact Crosswalk | Связь локальных production gates с Core Evidence/Release Gate | P0 | невозможно закрыть gate evidence другого subject/version |
+| PC-04 | Change Impact & Retake Planner | Автоматическое выявление downstream impact после изменения сценария/ассета/шота/master | P0 | mutation upstream artifact помечает точные downstream evidence stale |
+| PC-05 | Role & Approval Matrix | RACI/Authority scopes, independent approver, separation of duties | P0 | self-approval и недействительный scope fail closed |
+| PC-06 | Multi-domain QC Registry | Отдельные художественные, семантические, научные, технические, правовые и accessibility verdicts | P0 | один PASS не закрывает отсутствующий обязательный QC |
+| PC-07 | Production Cost/Schedule Feedback | План/факт по длительности, стоимости, render time, retakes и ресурсам | P1 | отклонения отражаются в следующем плане и postmortem |
+| PC-08 | Dailies & Review Hub | Shot/scene review, notes, versions, disposition, ownership | P1 | замечание связано с конкретным shot/version и закрывается evidence |
+| PC-09 | Asset Reuse & Drift Monitor | Переиспользование ассетов между эпизодами без потери identity/style | P1 | reuse фиксирует lineage; drift создаёт finding |
+| PC-10 | Test Screening & Audience Signal | Проверка понимания/эмоции/темпа на целевой аудитории с корректной методикой | P1 | отчёт хранит аудиторию, протокол, ограничения и findings |
+| PC-11 | Release/Archive Restore Drill | Проверка воспроизводимости delivery и восстановления архива | P1 | восстановленный master совпадает по hash и проходит QC |
+| PC-12 | Postmortem-to-Capability Loop | Lessons learned превращаются в проверяемые изменения процессов | P1 | improvement proposal связан с дефектом, тестом и измеримым эффектом |
+
+### 16.11 План внедрения без распараллеливания хаоса
+
+**M0 — нормализация и карта (без production release):**
+- сверить все production manifests, G01–G16, G0–G7 и process/cycle registry;
+- составить crosswalk process_id → capability → contract → tests → gate → evidence;
+- зафиксировать, какие процессы реально существуют, какие только описаны, какие исполняются;
+- запретить дублирование уже имеющихся механизмов.
+
+**M1 — контракты и реестр:**
+- ввести schema Production Process v1;
+- заполнить реестр существующими процессами, сохранив source/version/provenance;
+- подключить валидацию уникальности ID, dependency refs, required artifacts, owners и acceptance criteria;
+- статус каждого процесса: IMPLEMENTED / TESTED / INTEGRATED / PRODUCTION-OBSERVED / PROPOSED / UNKNOWN.
+
+**M2 — интеграция с текущим runtime:**
+- компилировать один production profile в существующий Planner/Runtime;
+- добавить gate crosswalk и change impact;
+- добавить раздельные QC evidence domains;
+- проверить failure injection, interruption, recovery и stale evidence.
+
+**M3 — один контролируемый production pilot:**
+- только после снятия действующей production pause отдельным решением владельца;
+- выбрать ограниченный эпизод/короткий продукт;
+- провести полный run от intent до final master, независимых QC, release manifest и archive restore;
+- не смешивать synthetic fixture, demo и реальный продукт.
+
+**M4 — масштабирование:**
+- серийное производство, reuse, dailies, cost/schedule feedback, localization, monitoring и postmortem;
+- admission новых workers только через существующие contracts, sandbox, independent tests и Authority.
+
+### 16.12 Метрики зрелости (не подменять ими качество)
+
+| Метрика | Знаменатель |
+|---|---|
+| Process contract coverage | процессы с валидным паспортом / все процессы в утверждённом scope |
+| Executable coverage | процессы, реально вызываемые production DAG / процессы, заявленные исполняемыми |
+| Evidence coverage | обязательные outputs с независимым current evidence / все обязательные outputs |
+| Gate integrity | закрытые gates с полным валидным evidence / все закрытые gates |
+| Change impact accuracy | корректно классифицированные downstream artifacts / все проверенные mutation cases |
+| Recovery success | успешные fault-injection recovery runs / все запланированные recovery drills |
+| Retake cost | фактическая стоимость ретейков / общий production cost |
+| Reuse rate | повторно использованные пригодные ассеты / все пригодные ассеты |
+| Release reproducibility | восстановленные и hash-совпавшие релизные пакеты / все проверенные релизы |
+| Postmortem closure | улучшения с доказанным эффектом / принятые improvement actions |
+
+Общий процент зрелости не вычислять, пока не утверждены scope, знаменатели и веса. Наличие документа/процесса не равно его исполнению.
+
+### 16.13 Анти-дублирование и ограничения
+
+1. Не создавать второй Runtime, второй Artifact Registry, второй Run Manifest или параллельный глобальный DAG.
+2. Не заменять Конституцию GENESIS, canonical contracts, production manifests или существующие циклы новым списком.
+3. Не переводить весь производственный цикл в жёсткий конвейер; локальные обязательные зависимости остаются локальными.
+4. Не считать 100% заполнения каталога доказательством готовности производства.
+5. Не снимать production pause, не запускать эпизоды и не выдавать release authorization этим архитектурным разделом.
+6. Не копировать код сторонних студий/проектов без source pin, license review, property tests и admission.
+7. Не устанавливать произвольные универсальные числовые нормы (LUFS, fps, iteration counts, budgets) без профиля доставки, требований платформы и измеренного baseline.
+8. Не объявлять художественный PASS автоматическим только на основании pixel/ffprobe metrics; художественная оценка требует определённого human/independent review protocol.
+9. Не превращать рекомендации студий в конституционные требования GENESIS; они остаются гипотезами/ориентирами до доказательства пользы.
+10. Не считать публикацию завершённой по одному факту наличия master-файла: требуются права, метаданные, platform readiness, authorization и publication evidence.
+
+### 16.14 Решение для GENESIS
+
+**Принять производственный цикл как доменную онтологию и каталог исполняемых процессов, встроенный в существующие Core/Planner/Runtime/Artifact/Evidence/Witness/Release механизмы.**
+
+Первая инженерная задача — не создавать ещё один большой документ или новый runtime, а доказательно построить карту:
+
+process_id → contract → capability → DAG → artifact → QC evidence → gate → release.
+
+До получения этой карты нельзя честно объявить, что полный мировой производственный цикл уже интегрирован. На текущем шаге приняты архитектурные принципы и определён проверяемый путь их внедрения; реализация и production-исполнение остаются отдельными измеряемыми задачами.
