@@ -150,3 +150,100 @@ REPORT.md, TODO.md, KNOWN_ISSUES.md сохранили историческую 
 
 ---
 **Вердикт v0.1:** ENGINE architecture and engineering mechanisms are substantially represented in source and tests; repository-facing documentation/governance is inconsistent; PR gate coverage has at least one concrete unresolved mismatch; actual production film acceptance is not established by this audit.
+
+
+---
+
+## 11. Evidence update 0.2 — CI gate root cause and exact-head verification (2026-12-24)
+
+This section supersedes any earlier wording that described the missing `integrity-contracts` check as unexplained. The active repository ruleset and workflow trigger were inspected directly.
+
+### 11.1 Active main ruleset — confirmed
+
+Readable ruleset: `main-stream0-gate` (ID `30273547`), enforcement `active`, applies to `refs/heads/main`.
+
+Required status contexts:
+- `agent-pr-gate`
+- `selftest`
+- `integrity-contracts`
+
+Strict required-check policy is enabled. No bypass actors are configured. The dedicated branch-protection endpoint returned 403 to this integration, so the finding is based on the directly readable active repository ruleset, not an assumed branch-protection response.
+
+### 11.2 R-02 root cause — confirmed path-filter omission
+
+The workflow `.github/workflows/integrity-contracts.yml` exists and defines the job `integrity-contracts`. Its `pull_request.paths` list is restricted to integrity-related source, tests, constitution/law documents, witness files, and the workflow itself.
+
+The changed files in PR #41 are:
+- `.github/workflows/source-python-dependency-graph.yml`
+- `docs/migration/SOURCE_REPOSITORY_LIST.json`
+- `source_dependency_graph_v01.py`
+- `test_source_dependency_graph_v01.py`
+
+None match the `integrity-contracts.yml` pull-request path list. Therefore the workflow is not created for PR #41, so the globally required `integrity-contracts` context is absent. This explains the missing context and is consistent with PR #41 remaining `mergeable_state=blocked`.
+
+The same structural issue affects PR #53 (two CI workflow files) and PR #54 (the audit document): neither change set matches the integrity workflow's path filter. Both PRs also report `mergeable_state=blocked`.
+
+**Recommended correction — do not weaken the ruleset:** ensure the required `integrity-contracts` check is emitted for every pull request. The simplest robust option is to remove the workflow-level `pull_request.paths` restriction and run the integrity contract suite on all PRs. If runtime cost requires conditional execution, retain an always-created required job/check and make its no-relevant-change path explicit and successful; do not omit the workflow/check entirely. Keep push path filtering if useful. Add a regression test that compares required check contexts with workflow triggers.
+
+### 11.3 PR #41 exact-head checks — confirmed
+
+HEAD: `8a41d508de5e2c1b108a047bf49891e2b5d00c47f1c0ce0b0299fad7ed230228`.
+
+Observed check runs:
+- `agent-pr-gate`: success
+- `selftest`: success
+- source graph `discover`: success
+- `genesis`: success
+- `integrity-contracts`: absent
+
+The full owner-wide static scan is separately reported in the PR body as run `51262584612`, SUCCESS, with 92/92 repositories PASS. This closes only the bounded tracked-Python scan described in the PR; it does not establish a full runtime dependency graph.
+
+### 11.4 PR #53 exact-head checks — confirmed
+
+HEAD: `c6a1b4cc9e13db4990ec10b87ba7b4afd1e69a61b065fa113f0dfd6d5799c4e3`.
+
+Both intended workflow changes are present in the diff:
+- `aaps-genesis-integration.yml`: adds the commons adapter and requirements file to `pull_request.paths`.
+- `aaps-cycle-registry.yml`: adds `AAPS/architecture/cycle_artifact_coverage.v0.1.0.json` to `pull_request.paths`.
+
+Exact-head PR workflow runs:
+- `AAPS reconstructed cycle registry validation` — SUCCESS (run `51426428158`)
+- `AAPS GENESIS read-only integration` — SUCCESS (run `51426428165`)
+- agent gate workflow run `51426428164` — workflow SUCCESS; `selftest` SUCCESS; `agent-pr-gate` SKIPPED.
+
+The skipped `agent-pr-gate` job is explained by its explicit workflow condition: it runs only for head branches beginning `agent/` or `review/`. PR #53 uses `fix/gh23-pr-path-filters`. This is not evidence that the path-filter changes failed. The skipped job still needs to be considered against required-check semantics, but it is distinct from the missing `integrity-contracts` workflow context.
+
+### 11.5 PR #54 exact-head checks — confirmed
+
+HEAD: `e0814efb9900b0fe1ae8a1ea930b8de530551b17df7bd690c1dc5394bbcf9ca2`.
+
+- `genesis`: SUCCESS
+- `selftest`: SUCCESS
+- `agent-pr-gate`: SKIPPED because the branch is `audit/repository-assessment-2026-12-24`, outside the workflow's `agent/*` and `review/*` condition.
+- `integrity-contracts`: absent because the audit document is outside its pull-request path filter.
+
+PR #54 remains Draft. No merge or change to `main` was performed during this evidence update.
+
+### 11.6 New finding R-07 — fail-open exit code in the static graph scanner (HIGH)
+
+In `source_dependency_graph_v01.py`, `run_discovery()` correctly reports overall status `PARTIAL` if any repository is PARTIAL, UNKNOWN, or FAIL. However, `main()` currently returns exit code 0 whenever at least one repository is PASS:
+
+```python
+return 0 if result["repository_status_counts"].get("PASS", 0) > 0 else 1
+```
+
+Consequently, a future mixed result such as 91 PASS + 1 UNKNOWN (or any combination containing at least one PASS and one non-PASS) can produce overall `PARTIAL` while the process exits successfully. A workflow invoking this command may therefore display SUCCESS despite incomplete source coverage.
+
+**Required correction:** exit successfully only when the overall result is `PASS` (all scanned repositories meet the scanner's PASS criteria); return non-zero for PARTIAL/UNKNOWN/FAIL. Add regression tests for mixed status counts and for an all-non-PASS result. Preserve the report JSON even when returning non-zero so evidence remains inspectable.
+
+This is a source-level defect in the PR #41 implementation, separate from the current reported 92/92 successful scan. It should be fixed and tested before treating the scanner as a dependable recurring gate.
+
+### 11.7 Revised P0 actions
+
+1. Correct `integrity-contracts.yml` so its required check exists on every PR; preserve the active ruleset.
+2. Add a repository-wide regression test that checks required status contexts against workflow trigger/path coverage.
+3. Fix the scanner's fail-open exit-code condition and add mixed-result tests in PR #41.
+4. Re-run the affected checks on the resulting exact PR HEAD SHAs; do not reuse evidence from previous SHAs.
+5. Keep PR #53's two exact-head path-filter checks as confirmed PASS; separately decide whether the branch-scoped agent gate is intentionally required only for `agent/*` and `review/*`.
+
+**Updated verdict:** the primary cause of the missing `integrity-contracts` check is now identified: the active ruleset requires it globally, while the workflow is filtered to a limited set of paths. PR #53's two target workflows passed on its exact HEAD. PR #41's source graph scan passed its reported 92-repository snapshot, but its CLI exit condition contains a fail-open defect that must be corrected. Product-level film acceptance remains NOT ESTABLISHED.
