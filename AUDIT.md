@@ -432,6 +432,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | вечер-сессия, эмерджентный план (доставляется PR из ветки `agent/emergent-plan-2026-12-24`) | **2.5 — СИНГУЛЯРНЫЙ ЭМЕРДЖЕНТНЫЙ ПЛАН v2 (§14) по заданию хозяина** («иди в веб, изучи многовековые лучшие мировые практики, выведи сингулярный эмерджентный план с советами и предложениями»): (1) веб-исследование исполнено в этой же сессии: 2 раунда × 5 запросов, 10 практик / 16 URL зафиксированы в §14.2 (GitHub community standards; Fowler branching patterns; Trunk-Based Development; GitHub Actions hardening; SemVer/semantic-release; PR-triage qodo + Trail of Bits; Eval-Driven Development/golden datasets; SBOM CycloneDX/EO 14028; Keep a Changelog; метрики здоровья в духе CHAOSS); (2) живой срез платформы API в этой же сессии: **28 открытых PR** (22 stale-драфта #28–#53 + 6 свежих аудиторских #70–#80), **9 открытых issues** (#59–#66, #77), **0 тегов / 0 релизов**, community profile **75%** (`CODE_OF_CONDUCT` отсутствует; issue-шаблоны на main есть, но профилем не засчитаны — frontmatter-валидность под вопросом), README-паспорт несёт числа **старого дома-источника** (343 файла / 188 коммитов / релизов 1 / 2026-12-16); (3) сингулярная формула плана: **КОНВЕРГЕНЦИЯ → РЕЛИЗ → ЖЁСТКОСТЬ → ДОСТОВЕРНОСТЬ → ПРОДУКТ** — лестница M0–M4 с критериями выхода со знаменателями (§14.4); (4) советы С-01…С-12 (§14.5), анти-цели (§14.6), база метрик §14.7: PR 28, issues 9, releases 0, чек-лист 13/15, security 4/5, health 75%, timeouts 3/15, concurrency 5/15, открытые P1-дефекты 6 позиций, эпизоды BLOCKED 4; (5) исполнение M1 стартует сразу после merge этого PR: тег v0.5.0 + первый GitHub Release + README-паспорт фактическими числами + CODE_OF_CONDUCT (волна 3) |
 | 2026-12-24 | вечер-сессия, волна 3 — исполнение M1 §14.4 (PR из ветки `agent/wave3-release-v050-2026-12-24`) | **2.6 — M1 ИСПОЛНЕН: ПЕРВЫЙ РЕЛИЗ + README-ПАСПОРТ + CoC + CodeQL (критерии §14.7)**: (1) **релиз v0.5.0 создан через API** — tag `v0.5.0` на main `8aa128fcd025` (merge PR #83), release id 495894129, notes по-русски (С-02: версия из pyproject; С-03: notes в стиле CHANGELOG), ассет SHA256SUMS.txt 641 байт state=uploaded; CHANGELOG: секция [0.5.0] + удалён буквальный дубликат блока (D-6); CITATION.cff исправлен (D-4: repository-code → genesis-engine-project/genesis, date-released → 2026-12-24); (2) **README-паспорт — фактические числа этого репо**: 1205 файлов (git ls-files) / 137 папок верхнего уровня / 2176 коммитов (rev-list main) / 2026-12-24 / 1 релиз (было 343/29/188/2026-12-16/1 — старый дом genesis-v05); §1.11 → **15/15 = 100%**, §1.13 → **100%**, §1.15 → **6 из 6**; CONTRIBUTING: блок «Release и бинарная политика» (остаток issue #62 — документирован); (3) **CODE_OF_CONDUCT.md создан** (Contributor Covenant 2.1, русская адаптация, честная оговорка агентного режима) — GH-22/GH-71 закрыты; (4) **CodeQL default setup state=configured** (languages [actions, python], query_suite default; check-runs CodeQL + Analyze на PR #83 success) → §3.2 security **5/5 = 100%**; issue #59 закрыто с доказательством (комментарий 8028270384); (5) губернанса: комментарии-доказательства на #62 и #77 (С-07); комментарий #62 исправлен после shell-потери SHA; (6) после merge — перепроверить community profile API (ожидание: CoC засчитан; issue-шаблоны с валидным name:/description: на main уже есть) и закрыть #60; (7) границы: полный pytest не перезапускался (docs-only волна, базис волны 2: 2039 passed); знаменатели §2/§5/§12-«углублённая рубрика» не пересчитывались |
 | 2026-12-24 | сессия 4 (волна 3, дельта к §14 v2 — без параллельного плана) | **2.1 — ДЕЛЬТА СЕССИИ 4 (консолидация с §14 v2 от PR #83 и M1 от PR #85)**: параллельно с подготовкой этого PR слились §14 v2 (план M0–M4, С-01…С-12) и волна M1 (release v0.5.0, README-паспорт, CoC); чтобы не создать конкурирующий план (правило issue #77), дельта этой сессии кладётся ТОЛЬКО в эту строку + 2 файла. (1) **Диагноз красного main с run-id**: genesis-v05-watch failed на `254fb79` — шаг «Install real media tools», «The action 'Install real media tools' has timed out after 5 minutes» на apt (run 51552845892, job-log) — дефект бюджета установки, не кода; (2) **фикс доставлен этим PR**: `.github/workflows/genesis-v05-watch.yml` — timeout-minutes 5→15, Acquire::Retries 2→4, apt-install с backoff-ретраями ×3; fail-closed сохранён (внешняя сеть дрожит всегда — закон внешних зависимостей CI); (3) **config.yml доставлен этим PR**: `.github/ISSUE_TEMPLATE/config.yml` (blank_issues_enabled: false + контакт-ссылки SUPPORT/SECURITY) — на main отсутствовал, закрывает детекцию issue-шаблонов в community profile (Н5 §14.1 v2); (4) **CoC не дублируется**: моя версия снята в пользу версии PR #85 (единый источник); (5) **CodeQL default setup включён** через API (PATCH → HTTP 202, run 51555350159; первый прогон: CodeQL success, Analyze python + actions success) — security-зонды §3.2 = 5/5 (строка «Security features» §14.7: 4→5) до M2; (6) **topics заданы (8)**: autonomous-agents, ai-agents, film-production, evidence-driven, integrity, python, provenance, workflow-engine (PUT /topics → 200, GET-верификация) — находимость репо; (7) свежий полный pytest в чистом клоне `254fb79`: **2042 passed / 1 failed (ENV commons) / 1 skipped / 49 subtests**, 12.76 с — линия волн 2029→2034→2039→2042; (8) **уникальные зонды-дельты (в §14.1 v2 отсутствуют)**: 23 бинарника >2 МБ = 290 МБ в git (топ: ep002 animatic 39.6 МБ, ep002 master 38.7 МБ, 8 стемов по 12.5 МБ; клон ~211 МБ; GitHub: предупреждение >50 МБ/файл, блок >100 МБ/файл, LFS per-file до 5 ГБ); дубли CODEOWNERS (корневой 12 Б `* @rtynbirf` + `.github/CODEOWNERS` 196 Б — GitHub читает один); (9) **дополнительные фичи (сверх F-01…F-20 и §14.2 v2)**: N-01 DORA-регистр (append-only JSONL, 4 метрики delivery); N-02 авто-ченджлог/SemVer-бамп из conventional commits (коммиты дома уже в формате `fix()/feat()/docs()`); N-03 OpenSSF Scorecard Action + бейдж (scorecard.dev); N-04 Release Drafter; N-05 GitHub Pages docs (mkdocs-material по 487 .md); N-06 разнос media-шагов в отдельный не-required workflow (apt-дрожь не блокирует required-контексты); N-07 закон внешних зависимостей CI: тайм-аут + ретрай + fail-closed на каждый сетевой шаг; (10) после merge этого PR пересчитать зондом: community profile (issue_template засчитан?), метрики §14.7 (security 5/5, community health, чек-лист §12.1) |
+| 2026-12-24 | внешняя независимая сессия (дельта: ветка `audit/independent-delta-2026-12-24`) | **3.0 — НЕЗАВИСИМАЯ ДЕЛЬТА ВНЕШНЕЙ СЕССИИ: +§16** (docs-only: код, workflows, настройки платформы не тронуты). Перепроверка по требованию 2.1(10): community profile **87%, issue_template по-прежнему NULL** при config.yml уже на main (UNKNOWN — кеш детектора?); topics = **12** (было 8); homepage D-3 закрыт; secret-scanning alerts = 0 + скан всей истории и дерева — **0 находок**; pytest живьём на `f21767a`: **2042 passed / 1 failed (ENV commons) / 1 skipped / 49 subtests**, 12.75 с. **P0-губернанса**: PR #86/#87/#88 добавляют **три конкурирующих «§15»** (15.1–15.7) в конец одного файла — предложен порядок слияния. Снята гипотеза о «выдуманном хеше» из переписки: объектный формат репо — **SHA-256**. Независимые карты: механизмы **85%** (8.5/10), принципы→код **11/12**, покрытие модулей ядра **40/41**. CD-06/07/08 подтверждены не исправленными; новые кандидаты НОВ-К1…К3. Гигиена: 7 новых находок (revo-page.svg против README-паспорта, jsdelivr старого дома, llms.txt, дубль ДОРОЖНОЙ-КАРТЫ, REPO.txt 841 КБ, docs-дрейф 23/28, сироты корня) + подтверждения #61 / LFS / CODEOWNERS |
 | 2026-12-24 | сессия 5 — волна 4 ПЛАТФОРМЕННАЯ ИНТЕГРАЦИЯ (PR из ветки `agent/wave4-platform-integration-2026-12-24`) | **4.0 — ВОЛНА 4: ПЛАТФОРМЕННАЯ ИНТЕГРАЦИЯ ПРИНЦИПОВ (исполнение §12.5 + M2 §14.4 + §12.4; доказательства — HTTP-коды и тела API-ответов, не обещания)**: (1) **§12.5 метаданные — исполнено через API**: topics PUT → 12 = union моих 7 + заявленных сессией 4 (live-зонд перед PUT вернул [] — заявка 2.1.(6) платформой не применялась; противоречие помечено исправленным, затирания нет); homepage = `/tree/main/docs` (**D-3 закрыт** — было `/tree/master`, ветки master не существует); delete_branch_on_merge = true (осиротевшие ветки кончаются); has_discussions = true (bus-factor §12.8.7); (2) **milestones 3/3 созданы** (POST → 201, знаменатель: было 0/3): «M7 — Learning Engine/q̂-теорема», «Multi-host durable очередь ↔ genesis_core», «Aesthetic QA + внешнее бинарное хранилище» (§12.4); (3) **M2 CI-hardening (issue #61) — механический патч**: job-level timeout-minutes → **15/15** (было 2/15: только full-cycle-1585, source-account-audit; шаговый 15 на apt-шаге v05-watch от сессии 4 сохранён, поверх добавлен job-level 60 на все 45 шагов); concurrency → **15/15** (было 5/15; cancel-in-progress: true на PR/paths-workflows, false на evidence-райтерах pentad/invariant-witness); все 15 YAML валидны (yaml.safe_load); (4) **genesis-v05-watch push сужен** до branches [main] + paths кода (был `on: push` без фильтра — каждый пуш в любую ветку поднимал 45-шаговый apt+ffmpeg; подтверждено: run 51571598346 event=push на head PR #88); (5) **release.yml создан** (§12.4/M1, С-02/С-03): тег `v*` → fail-closed проверка tag==pyproject (tomllib) → git archive ZIP + SHA256SUMS.txt → `gh release create` с notes из секции CHANGELOG; пин checkout — из дома; (6) **ложная тревога снята**: «branches: [ain]» в integrity-contracts.yml — артефакт рендера инструментов (поток `[main]` схлопывался визуально до `ain]`); кодпоинт-дамп (ord×16) доказал `branches: [main]` — файл НЕ повреждён, правки НЕ потребовалось; урок в духе §9: байты файлов верифицировать кодпоинтами, не глазами; (7) **сознательно НЕ применено** (решение хозяина, не забытая рекомендация): merge-методы только Squash (§12.3/§12.5) и required-ревью (GH-13) — три PR конкурентов #86/#87/#88 в полёте, 405 на merge API недопустим; (8) census волны 4: **32 PR / 6 issues** (§13.2 обновлён); (9) границы: pytest не перезапускался (workflows+docs PR; required-гейты прогонят сами); CodeQL-прогон по новому release.yml проверить после merge; community profile перепроверить зондом после merge (issue_template) |
 
 ---
@@ -737,3 +738,127 @@ Community health score (GitHub-расчёт): **75%** на срезе волны
 | Медиана lead-time PR | часы | не измерялась | базовая точка | ведётся | ведётся | ведётся |
 
 > Граница среза §14: только docs-изменения в этом файле; код не тронут, тесты не требуются (docs-only PR); прогоны волн 1–2 (pytest 2039 passed) не перезапускались — знаменатели §1–§2 не пересчитывались.
+
+---
+
+## 16. НЕЗАВИСИМАЯ ДЕЛЬТА ВНЕШНЕЙ СЕССИИ — live-проверка после волны 3, коллизия §15×3, готовность механизмов (2026-12-24)
+
+> Срез этой сессии: полный клон main @ `f21767a` (2178 коммитов / 1207 файлов, объектный формат **SHA-256**), GitHub API-зонды 2026-12-24, два параллельных независимых разбора (Python-движок; не-кодовая часть и CI), живой полный `pytest -q` на HEAD. Только дельта к §0–§14 по правилу issue #77: совпадающее не пересказывается, расхождения с §3 помечены, задним числом ничего не правится. Функциональные ветки/PR этой сессией не создавались (анти-цель §14.6.1). Токен из переписки хозяина нигде не воспроизводится и в артефакты не попадал (правило SECURITY.md).
+
+### 16.1 Live-зонды этой сессии (сверка с §3 и клеймами волн)
+
+| Зонд | Состояние в §3 / клеймы волн | Факт этой сессии | Вердикт |
+|---|---|---|---|
+| Topics | 8 заданы (регистр 2.1 п.6); §3.1 «пусто» | **12 topics** (добавились agent-system, constitutional-ai, genesis-engine, verification) | §3.1 устарел — актуализировать следующей волной |
+| Homepage | `/tree/master/docs`, ветки master нет (D-3) | `…/tree/main/docs` — валидно | **D-3 закрыт** |
+| Community profile | клейм волны 3 «15/15 → health 100%»; 2.1(10) просила перепроверить | **87%**, `issue_template` = **NULL** при config.yml уже на main (`f21767a`) | клейм health=100% платформой не подтверждён — UNKNOWN (кеш детектора или неявное требование форм); повторный зонд обязателен до закрытия M1 |
+| Secret scanning | enabled (волна 2) | alerts = **0**; независимый скан всей истории (`git log -p --all`) и дерева — **0 паттернов** (ghp_/github_pat_/gho_/ghs_/AKIA/xox/sk-/PRIVATE KEY, вывод маскирован) | утечек PAT в репо нет; токен из переписки отзывается на стороне аккаунта |
+| Branch protection | ruleset active (§3.3) | `main protected: true` | подтверждено |
+| Open PR / issues | 28 / 9 (§14.1 Н2–Н3) | **32 открытых PR** / 6 реальных issues (38 с PR) | конвергенция деградировала 28→32 (цель §14.7 ≤ 8) — см. 16.2 |
+| Тесты | 2031 collect / 2029 passed (§1); 2042 на `254fb79` (2.1 п.7) | collect = **2044**; живой прогон: **2042 passed / 1 failed (commons live smoke — ENV: внешний pinned-пакет) / 1 skipped**, 49 subtests, 12.75 с | база зелёная; отказ документированный, fail-честный |
+| Метаданные | description есть | description + 12 topics + homepage заданы | подтверждено |
+
+### 16.2 P0: три конкурирующих «§15» — коллизия нумерации AUDIT.md (губернанса)
+
+| PR | Добавляемая секция | Дельта | Статус (API 2026-12-24) |
+|---|---|---|---|
+| #86 | «§15. ИНТЕГРАЦИЯ ПРИНЦИПОВ…» (15.1–15.7) | +136 | open, не draft, mergeable clean |
+| #87 | «§15. ИНТЕГРАЦИЯ ПРОИЗВОДСТВЕННЫХ ПРАКТИК…» (15.1–15.7) | +262 | open, mergeable clean |
+| #88 | «§15. ИНТЕГРАЦИЯ ПРИНЦИПОВ КОЛЛЕГ — свод…» (15.1–15.7) | +327 | open, mergeable clean |
+
+Три ветки независимо добавляют в конец одного файла секцию с одним номером «15» и пересекающимися подсекциями 15.1–15.7: первый merge делает два остальных конфликтными, а нумерацию — ложной; регистр §10 на ветках расходится так же. Предложение (не исполняется этим PR, требует решения хозяина): порядок слияния **#86 → #87 → #88 → §16 этого PR** с ренумерацией на каждом merge (15/16/17/18) и переносом нового в §10; либо один сводный PR из трёх веток с сохранением provenance (§14.6.3: контент чужих PR не терять).
+
+### 16.3 SHA-256: «странный 64-символьный хеш» из переписки хозяина — легитимен
+
+`git rev-parse --show-object-format` = **sha256** — 64-символьные хеши являются нормой этого репозитория. Заявленный в переписке «commit `cff62a9…d29a`» существует: `docs(audit): integrate essential GENESIS principles`, ветка `audit/integrate-emergent-principles-2026-12-24` (проверено `git cat-file`). Гипотеза о выдуманном/испорченном хеше снята. Следствие для гигиены **[РЕКОМЕНДАЦИЯ]**: один абзац в README о sha256-формате — часть внешних инструментов и CI-интеграций его не поддерживает.
+
+### 16.4 Готовность механизмов — независимая карта (знаменатель: 10 групп; шкала: Реализовано=1.0, Частично=0.5)
+
+| Группа | Вердикт | Доказательство (файл / тесты) |
+|---|---|---|
+| Planner (DAG, батчи, replan) | Реализовано | `planner_v06.py` (498 LOC) + `test_planner_v06.py`; честная оговорка «не глобальный оптимум» (`planner_v06.py:423`) |
+| Runtime/workers (1 процесс + распределённый) | Реализовано | `runtime_v06.py` (22 теста), `distributed_v09.py` (26 тестов: exactly-once `:132`, stale-воркер не публикует `:244`) |
+| Recovery/идемпотентность/fencing | Реализовано | `execution_claim_ledger_v01.py`, `genesis_recovery_v01.py` (checkpoint-гейт `:140`, tampered-журнал `:200`), `state_reconstruction_v01.py` |
+| Witness/независимая верификация | **Частично** | `independent_witness_v01.py` (0 импортов продюсерских модулей) — механика есть; семантика правил общая с генератором (KNOWN_ISSUES №4) |
+| Evidence/provenance ledger | Реализовано | `genesis_contracts_v01.py` (23 теста), REVIEW_PACKAGE + IDENTIFIER_LEDGER + SHA256SUMS (`test_review_package_manifest.py`) |
+| Intent/semantic core | **Частично** | `intent_runtime_v08.py` + `semantic_core_v01.py`: evidence-bound трассировка есть, «истинность» честно не решается; без ассессора — UNKNOWN fail-closed (`genesis_core_v09.py:548`) |
+| Creative discovery | Реализовано | `creative_discovery_v10.py` (591 LOC, 19 тестов, BLOCKED при <2 гипотез), реальные прогоны в `demo/` |
+| Media/video runtime | Реализовано (реальный рендер) | `media_adapters_v07.py` (без shell), `real_video_runtime_v08.py` → `real_video_engine.py` (numpy/PIL + ffmpeg); EP001/EP002-артефакты с provenance в репо |
+| Capability registry/паспорта | **Частично** | исполнимый слой есть (`meta_operator.Capability`, admission-конвейер); документный `CAPABILITY_REGISTRY.json` сам помечен `implementation_status: PARTIAL` |
+| Контракты/границы/допуск | Реализовано | `genesis_contracts_v01.py`, `worker_admission_v01.py` (подпись обязательна), `sandbox_execution_v01.py` (Docker fail-closed, без fallback) |
+
+**Итого: 8.5/10 = 85%** кодового основания движка. Знаменатель — 10 групп этой таблицы; не усреднять с ≈62.5% §2 (там знаменатель — подсистемы вместе с интеграцией/инфраструктурой) и с ~60% полной миссии (§1.8).
+
+Инвентарь сессии: ядро — **41 модуль = 11 618 LOC**; тесты корня — **49 файлов = 7 722 LOC**; покрытие модулей тестами **40/41 ≈ 98%** (без теста только `llm_anthropic_v01.py`, 13 строк); сторонних импортов в исполняемом ядре **0** (stdlib-only мембрана подтверждена AST-обходом); CLI-точек входа **31**; `entry_points` в pyproject отсутствуют (metadata-only wheel — задокументировано честно).
+
+### 16.5 Двенадцать принципов (переписка хозяина → PR #86) — кодовое основание
+
+| № | Принцип | Механизм в коде | Вердикт |
+|---|---|---|---|
+| 1 | Intent Preservation | `semantic_core_v01.py` + intent-контракты `genesis_contracts_v01.py` | Частично (структура есть, смысла не решает — заявлено честно) |
+| 2 | Result-First Execution | `intent_runtime_v08.py` (успех = артефакт в реестре) + финальный артефакт-гейт v07 | Реализовано |
+| 3 | Causal Integrity | event-chain (exclusive-create + fsync) + `state_reconstruction_v01.py` | Реализовано |
+| 4 | Plural Development | replan `planner_v06.py` + слияние ветвей с провенансом `reconcile.py` | Реализовано (механика) |
+| 5 | Independent Challenge | `independent_witness_v01.py` + `decree_verification_v01.py` | Реализовано (механика); семантика правил общая |
+| 6 | Evidence Integrity | evidence-bundle + SHA256SUMS + REVIEW_PACKAGE + identifier ledger | Реализовано |
+| 7 | Honest Uncertainty | UNKNOWN fail-closed (`genesis_core_v09.py:548`), 6 вердиктов `witness_v05.py` | Реализовано |
+| 8 | Recoverable Execution | claim-ledger + fencing-токены + `genesis_recovery_v01.py` + supervisor | Реализовано |
+| 9 | Creative Freedom | `creative_discovery_v10.py` (оси вариаций; BLOCKED при <2 гипотез) | Реализовано |
+| 10 | Verified Learning | `worker_evolution_v01.py` — допуск только через независимый тест | Реализовано (v01, узкий охват) |
+| 11 | Safe Evolution | подписи admission + Docker fail-closed + привязка к байтам источника (PR #32) | Реализовано; Docker real-e2e UNKNOWN |
+| 12 | Repository as Memory | hash-chained журналы + INV-леджеры + docs/provenance + append-only AUDIT.md | Реализовано |
+
+**Итого: 10 × 1.0 + 2 × 0.5 = 11/12 ≈ 92%.** Ни один из 12 принципов не «только спецификация» — каждый имеет хотя бы частичный исполняемый механизм.
+
+### 16.6 Дефекты: перепроверка на HEAD `f21767a` + новые кандидаты
+
+| Код | Статус на `f21767a` | Доказательство |
+|---|---|---|
+| CD-07 NaN в hash-домене (#64) | **не исправлен** | `engine_v0_2.py:26-31` — `json.dumps` без `allow_nan=False`; `runtime_v06.py:151-152` — NaN публикуется в реестр; канонайзеры свидетеля падают uncaught ValueError |
+| CD-06 lease-takeover README≠код (#64) | **не исправлен** | `distributed_v09.py:367,375` — `takeover=False` вопреки README |
+| CD-08 fsync DistributedStore (#64) | **не исправлен** | 0 `fsync` при 12 INSERT/UPDATE |
+| НОВ-К1 (P2) | новый | `genesis_loop_v01.py:52-53` — `except Exception: pass` при установке RLIMIT_CPU/RLIMIT_AS: без модуля `resource` лимиты молча не применяются |
+| НОВ-К2 (P2) | новый | `pyproject.toml` требует `>=3.10`, но `test_packaging_metadata.py` использует `tomllib` (3.11+) — фактическая тестовая база 3.11+ |
+| НОВ-К3 (P2) | новый | конфигурация pytest не зафиксирована: нет `pytest.ini` / `conftest.py` / `[tool.pytest]` |
+
+Независимое подтверждение чистоты: bare `except:` — 0; TODO/FIXME/XXX в .py — 0; `os.system`/`shell=True` — 0; `eval/exec` — единственный задокументированный child-exec (`genesis_loop_v01.py:57`); secrets в коде — 0 (единственный env-ключ `ANTHROPIC_API_KEY`, fail-closed KeyError).
+
+### 16.7 Гигиена репозитория — подтверждения и новые находки (к §12)
+
+| Приоритет | Статус | Находка | Доказательство |
+|---|---|---|---|
+| P0 | подтверждение (регистр 2.1 п.8; issue #62) | медиа в git без LFS: `.gitattributes` отсутствует; pack 208 MiB (клон ≈210 МБ, checkout 456 МБ); каждый новый эпизод +~100 МБ | `git ls-files` + du; решение не реализовано |
+| P1 | **новая** | `revo-page.svg` противоречит README-паспорту на одной странице: «33 файла / 20 коммитов / 2026-11-30» рядом с таблицей «1205 / 2178 / 2026-12-24» | README.md vs revo-page.svg |
+| P1 | **новая** | README грузит 3 баннера через jsdelivr **старого дома** `rtynbirf/genesis-v05@main` — внешняя зависимость и утечка старых чисел | README.md |
+| P1 | **новая** | `llms.txt` устарел: «Тестов 31» (факт 2044), SSOT старого дома | llms.txt |
+| P1 | **новая** | `ДОРОЖНАЯ-КАРТА.md` дублируется байт-в-байт: корень ≡ `GENESIS/production/apo-chemu/root/` | diff пуст |
+| P1 | подтверждение (#61) | timeout **3/15**, concurrency **5/15** (12 workflows без тайм-аута, включая required `integrity-contracts`) | разбор 15/15 workflow, YAML-валидность 15/15 |
+| P1 | **новая** | `REPO.txt` — 15 266 строк / 841 КБ сырого диалога в корне репо | wc -l |
+| P2 | подтверждение (регистр 2.1 п.8) | дубль `CODEOWNERS`: корень (12 Б) ≡ `.github/` (196 Б) — оставить `.github/CODEOWNERS` | оба файла |
+| P2 | **новая** | сироты корня: `banner.png` (не ссылается нигде), `hologram.json` (без ссылок), `INV_LEDGER.jsonl` (1 запись старого дома), корневая `production/` — затеняющий реликт | rg-обход ссылок |
+| P2 | **новая** | дрейф `docs/architecture/DEPENDENCY_GRAPH.md`: 23/28 упомянутых модулей вне корня (внешние source-репо записаны как локальные пути) + mermaid-опечатка `Mediaedia_adapters_v07]` | DEPENDENCY_GRAPH.md:12 |
+| P2 | подтверждение байт-в-байт (клейм §15.4 PR #88) | гейт-дыра: `apo-chemu-agent-pr-gate.yml:27` — job для `agent/*`/`review/*` только на `pull_request`; прямой пуш в `agent/*` гейт не триггерит (смягчается protected main) | workflow:27 |
+| P2 | **новая** | `dependabot.yml` покрывает только github-actions; pip-зависимости (numpy/Pillow/COMMONS-pin) не обновляются автоматически | .github/dependabot.yml |
+
+### 16.8 UNKNOWN-реестр этой сессии (честные границы)
+
+1. Community profile: 87% + `issue_template` NULL при валидных формах и config.yml на main — кеш детектора GitHub или неявное требование; повторный зонд через 24 ч.
+2. Docker real-e2e: unit-тесты песочницы используют fake-docker-стаб; работоспособность реальной границы не доказана.
+3. `llm_anthropic_v01.py`: без тестов и без импортёров; живой путь к API не проверялся.
+4. Объём merge-конфликтов §15×3 не симулировался; перед слиянием рекомендуется `git merge-tree` на пары веток.
+5. commons live smoke — ENV-отказ без внешней сети (документированный); состояние при доступной сети не проверялось.
+
+### 16.9 Сводные проценты сессии (каждый со знаменателем)
+
+| Метрика | Знаменатель | Значение |
+|---|---|---|
+| Кодовое основание механизмов | 10 групп §16.4 | **85%** (8.5/10, Частично=0.5) |
+| Кодовое основание 12 принципов | 12 принципов §16.5 | **≈92%** (11/12) |
+| Покрытие модулей ядра тестами | 41 модуль | **≈98%** (40/41) |
+| Сборка тестов | 2044 теста | **100%** (0 ошибок импорта) |
+| Живой прогон | 2044 теста | 2042 passed / 1 failed (ENV) / 1 skipped |
+| Секреты в истории и дереве | весь `git log -p --all` + tree, 8 классов паттернов | **0** |
+| PR-конвергенция | цель §14.7 ≤ 8 открытых PR | **32** — деградация с 28, P0-губернанса |
+| §15-коллизия | 3 PR × 1 номер секции | конфликт гарантирован; порядок слияния предложен |
+
+> Граница среза §16: docs-only; код, workflows и настройки платформы не менялись; полный прогон выполнен в чистом клоне `f21767a`; числа PR/issues — API-срез 2026-12-24 (перепроверять перед каждой волной, §13.2).
