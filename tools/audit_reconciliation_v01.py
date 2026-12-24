@@ -19,12 +19,14 @@ PLACEHOLDER_RE = re.compile(r"\bTODO\b|\bFIXME\b|\bXXX\b|【|____")
 
 
 def _cells(line: str) -> list[str]:
-    parts = line.split("|")
+    # GitHub-семантика: «\|» внутри ячейки — литеральный пайп, не разделитель.
+    masked = line.replace("\\|", "\x00")
+    parts = masked.split("|")
     if parts and parts[0].strip() == "":
         parts = parts[1:]
     if parts and parts[-1].strip() == "":
         parts = parts[:-1]
-    return parts
+    return [p.replace("\x00", "\\") for p in parts]
 
 
 def _tables(lines: list[str]):

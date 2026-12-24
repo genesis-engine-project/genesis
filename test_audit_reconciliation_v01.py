@@ -104,6 +104,14 @@ class TestPlaceholders(unittest.TestCase):
         self.assertIn("TODO", out)
 
 
+class TestEscapedPipes(unittest.TestCase):
+    def test_escaped_pipe_inside_row_passes(self):
+        doc = "# А\n\n## 1. X\n\n| A | B |\n|---|---|\n| x `a\\|b` | 2 |\n"
+        code, out = run_tool(doc)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("строка таблицы", out)
+
+
 class TestCli(unittest.TestCase):
     def test_missing_file_exit_nonzero(self):
         proc = subprocess.run(
