@@ -24,7 +24,14 @@ PROTECTED = {"origin", "history", "identity"}
 
 
 def canonical(obj: Any) -> str:
-    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    # Fail-closed: NaN/Infinity are not JSON and break downstream witnesses (CD-07).
+    return json.dumps(
+        obj,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
 
 
 def digest(obj: Any) -> str:

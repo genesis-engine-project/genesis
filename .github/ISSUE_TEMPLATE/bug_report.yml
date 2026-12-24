@@ -1,0 +1,57 @@
+name: Bug report
+description: Дефект GENESIS — с file:line, воспроизведением и живым прогоном (числа только из прогонов)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Перед отправкой проверь реестры: [AUDIT.md §5](../blob/main/AUDIT.md) (CD-01…CD-18, НОВ-01…НОВ-11), issues #57–#66, [KNOWN_LIMITATIONS.md](../blob/main/docs/migration/KNOWN_LIMITATIONS.md). Возможно, дефект уже зарегистрирован.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Что произошло?
+      description: Опиши наблюдаемое поведение; отличай заявленное (README/REPORT) от фактического.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Воспроизведение (точные команды)
+      placeholder: |
+        python3 -m pytest -q
+        python3 distributed_v09.py --store ... --owner w1 --module distributed_fixtures_v09
+        Вывод команды и exit code
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Локация (file:line)
+      placeholder: "distributed_v09.py:845"
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: SHA коммита main
+      description: Числа и дефекты привязываются к точному SHA (правило дома).
+      placeholder: "01f727f"
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Приоритет
+      options:
+        - P0 — блокирует надёжный прогон/приёмку
+        - P1 — функциональный дефект
+        - P2 — гигиена/маскировка ошибок
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Свидетельство (JSON-отчёт, лог, тест)
+      description: Живой прогон прикладывается; утверждения без прогона не считаются доказательством.
+    validations:
+      required: false

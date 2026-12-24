@@ -64,6 +64,8 @@ def reconstruct_state(
         "workers": {},
         "artifacts": {},
         "evidence": {},
+        "required_outputs": None,
+        "latest_by_name": {},
         "release_decision": "HOLD",
         "semantic_required": False,
         "intent_sha256": None,
@@ -89,6 +91,15 @@ def reconstruct_state(
                 state["semantic_required"] = semantic_required
                 if payload.get("intent_sha256") is not None:
                     state["intent_sha256"] = require_sha256(payload.get("intent_sha256"), "intent_sha256")
+                required_outputs = payload.get("required_outputs")
+                if required_outputs is not None:
+                    if (not isinstance(required_outputs, list) or not required_outputs
+                            or any(not isinstance(name, str) or not name for name in required_outputs)
+                            or len(set(required_outputs)) != len(required_outputs)):
+                        raise ValueError(
+                            "required_outputs must be a non-empty list of unique non-empty output names"
+                        )
+                    state["required_outputs"] = list(required_outputs)
             elif kind == "RUN_STATUS_CHANGED":
                 if not state["started"]:
                     raise ValueError("run status cannot change before RUN_STARTED")
@@ -112,6 +123,9 @@ def reconstruct_state(
                 artifact_id = require_text(payload.get("artifact_id"), "artifact_id")
                 digest = require_sha256(payload.get("sha256"), "artifact.sha256")
                 state["artifacts"][artifact_id] = digest
+                output_name = payload.get("name")
+                if output_name is not None:
+                    state["latest_by_name"][require_text(output_name, "artifact.name")] = digest
             elif kind == "EVIDENCE_REGISTERED":
                 evidence_id = require_text(payload.get("evidence_id"), "evidence_id")
                 subject_hash = require_sha256(payload.get("subject_sha256"), "evidence.subject_sha256")
@@ -223,8 +237,27 @@ def reconstruct_state(
                         item["subject_sha256"] for item in state["evidence"].values()
                         if item["status"] == Status.PASS.value
                     }
-                    if not artifact_hashes or evidence_hashes != artifact_hashes:
-                        raise ValueError("release requires current PASS evidence for every artifact")
+                    required_outputs = state["required_outputs"]
+                    if required_outputs is None:
+                        # Legacy journals that do not declare intent outputs:
+                        # fail closed by requiring PASS evidence for every artifact.
+                        if not artifact_hashes or evidence_hashes != artifact_hashes:
+                            raise ValueError("release requires current PASS evidence for every artifact")
+                    else:
+                        # Declared intent: PASS evidence must cover the latest
+                        # registered artifact of every declared output name
+                        # (mirrors the independent witness contract); supporting
+                        # artifacts that are not intent outputs do not block.
+                        uncovered = [
+                            name for name in required_outputs
+                            if state["latest_by_name"].get(name) is None
+                            or state["latest_by_name"][name] not in evidence_hashes
+                        ]
+                        if uncovered:
+                            raise ValueError(
+                                "release requires current PASS evidence for declared intent outputs: "
+                                + ", ".join(sorted(uncovered))
+                            )
                     if state["run_status"] != Status.PASS.value:
                         raise ValueError("release requires run status PASS")
                 state["release_decision"] = decision
