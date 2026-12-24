@@ -406,7 +406,9 @@ def main() -> int:
         "status", "repository_count", "repository_status_counts",
         "python_file_count", "internal_import_edge_count",
         "same_file_call_edge_count", "external_or_unresolved_import_count")}))
-    return 0 if result["repository_status_counts"].get("PASS", 0) > 0 else 1
+    # A partial inventory is not a successful audit: every expected repository
+    # must be scanned completely before the CLI can report success.
+    return 0 if result.get("status") == "PASS" and result.get("repository_count", 0) > 0 else 1
 
 
 if __name__ == "__main__":
