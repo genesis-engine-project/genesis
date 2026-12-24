@@ -884,3 +884,48 @@ README называет AUDIT.md единственным источником �
 - Compare: 1 ahead / 0 behind; изменён только `AUDIT.md` (+128 строк на момент создания PR).
 - Check-runs при последнем чтении: integrity-contracts QUEUED, selftest QUEUED, Analyze (python) QUEUED, Analyze (actions) QUEUED. Это не PASS; PR остаётся Draft.
 - Ветка создана от актуального main, поэтому в отличие от PR #91 не имеет известной behind/diverged проблемы на момент открытия.
+
+
+### 15.11. Повторный live-срез main и фактический Ruleset (2026-12-24)
+
+Точка проверки: `main` = `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90`. Recursive Git tree получен через Git Data API, `truncated=false`.
+
+| Метрика | Значение | Как считать |
+|---|---:|---|
+| Git tree entries | 1 294 | blobs + trees |
+| Files (blobs) | 1 208 | все blob-объекты, не только исходники |
+| Directories (trees) | 86 | tree-объекты |
+| Python | 284 | `.py` blobs |
+| Test-like Python files | 142 | `test_*.py` и `*_test.py` |
+| Markdown | 495 | `.md` blobs |
+| GitHub Actions workflows | 16 | `.github/workflows/*.yml|*.yaml` |
+| Open PRs | 35 | GitHub Search `is:open`, первый и единственный возвращённый набор |
+
+Это инвентаризация дерева, не анализ импортов, не запуск тестов и не доказательство покрытия. Счётчики README (1 205 files / 137 folders) расходятся с текущим recursive tree (1 208 blobs / 86 trees): до объяснения различий оба значения нельзя смешивать. Нужен один воспроизводимый census-скрипт с явно заданным правилом исключения .git/submodules/symlinks и точным SHA.
+
+#### Ruleset: проверена фактическая конфигурация, а не YAML
+
+GitHub API `GET /repos/genesis-engine-project/genesis/rulesets/30273547` вернул активный ruleset:
+
+- name: `main-stream0-gate`, target: `branch`, include: `refs/heads/main`, enforcement: `active`;
+- `non_fast_forward` — включено (запрет force-push);
+- `deletion` — включено (запрет удаления ветки);
+- `required_status_checks` — strict=true; обязательные контексты: `agent-pr-gate`, `selftest`, `integrity-contracts`;
+- bypass actors: пусто; `current_user_can_bypass=never`.
+
+**Чего в этом Ruleset нет:** правила обязательного PR review / количества approvals, обязательного CODEOWNER review и `required_linear_history`. Это подтверждённое отсутствие этих правил именно в полученном объекте ruleset, но не доказательство их отсутствия во всех эффективных настройках: endpoint классической branch protection вернул HTTP 403 (Resource not accessible by integration). Поэтому итоговая эффективная политика review/linear-history = **UNKNOWN**, пока администратор не проверит Settings → Branches → Branch protection rules и Rulesets в UI либо не предоставит API-доступ с соответствующим permission.
+
+#### Исправление плана GitHub governance
+
+1. Сохранить уже действующие запреты force-push/deletion и три required checks.
+2. Проверить, что PR обязателен для изменения `main`; если это не покрыто другим правилом — включить.
+3. Настроить минимум 1 approval (для критичных подсистем — CODEOWNER review); запрет self-approval и dismissal stale approvals при новом push — по политике команды.
+4. Включить linear history только после проверки, что выбранный merge strategy (squash/rebase) совместим со всеми текущими PR и журналированием.
+5. Не считать workflow успешным только по имени или YAML: проверять exact-head check-runs и required context semantics.
+6. После настройки сохранить JSON-снимок Ruleset и проверку effective branch policy в audit evidence.
+
+**Важное ограничение:** GitHub не требует универсальной структуры каталогов или единственного набора правил для всех проектов. Это рекомендуемая конфигурация governance, а не формальное «соответствие всем требованиям GitHub».
+
+#### Текущие числа не переносятся задним числом
+
+35 открытых PR и 16 workflows — новый срез 2026-12-24, а не исправление исторических снимков §13.2/§14.1. Старые числа сохраняются как история; для управления использовать только самый новый датированный срез. Общая готовность GENESIS остаётся **UNKNOWN / NOT MEASURED**: полный census исходников, import graph, актуальный полный test run, PR forensic review и production acceptance ещё не доказаны этой инвентаризацией.
