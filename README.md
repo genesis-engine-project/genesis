@@ -18,6 +18,8 @@
 
 # GENESIS v0.5 — Operator Genesis + неподвижная точка
 
+> **ЕДИНЫЙ КОНСОЛИДИРОВАННЫЙ АУДИТ РЕПОЗИТОРИЯ (2026-12-24): [AUDIT.md](AUDIT.md)** — готовность в % (со знаменателями), реестры багов CD/НОВ, фичи из мировых практик, план наведения порядка согласно требованиям GitHub. Точка входа для всех агентов и сессий; §10 append-only. Ссылка добавлена правилом консолидации аудитов (AUDIT.md §8).
+
 <p align="center"><img src="https://cdn.jsdelivr.net/gh/rtynbirf/genesis-v05@main/.github/social-preview.png" alt="genesis-v05" width="100%"></p>
 
 Продолжение линии GENESIS: поверх engine v0.2 (Budget, spawn, load_state) и находок
