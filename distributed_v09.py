@@ -46,6 +46,34 @@ STORE_SCHEMA = "GENESIS-DISTRIBUTED-STORE-1"
 RUN_SCHEMA = "GENESIS-RUNTIME-RUN-0.9"
 RELEASE_SCHEMA = "GENESIS-RELEASE-MANIFEST-1"
 
+# CD-02 / issue #58 (2026-12-24): process exit codes per terminal run state,
+# so CI/schedulers can distinguish success from worker failure by exit code
+# instead of parsing JSON. Fail-closed: only ACCEPTED/EMPTY are success;
+# FAILED/BLOCKED/STUCK and a timeout (still RUNNING) are distinct non-zero
+# codes. JSON state is printed on every path regardless of the code.
+TERMINAL_EXIT_CODES = {
+    "ACCEPTED": 0,  # every task DONE: the run is verified end-to-end
+    "EMPTY": 0,     # nothing queued: clean no-op (idempotent invocation)
+    "FAILED": 1,    # recorded failures exist and no work is executable
+    "BLOCKED": 2,   # only expired leases remain: supervision is required
+    "STUCK": 3,     # queued work exists but nothing is executable
+}
+TERMINAL_EXIT_TIMEOUT = 5  # run_until_terminal returned while still RUNNING
+
+
+def terminal_exit_code(state: dict) -> int:
+    """Map a run state (see run_state) to a process exit code.
+
+    Success only for ACCEPTED (all tasks DONE) and EMPTY (nothing queued,
+    documented deliberate choice from issue #58's non-zero list which covers
+    FAILED/BLOCKED/STUCK/timeout only). Unknown final states fail closed
+    with a non-zero code.
+    """
+    final = state.get("final")
+    if final == "RUNNING" and state.get("terminal") is not True:
+        return TERMINAL_EXIT_TIMEOUT
+    return TERMINAL_EXIT_CODES.get(final, 1)
+
 BUSY_TIMEOUT_MS = 20000
 
 _SCHEMA_SQL = """
@@ -849,7 +877,7 @@ def main(argv: list[str] | None = None) -> int:
     worker = DistributedWorker(args.owner, store, registry, ttl_seconds=args.ttl)
     state = worker.run_until_terminal(timeout=args.timeout)
     print(json.dumps(state, ensure_ascii=False, sort_keys=True))
-    return 0
+    return terminal_exit_code(state)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+# GENESIS engine — runtime dependencies (2026-12-24, F-02 / AUDIT.md §7.3)
+#
+# The executable engine core is stdlib-only by design (AGENTS.md membrane:
+# no new dependencies in the executable core). The packages below are needed
+# only by media/production scripts and by the AAPS COMMONS integration.
+#
+# Reproduce the audit-verified local state:
+#   python3 -m pip install -r requirements.txt
+#   python3 -m pytest -q            # 2029+ tests; the 1 commons smoke needs the pinned COMMONS below
+#
+# Media rendering and audio/video scripts (scripts/gen_ep001_final.py,
+# GENESIS/production/apo-chemu/scripts/real_video_engine.py):
+numpy>=1.26
+Pillow>=10.0
+
+# AAPS COMMONS TaskGraph bridge (pinned to the MI-007 inspected commit;
+# needed only for AAPS/integrations/genesis/test_commons_live_smoke.py):
+-r AAPS/integrations/commons-requirements.txt
