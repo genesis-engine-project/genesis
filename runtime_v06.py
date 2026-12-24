@@ -332,6 +332,8 @@ class ExecutionEngine:
                 approval_evidence: set[str] | None = None) -> dict:
         if max_retries < 0:
             raise ValueError("max_retries must be non-negative")
+        if not isinstance(plan, dict):
+            return {"status": "BLOCKED", "reason": "plan must be an object", "tasks": {}}
         if plan.get("status") != "READY":
             return {"status": "BLOCKED", "reason": "plan is not READY", "tasks": {}}
         schedule_error = self._validate_schedule(plan)
