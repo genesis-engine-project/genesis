@@ -41,7 +41,18 @@ class IntegrityLawDocumentTests(unittest.TestCase):
         )
         for path in required:
             self.assertIn(path, push)
-            self.assertIn(path, pull_request)
+
+        # The integrity-contracts job is a required ruleset context. A
+        # workflow-level pull_request path filter can suppress that context
+        # entirely for unrelated PRs and leave the merge gate unresolved.
+        # Either watch the required sources explicitly or trigger on every PR.
+        if "    paths:" in pull_request:
+            for path in required:
+                self.assertIn(path, pull_request)
+        else:
+            self.assertNotIn("    paths:", pull_request)
+            self.assertTrue(pull_request.strip())
+
         self.assertIn("python -m unittest -v test_integrity_law_document", workflow)
         self.assertIn("python -m unittest -v test_independent_witness_v01", workflow)
 
