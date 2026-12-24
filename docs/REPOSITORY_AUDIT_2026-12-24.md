@@ -6182,3 +6182,15 @@ This is not two competing summaries: root `AUDIT.md` governs the overview and th
 ### Mainline integration status
 
 PR #69 (root `AUDIT.md` summary + README navigation link) is MERGED. PR #56 (detailed register) remains OPEN. This session did not modify `main`, rulesets, production code or workflows.
+
+
+## 3.13. Exact-head refresh after this audit update (2026-12-24)
+
+Предыдущий §3.12 фиксировал снимок SHA `8f9d0a2b...`. После записи §3.12 ветка продвинулась; актуальный HEAD PR #56 теперь `606ca13a6904db0cc018b265611ffccdc4a38ab752c2ee17a48a9240406a9487`.
+
+На этом exact SHA обнаружены:
+- `А ПОЧЕМУ? — agent PR gate`, run `51546033752` — IN_PROGRESS;
+- `GENESIS integrity contracts`, run `51546033784` — QUEUED;
+- combined status endpoint — пустой список.
+
+**Вердикт на SHA 606ca13: RUNNING / NOT ESTABLISHED.** Ни один из этих статусов не является PASS. После завершения требуется повторная проверка exact SHA; при любом новом коммите проверка начинается заново. PR #56 остаётся открытым, не слитым; PR #69 уже merged в main.
