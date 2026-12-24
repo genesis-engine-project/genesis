@@ -13,7 +13,7 @@
 
 | ФАЙЛОВ | ПАПОК | КОММИТОВ | ОБНОВЛЕНО | РЕЛИЗОВ |
 |---:|---:|---:|---|---:|
-| 343 | 29 | 188 | 2026-12-16 | 1 |
+| 1191 | 86 | 2168 | 2026-12-23 | 0 |
 <!--ФОРЖ:ПАСПОРТ:КОНЕЦ-->
 
 # GENESIS v0.5 — Operator Genesis + неподвижная точка
@@ -227,3 +227,10 @@ python3 -m unittest -v test_genesis_core_media_v09  # requires ffmpeg + ffprobe
 ```
 
 CI [51164260858](https://github.com/genesis-engine-project/genesis/actions/runs/51164260858) passed at code revision `e92bc17c2403ae64ccb038ed7008acf0433171770358adef86a2c283c5594698`. Synthetic media is not a production film.
+
+
+## Аудит репозитория — 2026-12-24
+
+Консолидированный аудит POLIMAT+MULTIAGENT: готовность по четырём осям в процентах (ядро 81,1 % · production 62,5 % · гигиена репо 36,7 % · CI 56,7 % · сводная 59,2 %), 30 дефектов с координатами файл:строка, предложения фич из мировых практик и полный план наведения порядка по требованиям GitHub (P0/P1/P2) — [AUDIT.md](./AUDIT.md).
+
+Baseline: main @ `6357fead`. Свидетельство свежести: локальный прогон `python3 -m unittest discover` — **410 тестов OK** на этом SHA.
