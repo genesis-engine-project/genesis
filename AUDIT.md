@@ -866,3 +866,119 @@ Ruleset `main-stream0-gate` (ID 30273547) активен, bypass actors отсу
 - Secure GitHub Actions: https://docs.github.com/en/actions/reference/security/secure-use
 - Ruleset review requirements: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
 - Community health files: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories
+
+
+## 16. Live correction, consolidated practice synthesis, and next execution wave — 2026-12-24
+
+### 16.1. Exact current state — correction of earlier snapshots
+
+This section supersedes earlier status statements wherever they conflict. The snapshot is tied to exact GitHub SHAs and check-run results, not estimates.
+
+| Item | Verified state | Meaning |
+|---|---|---|
+| Main HEAD | `935e33e5a5c64f9c1e9e3c3bf34514f87250dcce987df68399a9da62ec20a5ec` | Audit base |
+| Canonical integration PR | #103, branch `agent/live-audit-and-repo-hygiene-2026-12-24` | OPEN, non-draft |
+| PR #103 HEAD | `9b58b8d6f5725ba81d2101362ac2dbd7d387038389e85a827cf44e3519abb83b` | 4 commits ahead / 0 behind main |
+| PR #103 changed files | `AUDIT.md`, root `CODEOWNERS` deletion, `CONTRIBUTING.md` | Audit + two hygiene corrections |
+| PR #103 checks | CodeQL, agent-pr-gate, selftest, integrity-contracts, Analyze (python), Analyze (actions): all completed SUCCESS | Exact HEAD has all observed required checks green |
+| PR #94 HEAD | `ce18c7fcb6ae9f1100b66bd81ae41f4380bc92de776bde1a6aa13094cd81b373` | Separate audit-only branch, 10 ahead / 0 behind |
+| PR #94 required checks | agent-pr-gate, selftest, integrity-contracts: all completed SUCCESS; additional CodeQL and analysis checks SUCCESS | Earlier “queued / blocked / 2 of 3” statements are stale |
+| PR #94 mergeability | GitHub reports `mergeable_state=clean`, but PR remains Draft | Green checks do not substitute for review or remove duplicate-branch risk |
+| Main tree | 1,304 entries; recursive tree not truncated | Exact inventory basis |
+| Open pull requests | 24 | Queue size, not completion percentage |
+| Open issues (excluding PRs) | 6: #61, #63, #64, #65, #66, #77 | Defect/governance backlog |
+| Workflows | 16 | Current workflow denominator |
+
+**Canonicalization decision:** PR #103 is the integration line because it contains the latest live repository-hygiene corrections (root CODEOWNERS removal and CONTRIBUTING navigation repair) alongside the canonical audit append. Unique technical findings and practice synthesis from PR #94 are summarized here; do not merge two competing copies of `AUDIT.md`. PR #94 should be closed as superseded only after its unique findings have been checked against this section and the closure reason is recorded. Do not discard any unique evidence.
+
+### 16.2. Repository hygiene — what is actually present and what must change
+
+Verified on main:
+- Present: `README.md`, `LICENSE`, `SECURITY.md`, `CODEOWNERS`, `CHANGELOG.md`, `CITATION.cff`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `.github/ISSUE_TEMPLATE/config.yml`, bug and feature YAML forms, and `.github/PULL_REQUEST_TEMPLATE.md`.
+- Two CODEOWNERS files exist on main: root `CODEOWNERS` and `.github/CODEOWNERS`. GitHub uses the first matching location by precedence; the duplicate root file is misleading and is removed by PR #103. Keep one canonical owner map at `.github/CODEOWNERS`.
+- Issue forms and PR template exist; do not report them as missing. Validate YAML/schema and ensure links resolve.
+- README is still materially stale in product identity: it titles the project “GENESIS v0.5 — Operator Genesis + неподвижная точка”, embeds assets from `rtynbirf/genesis-v05`, and presents the v0.5 operator/fixed-point story as the project identity. It does contain a passport table updated on 2026-12-24 (1,205 tracked files, 137 folders, 2,176 commits, one release), so the problem is not simply an old date. Replace the identity and generated passport only after defining the current product boundary and deriving counts from Git, not by hand.
+- `pyproject.toml` explicitly sets `py-modules=[]` and `packages=[]`; comments state the wheel is intentionally metadata-only pending migration of 89 flat modules. Treat this as a declared packaging limitation, not an accidental claim of a complete installable package. Required feature: a staged import-compatible package migration, wheel-content test, clean-environment install test, and public API smoke test before calling the package installable.
+- CONTRIBUTING currently contains fixed test counts and a link to the legacy audit archive. PR #103 updates the archive link and removes fixed counts; use commands plus live result evidence instead of hard-coded test totals.
+
+### 16.3. Verified defect and backlog map
+
+| Priority | Finding | Evidence / issue | Required action |
+|---|---|---|---|
+| P1 | Source dependency graph has fail-open exit behavior | #66, source_dependency_graph_v01.main() | Return non-zero on incomplete/error states; test CLI exit codes and failure paths |
+| P1 | Distributed retry limit not enforced; FAILED state unreachable | #63, distributed_v09 | Enforce max_attempts at transition boundary; add state-machine/property tests |
+| P1 | README/code divergence, NaN hash-domain ambiguity, missing fsync durability | #64 | Correct documentation; reject non-finite numeric inputs before canonical hashing; fsync file and parent directory where durability contract requires it |
+| P1 | CI hardening gaps recorded in issue | #61 | Re-audit all 16 workflows; explicit minimal permissions, timeout, concurrency, and push/PR/merge_group trigger parity |
+| P2 | Ten grouped lower-severity defects | #65 | Split into individually reproducible cases or keep a traceable parent/child defect ledger |
+| Governance | Competing audit branches and reports | #77 | One canonical `AUDIT.md`; append dated corrections; archive historical reports as evidence, not parallel current status |
+
+A finding is not “fixed” when a PR is opened. Completion requires: reproduction → patch → regression test → exact-SHA green checks → independent review → merge to main → post-merge verification → issue closure with evidence.
+
+### 16.4. Quantified status — denominators are not interchangeable
+
+| Dimension | Verified result | What it means |
+|---|---:|---|
+| Required check contexts on PR #103 exact HEAD | 3/3 SUCCESS | Required gate is green on this PR SHA |
+| Required check contexts on PR #94 exact HEAD | 3/3 SUCCESS | Earlier skipped/queued status is superseded |
+| Additional analysis/security checks on PR #103 | 3/3 SUCCESS | CodeQL + Python + Actions analysis |
+| Workflow hardening presence claimed by the 16-workflow audit | 16/16 | Presence only; trigger correctness and permission semantics need separate review |
+| Root CODEOWNERS duplication | 1 duplicate removed in PR #103; 1 canonical remains | Proposed fix, not yet on main |
+| Large binary files >5 MiB under the project's stricter policy | 0/17 compliant in the previous census; 17 files, 257.58 MiB total | Internal policy violation, not necessarily a GitHub hard-limit violation; re-run census before acting |
+| Metadata-only wheel | 0/1 installable package acceptance | Explicitly incomplete packaging |
+| Real end-to-end video/audio master acceptance on current main | UNKNOWN | No exact artifact + manifest + independent QC evidence established in this audit pass |
+| Overall GENESIS readiness | NOT CALCULATED | Do not average unrelated checklist percentages or reuse historical 62.5% as a current score |
+
+**No single overall percentage is honest yet.** The measurable percentages above refer to separate controls and artefacts. A project-wide score requires a frozen acceptance model, weights, full subsystem denominators, and evidence on one exact main SHA.
+
+### 16.5. Durable practices to integrate — selective synthesis, not external authority
+
+| Durable practice / field | Mechanism worth adopting | GENESIS implementation |
+|---|---|---|
+| Double-entry accounting and reconciliation | Independent records must balance; mismatches remain visible | Reconcile intent, state transitions, artifacts, and evidence; never silently “repair” history |
+| Scientific method and reproducibility | Hypothesis, controlled method, observations, uncertainty, repeatable experiment | Run Manifest captures inputs, environment, code SHA, commands, outputs, deviations, and confidence |
+| Chain of custody / provenance | Track origin, custody, transformations, and responsible agents | Artifact lineage: intent → process → worker attempt → source bytes → intermediate → final master → witness |
+| Safety engineering | Hazard analysis, barriers, fault injection, safe-state verification | Failure-injection suite for worker death, lease expiry, duplicate delivery, disk full, fsync failure, network partition, and recovery |
+| Independent verification and validation | Verification checks requirements; validation checks fitness in realistic use | Separate technical acceptance from creative/production suitability; witness must not certify its own output |
+| Secure software development | Prepare, protect, produce securely, respond to vulnerabilities | Threat model, minimal token permissions, dependency inventory, security response, and regression tests |
+| Supply-chain provenance | Build provenance and artifact verification | Attach SBOM, provenance, signed digest, source SHA, builder identity, and verification result to releases |
+| Continuous delivery and flow | Small batches, short feedback loops, recoverability | Track lead time, deployment frequency, failed-change recovery time, change-failure rate, and rework; optimize system outcome, not raw PR volume |
+
+External sources were reviewed as orientation:
+- GitHub repository contributor guidance: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors
+- GitHub Actions secure use: https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub CODEOWNERS behavior: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- NIST SSDF SP 800-218: https://csrc.nist.gov/Projects/ssdf
+- SLSA build provenance: https://slsa.dev/spec/v1.0/levels
+- W3C PROV-DM: https://www.w3.org/TR/prov-dm/
+- NASA Systems Engineering Handbook (verification vs validation): https://science.nasa.gov/wp-content/uploads/2023/04/nasa_systems_engineering_handbook_0.pdf
+- DORA metrics: https://dora.dev/guides/dora-metrics/
+
+These practices are not a constitution for GENESIS. Each adopted mechanism must state the problem it solves, the invariant it protects, the evidence it produces, its failure modes, and the cost it introduces. Reject cargo-cult compliance.
+
+### 16.6. New feature proposals — ordered by leverage
+
+1. **Artifact provenance envelope:** every output carries immutable source SHA, intent ID, parent artifact digests, worker identity/version, parameters, environment, timestamp, and witness verdict.
+2. **Evidence-bound state machine:** no state transition to VERIFIED/RELEASED without evidence referring to the exact artifact digest; changed bytes invalidate prior acceptance.
+3. **Run replay capsule:** capture deterministic inputs and external dependencies sufficiently to reproduce or explain a run; explicitly label non-deterministic components.
+4. **Fault-injection matrix:** repeatable tests for crash, timeout, duplicate, stale lease, partial write, disk exhaustion, network loss, and corrupted artifact.
+5. **Production acceptance corpus:** golden test cases for visual continuity, dialogue/voice, audio levels, duration, editorial integrity, and final master playback.
+6. **PR dependency graph:** parent/child dependencies, merge order, stale descendants, and proof that merged children still pass on current main.
+7. **Repository passport generator:** generate README counts and workflow inventories from a pinned Git SHA; fail CI on drift.
+8. **Release assurance bundle:** SBOM + provenance + checksums + independent acceptance report, all bound to the exact release commit and artifacts.
+
+### 16.7. Execution sequence — stop adding parallel process
+
+1. Merge PR #103 only after required checks remain green on its exact HEAD and an independent review is complete. It changes documentation and removes a redundant CODEOWNERS file; no production code is changed.
+2. After #103 is integrated, close PR #94 as superseded with a direct link to #103 and this §16; preserve its branch/history as the evidence source, not a second canonical line.
+3. Fix #66 and #63 first (fail-open and unreachable state transitions), each with regression tests and independent review.
+4. Resolve #64 durability and canonicalization issues; verify crash behavior, not just happy-path tests.
+5. Complete #61 workflow trigger/permission audit across all 16 workflows; required contexts must never be skipped on relevant PR changes.
+6. Triage #65 into reproducible defect records; close only verified fixes.
+7. Migrate packaging in reversible slices; add wheel-content and clean-install acceptance.
+8. Correct README identity and generated passport; do not misrepresent v0.5 as the full current engine.
+9. Execute one real Intent → verified video/audio master run. Bind the master, Run Manifest, SHA-256, audio/video QC, character continuity checks, and independent witness to one evidence bundle.
+10. Release only after software/package acceptance and production-artifact acceptance are both independently green.
+
+### 16.8. Change boundary
+
+This section adds a corrected live status and consolidated synthesis to the single canonical audit. The PR #103 branch contains only the audit append, removal of duplicate root CODEOWNERS, and correction of CONTRIBUTING navigation/count claims. No production source code, media, runtime behavior, branch rules, or releases are changed by these edits. Historical snapshots remain intact; corrections are append-only.
