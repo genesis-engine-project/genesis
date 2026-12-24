@@ -79,3 +79,28 @@ class VisualQAHardeningTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VisualQaCliExitContractTests(unittest.TestCase):
+    def test_pass_verdict_returns_zero(self):
+        from visual_qa_v09 import main
+        with patch("visual_qa_v09.verify_visual", return_value={"status": "PASS"}), \\
+             patch("builtins.print"):
+            self.assertEqual(main(["input.mp4"]), 0)
+
+    def test_fail_verdict_returns_nonzero(self):
+        from visual_qa_v09 import main
+        with patch("visual_qa_v09.verify_visual", return_value={"status": "FAIL"}), \\
+             patch("builtins.print"):
+            self.assertEqual(main(["input.mp4"]), 1)
+
+    def test_unknown_verdict_returns_nonzero(self):
+        from visual_qa_v09 import main
+        with patch("visual_qa_v09.verify_visual", return_value={"status": "UNKNOWN"}), \\
+             patch("builtins.print"):
+            self.assertEqual(main(["input.mp4"]), 1)
+
+    def test_bad_arguments_return_usage_error(self):
+        from visual_qa_v09 import main
+        with patch("sys.stderr"), patch("builtins.print"):
+            self.assertEqual(main([]), 2)
