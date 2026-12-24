@@ -1156,3 +1156,204 @@ The workflow run `А ПОЧЕМУ? — agent PR gate` completed SUCCESS because 
 ### 18.13 Scope and non-actions
 
 This update changes only the audit report on `audit/repository-assessment-2026-12-24`. It does not modify workflow source, application code, repository rulesets, permissions, secrets, production artifacts or `main`. Findings are recorded for review; remediation must be implemented in separate, narrowly scoped PRs with exact-SHA checks and evidence.
+
+
+---
+
+## 19. Evidence update 1.0 — GitHub repository hygiene, tracked inventory and production-state reconciliation (2026-12-24)
+
+This update extends the audit with a fresh recursive-tree inventory, selected production source records, repository-root and GitHub-community checks, and a reconciliation of conflicting historical production statements. It does not change application code or production assets.
+
+### 19.1 Snapshot and measurable repository inventory
+
+Snapshot source: Git tree for `main`, tree SHA `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`. Recursive response was not truncated.
+
+- 1,274 tree entries: 1,191 files + 83 directories.
+- File extensions: 487 Markdown, 283 Python, 240 JSON, 16 YAML, 10 TXT, 29 PNG, 88 WAV, 10 MP4, 6 JPG, 5 CSV, 3 JSONL, 2 SRT, 2 GZ, 3 SVG, 1 CFF, plus 4 extensionless files and the .gitignore entry.
+- 141 files match the filename pattern `test_*.py`. This is a filename inventory only; it is not a test execution count, coverage percentage, or proof that all production paths are exercised.
+- 133 tracked media files across WAV/MP4/PNG/JPG occupy 308,968,938 bytes (~294.7 MiB) according to Git tree sizes.
+- 15 tracked files exceed 10,000,000 bytes. Largest observed: EP002 animatic scratch MP4 39,554,604 bytes; EP002 release master MP4 38,673,813 bytes; EP002 vertical full MP4 28,100,807 bytes. No file above 100 MB was found in the returned tree.
+- Root `REPO.txt` is 860,816 bytes. Its canonical role, source generator, update policy, and whether it is authoritative or a generated snapshot remain unspecified in the inspected root metadata.
+
+These facts do not justify deleting media or applying blanket ignore rules. Existing audio/video files include release masters, stems, animatic materials and demos. They must first be classified by lifecycle and authority.
+
+### 19.2 GH-37 — tracked media and generated artifacts lack a demonstrated lifecycle/storage policy (HIGH)
+
+The repository tracks 133 WAV/MP4/PNG/JPG files (~294.7 MiB) and 15 files above 10 MB. The inventory includes both production deliverables and intermediate/test-like materials. The current `.gitignore` is only 23 bytes and contains:
+```
+__pycache__/
+*_run.txt
+```
+
+This is not enough to determine whether generated files are intentionally tracked, accidentally committed, or stored in the right place. It also does not prove that ignored build/cache files are leaking.
+
+**Required remediation:**
+1. Build a media/artifact registry with fields: path, episode/run, artifact class (source / working / cache / fixture / candidate / accepted master / release derivative), owner, source inputs, generator/version, rights/license, checksum, retention, storage backend, and authoritative status.
+2. Keep small text/source/spec/test fixtures in Git. Evaluate Git LFS for large binary assets that must remain versioned; evaluate external object storage for generated intermediates and immutable release bundles. Do not migrate existing media until dependency references, history, CI download behavior, backup and rollback are tested.
+3. Add narrowly scoped ignore patterns only after comparing tracked files, untracked files, generated outputs and required evidence. Never ignore Run Manifests, QA reports, release manifests or source assets merely because they are generated.
+4. Define retention and cleanup as an explicit, reviewable operation. No automatic deletion based only on extension, size or directory name.
+5. Make CI verify that each release manifest resolves to the exact bytes stored and that referenced artifacts remain retrievable.
+
+### 19.3 GH-38 — dependency declaration and reproducible environment are incomplete at repository root (HIGH / UNKNOWN)
+
+The root tree has no `pyproject.toml`, root `requirements.txt`, `Pipfile`, `poetry.lock`, `uv.lock`, `package.json`, or Dockerfile detected by the inspected filename inventory. The only requirements-like file found is `AAPS/integrations/commons-requirements.txt`, containing a Git dependency pinned to commit `7e2020a686d4e167aefd5b1be296558574d8091d`.
+
+This does not prove that the entire Python codebase is standard-library-only. The absence of a central manifest means a clean environment cannot be assumed reproducible from the root repository instructions alone.
+
+**Required remediation:**
+1. Inventory imports and runtime entry points by deployable component (core, media workers, AAPS adapters, validators, CI tools); distinguish stdlib, first-party, optional and third-party dependencies.
+2. Establish one authoritative packaging/environment definition per independently runnable component; avoid inventing a monolithic dependency set if components have different runtime needs.
+3. Pin supported Python versions and tested ffmpeg/ffprobe capabilities; define optional media extras separately from core-only tests.
+4. Add a lock or fully pinned constraints with hashes where appropriate; document the supported installation path and clean-room test.
+5. Add CI that creates a clean environment from the declared manifests and runs the component's required test suite.
+6. Add dependency review / vulnerability monitoring for declared ecosystems. Until the complete dependency graph and alerts are inspected, vulnerability posture remains UNKNOWN.
+
+### 19.4 GH-39 — repository navigation and GitHub community standards are incomplete (HIGH)
+
+The inspected root contains `README.md`, `LICENSE`, `CITATION.cff`, `SECURITY.md`, and `.github/CODEOWNERS`. The following expected collaboration/navigation artifacts were not found in the recursive tree:
+- `CONTRIBUTING.md`
+- `CODE_OF_CONDUCT.md`
+- `SUPPORT.md`
+- `.github/ISSUE_TEMPLATE/`
+- `.github/PULL_REQUEST_TEMPLATE.md`
+- `docs/README.md` (documentation landing/index)
+
+The README is 25,930 bytes and includes multiple generations of product identity and technical descriptions. It has useful architecture detail, but a first-time contributor still needs a short current entry route: what the repository is, what is currently runnable, how to install, how to run tests, what is paused, what is a sandbox demonstration, and how to contribute safely.
+
+**Required remediation:**
+1. Rewrite the README opening as a concise current project contract: purpose, current state, non-goals, supported entry point, quickstart, test command, production-vs-sandbox distinction, and links to canonical docs.
+2. Create a docs landing page with a stable route: README → Quickstart → Architecture / Contracts → Decisions / Provenance → Development & Tests → Runtime / Production Acceptance → Security / Support.
+3. Add CONTRIBUTING with environment setup, dependency installation, test selection, style/lint rules, evidence expectations, PR scope, branch conventions and review flow.
+4. Add a Code of Conduct with a real reporting/contact route and moderation process; add SUPPORT with supported scope and response expectations.
+5. Add issue forms/templates for bug reports, feature proposals, security-safe reporting guidance and evidence gaps; add a PR template requiring intent, scope, risks, tests, artifact impact, rollback and evidence.
+6. Add a changelog/release policy linking releases to tags, manifests, checksums and accepted artifacts. Do not present draft or sandbox runs as releases.
+
+GitHub's repository guidance explicitly recommends README and repository security features, and identifies contribution guidelines, code of conduct and license as collaboration expectations. Its PR standardization guidance describes templates, code owners, protected branches and rulesets as mechanisms to make review consistent. See references in the audit bibliography: GitHub Docs “Best practices for repositories”, “Managing and standardizing pull requests”, and “Contributing to open source”.
+
+### 19.5 GH-40 — duplicate CODEOWNERS and broad single-owner routing weaken review structure (MEDIUM)
+
+Both root `CODEOWNERS` and `.github/CODEOWNERS` exist. GitHub precedence makes `.github/CODEOWNERS` the effective file; it currently assigns all files and `/.github/` to `@rtynbirf`. The root duplicate is ignored by GitHub's lookup order and creates maintenance ambiguity.
+
+**Required remediation:**
+1. Keep one canonical `.github/CODEOWNERS`; remove the redundant root copy only in a dedicated cleanup PR after checking branch-specific copies and references.
+2. Define ownership by sensitive domain (workflows/security, runtime/core, media pipeline, production assets, contracts/schemas, docs) only where actual qualified reviewers with write access exist.
+3. Protect the CODEOWNERS file itself.
+4. If owner approval is part of the desired control, configure the branch ruleset to require code-owner review; a CODEOWNERS file alone does not enforce approval.
+5. Do not invent teams or reviewers that do not exist or lack write access. Until reviewer permissions and the effective ruleset are confirmed, domain review coverage is UNKNOWN.
+
+### 19.6 GH-41 — SECURITY.md promises are not matched by verified repository settings (HIGH / UNKNOWN)
+
+The current `SECURITY.md` directs reporters to Private Vulnerability Reporting and states a 24-hour acknowledgement target. It also refers to legacy genesis-v05-specific witness and ledger paths. The available repository API checks did not establish that Private Vulnerability Reporting, secret scanning, push protection, Dependabot alerts, or code scanning are enabled. The file's statement that artifacts are JSON-only and contain no secrets is not an adequate substitute for scanning and access controls.
+
+**Required remediation:**
+1. Verify and record the actual status of Dependabot alerts, secret scanning, push protection, code scanning, dependency graph, private vulnerability reporting and Actions permissions in repository settings.
+2. If a capability is unavailable on the current plan or not enabled, state that accurately and provide a safe alternative contact path.
+3. Update SECURITY.md with supported branches/versions, exact reporting path, response commitment owner/timezone, disclosure policy, secret revocation procedure, evidence preservation, escalation and remediation/release process.
+4. Remove or clearly label legacy component-specific procedures that no longer describe the supported repository.
+5. Add secret scanning and dependency scanning checks where available; ensure test logs and uploaded artifacts are also covered by secret-handling policy.
+6. Do not claim a 24-hour SLA or enabled private channel until both have been verified operationally.
+
+### 19.7 GH-42 — dependency and Python environment inventory remains incomplete (MEDIUM / UNKNOWN)
+
+The root codebase contains 283 Python files and 141 `test_*.py` files, but no root dependency manifest or environment lock was found. A filename count does not establish test quality, runtime import closure, or production readiness.
+
+**Required remediation:** build an import-to-component matrix, map every runnable entry point to its environment, run clean-environment import smoke tests, identify optional integrations, and maintain a supported Python/ffmpeg/ffprobe compatibility matrix. Generate SBOMs for releaseable components and attach them to release evidence. No global dependency-security percentage is assigned until the graph and alert state are available.
+
+### 19.8 GH-43 — production status records require explicit precedence and machine consistency (HIGH)
+
+The production roadmap contains historical entries describing EP001/EP002 releases and older percentages, while its latest v1.9 section (2026-12-21) says:
+- EP001: G0–G7 PASS (8/8);
+- EP002: G0–G7 PASS (8/8);
+- EP003: G0–G3 PASS, G4–G7 NOT_STARTED (4/8);
+- EP004: all gates NOT_STARTED (0/8);
+- total 20/32 PASS = 62.50% gate coverage;
+- project status PAUSED;
+- all four episodes have `production_status: BLOCKED` and `release_authorization: SUSPENDED`;
+- the two earlier releases remain historical records and do not authorize resuming production.
+
+The roadmap itself states that 20/32 is gate coverage, not a finished-film percentage. Earlier v1.3 conceptual readiness (~60%) and v1.5 statements must not be used as current product-completion measures.
+
+**Required remediation:**
+1. Make `PRODUCTION_PIPELINE.json` the sole machine-readable current status source; generate the roadmap status table and summary metrics from it.
+2. Mark all historical status tables and release events with explicit as-of timestamps and superseded/current labels.
+3. Add a validator that rejects contradictions between global pause, per-episode production status, release authorization and gate statuses.
+4. Separate `gate_coverage`, `artifact_completion`, `production_acceptance`, `release_authorization` and `publication_status`; never collapse them into one percent.
+5. Require a signed/authorized resume event with exact scope and provenance before any production workflow can execute. A historical G7 PASS is not a current authorization.
+6. Add a regression test that confirms a PAUSED/SUSPENDED project cannot start production or publish, even if historical gate evidence is PASS.
+
+### 19.9 GH-44 — sandbox media proof, production episode evidence and release acceptance must remain separate (HIGH)
+
+The inspected `test_one_run_real_media_v07.py` creates synthetic color-source imagery and a synthetic H.264/AAC clip with ffmpeg, then checks the generated file with ffprobe and verifies manifest/hash linkage. This is a valuable end-to-end technical test, but its own docstring explicitly says the files are synthetic test media and do not touch paused production materials.
+
+The inspected `test_genesis_core_media_v09.py` also asserts that sandbox execution returns a HOLD release decision and that production mode is blocked by the active pause. This is correct fail-closed behavior, not a production release.
+
+**Required remediation / feature proposals:**
+- Keep separate typed records for `CI_TEST_ARTIFACT`, `SANDBOX_MASTER`, `PRODUCTION_CANDIDATE`, `PRODUCTION_MASTER`, and `RELEASE_PACKAGE`.
+- Make artifact promotion explicit and gated; never promote based only on file extension, successful ffprobe, or CI green.
+- Add a production acceptance bundle with source/rights provenance, screenplay and creative approvals, character continuity, scene coverage, voice/ADR inventory, music/SFX, final mix, duration, frame rate/resolution/codecs, loudness, subtitle QC, visual review, independent QA, master hash and human sign-offs.
+- Add an immutable run manifest linking Intent, process ontology, DAG, worker/provider versions, input hashes, outputs, QA evidence and release decision.
+- Preserve the existing production pause: test and sandbox work may continue only within authorized non-production scope; no render/record/edit/release/publication of paused production material.
+
+### 19.10 Current PR #54 check observation
+
+PR #54 remains OPEN and DRAFT, with 11 commits and one changed file. At the inspected head `0af0bbf33e3615f39f26e4880e924de4dce8b238cf964cce45c1c5cf55f3c9`, the workflow-runs query returned one completed run, `А ПОЧЕМУ? — agent PR gate`, conclusion SUCCESS. It does not establish that all required check contexts ran; the earlier exact-head evidence in §18.11 remains applicable until the required contexts are independently observed. A green result for this single workflow is not a blanket PR pass.
+
+### 19.11 Updated GitHub hygiene scorecard (explicit scope)
+
+This is a presence/structure checklist, not a GitHub certification or product-completion score. A positive item means the artifact exists, not that it is high quality or configured correctly.
+
+| Check | Result | Status |
+|---|---:|---|
+| README exists | 1/1 | PARTIAL (stale/mixed first-screen narrative) |
+| LICENSE exists | 1/1 | PASS (presence only; legal compatibility not audited) |
+| CITATION.cff exists | 1/1 | PASS (presence only) |
+| SECURITY.md exists | 1/1 | PARTIAL (legacy references/settings unverified) |
+| CONTRIBUTING.md | 0/1 | FAIL |
+| CODE_OF_CONDUCT.md | 0/1 | FAIL |
+| SUPPORT.md | 0/1 | FAIL |
+| Issue templates | 0/1 | FAIL |
+| PR template | 0/1 | FAIL |
+| Single unambiguous CODEOWNERS | 0/1 | FAIL (two files; one effective) |
+| Docs landing index | 0/1 | FAIL |
+| Dependabot config exists | 1/1 | PARTIAL (Actions only; alert state unknown) |
+| Main ruleset exists | 1/1 | PARTIAL (required-check semantics gap already GH-29) |
+| Workflow inventory | 15/15 | PASS (inspection coverage only; GH-29–GH-36 defects remain) |
+| Root dependency manifest/lock | 0/1 | FAIL / UNKNOWN (component-local dependency file exists) |
+
+Presence score: 6/15 = 40.0% if partial items count as present (README, LICENSE, CITATION, SECURITY, Dependabot, ruleset, workflows actually gives 7/15 = 46.7%; therefore the correct strict presence count is **7/15 = 46.7%**). This checklist differs from earlier 10/15 and 6/15 rubrics (§3.1, §12.7, §16.7, GH-27); do not merge them. The 15/15 workflow figure measures file-inspection coverage, not workflow correctness.
+
+### 19.12 Prioritized repository remediation plan
+
+**P0 — protect truth, release state and required checks**
+1. Required `integrity-contracts` context must be emitted for every relevant PR; prove with exact-SHA tests for docs-only, unrelated, workflow-only, integrity-code, rename/delete and merge-queue cases where enabled.
+2. Enforce global production pause and suspended authorization at the actual production entry point, not only in documentation.
+3. Make the production pipeline summary generated from the machine-readable registry and reject contradictory state.
+4. Fix previously recorded fail-open scanner behavior (PR #41): overall PASS must be required for exit 0; any PARTIAL/UNKNOWN/FAIL must remain non-zero while still writing the diagnostic report.
+5. Repair `pentad` journal concurrency/retry false-success and split source-account read-only discovery from write-enabled publication (GH-30/GH-31).
+
+**P1 — make the repository maintainable and reproducible**
+6. Add README quickstart/navigation, docs index, CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT, issue forms and PR template.
+7. Establish component dependency manifests, lock/constraints and clean-environment CI.
+8. Add artifact/media registry, LFS/external storage decision and narrowly scoped ignore rules.
+9. Consolidate CODEOWNERS and require appropriate review for critical paths.
+10. Verify SECURITY.md reporting channel and repository security settings; add secret/dependency scanning where available.
+11. Separate configuration validation from production release acceptance (GH-33), and CI synthetic media from accepted production masters (GH-34).
+
+**P2 — stronger long-term engineering capability**
+12. Generate SBOMs and dependency/action provenance inventories; verify canonical upstream SHA identity and transitive action dependencies (GH-36).
+13. Add artifact lifecycle/retention, immutable release bundles and restore drills.
+14. Add machine-readable test coverage by capability and production path; report tests run, skipped, flaky and untested separately.
+15. Generate docs/workflow/repository inventories from source rather than hand-maintained counts; detect stale snapshots and link rot.
+
+### 19.13 Sources and scope
+
+GitHub official guidance consulted:
+- Best practices for repositories: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- Managing and standardizing pull requests: https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- About code owners: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+- Quickstart for securing your repository: https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository
+- Dependency review: https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review
+
+External guidance is used as an orientation and verification checklist, not as a substitute for GENESIS's own design decisions.
+
+This update modifies only `docs/REPOSITORY_AUDIT_2026-12-24.md` on the audit branch. It does not change `main`, application code, production files, media assets, workflows, repository settings, secrets, rulesets or production authorization.
