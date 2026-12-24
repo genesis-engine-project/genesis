@@ -2337,3 +2337,84 @@ GitHub отдельно указывает, что настройка code-scann
 | Полный анализ всех PR / всех workflows / всех исходников | Не выполнен; UNKNOWN |
 
 **Следующий технический шаг:** не дублировать PR #55; дождаться/проверить его review и полный набор required checks, затем продолжить матрицу всех 15 workflows и аудит PR в цепочке Runtime → Recovery → Retry → Fencing → Witness.
+
+---
+
+## Журнал продолжения аудита — повторная проверка GitHub и CI (2026-12-24)
+
+### Снимок PR #54 и дерева main
+
+Повторное чтение GitHub API исправляет более раннюю неточность в этом отчёте: текущий PR #54 имеет **35 коммитов**, **1 изменённый файл**, **2 339 additions**, **0 deletions**; HEAD на момент этой проверки:
+`4458e400d64d7d57dfd9d90505255d3baff836563dbe847c3583c61ed7d6cb04`.
+PR остаётся OPEN, Draft, base `main`, не merged. Следовательно, изменения отчёта ещё не находятся в `main`.
+
+Рекурсивное дерево `main` содержит 1 274 entries и `truncated=false`. Это число включает tree entries и не должно обозначаться как точное количество файлов.
+
+На точном HEAD PR #54:
+- `selftest`: SUCCESS;
+- `genesis`: SUCCESS;
+- `agent-pr-gate`: SKIPPED;
+- `integrity-contracts`: check-run отсутствует.
+
+У PR #54 сохраняется CI-блокер в его собственном HEAD. Нельзя описывать PR #54 как полностью прошедший обязательные проверки.
+
+### Новый результат: PR #55 исправляет root cause required check
+
+Обнаружен и изучен PR #55: [ci: emit required integrity check on every pull request](https://github.com/genesis-engine-project/genesis/pull/55).
+
+Его HEAD:
+`f86b4848698728b707bca01e1f97a7aae12993ed0e4905d027eabea4ffa1d44c`.
+
+Изменение:
+- убран только workflow-level `pull_request.paths` filter, из-за которого docs-only PR не запускал обязательный workflow;
+- сохранён `push.paths` filter;
+- сохранены тестовые команды и SHA-pinned Actions;
+- добавлен timeout 10 минут;
+- обновлён structural contract test, чтобы принимать unfiltered PR trigger.
+
+Независимо прочитанные check-runs точного HEAD PR #55:
+- `integrity-contracts`: SUCCESS (PR event);
+- `selftest`: SUCCESS;
+- `genesis`: SUCCESS;
+- `agent-pr-gate`: SKIPPED;
+- дополнительный push `integrity-contracts`: SUCCESS.
+
+Это подтверждает, что исправление действительно заставляет обязательный `integrity-contracts` check появляться на PR, включая документационные изменения. PR #55 открыт, не merged; следовательно, исправление ещё не стало частью `main`. Для PR #54 проверка должна быть повторена после попадания исправления в его базовую ветку либо после актуального тестового прогона на соответствующем SHA.
+
+**Обновлённый статус GH-58:** ROOT CAUSE IDENTIFIED; FIX PROPOSED AND EXACT-HEAD CHECKS PASS ON PR #55; MERGE/MAIN INTEGRATION NOT YET VERIFIED. Не закрывать дефект как полностью устранённый до merge и проверки на PR #54/main.
+
+### README: уточнение прежнего вывода
+
+README на `main` действительно всё ещё начинается с `GENESIS v0.5 — Operator Genesis` и показывает паспорт `343 files / 29 folders / 188 commits / 2026-12-16`. Но README не является пустым или исключительно старым: далее он описывает развитие до v0.9 и Creative Discovery v0.10, тестовые команды и ограничения реализации.
+
+Поэтому точная формулировка дефекта GH-59: **несогласованность идентичности/паспорта и актуального технического содержания**, а не «README целиком устарел». Требуется:
+1. привести заголовок и краткое позиционирование в соответствие с текущим состоянием Engine;
+2. пересчитать паспорт из фактического `main` автоматическим скриптом либо убрать недостоверные счётчики;
+3. сохранить исторические сведения о v0.5 как lineage, не выдавая их за актуальную версию всего проекта;
+4. проверить команды запуска и тесты в чистом окружении;
+5. явно маркировать экспериментальные, fixture-only и production-proven возможности.
+
+README описывает реальные тесты и демо, включая real-media fixture pipeline и визуальный QA v0.9. Это существенно больше, чем просто архитектурный эскиз. Однако fixture/test прогон не равен доказательству принятого production film master с реальными творческими материалами, голосами, музыкой, SFX и continuity. Этот критерий остаётся NOT PROVEN до предъявления конкретного конечного master и независимого acceptance evidence.
+
+### Уточнение процентов
+
+Не менять 66,7% (10/15) на общий процент. Это только ранее посчитанный ограниченный hygiene checklist; в текущей проверке его знаменатель и все 15 критериев заново не пересчитывались.
+
+Текущая доказательная картина по направлениям:
+- Required integrity check root cause: **причина установлена**; fix на PR #55 проходит exact-head checks, но ещё не интегрирован в main.
+- README: проблема подтверждена; содержимое частично актуально, паспорт/идентичность расходятся.
+- Runtime/media pipeline: в README описаны реализованные версии и тестовые механизмы v0.6–v0.10; production acceptance конечного фильма не подтверждён.
+- Полный аудит всех исходников, workflows, security settings, dependency graph и всех PR: **не завершён**.
+- Полная готовность GENESIS: **UNKNOWN**; процент не рассчитывать до инвентаризации применимых критериев и evidence.
+
+### Новая очередь проверок
+
+1. PR #55: независимый review, required review/CODEOWNERS и merge readiness; не менять ruleset.
+2. После merge PR #55: проверить PR #54 и docs-only контрольный PR на появление всех required contexts.
+3. Проверить PR #53 и всю матрицу событий: docs-only, source-only, integrity-only, workflow-only, dependency-only, mixed, fork PR, merge queue (если включена).
+4. Актуализировать README и паспорт с автоматической проверкой drift.
+5. Инвентаризировать все workflows, их триггеры, permissions, secrets exposure, pinned actions и обязательные contexts.
+6. Сопоставить README claims с тестами/кодом/реальными артефактами, отдельно отмечая fixture, demo и production evidence.
+7. Продолжить архитектурный аудит цепочки Runtime → Recovery → Retry → Fencing → Witness и конечной приёмки фильма.
+
+**Правило точности:** GitHub показывает несколько состояний на разных SHA и событиях. SUCCESS на PR #55 не означает, что PR #54 прошёл тот же check; SKIPPED не приравнивается к PASS; mergeability API не доказывает удовлетворение всех правил review.
