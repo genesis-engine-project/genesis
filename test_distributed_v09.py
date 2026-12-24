@@ -623,9 +623,11 @@ class DistributedCLIExitCodeTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
             self.assertEqual(json.loads(proc.stdout)["final"], "EMPTY")
 
-    def test_cli_exit_timeout_code_when_task_cannot_execute(self):
-        # capability absent locally: claim -> abandon loop keeps the run
-        # RUNNING until the CLI timeout — non-zero exit code 5.
+    def test_cli_exit_failed_code_when_task_cannot_execute(self):
+        # capability absent locally: the claim -> abandon loop used to keep
+        # the run RUNNING until the CLI timeout. Fail-closed budget
+        # enforcement (CD-04/CD-05) now terminates it: the attempt budget is
+        # exhausted, the task becomes FAILED — distinct non-zero exit code.
         with tempfile.TemporaryDirectory() as tmp:
             store = DistributedStore(tmp)
             store.enqueue_plan(plan_for(
@@ -633,8 +635,110 @@ class DistributedCLIExitCodeTests(unittest.TestCase):
                 ("x1",), "cli-timeout",
             ))
             proc = self._run_cli(Path(tmp), timeout=1.0)
-            self.assertEqual(proc.returncode, TERMINAL_EXIT_TIMEOUT, proc.stderr[-800:])
-            self.assertEqual(json.loads(proc.stdout)["final"], "RUNNING")
+            self.assertEqual(
+                proc.returncode, TERMINAL_EXIT_CODES["FAILED"], proc.stderr[-800:])
+            state = json.loads(proc.stdout)
+            self.assertEqual(state["final"], "FAILED")
+            self.assertEqual(state["failed"], 1)
+            self.assertEqual(state["queued"], 0)
+            self.assertIn("ghost", state["errors"])
+            self.assertIn("attempts exhausted", state["errors"]["ghost"])
+
+
+class AttemptBudgetFailClosedTests(unittest.TestCase):
+    """CD-04/CD-05 fail-closed: exhausted attempts reach the terminal FAILED state.
+
+    Budget exhaustion is pure arithmetic about attempt counters, so no
+    assumption about worker side effects is required. The supervised
+    NOT_EXECUTED-evidence path is untouched.
+    """
+
+    def test_abandon_at_exhausted_budget_marks_failed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("e1", (), ("z",), "fixture.a")], ("z",), "budget1",
+            ), max_attempts=1)
+            first = store.claim("w1", ttl_seconds=30)
+            self.assertIsNotNone(first)
+            self.assertEqual(first["attempt"], 1)
+            # Worker gives its unstarted claim back — but the budget is spent.
+            self.assertTrue(store.abandon(
+                "e1", "w1", "give back", claim_token=first["claim_token"]))
+            state = store.run_state()
+            self.assertEqual(state["final"], "FAILED", state)
+            self.assertTrue(state["terminal"])
+            self.assertEqual(state["failed"], 1)
+            self.assertEqual(state["queued"], 0)
+            self.assertIn("e1", state["errors"])
+            self.assertIn("attempts exhausted: 1/1", state["errors"]["e1"])
+            exhausted = events_of(store, "TASK_ATTEMPTS_EXHAUSTED")
+            self.assertEqual(len(exhausted), 1)
+            self.assertEqual(exhausted[0]["fields"]["reason"], "abandon_budget_exhausted")
+            self.assertEqual(events_of(store, "TASK_ABANDONED"), [])
+
+    def test_budget_holds_until_last_attempt_then_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("e2", (), ("z",), "fixture.a")], ("z",), "budget2",
+            ), max_attempts=2)
+            first = store.claim("w1", ttl_seconds=30)
+            self.assertEqual(first["attempt"], 1)
+            # Room left: requeue stays allowed.
+            self.assertTrue(store.abandon(
+                "e2", "w1", "requeue", claim_token=first["claim_token"]))
+            second = store.claim("w2", ttl_seconds=30)
+            self.assertIsNotNone(second)
+            self.assertEqual(second["attempt"], 2)
+            # Budget spent: this abandon must fail the task, not requeue it.
+            self.assertTrue(store.abandon(
+                "e2", "w2", "give back", claim_token=second["claim_token"]))
+            state = store.run_state()
+            self.assertEqual(state["final"], "FAILED", state)
+            self.assertTrue(state["terminal"])
+            self.assertEqual(len(events_of(store, "TASK_ABANDONED")), 1)
+            self.assertEqual(len(events_of(store, "TASK_ATTEMPTS_EXHAUSTED")), 1)
+            self.assertEqual(events_of(store, "TASK_ATTEMPTS_EXHAUSTED")[0]["fields"]["attempt"], 2)
+
+    def test_claim_marks_legacy_exhausted_queued_task_failed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("e3", (), ("z",), "fixture.a")], ("z",), "budget3",
+            ), max_attempts=2)
+            first = store.claim("w1", ttl_seconds=30)
+            self.assertTrue(store.abandon(
+                "e3", "w1", "requeue", claim_token=first["claim_token"]))
+            # Simulate a legacy row that reached the budget while QUEUED
+            # (e.g. written before budget enforcement existed).
+            import sqlite3
+            with sqlite3.connect(str(Path(tmp) / "state.db")) as conn:
+                conn.execute("UPDATE tasks SET attempt=2 WHERE process_id='e3'")
+            self.assertIsNone(store.claim("w2", ttl_seconds=30))
+            state = store.run_state()
+            self.assertEqual(state["final"], "FAILED", state)
+            self.assertTrue(state["terminal"])
+            exhausted = events_of(store, "TASK_ATTEMPTS_EXHAUSTED")
+            self.assertEqual(len(exhausted), 1)
+            self.assertEqual(exhausted[0]["fields"]["reason"], "claim_budget_exhausted")
+
+    def test_supervised_no_retry_path_is_unchanged(self):
+        # The default-deny design stays: worker failures still expire the
+        # lease and leave the run BLOCKED for the independent supervisor.
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            store.enqueue_plan(plan_for(
+                [ProcessSpec("e4", (), ("z",), "fixture.fail")], ("z",), "budget4",
+            ), max_attempts=2)
+            from distributed_fixtures_v09 import fixture_worker_fail
+            registry = WorkerRegistry()
+            registry.register("fixture.fail", fixture_worker_fail, version="1")
+            worker = DistributedWorker("local", store, registry)
+            state = worker.run_until_terminal(timeout=60)
+            self.assertEqual(state["final"], "BLOCKED", state)
+            self.assertEqual(state["failed"], 0)
+            self.assertEqual(events_of(store, "TASK_ATTEMPTS_EXHAUSTED"), [])
 
 
 if __name__ == "__main__":
