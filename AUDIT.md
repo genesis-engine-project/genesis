@@ -1691,3 +1691,108 @@ PR #92 заявляет о прогоне на f21767a: 2042 passed / 1 failed /
 - после merge `main/AUDIT.md` перечитан и проверен.
 
 **Запрет на ложное завершение:** наличие единого файла само по себе не означает, что все агенты уже передали результаты или что все PR интегрированы. До выполнения критериев выше состояние консолидации — `IN_PROGRESS`.
+
+
+### 15.21. Интегрированная дельта аудиторских веток и свежая сверка GitHub (2026-12-24)
+
+> Объединены уникальные выводы PR #87 и #92 и учтено фактическое состояние PR #90. Старые проценты не объявляются текущими фактами. Основание: GitHub API и diffs PR #86/#87/#88/#90/#91/#92; дата среза 2026-12-24.
+
+#### A. Матрица PR
+
+| PR | Статус API на момент запроса | Уникальная полезная дельта | Решение |
+|---|---|---|---|
+| #86 | OPEN; mergeable=false | Принципы intent/result-first/causal integrity, evidence-bound verification, recovery/idempotency, independent witness, safe evolution; частично пересекаются с каноном | Не сливать целиком; проверить каждый принцип по коду и тестам, переносить только недостающие доказательства. |
+| #87 | OPEN; mergeable=true | Доменная модель производственного цикла, паспорта процессов, роли, раздельные QC, retake/change impact, release/archive restore | Уникальное содержание принято ниже как архитектурный crosswalk, не как доказательство реализации. |
+| #88 | OPEN; mergeable=false | Свод коллег и дополнительные доказательства; конкурирующая нумерация §15 | Не сливать напрямую; дедупликация с §§15.1–15.20 и #86/#87. |
+| #90 | MERGED; merge commit fe04e418c1b7416f7520f404bf03afff6f6ec8db305e80efaeb24e24afab4706 | persist-credentials: false для 13/15 workflows; три workflow исключены в PR body из-за write/release операций | Изменение уже в main. Остаточные исключения требуют проверки минимальных permissions. |
+| #91 | OPEN; интеграционная ветка; mergeable=true в последнем ответе | Единственная интеграция канонического AUDIT.md | Продолжать консолидацию здесь; перед merge перепроверить exact HEAD, review и required checks. |
+| #92 | OPEN; mergeable=true | Независимые live-зонды, карта механизмов, новые дефект-кандидаты и hygiene findings | Не переносить §16 целиком; использовать уникальные находки как UNVERIFIED до проверки на актуальном main. |
+
+Mergeable — моментальный ответ API и может измениться. PR #90 больше не является открытой задачей.
+
+#### B. Производственный цикл: принятая доменная модель (PR #87)
+
+Производственный цикл — не второй Runtime, Planner или глобальный линейный pipeline. Это каталог процессов и контрактов, использующий существующую цепочку GENESIS:
+
+Intent → Authority → Planning → Execution → Events → Artifacts → Evidence → Independent Verification → Release.
+
+Каталог доменов для crosswalk с текущими capabilities и G01–G16/G0–G7:
+
+- DEVELOPMENT (DEV): инициирование, исследование/права, концепция, драматургия, сценарий, breakdown, режиссура, character/environment/style, композиция/камера, storyboard/animatic/previs, голоса/звук, тест-просмотр, бюджет/риски.
+- ASSET PRODUCTION (ASSET): asset tracking, моделирование, model sheets, retopo/UV/LOD, материалы, rigging, окружение, animation-ready validation.
+- SHOT PRODUCTION (SHOT): assembly/layout, acting reference, blocking, animation passes, facial/lip sync, interaction, FX/simulation, lighting, render, dailies.
+- IMAGE PRODUCTION (IMG): compositing, layer integration, image QC, picture assembly/lock boundary.
+- POST-PRODUCTION (POST): edit/Picture Lock, color, SFX/Foley, music, dialogue/ADR, mix/master, captions/accessibility, final assembly, screening, mastering handoff.
+- QUALITY & ACCEPTANCE (QC): artistic, image/audio technical, automated, continuity, audience/platform/compliance, fix/regression, final acceptance.
+- RELEASE & DISTRIBUTION (REL): encoding, localization, promotion, publishing prep, publication, monitoring, archive, postmortem.
+- SPECIALIZED PROFILES (SPEC): 2D, 3D, stop-motion, hybrid, VFX-heavy, episodic, educational, AI-assisted, security-sensitive.
+
+Паспорт процесса должен включать: process_id/version/domain/status; цель и Definition of Done; входные/выходные артефакты и schema; предусловия и Authority scope; operations/capabilities; зависимости/resource locks; QC/acceptance methods; RACI и независимого approver; failure modes/timeouts/cancellation/recovery; provenance/source/license/AI disclosure.
+
+Архитектурные ограничения:
+1. Творческая работа может ветвиться и возвращаться; DAG описывает конкретное исполнение, не онтологию творчества.
+2. Локальные gates (права, safety, approved screenplay, identity/style lock, Picture Lock, release authorization) задаются профилем продукта, не навязываются глобально.
+3. Creator не выдаёт сам себе независимый approval там, где требуется separation of duties.
+4. Художественный, технический, научный, правовой, accessibility и platform QC — отдельные verdicts; один PASS не закрывает отсутствующий обязательный контроль.
+5. Изменение upstream asset/script/shot запускает change-impact analysis и помечает затронутое downstream evidence как stale.
+6. Архитектурное описание не снимает production pause и не разрешает production pilot.
+
+Статус: ARCHITECTURE ACCEPTED / IMPLEMENTATION NOT PROVEN. Следующий инженерный результат — crosswalk process_id → existing capability/contract → DAG → artifact → QC evidence → gate → release, заполненный по реальным модулям, тестам и runtime traces. Не создавать отдельный реестр/runtime при наличии существующего механизма.
+
+#### C. Независимые дефект-кандидаты PR #92 — только UNKNOWN до перепроверки
+
+Наблюдения относятся к старым срезам f21767a/f3a0d93. Это не подтверждённые дефекты текущего main.
+
+| ID | Наблюдение | Проверка на актуальном main | Статус |
+|---|---|---|---|
+| CD-06 | distributed_v09.py: расхождение README и takeover=False | Сверить путь/строки, lease takeover contract и тест takeover | UNKNOWN |
+| CD-07 | NaN может попадать в hash domain через json.dumps без allow_nan=False | Проверить canonicalizers, serialization boundary, NaN/Infinity rejection tests и hash impact | UNKNOWN |
+| CD-08 | DistributedStore writes могут не делать fsync | Проверить durability contract, transaction boundaries, fsync/atomic replace и crash-injection | UNKNOWN |
+| NOV-K1 | genesis_loop_v01.py подавляет ошибку установки RLIMIT_CPU/RLIMIT_AS | Проверить явный UNSUPPORTED/BLOCKED статус или альтернативный sandbox control; тихий пропуск недопустим | UNKNOWN |
+| NOV-K2 | pyproject заявляет Python >=3.10, тест использует tomllib (3.11+) | Запустить тесты на минимальной версии; согласовать requires-python и CI matrix | UNKNOWN |
+| NOV-K3 | Нет явной pytest configuration | Проверить defaults, plugins, discovery и CI invocation; конфиг добавлять только при воспроизводимой неоднозначности | UNKNOWN |
+
+Для перевода в FAIL обязательны актуальный path+SHA+line/symbol+reproducer/test. Не закрывать issue только из-за отсутствия старого пути.
+
+#### D. Repository hygiene: дополнительные findings PR #92 — UNVERIFIED
+
+| Область | Наблюдение | Исправление после проверки |
+|---|---|---|
+| README visual asset | revo-page.svg может содержать паспортные числа, расходящиеся с README | Убрать дублируемые динамические числа либо генерировать оба представления из одного metadata source; добавить consistency test. |
+| External assets | README использует jsDelivr старого репозитория rtynbirf/genesis-v05 | Перенести поддерживаемые assets в текущий repo или закреплённый release/CDN; добавить link smoke test. |
+| llms.txt | Устаревшие числа/ссылки на старый дом | Генерировать из canonical docs metadata; CI проверяет ссылки и запрещает старые repository coordinates. |
+| Duplicate docs | ДОРОЖНАЯ-КАРТА.md может дублироваться в production subtree | Проверить byte-identical status и входящие ссылки; оставить один canonical file, второй сделать ссылкой или удалить после проверки. |
+| Root hygiene | REPO.txt (сырой диалог), banner.png, hologram.json, INV_LEDGER.jsonl и root production/ отмечены как possible orphans | Классифицировать usage/ownership/provenance; архивировать/удалять только после link scan и подтверждения владельца. |
+| Dependency graph | docs/architecture/DEPENDENCY_GRAPH.md может ссылаться на отсутствующие модули и содержать Mermaid typo | Проверить nodes против tree; по возможности генерировать graph; добавить Mermaid/link validation. |
+| CODEOWNERS | Два файла CODEOWNERS с разным содержимым | Сверить правила; оставить один канонический .github/CODEOWNERS и удалить дубль после проверки. |
+| Dependabot | Конфигурация может покрывать только github-actions | Проверить lock/requirements topology; добавить pip updates по фактическим каталогам, с группировкой patch/minor и CI gates. |
+| Large media | Нет .gitattributes/LFS; большие media увеличивают clone/checkout | Утвердить Git LFS или immutable object storage, size budgets, retention/restore; миграция истории только после dry-run/backup/cost review. |
+
+#### E. GitHub repository standards — проверочная матрица
+
+Это обязательные критерии аудита, а не утверждение, что каждый пункт уже нарушен:
+
+- README: назначение, quickstart, support/security, license, contribution/governance entry points.
+- LICENSE и SPDX metadata соответствуют распространению кода и media.
+- CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue forms/templates и PR template валидны.
+- Один применяемый CODEOWNERS; rulesets защищают default branch; required checks существуют и привязаны к стабильным workflow/job names.
+- CI: least privilege на workflow/job, минимальные token permissions, persist-credentials: false для read-only checkout, pinned actions, explicit timeout, concurrency policy, fail-closed security checks.
+- Release: tag/version consistency, changelog, immutable artifacts/checksums, provenance/SBOM where applicable, restore evidence.
+- Dependency hygiene: Dependabot/Renovate для всех используемых ecosystems, lockfile policy, vulnerability alerts/update cadence.
+- Repository hygiene: нет stale external links, duplicate SSOT, unowned root artifacts, accidental binaries, generated outputs без политики, secrets и oversized files без решения.
+- Docs: links resolve, Mermaid validates, generated metrics имеют один source, docs соответствуют коду и поддерживаемым Python versions.
+- Governance: PR review, issue triage, labels/milestones, branch cleanup after merge, contribution boundaries и CODEOWNERS enforcement.
+
+#### F. Доказанное изменение безопасности CI
+
+PR #90 merged at fe04e418c1b7416f7520f404bf03afff6f6ec8db305e80efaeb24e24afab4706. В PR body указано: persist-credentials: false для 13/15 workflows; исключения pentad, source-account-audit и release.yml требуют write/release operations. Это merged change, не рекомендация. Остаточная работа: проверить точные permissions и checkout usage во всех трёх исключениях; write permissions должны быть ограничены необходимыми jobs/steps, недоступны недоверенному PR-коду.
+
+#### G. Границы достоверности и следующая очередь
+
+- Метрики PR #92 (85%, 11/12, 40/41, 2042 passed/1 ENV fail/1 skipped, 87% community profile, PR count 32/35) — исторические срезы, не текущие показатели. Пересчитать тем же методом на объявленном актуальном main SHA.
+- SHA-256 observation из PR #92 относится к исследованному clone; прежде чем добавлять compatibility statement в README/tooling, проверить формат текущего репозитория.
+- issue_template=NULL в community profile — UNKNOWN до повторного зонда с сохранением точного API response.
+- Исходные PR #86/#87/#88/#92 остаются источниками доказательств. Не закрывать их до завершения матрицы уникальных дельт и проверки каждого перенесённого пункта в этом каноне.
+- Общий GENESIS readiness % не вычислять: знаменатели mission, subsystem, mechanism, principle, test-module и repository health различаются. Публиковать только отдельные метрики с числителем/знаменателем/методом/датой/SHA.
+
+**Completion state: IN_PROGRESS.** Эта запись — интеграционный журнал и очередь проверок; она не утверждает, что перечисленные hygiene fixes или bug fixes уже реализованы.
