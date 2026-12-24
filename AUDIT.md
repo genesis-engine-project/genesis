@@ -1240,3 +1240,150 @@ GitHub не предписывает единую структуру катал�
 - Не менять base у stacked PR без подтверждённого dependency graph.
 - Не удалять REPORT.md, WORK_REPORT.md, REPO.txt или архивы до проверки ссылок, происхождения и воспроизводимости.
 - Все проценты в этом разделе относятся к указанным знаменателям; общий процент готовности GENESIS здесь не пересчитывается.
+
+
+---
+
+## 16.12. LIVE-СВЕРКА ПОСЛЕ ВОЛН 6b: ИСПРАВЛЕНИЕ РАСХОЖДЕНИЙ И НОВЫЕ P0/P1
+
+**Срез:** 2026-12-24, 15:20 UTC+03.  
+**Источники:** GitHub REST API: pulls?state=open, issues?state=open, branches/main, PR #94 metadata/files/check-runs, PR #97 и #98 metadata/diffs, runtime PR #35/#38/#40/#42/#51/#52. Это новый снимок; числа из §16.11 не переносить как текущие.
+
+### 16.12.1. Важная коррекция прежнего live-среза
+
+§16.11 был составлен по предыдущему снимку. Новый API-срез показывает:
+
+| Показатель | Предыдущий снимок | Новый снимок |
+|---|---:|---:|
+| Открытые PR | 37 | **39** |
+| Открытые issues | 6 | **6** |
+| PR #94 | OPEN / Draft | **OPEN / Draft / mergeable clean** |
+| PR #94 compare | 6 ahead / 0 behind | **6 ahead / 0 behind** |
+| Изменённые файлы PR #94 | 1 | **1: AUDIT.md (+502/-0)** |
+
+**Исправление методологии:** 39 — количество открытых PR, а не количество готовых к merge изменений. Заголовочная классификация не является code review и не подтверждает уникальность контента. Старые оценки 37 PR больше не актуальны. Открытые issues: #77 governance, #66 R-07 fail-open, #65 CD-09..18, #64 CD-06..08, #63 CD-04/05, #61 CI hardening.
+
+### 16.12.2. PR #94: проверки зелёные, но один контекст skipped
+
+Точный HEAD PR #94: 7b25018ed8f9e30d17b56cabfd192df9c725273bf2b494f38938fbf7a5c1ba3e. Compare с main: 6 ahead / 0 behind; изменён только AUDIT.md. PR открыт, Draft, GitHub mergeable_state=clean.
+
+Check-runs exact HEAD:
+- CodeQL — success
+- selftest — success
+- integrity-contracts — success
+- Analyze (python) — success
+- Analyze (actions) — success
+- agent-pr-gate — **skipped**
+
+Итого: 5/6 check-runs success, 1/6 skipped. Это **не** означает 5/6 required checks: обязательность определяется ruleset/branch protection, а не списком всех check-runs. Не объявлять PR готовым к merge, пока не проверены required contexts, review и назначение Draft. В предыдущем сообщении утверждение «все проверки pending» устарело; актуальный точный HEAD уже завершил пять проверок успешно, но agent-pr-gate пропущен.
+
+### 16.12.3. Новый важный результат: PR #97 закрывает fail-open обход agent gate
+
+PR #97 — fix(gate): fail-closed agent-pr-gate, head 6cc5c193cd5bdb9ca34928ed0fb9ef76eb259a5849272f337e43052195c4bce1, OPEN, non-draft. Изменения:
+- удалён job-level if, который запускал agent-pr-gate только на agent/* и review/*;
+- job теперь запускается на каждом PR;
+- BASE/BRANCH имеют fallback для событий без head_ref/base_ref;
+- вне-серийные изменения production content при PAUSED блокируются;
+- workflow самих ворот защищён от изменения вне серии во время паузы;
+- добавлены тесты для clean, production, registry, reviews, nested paths, machinery exemptions и workflow protection.
+
+API показывает для точного HEAD #97 успешные проверки: production validation, source artifact drift gate, agent-pr-gate, integrity-contracts и AAPS integration. PR #98 уже документирует локальные тесты: 43 unittest gate, pytest 2051 passed, 1 известный ENV-COMMONS fail, 1 skipped. **Но это доказательства из PR-автора/PR #98; независимо здесь повторно не запускались.**
+
+**Риск/проверка перед merge #97:** проверить branch ruleset и обязательный check context на реальном PR вне agent/*; убедиться, что job не просто существует, а required gate действительно блокирует merge при failure. Проверить, что MACHINERY_EXEMPT не расширен так, чтобы можно было менять правила/production policy обходным путём. Нужен независимый review изменения самого механизма ворот.
+
+### 16.12.4. PR #98: репозиторная гигиена частично исправлена, но ещё не на main
+
+PR #98 — OPEN, non-draft, head b1c2ffd29c99d1456a860f51e1c32254548b6a5c0e2cc5e3a8e059f3bc0eb337. Diff:
+- удаляет корневой CODEOWNERS (12 байт), оставляя .github/CODEOWNERS (196 байт) — устранение дублирующего файла;
+- добавляет запись §6.1 в AUDIT.md о PR #97, чистке веток 81→39 и других изменениях.
+
+Статус: не merged; поэтому main пока не получает эти изменения. PR #98 reports 2/2 основных workflow checks success на своём HEAD. Перед merge проверить содержимое .github/CODEOWNERS, реальное членство/права @rtynbirf, а также ruleset require_code_owner_review; само наличие CODEOWNERS не доказывает включённое enforcement.
+
+### 16.12.5. Retry / recovery стек: что подтверждено и что остаётся недоказанным
+
+На текущем открытом PR inventory:
+- #35 durable single-use retry fencing — base main, 365 additions / 1 deletion / 6 files, OPEN.
+- #38 durable side-effect intent/reconciliation ledger — base #35, 302 additions / 1 deletion / 6 files, OPEN.
+- #40 default-deny runtime retries — base #38, 42 additions / 5 deletions / 6 files, OPEN.
+- #42 supervised one-shot retry continuation — base #40, 287 additions / 3 deletions / 7 files, OPEN.
+- #51 real OS-process termination drill — base #50, 151 additions / 0 deletions / 2 files, OPEN/Draft.
+- #52 DAG resume after witnessed continuation — base #51, 129 additions / 1 deletion / 3 files, OPEN/Draft.
+
+Это подтверждает **наличие реализации в PR**, но не доказывает интеграционную готовность, совместный runtime contract или устойчивость при конкурентном/повторном исполнении. В частности, #51 зависит от #50, а #52 от #51; #50 должен быть включён в граф, а не пропущен. Перед merge выполнить:
+1. инвариант single-use fencing при двух одновременных claim;
+2. crash injection между intent write → side effect → receipt commit;
+3. replay после hard kill на каждом переходе;
+4. idempotency/reconciliation при неизвестном результате side effect;
+5. stale worker rejection после lease/epoch takeover;
+6. DAG continuation: exact parent run, artifact provenance, no duplicate downstream execution;
+7. POSIX process semantics и platform guard: не обещать portability на Windows;
+8. bounded retry, backoff/jitter, cancellation, dead-letter/manual recovery;
+9. fsync/atomic rename и повреждение журнала при power loss;
+10. observability: correlation ID, causal event IDs, metrics, audit receipts.
+
+**Критический принцип:** exactly-once side effects не обещать, если внешний provider не поддерживает идемпотентность/транзакционный протокол. Реалистичная гарантия — at-least-once delivery + durable intent + idempotency key + reconciliation + fencing, с явно описанными неопределёнными исходами.
+
+### 16.12.6. Новые предложения фич и инженерных контролей
+
+| ID | Предложение | Почему сейчас | Критерий приёмки |
+|---|---|---|---|
+| F-17 | PR dependency DAG manifest + автоматический stacked-PR validator | 39 PR, стековые зависимости #35→#38→#40→#42→#50→#51→#52 | CI проверяет base chain, merge order, no orphaned dependent PR |
+| F-18 | Gate contract tests для любого PR, включая вне-серийные ветки | #94 agent-pr-gate skipped; #97 исправляет | synthetic PR fixtures: pass/fail/paused/missing registry/workflow tampering; required context fails closed |
+| F-19 | Crash matrix / fault-injection suite для durable runtime | retry/process recovery стек ещё не merged | тест падения на каждом durable boundary + restart/replay invariants |
+| F-20 | External side-effect adapter contract | нельзя обещать exactly-once без поддержки provider | idempotency, lookup/reconcile, timeout-unknown, compensation contract |
+| F-21 | Repository hygiene CI | CODEOWNERS duplicate, old docs/assets, large REPO.txt | CI: duplicate owner file, broken links, stale references, artifact size policy |
+| F-22 | Evidence-linked defect registry | issues #63–#66 имеют конкретные дефекты, часть выводов историческая | каждый issue содержит reproducer, failing test, affected SHA, fixed-by SHA, regression test |
+| F-23 | Release provenance bundle | maturity релиза требует повторной проверки | tag + immutable source SHA + SBOM + checksums + build attestation + smoke test + rollback notes |
+
+### 16.12.7. GitHub repository order: исправить в правильной последовательности
+
+**P0 — защита main и достоверность проверок**
+1. Проверить ruleset main-stream0-gate: required checks (точные имена), required reviews, stale approval dismissal, conversation resolution, linear history/squash, force-push/delete restrictions, bypass list.
+2. Убедиться, что agent-pr-gate не skipped на PR вне agent/* и что check является required там, где он должен быть.
+3. Включить/проверить CODEOWNERS review enforcement для чувствительных путей; оставить ровно один канонический CODEOWNERS.
+4. Для workflows: минимальные permissions на уровне workflow/job, SHA-pin third-party actions, persist-credentials: false где checkout не требует push, timeout-minutes, concurrency/cancel-in-progress по смыслу workflow.
+5. Защитить release/tag creation отдельным environment/approval и запретить публикацию из незащищённых веток.
+
+**P1 — структура и навигация**
+6. Оставить один канонический AUDIT.md; AUDIT_REPORT_2026-12-24.md — только redirect/compatibility pointer; архивы — с явным HISTORICAL, датой и ссылкой на canonical.
+7. README: актуальная идентичность GENESIS, проверенные инструкции setup/test/run, локальные или текущие asset URLs, статус maturity и реальные ограничения.
+8. llms.txt: синхронизировать пути/архитектуру и не ссылаться на старый genesis-v05 как на текущий проект.
+9. REPORT.md, WORK_REPORT.md, REPO.txt: определить owner, purpose, freshness, consumers; перенести исторические артефакты в docs/archive только после проверки входящих ссылок и генератора. Не удалять доказательства.
+10. Добавить .gitignore для реальных артефактов Python/build/test/IDE, но не скрывать lockfiles, fixtures, evidence или production outputs.
+11. Проверить pyproject.toml: если wheel metadata-only, явно source-only либо закончить package layout; добавить clean venv build/install/import smoke. Не объявлять пакет installable до теста wheel.
+
+**P2 — качество поставки**
+12. CHANGELOG + SemVer/tag + GitHub Release; release notes из фактического diff.
+13. SBOM (CycloneDX/SPDX), checksums, build provenance/attestation.
+14. Issue/PR templates, CONTRIBUTING, SECURITY, SUPPORT, LICENSE и CODE_OF_CONDUCT: актуальность и валидность community profile.
+15. Автоматический link checker, secret scanning, dependency review, CodeQL, artifact-size budget, workflow lint, stale-doc detection.
+16. Использовать merge queue при высоком потоке PR и required checks, если concurrency конфликтует; для stacked PR сначала merge нижнего слоя.
+
+### 16.12.8. Проценты — только по измеримым критериям
+
+| Критерий | Результат | Интерпретация |
+|---|---:|---|
+| Открытые PR получены из API | 39/39 | 100% inventory snapshot, не 100% review |
+| Открытые issues получены из API | 6/6 | 100% inventory snapshot |
+| PR #94 check-runs success | 5/6 (83.3%) | 1 skipped; это не required-check score |
+| PR #94 compare | 6 ahead / 0 behind | merge-base совпадает с main на момент среза |
+| PR #94 изменённые файлы | 1 | AUDIT.md only, +502/-0 |
+| PR #97 gate implementation | PR open; exact-head checks success | реализовано в PR, не в main |
+| PR #98 CODEOWNERS cleanup | PR open | предложено, не в main |
+| Retry/recovery stack | 6 PR в перечисленном стеке открыты | merge/integration readiness UNKNOWN |
+| Full code review of all 39 PR | 0/39 завершённых в этом срезе | UNKNOWN, не 0% качества |
+| Overall GENESIS readiness | UNKNOWN | нужен baseline критериев и evidence на main |
+
+**Запрет на ложный общий процент:** readiness GENESIS не выводить из числа PR, строк аудита, зелёных check-runs или числа файлов. Нужна матрица capabilities × acceptance tests × production evidence, с весами/критичностью и знаменателем.
+
+### 16.12.9. Исполнительный порядок
+
+1. #97 — независимый security review gate, проверить required context на вне-серийных PR.
+2. #98 — review CODEOWNERS + diff, подтвердить ownership/ruleset; не сливать автоматически.
+3. #94 — оставить Draft до подтверждения scope; его docs-only checks зелёные, но agent-pr-gate skipped и общий code review не сделан.
+4. #35 → #38 → #40 → #42 → #50 → #51 → #52 — ревью по dependency DAG, fault-injection acceptance до merge.
+5. Issues #63–#66 — каждый дефект воспроизвести на актуальном main, затем fix PR + regression test; не закрывать по обещанию.
+6. Repository hygiene — атомарные PR, без массового удаления файлов.
+7. После convergence — release candidate, SBOM/provenance, smoke install/run, rollback drill.
+
+**Граница:** API-снимок получен 2026-12-24 15:20 UTC+03; все PR/issues и checks могут измениться. В этом проходе не запускались локальные тесты GENESIS и не выполнялся полный review всех 39 PR. Никаких merge/close/delete действий не выполнялось.
