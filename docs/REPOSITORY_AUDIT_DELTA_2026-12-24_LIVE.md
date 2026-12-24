@@ -368,3 +368,27 @@ The PR #54 files endpoint returns only the two audit Markdown files:
 Neither path is included in `.github/workflows/integrity-contracts.yml` `pull_request.paths`. Thus the workflow is skipped at trigger level for this docs-only PR and emits no required `integrity-contracts` check. This is the confirmed cause of the absent context and blocked merge state, not a failing integrity test.
 
 **Fix:** use an always-triggered PR gate/aggregator to emit the required context on every PR, then conditionally run the expensive integrity suite by changed paths. For unrelated docs, publish an explicit successful `NOT_APPLICABLE` outcome. Do not weaken the ruleset or indiscriminately add all documentation paths to the integrity suite.
+
+
+## 10. Live recheck — PR #54 exact HEAD and active ruleset
+
+Checked against GitHub API on 2026-12-24.
+
+- Repository: public, default branch `main`; connected GitHub permissions report admin/maintain/push/pull.
+- PR #54: OPEN, Draft, not merged; `mergeable=true`; 29 commits; 2 changed files.
+- Exact HEAD: `391486f26213431efaf568995d6ab276d0ba255fb4b984d6426f8f874766fe19`.
+- Exact HEAD check-runs: `genesis=success`, `selftest=success`, `agent-pr-gate=skipped`; no `integrity-contracts` check-run.
+- Workflow runs for exact HEAD include `А ПОЧЕМУ? — agent PR gate` (pull_request, completed success) and `genesis-v05-watch` (push, completed success).
+- Active repository ruleset `main-stream0-gate`, ID `30273547`, targets `refs/heads/main`, requires `agent-pr-gate`, `selftest`, `integrity-contracts`, is enforced, strict, and has no bypass actors.
+
+### Important precision on GitHub semantics
+
+GitHub distinguishes a **skipped job inside a workflow run** (which can satisfy a required check as skipped/success) from a **workflow not triggered at all by workflow-level path filtering** (whose required check remains Pending/Expected). For this docs-only PR, the exact-head check-run API contains no `integrity-contracts` run, and the workflow's PR path allowlist excludes both changed audit Markdown files. This is the diagnosed mismatch. Do not conflate `agent-pr-gate=skipped` with the absent `integrity-contracts` context.
+
+### Status
+
+The three emitted check runs include two SUCCESS and one SKIPPED. The required `integrity-contracts` context is still absent. The PR remains Draft. No ruleset change or write to `main` was made.
+
+### Next verification cases
+
+After a proposed gate correction, test four PR classes: docs-only, integrity-source-only, workflow-only, and mixed changes. Confirm every class emits all required stable contexts; verify applicable expensive suites actually execute; record `NOT_APPLICABLE` only through a successful always-running aggregator with explicit reason and source evidence.
