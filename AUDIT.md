@@ -2281,3 +2281,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Added adversarial tests for forged PASS, verifier failure/exception, malformed digest, missing verifier identity, and invalid TTL.
 - `session-critical-path-v01.yml` now runs the witness-lease bridge test.
 - Mission status unchanged: **НЕ ЗАВЕРШЁН**.
+### §APPEND 2026-12-24 session-4 — CD-10/CD-11/CD-15 code fixes
+
+- CD-10: `visual_qa_v09.py` CLI fail-closed exit codes (PASS=0, FAIL/BLOCKED=1, else=2)
+- CD-11: `distributed_v09.enqueue_plan` reports honest `enqueued`/`ignored`/`requested` (INSERT OR IGNORE)
+- CD-15: `genesis_core_v09` maps journal `FileExistsError` → status BLOCKED (no raw traceback path for re-run)
+- tests: `test_cd_fixes_session4_v01.py`
+- Mission **НЕ ЗАВЕРШЁН**
+

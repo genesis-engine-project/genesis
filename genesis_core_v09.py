@@ -338,7 +338,27 @@ def _blocked_run(
     plan_id: str = "not-planned",
 ) -> dict:
     run_id = str(uuid4())
-    journal = HashChainedJournal(journal_path, run_id)
+    try:
+        journal = HashChainedJournal(journal_path, run_id)
+    except FileExistsError as exc:
+        return {
+            "schema": "genesis.core-run.v0.9",
+            "status": "BLOCKED",
+            "run_id": run_id,
+            "reason": f"journal_already_exists:{exc}",
+            "run": None,
+            "events": [],
+            "manifest": None,
+            "release": None,
+            "evidence": [],
+            "state": None,
+            "witness": {"status": "BLOCKED", "reason": "journal_already_exists"},
+            "blockers": [{"kind": "preflight", "reason": "journal_already_exists"}],
+            "evidence_bundle_path": None,
+            "checkpoint_receipt": None,
+            "checkpoint_payload": None,
+            "checkpoint_status": "ABSENT",
+        }
     journal.append("RUN_STARTED", {"intent_id": intent_id}, "genesis-core")
     journal.append("DECREE_STATUS_CHANGED", {"status": decree_status}, "decree-gate")
     journal.append("AUTHORITY_STATUS_CHANGED", {"status": authority_status}, "authority-gate")
@@ -525,12 +545,20 @@ def execute_genesis(
         checkpoint_writer=checkpoint_writer,
         checkpoint_verifier=checkpoint_verifier,
     )
-    run = engine.execute(
-        plan,
-        initial_artifacts=initial_artifacts or {},
-        max_retries=max_retries,
-        approval_evidence=approval_evidence or set(),
-    )
+    try:
+        run = engine.execute(
+            plan,
+            initial_artifacts=initial_artifacts or {},
+            max_retries=max_retries,
+            approval_evidence=approval_evidence or set(),
+        )
+    except FileExistsError as exc:
+        return {
+            "schema": "genesis.core-run.v0.9",
+            "status": "BLOCKED",
+            "reason": f"journal_already_exists:{exc}",
+            "run": None,
+        }
     journal = engine.canonical_journal
     if journal is None:
         return {"schema": "genesis.core-run.v0.9", "status": "FAIL",

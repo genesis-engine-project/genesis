@@ -19,3 +19,7 @@
 3. One witnessed multi-artifact RELEASE path e2e on pinned SHA.
 4. Independent adversarial acceptance (P-05) package.
 5. Production unfreeze only with evidence, not by policy edit alone.
+
+### Code defect progress (session-4)
+- CD-10, CD-11, CD-15 addressed in code+tests on this branch.
+- Remaining CD-12..CD-18 still open.

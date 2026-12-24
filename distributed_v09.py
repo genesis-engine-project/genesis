@@ -196,22 +196,35 @@ class DistributedStore:
             ))
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
+            inserted = 0
+            ignored = 0
             try:
                 for row in staged:
-                    conn.execute(
+                    cur = conn.execute(
                         "INSERT OR IGNORE INTO tasks"
                         "(process_id, capability, requires, produces, resources,"
                         " acceptance, status, max_attempts, created_at, updated_at)"
                         " VALUES (?,?,?,?,?,?,'QUEUED',?,?,?)",
                         row,
                     )
-                    self._event(conn, "TASK_ENQUEUED", task_id=row[0],
-                                capability=row[1])
+                    if cur.rowcount == 1:
+                        inserted += 1
+                        self._event(conn, "TASK_ENQUEUED", task_id=row[0],
+                                    capability=row[1])
+                    else:
+                        ignored += 1
+                        self._event(conn, "TASK_ENQUEUE_IGNORED", task_id=row[0],
+                                    capability=row[1], reason="already_present")
                 conn.commit()
             except Exception:
                 conn.rollback()
                 raise
-        return {"enqueued": len(staged), "plan_goal": plan.get("goal_id")}
+        return {
+            "enqueued": inserted,
+            "ignored": ignored,
+            "requested": len(staged),
+            "plan_goal": plan.get("goal_id"),
+        }
 
     def seed_artifacts(self, values: dict) -> dict:
         """Publish externally produced inputs (producer='external')."""

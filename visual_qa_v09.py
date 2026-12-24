@@ -292,5 +292,12 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         print("usage: python3 visual_qa_v09.py <media-file>", file=sys.stderr)
         raise SystemExit(2)
-    print(json.dumps(verify_visual(sys.argv[1]), ensure_ascii=False,
-                     indent=2, sort_keys=True))
+    report = verify_visual(sys.argv[1])
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    # Fail-closed CLI: FAIL/UNKNOWN must not look like SUCCESS to shell/CI.
+    status = report.get("status")
+    if status == "PASS":
+        raise SystemExit(0)
+    if status in {"FAIL", "BLOCKED"}:
+        raise SystemExit(1)
+    raise SystemExit(2)
