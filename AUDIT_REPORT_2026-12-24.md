@@ -243,3 +243,73 @@
 - **Воспроизведение бага №1**: до фикса `python3 -c "import typing, planner_v06; typing.get_type_hints(planner_v06._json_compatible)"` падало с `NameError: name 'Any' is not defined`.
 - **Воспроизведение бага №2**: `grep -n '"initial_artifacts"' planner_v06.py` — до фикса два повторяющихся ключа в одном литерале (строки 408 и 420).
 - **Важно для будущих агентов:** текстовый вывод bash-инструмента может терять последовательность `[m` (например, `branches: [main]` отображается как `branches: ain]`) — из-за этого в предварительном аудите были ошибочно «найдены» сломанные CI-триггеры. YAML-фильтры проверяйте программным парсингом (все `branches:` в репо валидны — проверено парсером) или чтением файла, а не по отображению в консоли.
+
+
+---
+
+## 11. Live reconciliation update — 2026-12-24 (GitHub API re-check)
+
+This section records a fresh check performed after the initial report and supersedes stale repository/PR counts where noted. It does **not** silently merge or close competing PRs.
+
+### 11.1 Canonical report location and competing audit PRs
+
+- The report file in this branch is `AUDIT_REPORT_2026-12-24.md` (root).
+- The earlier proposed path `AUDIT.md` does **not** exist on branch `audit/consolidated-audit-2026-12-24`; do not cite the previously reported `AUDIT.md` commit as a verified file.
+- PR #67 (`audit/report-2026-12-24`, HEAD `fdb59f88bae7f82a35466d8d45598c7db3f502e02243f48edd8cd1f97889e2d9`) contains this report and three source fixes. PR #56 contains a second, much larger audit document at `docs/REPOSITORY_AUDIT_2026-12-24.md` and README changes. These are competing audit PRs, not one merged canonical artifact.
+- Recommendation: use this root `AUDIT_REPORT_2026-12-24.md` as the candidate single source of truth because PR #67 also includes executable source fixes and a bounded report. Before merge, reconcile unique evidence from PR #56 into this file, then mark the duplicate report PR as superseded with a comment; do not delete its branch/history or merge both unchanged.
+- The PR #67 README pointer is valid for this root report, but the README still carries legacy project branding and stale links noted in §3.3; the pointer does not resolve those issues.
+
+### 11.2 Current repository inventory
+
+- GitHub recursive tree for `main`: **1,274 entries**, `truncated=false`. This is the exact tree-entry count (files + directories), not a file-only count.
+- Root includes many versioned Python modules and tests, plus `GENESIS/`, `AAPS/`, `data/`, `docs/`, `production/`, `tools/`, `scripts/`, and multiple generated/run artifacts. The project is still largely flat at root; no bulk moves are justified before import/workflow/consumer mapping.
+- Previous figures of **1,191 files + 83 directories** are arithmetically consistent with 1,274 entries, but must be labelled as a previous file/directory breakdown rather than the current API's single tree-entry count.
+
+### 11.3 Open PR census — reconciled
+
+Two independent current Search/REST reads previously agreed on 25 open PRs; a fresh Search result now returns these **25**:
+`#67, #56, #55, #53, #52, #51, #50, #49, #48, #47, #46, #45, #44, #43, #42, #41, #40, #39, #38, #37, #36, #35, #32, #30, #28`.
+The list includes the two competing audit PRs (#56 and #67), which were opened after the older 22/23/24-PR snapshots. Re-run the census before each future report update; do not treat this list as permanent.
+
+### 11.4 Ruleset — direct current configuration
+
+Direct read of repository ruleset `main-stream0-gate` (ID `30273547`) confirms:
+- target: `refs/heads/main`; enforcement: `active`;
+- strict required status contexts: `agent-pr-gate`, `selftest`, `integrity-contracts`;
+- rules: `non_fast_forward`, `deletion`, `required_status_checks`;
+- bypass actors: none; current user bypass: `never`.
+
+This ruleset payload does **not** contain required-review, CODEOWNERS-review, conversation-resolution, or linear-history rules. Do not describe those as enabled. This payload alone does not establish every repository setting outside this ruleset; report other settings only when their dedicated API/configuration source is inspected.
+
+### 11.5 PR #67 exact-head workflow evidence
+
+For exact head `fdb59f88bae7f82a35466d8d45598c7db3f502e02243f48edd8cd1f97889e2d9`, the PR event query returns two completed successful workflow runs:
+- `А ПОЧЕМУ? — agent PR gate`
+- `genesis-v05-watch`
+
+This is **not yet sufficient to claim all three Ruleset contexts passed**. In particular, the run list does not itself prove the exact status contexts `agent-pr-gate`, `selftest`, and `integrity-contracts` are all present and successful. The PR #67 check-runs endpoint must be compared directly with the three required contexts before merge. The workflow run count is not a substitute for the check-runs list.
+
+### 11.6 PR #55 changes the historical CI finding
+
+PR #55 removes the workflow-level `pull_request.paths` filter from `.github/workflows/integrity-contracts.yml`, preserves the `push.paths` filter, and adds a 10-minute timeout. Its description reports successful exact-head runs for the integrity workflow and selftest on `f86b4848698728b707bca01e1f97a7aae12993ed0e4905d027eabea4ffa1d44c`. PR #55 is still open and not merged at this snapshot.
+
+Therefore:
+- The earlier finding that the required `integrity-contracts` context can be omitted for unrelated PRs describes the **main baseline before PR #55**, not the proposed post-#55 state.
+- The correction is proposed and reportedly verified on PR #55's exact head; it is not yet part of main.
+- Do not call this issue fixed on main until PR #55 is merged and a subsequent unrelated PR demonstrates all required contexts.
+
+### 11.7 Source fixes in PR #67 — proposed, not yet in main
+
+PR #67 changes:
+1. `planner_v06.py`: imports `Any` and removes the duplicate `initial_artifacts` dictionary key.
+2. `run_operator_genesis.py`: wraps JSON file reading in a context manager.
+
+These are sensible minimal fixes, but remain **proposed** until merged. The PR body reports 410 passing tests; the two completed successful workflow runs above are the independently observed run evidence in this update. Do not label these source fixes as shipped on main.
+
+### 11.8 Next exact evidence tasks
+
+1. Fetch check-runs for PR #67 exact HEAD and map each required Ruleset context to a conclusion.
+2. Fetch PR #56's exact current head, changed files, and checks; compare unique evidence against this report.
+3. Reconcile all unique PR #56 findings into this file; retain the other PR's history, then explicitly mark it superseded rather than maintaining two current reports.
+4. Review the 25 PRs in dependency clusters, starting with #55 (required CI context), then #53 (path filters), then #40–#52 (runtime/retry/recovery/fencing/witness). Capture per-PR base/head SHA, changed files, exact checks, review threads, and dependency edges.
+5. Continue full source/import/workflow consumer census. The 1,274-entry tree is inventoried; source contents and runtime behavior are not fully audited.
