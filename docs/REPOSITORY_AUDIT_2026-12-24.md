@@ -1701,3 +1701,69 @@ For audit commit `4f28cf6d37eb454567766a8d3384914e0fc344cb3d0a406501530282224a18
 5. Preserve strict mode, no-bypass policy, deletion protection and non-fast-forward protection.
 
 This update is based on the live rulesets API response. Classic branch protection remains inaccessible through the current integration and is explicitly UNKNOWN. No repository settings or workflow files were changed.
+
+
+---
+
+## 13. Evidence update 0.9 — production catalogue status and source provenance (2026-12-24)
+
+### 13.1 The 1,585-item catalogue is structurally registered, not implemented
+
+Checked directly on `main`:
+- Source catalogue: `GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md`.
+- Machine registry: `GENESIS/production/full-cycle-1585/full_cycle_registry_1585.json`.
+- Validator: `validate_full_cycle_registry.py`.
+- Mutation tests: `test_validate_full_cycle_registry.py`.
+- CI: `.github/workflows/full-cycle-1585-validation.yml`.
+
+The machine registry contains exactly **1,585 item rows**, **71 stages**, **17 work packages**, and **25 cross-cutting systems**. However, the current status distribution is:
+
+| Registry status | Items |
+|---|---:|
+| NOT_STARTED | 1,585 |
+| SPECIFIED | 0 |
+| IMPLEMENTED | 0 |
+| TESTED | 0 |
+| ACCEPTED | 0 |
+
+Therefore, **0/1,585 catalogue operations are currently marked as specified, implemented, tested or accepted in the registry**. This is a catalogue-status metric only; it is not a claim that GENESIS has no working engine code. The repository separately contains runtime, planner, real-video adapter, visual-QA and creative-discovery modules with tests.
+
+### 13.2 What the existing 1,585 validation actually proves
+
+The validator checks source numbering, 71 stage ranges, item-title parity, registry coverage, 17 work-package ownership, cross-cutting ownership and QA-independence safeguards. Its mutation suite currently contains 17 test methods.
+
+The workflow runs this catalogue validator and its mutation tests. It does **not** execute the 1,585 production operations, create a film, or certify their completion. Passing this workflow must be described as **catalogue integrity PASS**, never as **production cycle 100% complete**.
+
+### 13.3 Source-provenance drift — investigation required (MEDIUM)
+
+The repository's `SOURCE_ITEMS_001_1585.md` identifies its source as Library file `ПРОИЗВОДСТВО(3).txt`, version 1. The current conversation now contains `ПРОИЗВОДСТВО(4).txt`, which includes review/correction material and expanded critique. The semantic delta between these versions has not yet been exhaustively reconciled.
+
+Required action:
+1. Compare the numbered 1,585 source items and all 71 stage boundaries in versions (3) and (4).
+2. Produce a machine-readable delta: added, removed, renamed, moved, split/merged, and commentary-only changes.
+3. Preserve the original source and its hash; do not silently overwrite the canonical baseline.
+4. Decide which version is authoritative, record the decision and source hash, then regenerate the catalogue registry only through a reviewed change.
+5. Add a CI check that the canonical source version/hash and registry metadata agree.
+
+Until reconciliation, mark source authority for the latest user-provided version as **UNKNOWN**, not as a confirmed defect in the current catalogue.
+
+### 13.4 New reporting rule
+
+Every future progress report must keep these metrics separate:
+- **Catalogue integrity:** source and registry consistency.
+- **Process specification coverage:** items with approved executable contracts.
+- **Implementation coverage:** items with code/automation or an assigned human procedure.
+- **Test coverage:** items with passing tests on an exact commit.
+- **Acceptance coverage:** items with accepted evidence and required human approvals.
+- **Production outcome:** real final media artifact, independently checked and accepted.
+
+No single percentage may combine these layers without published weights and evidence.
+
+### 13.5 Immediate production-system priorities
+
+1. Reconcile source versions (3) and (4) before treating the 1,585 catalogue as frozen.
+2. Convert 71 stages into addressable process specifications and 17 owned work packages; retain micro-operations as nested steps, not 1,585 flat equal-priority tasks.
+3. Establish Core / Standard / Full applicability so a short educational video does not inherit every feature-film operation.
+4. Bind every executable process to inputs, outputs, artifact hashes, owner, dependencies, acceptance criteria, retry/rework policy and evidence.
+5. Add runtime tests that execute representative end-to-end slices, then expand coverage by risk and reuse; do not bulk-mark registry rows as implemented.
+6. Keep the final-media gate separate: actual master, exact duration/FPS, all audio streams, independent media QC, manifest, approvals and release decision.
