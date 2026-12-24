@@ -6286,3 +6286,98 @@ Check Runs API для **этого exact HEAD** вернул:
 - Сформировать manifest, содержащий source SHA, intent, DAG, версии runtime/workers, artifact hashes, QA evidence и независимый verdict.
 
 **Правило актуализации:** новые данные всегда добавлять с датой, источником, exact SHA, командой/endpoint и выводом; прежние snapshots не стирать. При конфликте snapshots явно указывать, какой из них новее и почему.
+
+---
+
+## Актуализация №4 — сверка текущего PR #56, README и правил GitHub
+
+Дата/время снимка: 2026-12-24, после обновления PR #56. Это отдельная запись; предыдущие снимки не переписываются.
+
+### 1. Точный статус PR #56 и CI
+
+GitHub API вернул для PR #56:
+
+- state: OPEN; merged: false; draft: false; mergeable: true;
+- branch: `audit/consolidated-audit-2026-12-24`;
+- exact HEAD: `c51f5d3d81c208e4653616a798bdffa8c17cf72e6ea005e7d90818721924f2e2`;
+- base: `main` @ `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`;
+- 17 commits; 5 changed files; 6 483 additions; 1 deletion.
+
+Check Runs API на exact HEAD:
+
+| Check | Status | Conclusion | Вывод |
+|---|---|---|---|
+| `agent-pr-gate` | completed | skipped | SKIPPED, содержимое agent gate не выполнялось |
+| `selftest` | completed | success | PASS |
+| `integrity-contracts` | completed | success | PASS |
+| `genesis` | completed | success | PASS |
+
+Три check-run завершились success, один — skipped. Не писать «четыре проверки выполнены». Ruleset `main-stream0-gate` всё ещё требует `agent-pr-gate`, `selftest`, `integrity-contracts` со strict policy. PR API сообщает `mergeable=true`, но это не означает, что agent-specific проверки реально выполнились и не заменяет проверку review/branch policy. GitHub может трактовать skipped job как удовлетворённый required status check, однако для аудиторского доказательства исполнения это остаётся SKIPPED. Требуется отдельный универсальный aggregator либо явная матрица применимости.
+
+### 2. Существенная ошибка навигации подтверждена повторно на main
+
+Текущее содержимое `README.md` на main содержит **две** ссылки, каждая из которых объявляет свой документ «единым/каноническим аудитом»:
+
+1. `AUDIT_REPORT_2026-12-24.md` — «канонический срез состояния репозитория»;
+2. `AUDIT.md` — «ЕДИНЫЙ КОНСОЛИДИРОВАННЫЙ АУДИТ… точка входа для всех агентов и сессий».
+
+При этом в PR #56 в README добавлена третья ссылка на `docs/REPOSITORY_AUDIT_2026-12-24.md`. Поэтому формулировка PR description «README.md — только навигационная ссылка; отдельного второго отчёта и сводного процента в README нет» пока **не соответствует фактическому README на main**: в README остаются прежние две конфликтующие декларации, а PR добавляет третью.
+
+Также на main:
+- `AUDIT.md`: 263 строки, заявляет себя единственной точкой входа;
+- `AUDIT_REPORT_2026-12-24.md`: 323 строки, также заявляет себя каноническим срезом;
+- подробный `docs/REPOSITORY_AUDIT_2026-12-24.md` находится в ветке PR #56 и пока не является частью main.
+
+**Дефект GH-DOC-NAV-01 (HIGH): три конкурирующие точки входа.** Это не просто эстетика: агент/контрибьютор может прочитать разные baseline, проценты и статус production freeze.
+
+**Исправление:** в одном reviewed PR определить окончательную схему:
+- `README.md`: ровно один короткий раздел Repository audit, одна ссылка на `AUDIT.md`;
+- `AUDIT.md`: короткая сводка + ссылка на единственный подробный живой реестр `docs/REPOSITORY_AUDIT_2026-12-24.md`;
+- `AUDIT_REPORT_2026-12-24.md`: после сравнения уникального содержания либо перенести его в подробный реестр и заменить файл явной исторической пометкой `SUPERSEDED`, либо удалить отдельным reviewed change, если сохранение истории обеспечено Git;
+- удалить противоречивые утверждения «единственный канонический» из всех исторических файлов, кроме выбранной точки входа.
+До сравнения содержимого ничего не удалять. Не оставлять в README три ссылки.
+
+### 3. Исправление ошибки в методике подсчёта PR
+
+Предыдущие снимки содержали разные числа additions/строк (6 391, 6 213 и 6 483) для разных моментов обновления PR. Для текущего снимка authoritative metadata PR API: **6 483 additions / 1 deletion / 5 files / 17 commits**. Число строк самого документа (сейчас 6 289 в полученной версии файла) не равно additions PR: PR включает другие файлы. В будущих таблицах обязательно указывать тип измерения, точный HEAD SHA и время запроса.
+
+### 4. Проценты и статус
+
+Не обновлять исторические 62,5% по подсистемам, 20/32 production gates и 10/15 repository checklist без повторного запуска соответствующих рубрик на актуальном baseline. Текущие подтверждённые показатели этого снимка:
+- PR #56: 3 check-runs success, 1 skipped;
+- required checks из ruleset: 3; все три имени присутствуют в check-runs, но agent gate skipped;
+- production film acceptance: UNKNOWN / NOT ACCEPTED;
+- навигационная консолидация на main: 0/1 завершена — противоречивые ссылки по-прежнему присутствуют.
+
+### 5. Сверка с действующими рекомендациями GitHub
+
+Актуальная документация GitHub подтверждает следующие практические ориентиры:
+- README должен помогать понять и находить проект; README, LICENSE, CONTRIBUTING, CITATION и Code of Conduct формируют базовый контекст проекта;
+- для публичного репозитория GitHub рекомендует включать Dependabot alerts, secret scanning, push protection и code scanning; SECURITY.md и private vulnerability reporting повышают готовность к ответственному раскрытию;
+- Issue Forms и PR templates должны находиться на default branch, иначе они не будут доступны пользователям при создании issue/PR;
+- rulesets и protected branches позволяют централизованно требовать проверки, review и другие условия слияния.
+
+Источники:
+- GitHub Docs — Best practices for repositories: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- GitHub Docs — About issue and pull request templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates
+- GitHub Docs — Managing and standardizing pull requests: https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- GitHub Docs — Available rules for rulesets: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+
+Это рекомендации платформы и устойчивые инженерные ориентиры, а не конституция GENESIS и не основание бездумно перестраивать архитектуру.
+
+### 6. Следующие действия — скорректированный порядок
+
+**P0**
+1. Сохранить текущие три успешных результата CI и SKIPPED как раздельные состояния.
+2. Исправить контракт `agent-pr-gate`: universal required aggregator с явным `APPLICABLE/PASS`, `NOT_APPLICABLE` и `BLOCKED`, либо отдельные gates без ложного обещания, что agent gate выполняется на каждом PR.
+3. Проверить четыре класса PR (docs, code, agent/review, workflow/integrity) на exact SHA и проверить required contexts.
+
+**P1**
+4. Свести README → AUDIT.md → подробный реестр к одной однозначной навигации.
+5. Сравнить все уникальные findings трёх документов, сохранить историю и устранить конфликтующие заявления.
+6. Повторно выполнить GitHub Community Profile и Security posture audit с точным статусом каждого элемента: PRESENT/ABSENT/UNKNOWN/NOT_APPLICABLE.
+
+**P2**
+7. Вернуться к runtime и реальному end-to-end video acceptance: final master, audio, duration, continuity, manifest, независимый witness. Документационная консолидация не является производственным результатом.
+
+---
