@@ -2252,3 +2252,8 @@ GENESIS = система с четырьмя взаимосвязанными с
 - **Evidence:** adapter and Core integration regression suites added; exact-head workflow runs triggered. CI was queued/pending at initial observation; final verdict must be checked against the latest PR HEAD SHA before any PASS claim.
 - **Not implemented / not claimed:** production token registry, key custody, revocation backend, deployed cryptographic signer/verifier, and automatic conformance enforcement across every possible external agent runtime. These remain explicit integration dependencies.
 - **Status:** IMPLEMENTED IN PR BRANCH; NOT MERGED; CI VERDICT PENDING.
+
+
+## 2026-12-24 — Superseding clarification: human key is direct-use, non-disclosure credential
+
+This entry supersedes the earlier token-fingerprint handling described above. The human-provided token/key is used in memory only by the delegated target resolver. No hash, fingerprint, mask, derived identifier, echo, or copy is generated for logs or evidence. Logs may record only whether delegated access was used and the operation outcome. The key must not be published, committed, embedded in prompts/reports/artifacts, or forwarded to unrelated people, agents, models, tools, or services. No generic warning or repeated confirmation is shown to the human merely because they supplied the key; only concrete operational failures are reported. This rule is now explicit in root `AGENTS.md`, the Human Token law, and `docs/architecture/CONTRACTS.md`; the adapter and tests were updated accordingly. Use remains bounded to the human's delegated target and task.
