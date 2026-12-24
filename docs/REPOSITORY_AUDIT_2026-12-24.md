@@ -2585,3 +2585,211 @@ This entry supersedes earlier ambiguous summaries where the workflow-run display
 4. Review PR #41 changed-file diff and its source graph boundaries; keep static graph, runtime graph, and full capability review as separate claims.
 5. Keep all findings, corrections, evidence links and implementation decisions in this same repository journal and existing PR #54. Do not create a parallel report or export.
 
+
+
+---
+
+# Live continuation — 2026-12-24 (сессия 3): кодовый аудит дефектов, живое исполнение тестов, матрица workflow 15/15 и зонды security-функций GitHub
+
+Запись дописывает единый журнал аудита согласно правилу «не создавать параллельный отчёт». Сессия закрывает два явных «хвоста» предыдущих записей: «Tests on current main HEAD: UNKNOWN» и пункт 2 «Next execution order» (матрица 15 workflow), и добавляет отсутствовавший уровень аудита — дефекты на уровне кода.
+
+## Метод и границы сессии
+
+- Локальный клон `main` @ `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b` (HEAD main на момент старта сессии; срез 2026-12-24). Sparse-checkout без медиа-ассетов (`*.wav`/`*.mp4` под `GENESIS/production/apo-chemu/assets/`); их отсутствие проверено (`git ls-tree` — 98 файлов tracked, 0 на диске; ни один исполнявшийся тест на них не ссылается).
+- **Живое исполнение тестов**: 141 модуль (`48` в корне + `93` в подкаталогах) запущены изолированно, Python 3.12.16 / ffmpeg 7.1.5 / ffprobe 7.1.5, Linux. Перед прогоном `compileall`: 0 синтаксических ошибок.
+- **Статический ревью кода**: полный разбор 10 приоритетных модулей (core/runtime/distributed/planner/media/witness/supervisor/sandbox/recovery/loop) + обзор остальных; 18 дефектов, из них 2 HIGH воспроизведены динамически (repro-скрипты выполнены против реального кода).
+- **Матрица workflow**: все 15 файлов `.github/workflows/` прочитаны полностью; контроль по 6 осям (триггеры × пути × permissions × timeout × concurrency × pin SHA).
+- **Зонды GitHub API** (admin token): security-функции, ruleset, состояние PR. Ключевые цитаты кода перепроверены вручную (не доверено агентам без верификации).
+- Не делались: merge, изменения на main, изменения ruleset/настроек, массовые перемещения файлов.
+
+## 1. Тесты на текущем main HEAD — измерено (закрывает «Tests on current main HEAD: UNKNOWN»)
+
+| Метрика | Значение |
+|---|---|
+| Модулей исполнено | 141/141 (не импортировались: 0; зависаний >180 c: 0) |
+| Тестов исполнено | 2029 |
+| PASSED / SKIPPED / FAILED / ERROR | 2027 / 1 / 0 / 1 |
+| Модулей с exit 0 | 140/141 |
+| compileall | 0 синтаксических ошибок |
+
+Единственный ERROR — `AAPS/integrations/genesis/test_commons_live_smoke`: ENV-отсутствие пиннутого внешнего пакета COMMONS (`ModuleNotFoundError: No module named 'taskgraph'`; адаптер намеренно переводит в `TaskGraphAdapterError(...)` — by-design live-smoke, соседний адаптерный тест корректно skipIf). Дефектов кода тестами НЕ обнаружено.
+
+Реальный ffmpeg подтверждён: `test_one_run_real_media_v07`, `test_genesis_core_media_v09`, `test_real_video_runtime_v08` (14), `test_visual_qa_v09` (5), `test_media_runtime_bridge_v07` (7) — зелёные с реальным кодированием/проверкой.
+
+Границы: доказано только для Python 3.12.16/Linux/ffmpeg 7.1.5; зелёные тесты не доказывают production-приёмку и не отменяют статические дефекты ниже.
+
+**Долговременное evidence в репозитории:** [`docs/assurance/test-runs/2026-12-24/`](../assurance/test-runs/2026-12-24/README.md) — README-сводка + `MODULE_STATUS.tsv` (141 строка) + `SHA256SUMS.txt`.
+
+## 2. Матрица workflow 15/15 (закрывает пункт 2 «Next execution order»)
+
+| Контроль | Значение | Доля |
+|---|---|---|
+| Actions закреплены полным 40-симв. SHA | 33/33 | 100% |
+| `timeout-minutes` объявлен | 3/15 (source-account-audit 30, full-cycle-1585 10, genesis-v05-watch 1 шаг=5) | 20% |
+| `concurrency` объявлен | 5/15 | 33.3% |
+| Минимальные права (только `contents: read`) | 13/15 | 86.7% |
+| `persist-credentials: false` на checkout | 1/15 (production-cycle-212) | 6.7% |
+| Симметрия push/PR path-фильтров | 12/15 | 80% |
+| Висячие ссылки на файлы в шагах | 0 | 100% |
+
+Ключевые дефекты (детализация в issue #61):
+- **genesis-v05-watch**: `on: push` без branches/paths → 45-шаговый набор (apt+ffmpeg) на каждый push в любую ветку; PR-allowlist ~17 файлов против ~45 тестируемых модулей.
+- **source-account-audit**: 4 неиспользуемых read-разрешения; `continue-on-error: true` на шаге push; перезапись неизменяемого снапшота `docs/migration/source-audit/2026-12-22/`; push-триггер на устаревшую ветку.
+- **pentad**: `contents: write` + прямой push в main (контракт записи должен быть в threat model).
+- **aaps-genesis-integration / aaps-cycle-registry**: асимметрия push/PR путей (закрывается PR #53).
+- **integrity-contracts**: required context не испускается на PR вне path-фильтра (GH-58; закрывается PR #55).
+- Позитив: 33/33 actions pinned by SHA; только GITHUB_TOKEN; ни одного dangling-файла.
+
+## 3. Реестр кодовых дефектов CD-01…CD-18 (новый уровень аудита)
+
+Метод: полный статический разбор + динамическое воспроизведение для CD-01/CD-02/CD-07. Нумерация CD-* не пересекается с GH-*. Занесено в Issues: #57, #58, #63, #64, #65, #66.
+
+### HIGH
+
+**CD-01 — RELEASE-гейт в тупике на мультартефактных прогонах.** `state_reconstruction_v01.py:221-229`:
+```python
+artifact_hashes = set(state["artifacts"].values())
+evidence_hashes = { item["subject_sha256"] for item in state["evidence"].values()
+                    if item["status"] == Status.PASS.value }
+if not artifact_hashes or evidence_hashes != artifact_hashes:
+    raise ValueError("release requires current PASS evidence for every artifact")
+```
+Правило реплея требует PASS-evidence для **всех** артефактов журнала, но `genesis_core_v09` выпускает evidence только для требуемых выходов intent. Любой промежуточный артефакт (например `production_verify` в real-video манифесте) или внешний верификатор со своим хешем делает множества неравными. Воспроизведено дважды: полностью PASS-прогон завершается `HOLD reason=state_reconstruction_failed`. Fail-closed (опасное не выпускается), но задокументированный RELEASE-путь недостижим, причина маскируется под «state reconstruction failure». → Issue #57.
+
+**CD-02 — CLI воркера всегда exit 0.** `distributed_v09.py:845-852`: `main()` возвращает 0 при любых терминальных состояниях, включая FAILED/BLOCKED/STUCK. → Issue #58.
+
+**CD-03 = R-07 — fail-open exit code сканера графа.** `source_dependency_graph_v01.py` `main()`: `return 0 if counts["PASS"] > 0 else 1` при смешанном результате → PARTIAL выглядит SUCCESS. По состоянию на срез всё ещё на main. → Issue #66.
+
+### MEDIUM
+
+**CD-04** `distributed_v09.py:291-349,570-592` — `max_attempts` не enforced в `claim()`; цикл claim→abandon сжигает бюджет неограниченно. **CD-05** `distributed_v09.py:623-631` — статус задачи FAILED никогда не записывается (ветки `run_state` FAILED недостижимы). Вместе с CD-02 отказ задачи в распределённом контуре почти невидим снаружи. → Issue #63.
+**CD-06** `README.md:113` vs `distributed_v09.py:307-311` — README описывает захват просроченной lease другим воркером; код сознательно запрещает (перепостановка — только supervisor). Контракт ≠ реализация. → Issue #64.
+**CD-07** `engine_v0_2.py:26-31` — `canonical()` без `allow_nan=False`: NaN воркера публикуется, хешируется нестандартным токеном, попадает в registry/журнал; witness/manifest канонайзеры (`allow_nan=False`) падают uncaught ValueError → `execute_genesis` умирает без evidence bundle; два домена канонизации расходятся на нечисловых float. → Issue #64.
+**CD-08** `runtime_v06.py:131-134`, `genesis_pipeline_v07.py:63-66,371-374`, `integrity_criteria_registry_v01.py:177-179`, `real_video_runtime_v08.py:272-277` — durable-записи rename-атомарны, но без fsync файла/каталога; фиксированное имя `.tmp` — коллизии при параллельных воркерах. → Issue #64.
+
+### LOW
+
+**CD-09** `runtime_v06.py:422-434` — ключ кэша fingerprint не включает acceptance-критерии (устаревший REUSED обходит более строгие ворота). **CD-10** `visual_qa_v09.py:289-296` — CLI exit 0 при FAIL-вердикте. **CD-11** `distributed_v09.py:169-182` — `enqueue_plan` сообщает enqueued:N при молчаливом `INSERT OR IGNORE`. **CD-12** `genesis_core_v09.py:82-102` — полный replay на каждый append (O(N²)) + глотание всех ошибок checkpoint → постоянный UNKNOWN. **CD-13** `genesis_core_v09.py:181-184` — выходы с неизвестными артефактами молча пропадают из журнала. **CD-14** `distributed_v09.py:297-328,462-490` — wall-clock lease без skew-запаса. **CD-15** `genesis_core_v09.py:58-59,336` — сырой FileExistsError при повторном прогоне. **CD-16** `witness_v05.py:99-110` — вакуумный CONFIRMED при стабилизации на последнем шаге. **CD-17** `execution_claim_ledger_v01.py:37,183` — соединения SQLite не закрываются. **CD-18** `reconcile.py:79` (обрезка конфликтов до 8) + `genesis_pipeline_v07.py:289` (gate читает last-inserted вместо `latest`). → Issue #65.
+
+### Проверенные сильные механизмы (баланс, не только дефекты)
+
+Атомарный fenced claim/complete (`BEGIN IMMEDIATE` + per-claim token + rowcount); failover supervisor (expiry + exact-attempt binding + mutation-detecting verifier + row CAS); BinaryArtifactStore containment (symlink-отказ по компонентам, re-hash перед publish); Docker-песочница (digest-allowlist, no-network/read-only/non-root, UNKNOWN на неподтверждённом завершении); witness с собственной hash-chain реализацией и перепроверкой evidence ID; событийная цепочка exclusive-create + fsync.
+
+## 4. Security-функции GitHub — живые зонды (закрывает GH-53 live-state требование)
+
+| Функция | Состояние | Доказательство |
+|---|---|---|
+| Dependabot alerts | **DISABLED** | `GET /repos/…/vulnerability-alerts` → HTTP 404 |
+| Code scanning | **НЕТ анализов** | `GET /repos/…/code-scanning/analyses` → HTTP 404 |
+| Secret scanning | **DISABLED** | `GET /repos/…/secret-scanning/alerts` → HTTP 404 (public-репозиторий, функция доступна) |
+| Private vulnerability reporting | **ENABLED** | `GET /repos/…/private-vulnerability-reporting` → HTTP 200 |
+| Push protection | UNKNOWN | через API напрямую не определяется |
+
+Ruleset main переподтверждён: `non_fast_forward` + `deletion` + required checks `agent-pr-gate`, `selftest`, `integrity-contracts` (strict). Правила обязательного PR/review по-прежнему нет (GH-13 не изменён). PR #55 (emission-фикс, ready, mergeable_state=clean) и PR #53 (path-фильтры) НЕ слиты — дефекты живы на main. → Issue #59.
+
+## 5. Документационные дефекты (факты, не мнения)
+
+| # | Где | Утверждение | Факт |
+|---|---|---|---|
+| D-1 | README:19 | «GENESIS v0.5» | слои v0.6–v0.10 + Core v0.9 в том же README |
+| D-2 | README:14-16 | 343 файла / 29 папок / 188 коммитов / 2026-12-16 / 1 релиз | ≥1274 записей дерева / 2168 коммитов / 0 релизов |
+| D-3 | Community profile | docs → `/tree/master/docs` | default branch `main` |
+| D-4 | CITATION.cff | repository-code `rtynbirf/genesis-v05`, v0.5.0, 2026-11-28 | репозиторий `genesis-engine-project/genesis` |
+| D-5 | README:3,5,11,21 | jsdelivr CDN `rtynbirf/genesis-v05@main` | сломается после трансфера; KNOWN_ISSUES.md:30 и llms.txt тоже ссылаются на старый дом |
+| D-6 | CHANGELOG | «релизы дома уже стоят» + только `[Unreleased]` | 0 тегов, 0 релизов |
+| D-7 | .gitignore | 2 строки (`__pycache__/`, `*_run.txt`) | `loop_run/`, `witness/`, логи, `.venv/`, `*.pyc` не покрыты |
+| D-8 | llms.txt | «Тестов 31» | 2029 тестов в репозитории (см. test-runs evidence) |
+
+→ Issue #60, #62.
+
+## 6. Проценты — только с явными знаменателями (правило журнала соблюдается)
+
+| Измерение | Знаменатель | Результат | % |
+|---|---|---|---|
+| GitHub community standards (файлы+навигация, rubric журнала) | 15 | 6/15 | 40.0% (без изменений: сессия не меняла репозиторий) |
+| Community health score (GitHub-расчёт) | — | 50% | 50% |
+| Actions pinned by full SHA | 33 | 33 | 100% |
+| Job timeouts объявлены | 15 workflow | 3 | 20% |
+| Concurrency объявлена | 15 workflow | 5 | 33.3% |
+| Минимальные permissions | 15 workflow | 13 | 86.7% |
+| persist-credentials: false | 15 workflow | 1 | 6.7% |
+| Симметрия push/PR path-фильтров | 15 workflow | 12 | 80% |
+| Тесты на main HEAD (исполнено) | 2029 | 2027 PASS | 99.9% исполненных; модули 140/141 |
+| Кодовые дефекты (статический ревью) | — | 18: 3 HIGH (вкл. R-07), 5 MEDIUM, 10 LOW | — |
+| Security-функции GitHub (проверяемые) | 4 | 1 включена (PVR) | 25% (+1 UNKNOWN) |
+| Теги / Releases | — | 0 / 0 | 0% |
+| Фактическая точность README (выборочные факты) | 6 | 0 | 0% |
+| Production film acceptance | — | UNKNOWN | — |
+
+Единый глобальный процент по-прежнему не выводится — знаменатели несовместимы.
+
+## 7. Наведение порядка по требованиям GitHub — сводный план (детали в issues)
+
+**P0 — безопасность возможности merge и доверия**
+1. Слить PR #55 (emission required check — GH-58) и PR #53 (path-фильтры GH-23) после независимого ревью. [#61]
+2. CD-01: сверка evidence с требуемыми выходами intent + регрессионный тест RELEASE на мультартефактном прогоне. [#57]
+3. CD-02/CD-03: exit-коды по терминальным состояниям (distributed_v09, source_dependency_graph). [#58, #66]
+4. Включить Dependabot alerts (+ secret scanning, code scanning, push protection — оценить). [#59]
+
+**P1 — стандарты сообщества и CI**
+5. Community files: CONTRIBUTING, CODE_OF_CONDUCT, SUPPORT, issue forms, PR template; один CODEOWNERS; About docs URL main. [#60]
+6. README: убрать stale паспорт, перегенерировать факты, локальные изображения, актуальный заголовок. [#60]
+7. CI hardening: timeouts 12/15, concurrency 10/15, persist-credentials, genesis-v05-watch триггер-скоуп, source-account-audit права + append-only снапшоты, лёгкий ci.yml как required check. [#61]
+8. Releases: теги v0.5.0 (backfill) + текущий, GitHub Release, CHANGELOG-правки, CITATION.cff. [#62]
+
+**P2 — гигиена и эволюция структуры**
+9. CD-04…CD-18 волнами с регрессионными тестами. [#63, #64, #65]
+10. .gitignore расширить; REPO.txt (860 КБ дамп) — детерминированный генератор + staleness-тест или перенос в docs/history. [#60, #62]
+11. Медиа-политика: порог >5 МБ → Git LFS/Releases (39.5 МБ mp4 в git уже). [#62]
+12. docs index + статусы документов (CURRENT/HISTORICAL/SUPERSEDED). [#60]
+
+Без ослабления ruleset, без обхода ревью, без массовых перемещений без плана отката.
+
+## 8. Предложения фич из долговременно работающих мировых практик
+
+| # | Практика | Что в этом репозитории | Критерий закрытия |
+|---|---|---|---|
+| F-1 | Versioned releases (десятилетия: SemVer) | теги + GitHub Releases + release.yml | ≥1 опубликованный Release |
+| F-2 | SLSA/in-toto provenance (современный стандарт цепочки поставок) | аттестация provenance к Run Manifest/Release | манифест релиза несёт in-toto statement |
+| F-3 | OpenSSF Scorecard | бейдж + автопроверка best practices | score опубликован, ≥3 критических пунктов зелёные |
+| F-4 | SBOM (CycloneDX) | для релиза и pip-зависимостей AAPS | SBOM в артефактах релиза |
+| F-5 | Git LFS для бинарников | медиа-ассеты >5 МБ | политика задокументирована, новые ассеты через LFS |
+| F-6 | Mutation testing оракула | witness-независимость: мутации кода должны ловиться witness | мутационный скор в CI (advisory) |
+| F-7 | Property-based тесты инвариантов | hash-chain/lattice/lease-инварианты | ≥3 property-теста в CI |
+| F-8 | Статический анализ как ворота (ruff/mypy) | advisory-режим → required | 0 ошибок в advisory, потом required |
+| F-9 | Coverage-гейт ядра | core-модули (runtime/distributed/core) | coverage-порог задокументирован и enforced |
+| F-10 | ADR-нумерация решений (DEC-YYYYMMDD-NN) + индекс docs | 1 нумерованный рекорд из многих | индекс + нумерация приняты |
+| F-11 | Generated-files-as-code | REPO.txt генератор + staleness-тест | CI доказывает свежесть генерата |
+| F-12 | Полноматричные интеграционные дриллы | distributed_v09: 2+ воркера + kill/restart на GitHub runners | evidence-bundle артефакт из CI |
+| F-13 | Perf-бюджет на журнал (ответ CD-12 O(N²)) | benchmark-replay тест | порог времени реплея enforced |
+| F-14 | Фаззинг путей артефакт-хранилища | traversal-фаззинг BinaryArtifactStore | property «путь всегда внутри корня» проверяется |
+
+## 9. Индекс issues, созданных этой сессией
+
+| Issue | Код | Приоритет | Суть |
+|---|---|---|---|
+| #57 | CD-01 | P0 | RELEASE-гейт в тупике (state_reconstruction_v01) |
+| #58 | CD-02 | P0 | CLI exit 0 при FAILED/BLOCKED/STUCK |
+| #59 | — | P0 | Включить Dependabot alerts / secret / code scanning |
+| #60 | D-1…D-8 | P1 | Community files + README-факты + docs URL |
+| #61 | W-* | P1 | CI hardening (timeouts/concurrency/триггеры/права) |
+| #62 | D-6 | P1 | Releases/tags + бинарная политика (LFS) |
+| #63 | CD-04/05 | P1 | max_attempts + недостижимый FAILED |
+| #64 | CD-06/07/08 | P1 | README≠код, NaN-домен, fsync |
+| #65 | CD-09…18 | P2 | Сводный LOW-реестр |
+| #66 | R-07/CD-03 | P1 | fail-open exit code сканера |
+
+## 10. Что сессия НЕ делала
+
+- Не сливала PR, не меняла main, ruleset, настройки репозитория, workflows на main.
+- Не редактировала код/README (исправления — через issues, по решению владельцев).
+- Не читала секреты/credentials; REPO.txt разобран выборочно (заголовок/структура).
+- Не все 1274+ записи дерева прочитаны по содержимому; не все 23 открытых PR разобраны по diff.
+- Тесты выполнены на одном стеке (Python 3.12.16/Linux/ffmpeg 7.1.5).
+
+## 11. Источники
+
+- GitHub Docs: community standards checklist; best practices for repositories; Actions security hardening (workflow-syntax, required status checks, rulesets); Dependabot/security APIs.
+- Локальное evidence: `docs/assurance/test-runs/2026-12-24/` (README + MODULE_STATUS.tsv + SHA256SUMS.txt).
+- Живые зонды GitHub API 2026-12-24 (правила, security-функции, PR #53/#55, снапшот tree/commits/issues).
+- Статический ревью: цитаты кода с line refs в разделах CD-* и issues #57–#66.
