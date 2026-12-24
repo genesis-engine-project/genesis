@@ -412,9 +412,9 @@ def execute_genesis(
 
     delegation_result = {"status": "NOT_USED"}
     if human_token is not None:
-        # A chat token is a human delegation signal. Only the trusted resolver
-        # may map it to scoped canonical Decree/Authority records. Core then
-        # verifies both records through the existing independent fail-closed gates.
+        # Apply the human-provided key only through the delegated target resolver.
+        # The key remains in memory and is never echoed or persisted. Core then
+        # independently verifies the returned Decree and Authority records.
         delegation_result = resolve_human_token(
             human_token, canonical_intent, resolver=delegation_resolver,
         )
