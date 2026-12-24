@@ -62,3 +62,12 @@
 - `docs/assurance/FAULT_INJECTION_PLAN_v1.md` (D0)
 - `docs/assurance/DEFECT_REGISTRY.json`
 - Production freeze held; retry stack blocked on fault-injection
+
+
+## 2026-12-24 — Lattice join envelope validation (PR #126)
+
+- Added `_validate_join_state` before merge operations so malformed operands fail with explicit `ValueError` rather than leaking `KeyError`/`TypeError` or allowing two absent identities to compare equal.
+- Validates the five required state fields, non-empty string identity, list journals/capabilities, mapping data and non-empty string capability names.
+- Added regression coverage for non-mapping operands, missing fields, empty identity, malformed journal/data containers and invalid capability members.
+- Stacked on PR #124 because it supplies the fail-closed join being hardened. No production execution; no changes to `engine_v0_2.py` or Witness.
+- Exact PR head: `685151b443be282ddcb3cb285651ac5581e298bd011b12639254e7bf84f56216`. CI was queued when recorded; acceptance remains pending exact-head checks and review.
