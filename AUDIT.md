@@ -1461,3 +1461,88 @@ Primary references:
 **Не утверждать:** что все проверки PR #88 зелёные; что классическая branch protection отключена; что 32 PR — стабильное число; что добавление секции §15 означает реализацию перечисленных механизмов.
 
 **Следующий технический шаг:** проверить diff нового интеграционного PR, его точные check-runs и правила Ruleset; затем отдельно провести содержательный аудит PR #86/#87 и исходников. До этого не закрывать PR #88 и не менять runtime-код.
+
+
+### 15.17. Live-срез после Wave 4 — проверка exact-main (2026-12-24 11:35 UTC)
+
+Источник: GitHub REST API, полученный в этой сессии. Срез привязан к main SHA f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859. Не смешивать с более ранними срезами §14–§16.
+
+#### Фактическое состояние
+
+| Объект | Результат | Интерпретация |
+|---|---:|---|
+| Default branch | main | Подтверждено |
+| HEAD main | f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859 | Снимок Wave 4 |
+| Последний merge | PR #89, verified commit | Wave 4 уже в main |
+| Git tree entries | 1 294 = 1 208 blobs + 86 trees | Это не «1 294 файла» |
+| Tree API truncated | false | Рекурсивный ответ полный |
+| Open PR | 35 | Снимок API, не зрелость продукта |
+| Open non-PR issues | 6 | #61, #63, #64, #65, #66, #77 |
+| Открытые audit PR | 12 | Нарушение конвергенции единого канонического отчёта |
+| Exact-main check runs | 13/13 completed SUCCESS | Все 13 наблюдаемых check-runs относятся к одному полному SHA |
+| Classic branch protection | UNKNOWN | Endpoint вернул 403; это не доказательство отсутствия защиты |
+| Security analysis settings | UNKNOWN | В ответе репозитория секция не раскрыта |
+
+#### Ключевое исправление статуса CI
+
+На exact-main SHA GitHub вернул 13 check-runs, все completed/success, включая integrity-contracts, contract-tests, production-contract, closeout-contract, genesis, pentad, source-drift и анализаторы Python/Actions.
+
+Это подтверждает успешность 13 наблюдаемых check-runs на данном SHA. Это НЕ доказывает, что они совпадают с полным набором required contexts: чтение effective branch protection/rulesets не удалось (HTTP 403). Required-context compliance остаётся UNKNOWN до получения доступного источника правил.
+
+Отдельно PR #90 (persist-credentials) на HEAD 2d136ea... имел один failed workflow genesis-v05-watch; остальные перечисленные проверки на этом SHA завершились success. PR #90 не слит в данном срезе. Не объявлять весь PR зелёным только по большинству проверок.
+
+#### Новые дефекты процесса и структуры
+
+| ID | Приоритет | Наблюдение | Действие |
+|---|---|---|---|
+| AUD-LIVE-06 | P0 | Одновременно открыты 12 PR, меняющих/обсуждающих AUDIT.md; #88 и #92 diverged/dirty, #91 clean и ahead by 1 | Каноническую интеграцию вести через #91; новые audit-ветки не создавать; уникальные доказательства переносить только после diff |
+| AUD-LIVE-07 | P1 | В корне есть AUDIT_REPORT_2026-12-24.md наряду с каноническим AUDIT.md | Проверить ссылки/уникальный контент; перенести нужное в AUDIT.md; удалить дубль только отдельным проверенным изменением |
+| AUD-LIVE-08 | P1 | В корне одновременно присутствуют REPORT.md, WORK_REPORT.md, TODO.md, KNOWN_ISSUES.md, AUDIT_REPORT_2026-12-24.md | Развести назначение: AUDIT.md — единый аудит; остальные — оперативные/проектные документы, только если имеют владельца, актуальность и ссылки; иначе архивировать/свести |
+| AUD-LIVE-09 | P1 | Два CODEOWNERS: корневой файл 12 байт и .github/CODEOWNERS 196 байт | Оставить один канонический .github/CODEOWNERS; проверить правила покрытия и тестировать PR |
+| AUD-LIVE-10 | P1 | REPO.txt — крупный текстовый артефакт в корне (около 841 KiB по прошлому forensic-срезу); назначение и актуальность требуют проверки | Не удалять автоматически; установить происхождение, формат, владельца, обновляемость; перенести в архив/вложения, если не является исходником |
+| AUD-LIVE-11 | P1 | PR #90 показывает, что hardening persist-credentials ещё не завершён: 13/15; два осознанных исключения нуждаются в отдельном threat model | Проверить необходимость каждого write-token; минимизировать scope; issue #61 закрывать только после проверки исключений |
+| AUD-LIVE-12 | P1 | Issue #66 фиксирует fail-open exit code в source_dependency_graph_v01.main() на main | P0/P1 кодовый дефект: исправить fail-closed, добавить regression test и доказательство в issue |
+| AUD-LIVE-13 | P1 | Issues #63/#64 содержат открытые дефекты distributed runtime (max_attempts, недостижимый FAILED, lease takeover, NaN canonicalization, fsync) | Исправлять отдельными небольшими PR с тестами отказов и совместимостью форматов |
+| AUD-LIVE-14 | P2 | 1 294 tree entries ранее использовались как количество файлов | Во всех отчётах отдельно показывать blobs/trees и root-level entries; указывать полный SHA и время |
+
+#### GitHub repository hygiene — что переделать и как
+
+Это рекомендации по соответствию ожидаемым GitHub-практикам, а не утверждение, что GitHub требует конкретное дерево каталогов.
+
+1. Один источник правды. Оставить AUDIT.md каноническим аудитом; в других документах — краткая ссылка и назначение, не копия отчёта.
+2. README как входная точка. Первый экран: что это за проект, поддерживаемая версия Python, установка, один проверенный quick-start, запуск тестов, статус production acceptance, ссылки на архитектуру/аудит/поддержку. Удалять только устаревшие claims после сверки с кодом.
+3. CODEOWNERS. Один файл в .github/CODEOWNERS; конкретные владельцы/команды и правила для .github/workflows/**, schemas/**, фактических исходных путей, release и security файлов. Не назначать несуществующих владельцев.
+4. Issue forms. В .github/ISSUE_TEMPLATE/ — YAML forms с name, description, title, labels, обязательными полями для воспроизведения, ожидаемого/фактического результата, версии и логов. Проверить синтаксис YAML и рендер GitHub.
+5. PR template. Чек-лист: цель/связанный issue; scope; риск/обратимость; тесты и exact SHA; артефакты/evidence; миграция; security impact; docs; подтверждение, что generated/binary files не добавлены без причины.
+6. Branch rules/rulesets. Сохранить запрет force-push/delete; требовать review, resolved conversations и exact required checks с ожидаемым GitHub App. Эффективную политику проверять через доступный API/UI; сейчас состояние частично UNKNOWN из-за 403.
+7. Actions. Для каждого workflow: минимальные permissions, SHA pinning сторонних actions, timeout-minutes, concurrency с корректным ключом, узкие triggers/path filters, отсутствие привилегированных pull_request_target без доказанной необходимости. Тестировать пары push/PR и path-filter edge cases.
+8. Security. Включить/проверить secret scanning, push protection, CodeQL/code scanning, Dependabot для Actions и pip; не считать наличие Dependabot-файла доказательством всех функций. Состояние функций проверять API и фактическими alert-ами.
+9. Releases. Версия из одного источника; annotated tag; release notes из CHANGELOG; SBOM (CycloneDX/SPDX), SHA256SUMS и provenance; проверка воспроизводимости артефактов.
+10. Структура исходников. Не переносить файлы ради эстетики. До src-layout migration получить import graph, CLI/entry-point map, packaging tests, workflow references и backward-compatibility plan. Перемещать группами с deprecation shims.
+11. Медиа. Политика Git/LFS/Release assets по размеру и назначению; мастера и производственные бинарники не должны бесконтрольно раздувать историю. Перед миграцией проверить историю, ссылки, reproducibility и retention.
+12. Документы. Каждый корневой документ должен иметь назначение, владельца/источник, дату или правило актуализации, ссылки на канон. Не удалять автоматически исторические записи и исходные материалы.
+
+#### Проценты — только по измеримым знаменателям
+
+| Направление | Числитель / знаменатель | Результат | Что это НЕ означает |
+|---|---:|---:|---|
+| Exact-main наблюдаемые checks | 13 / 13 | 100% SUCCESS | Не подтверждает совпадение с required contexts |
+| Полнота recursive Git tree API | 1 / 1 ответ не truncated | 100% | Не означает чистоту/качество 1 294 объектов |
+| Git tree blobs | 1 208 | Количество, не процент | Не «готовность репозитория» |
+| Git tree trees | 86 | Количество, не процент | Не «86 папок верхнего уровня» |
+| Открытые audit PR | 12 | 12 активных ветвей | Не прогресс и не готовность |
+| Конвергенция PR | 35 open PR против цели ≤8 из §14.7 | 0% достижения цели по текущему счёту (цель достигнута только при ≤8) | Не процент готовности движка |
+| Production end-to-end | нет подтверждённого полного acceptance-run на этом срезе | UNKNOWN / NOT MEASURED | Не 0% и не «почти готово» |
+| Final film acceptance | нет доказанного принятого конечного мастера в этой проверке | UNKNOWN / NOT MEASURED | Не выводится из unit/CI success |
+
+#### Приоритет выполнения
+
+- M0 / P0: остановить размножение audit PR; завершить #91 как единственную интеграционную ветку; сверить #86/#87/#88/#92 по уникальному содержанию; триажировать #66.
+- M1 / P1: исправить #63/#64/#65; унифицировать CODEOWNERS; разрешить дублирование документов; проверить все 15 workflows и исключения PR #90.
+- M2 / P1: автоматические проверки README-паспорта, issue forms, PR template, CODEOWNERS coverage, dependency/security alerts.
+- M3 / P2: dependency-aware artifact invalidation, Process Passport и independent acceptance как исполняемые контракты только после проверки отсутствия эквивалентов.
+- M4 / P0 продукта: выполнить один воспроизводимый production run Intent → final video/audio master → независимая приёмка. До этого production readiness остаётся UNKNOWN.
+
+#### Граница доказательства
+
+Срез получен из GitHub API 2026-12-24 около 11:35 UTC. HEAD main и все 13 check-runs привязаны к полному SHA, указанному выше. Состояние classic branch protection/rulesets и security-analysis settings не подтверждено из-за ограничений доступа. Этот раздел не меняет код, workflows, secrets, branch rules или main; не объявляет фильм принятым.
