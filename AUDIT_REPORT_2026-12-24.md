@@ -455,3 +455,94 @@ A fresh GitHub REST read after the earlier snapshot shows PR #67 is now **closed
 PR #56 remains open and unmerged at this read (head `8f9d0a2b3fd784108d2c48837a561fafa3e3d6cf1000cce9cbc550fb29bf3895`). Treat it as a competing audit proposal. Do not merge it unchanged; reconcile any unique evidence into the main report first, then close/mark superseded only with maintainers' agreement and without deleting its branch/history.
 
 The PR #67 exact-head check-run observations in §11 refer to its earlier head SHA `fdb59f88...`; they must not be presented as checks for the final merged head `283ba348...`. Re-fetch checks and inspect the merge commit before making any claim about final merge validation.
+
+
+
+---
+
+## 14. Live update — PR #70 exact-head validation and next audit baseline (2026-12-24)
+
+### 14.1 PR #70 state
+
+A fresh GitHub REST read confirms PR #70:
+- URL: https://github.com/genesis-engine-project/genesis/pull/70
+- State: open; draft: true; merged: false; mergeable: true; mergeable_state: clean.
+- Base: `main`, base SHA `01f727f93fc213a236ced1cfb8eb91721060811e34f25205b59ed6d5ef07673e`.
+- Head: `audit/runtime-recovery-forensics-2026-12-24`, head SHA `c11a1fd4d147ba889d0086329a6bcc3ad5591746e089e744626342ca35251a42`.
+- Diff: one file only, `AUDIT_REPORT_2026-12-24.md`, +135 / -0. No application source or workflow files changed.
+
+### 14.2 Exact-head checks
+
+For the exact PR #70 head SHA above, GitHub check-runs returned:
+- `genesis`: success
+- `selftest`: success
+- `integrity-contracts`: success
+- `agent-pr-gate`: skipped
+
+The three required Ruleset contexts documented in §11.4 (`agent-pr-gate`, `selftest`, `integrity-contracts`) are present. The gate is skipped by its branch-name condition on this audit branch; confirm GitHub's live mergeability/required-check evaluation before merge. A skipped job is not evidence that the agent-specific behavior was exercised.
+
+### 14.3 What this update proves — and does not prove
+
+Proved:
+- PR #70's documentation-only change is isolated to the canonical consolidated report.
+- Exact-head selftest and integrity-contract checks completed successfully.
+- The report's Runtime/Recovery/Fencing section is now present in the PR diff and can be reviewed centrally.
+
+Not proved:
+- No full source/import census has been completed.
+- No complete line-by-line review of all PR diffs #38–#55 has been completed.
+- No OS crash/recovery or multi-host fencing experiment has been run by this audit.
+- No production film/artifact has been independently accepted under a complete Acceptance Contract.
+- No repository-wide test suite result is implied by the three check-runs above.
+- A clean mergeability state does not mean the PR has been reviewed or approved.
+
+### 14.4 Updated readiness accounting
+
+Do not publish a single product-readiness percentage from this evidence. Use separate denominators:
+1. Repository inventory: tree enumeration (previously observed as 1,274 entries, not a content audit).
+2. Source audit: modules and import edges actually inspected / total tracked source modules.
+3. PR forensic review: diffs and exact-head checks reviewed / currently open PRs.
+4. CI assurance: required checks present and successful / required checks expected for the exact commit.
+5. Runtime assurance: adversarial scenarios passed / scenarios specified.
+6. Production acceptance: deliverables accepted / deliverables attempted.
+
+At this update:
+- PR #70 exact-head required contexts: 3/3 present; `selftest` and `integrity-contracts` success; `agent-pr-gate` skipped under branch condition.
+- PR #70 changed-file scope: 1/1 expected report file.
+- Runtime adversarial scenarios executed by this audit: 0 confirmed.
+- Full source modules audited end-to-end: UNKNOWN.
+- Product production acceptance: UNKNOWN.
+
+### 14.5 Next work items (do not alter main automatically)
+
+P0:
+1. Review PR #70 as documentation-only; verify the report's claims against each referenced PR diff before merge.
+2. Fetch and compare exact current heads for #53 and #55; validate every workflow path filter against files read by its commands.
+3. Complete the PR stack diff review in dependency order: #38 → #40 → #42 → #50 → #51 → #52, then #43 → #45, then #44 and #46–#49.
+4. Capture exact-head check-runs, review threads, changed files, base/head SHA, and mergeability for every PR; re-run after any push/rebase.
+
+P1:
+5. Build a reproducible source/import census: tracked Python files, AST imports, dynamic imports, entry points, test discovery, workflow references, scripts, docs links, and external-consumer contracts.
+6. Run static analysis and test discovery across the entire tree; distinguish collection errors, skipped tests, environment-dependent tests, and passing tests.
+7. Validate GitHub settings directly: active rulesets, branch protection, required reviews, CODEOWNERS enforcement, conversation resolution, merge methods, Actions permissions, Dependabot, secret scanning/push protection, and code scanning. A YAML file is not proof that a repository setting is enabled.
+8. Add capability-level evidence records with immutable commit/blob references, test results, runtime traces, independent witness identity, and acceptance status.
+
+P2:
+9. Consolidate stale/duplicate documentation only after mapping references and preserving history.
+10. Propose repository layout migrations only after import/workflow/external-consumer maps and compatibility shims are tested.
+11. Evaluate new capabilities (Autonomous Capability Evolution, Independent Witness 2.0, Distributed Runtime, Dramaturgy & Directing Engine, Multimodal Quality Intelligence, Knowledge Preservation, Architectural Self-Audit, Adversarial Testing, Evidence-Based Release Judge, Creative Diversity) through explicit problem statements, executable contracts, threat models, measurable acceptance criteria, and prototype evidence. Do not mark proposals as implemented.
+
+### 14.6 GitHub hygiene: verification-first corrections
+
+The report's recommendations in §5 remain proposals until each setting is checked and changed by an authorized maintainer. In particular:
+- Keep required status checks emitting on every PR; path-filtered workflows must not silently suppress a required context.
+- Require at least one independent approval where team size permits; enable CODEOWNERS review only after real subsystem owners are assigned.
+- Enable conversation resolution and last-push approval if consistent with project governance.
+- Choose merge methods deliberately; do not require linear history while allowing merge commits.
+- Keep Actions permissions least-privilege, pin third-party Actions to full commit SHAs, and audit reusable workflows.
+- Enable and periodically verify Dependabot alerts/updates, secret scanning, push protection, and CodeQL/code scanning where plan and language support permit.
+- Add CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue forms/templates, PR template, changelog/release process, and meaningful topics/documentation URL.
+- Add release tags only after defining versioning and reproducible artifact/provenance policy.
+- Never delete branches, files, or competing audit material as a cleanup shortcut; preserve provenance and obtain explicit maintainer approval.
+
+This section supersedes no historical evidence; it records a new exact-head snapshot. Re-fetch before acting because PR heads, checks, rulesets, and repository settings can change.
