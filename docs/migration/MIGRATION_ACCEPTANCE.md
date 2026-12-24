@@ -116,3 +116,10 @@ The detailed implementation requirements are defined in [ENGINEERING_PLAYBOOK_v1
 ## Attached-plan A–J gate mapping
 
 The current A–J migration status and exit conditions are controlled in `docs/assurance/REQUIREMENT_TRACEABILITY.md`. This section is the acceptance summary: A/B/C/D/E/G/H are PARTIAL; F is BLOCKED by the active project-wide freeze; I is NOT STARTED as a new-account transfer; J is NOT RUN. No phase is PASS solely because its design document or module exists.
+
+
+## Capability passport completeness pre-gate — 2026-12-23
+
+`capability_acceptance_v01.py` implements a fail-closed, per-capability evidence-completeness gate. It checks source and target identity pins, license review, original/target contract compatibility, test classes, recovery, runtime use, independent verifier separation and exact-digest binding, threat-model review, rollback evidence and explicit limitations.
+
+Its only positive result is `READY_FOR_INDEPENDENT_ACCEPTANCE`; it cannot return `PASS` or `ADMITTED`, cannot verify evidence truth or signatures, and cannot grant execution authority. The new test suite is wired into `genesis-v05-watch`. This is a Gate B/G increment, not closure of either gate.
