@@ -1620,3 +1620,20 @@ PR #92 заявляет о прогоне на f21767a: 2042 passed / 1 failed /
 После записи §15.18 повторно получен head branch SHA: e9c937fc5761e029794b2fa76fcb873b16155433e3de2e99092493f5ea1bd78a. Compare main...head: ahead=3, behind=0, изменён только AUDIT.md (+847/−0); mergeable=true. В выборке workflow runs для события pull_request на этом полном SHA видны два запуска: GENESIS integrity contracts — queued; «А ПОЧЕМУ? — agent PR gate» — queued. Запуск selftest в ответе API не присутствовал. Поэтому на момент проверки CI не завершён, а все три required contexts не подтверждены. Не нажимать merge и не включать auto-merge до завершения трёх обязательных проверок и review.
 
 Ветка agent/reconcile-audit-main-2026-12-24 не защищена (branch API protected=false); это ожидаемо для feature branch и не является выводом о защите main. Защита main подтверждается активным ruleset из §15.18.
+
+
+### 15.19. Исправление доказательного статуса issue #66 (2026-12-24)
+
+Повторная проверка выявила ошибку в §15.17 / AUD-LIVE-12: issue #66 описывает fail-open в source_dependency_graph_v01.py и утверждает, что файл/дефект всё ещё находятся на main. Это утверждение не подтверждается текущим деревом.
+
+Проверки на main SHA f3a0d937ddf74285a67f7c5984be802f1aa46bcbc4fd564a026b11bf0882b859:
+- recursive Git tree: полный ответ, truncated=false;
+- точный путь source_dependency_graph_v01.py отсутствует;
+- поиск GitHub Code по source_dependency_graph_v01 вернул 0 результатов;
+- commits API по path=source_dependency_graph_v01.py вернул пустой список.
+
+**Исправленный вердикт:** AUD-LIVE-12 переводится из «дефект подтверждён на main» в **UNVERIFIED / STALE ISSUE CANDIDATE**. Нельзя объявлять баг существующим на main и нельзя закрывать issue только на основании отсутствия файла. Требуется установить: файл переименован/перемещён, удалён в истории до доступного API окна, заменён другим инструментом или issue устарела. Затем сопоставить issue с актуальным генератором графа, если он существует, и проверить exit semantics там.
+
+**Обязательное действие:** обновить issue #66 комментарием с фактом отсутствующего пути и запросом на provenance/новый путь; закрывать только после доказательства, что поведение устранено или объект больше не входит в поддерживаемую поверхность. До этого issue остаётся открытой как unresolved evidence gap.
+
+**Коррекция методики:** упоминание файла в Issue, README или старом отчёте не доказывает его наличие в текущем дереве. Для каждого bug claim обязательны: current path/ref, exact line or symbol, reproducer/test, current HEAD SHA. Если path отсутствует — статус UNKNOWN, а не FAIL/PASS.
