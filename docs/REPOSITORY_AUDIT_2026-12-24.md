@@ -441,3 +441,153 @@ The score **6/15 = 40.0%** remains a locally defined 15-control baseline. It sho
 8. **P2 — end-to-end production proof:** execute one real production run and independently inspect the final master.
 
 **Updated verdict 0.4:** the repository already has several sound controls: an active strict main ruleset, read-only permissions in most workflows, full-SHA action references in the inspected workflow set, Dependabot configuration, and a substantial automated test suite. These strengths coexist with the required-check liveness defect, two write-capable automation surfaces requiring containment, stale README/SECURITY identity, missing contributor-facing entry points and weak top-level navigation. No production code, workflow, branch protection or main-branch content was changed in this update; this commit updates the audit report only.
+
+
+---
+
+## 14. Evidence update 0.5 — full workflow pass and GitHub repository order plan (2026-12-24)
+
+### 14.1 Scope and evidence boundary
+
+This pass re-read all 15 workflow files currently on `main`, the complete `.github/dependabot.yml`, the active repository ruleset and the current audit PR metadata. It did not execute workflows or change `main`.
+
+- Workflow files inspected: **15/15**.
+- `uses:` references: all inspected references are full 40-character commit SHAs. This verifies pin format, not that every SHA was independently checked against the publisher's canonical repository or that transitive dependencies are locked.
+- Dangerous privileged triggers: no `pull_request_target` or `workflow_run` trigger was found in the 15 workflow files.
+- Current active ruleset: `main-stream0-gate`, ID `30273547`, applies to `refs/heads/main`, active, no bypass actor, strict required checks; required contexts are `agent-pr-gate`, `selftest`, `integrity-contracts`. Non-fast-forward updates and branch deletion are blocked.
+- The ruleset does not currently declare a merge-queue rule. Therefore absence of `merge_group` events is not recorded as a defect in the current configuration.
+- The GitHub API surface available to this audit did not expose repository-level Actions/security settings. Dependabot alerts, secret scanning, push protection, code scanning, private vulnerability reporting, allowed Actions policy and default token permissions remain **UNKNOWN**, not PASS or FAIL.
+
+### 14.2 GH-09 — repository security-feature enablement is not evidenced
+
+The presence of `SECURITY.md`, `.github/dependabot.yml` and workflow files does not prove that GitHub security features are enabled. GitHub's current repository guidance recommends, at minimum for public repositories, Dependabot alerts, secret scanning, push protection and code scanning; it also recommends considering private vulnerability reporting.
+
+**Required verification in repository Settings → Security / Code security and analysis:**
+1. Record enabled/disabled/unavailable state for Dependabot alerts.
+2. Record secret scanning and push protection state, including any exclusions.
+3. Record code scanning configuration and the latest completed scan result.
+4. Verify whether private vulnerability reporting is enabled and test that the documented reporting route is real.
+5. Record Actions allowed-policy and default `GITHUB_TOKEN` permission settings.
+6. Store a dated, redacted settings evidence record; never put secret values or sensitive tokens in the audit.
+
+Until those settings are observed, the report must not claim that these protections are active.
+
+### 14.3 GH-10 — workflow dependency update policy has deliberate major-version blind spots
+
+The Dependabot file currently configures only the `github-actions` ecosystem, weekly. It explicitly ignores major-version updates for `actions/checkout`, `actions/upload-artifact` and `actions/setup-python`. The current inspected Python dependency file is `AAPS/integrations/commons-requirements.txt`, containing one direct Git dependency pinned to a commit. No root `requirements.txt` or `pyproject.toml` was found in the inspected paths.
+
+This is not a defect merely because no pip ecosystem is configured: the current dependency manifest is narrow and Git-pinned. The risk is that ignored major updates can remain frozen indefinitely unless a separate compatibility review exists.
+
+**Required remediation:**
+- Keep full-SHA action pinning.
+- Add a documented periodic compatibility lane for ignored major updates; test candidates on a non-protected branch and record the reason for accept/defer/reject.
+- Consider a workflow dependency lockfile where supported and practical.
+- Add a Dependabot `pip` update entry only when a maintained pip requirements/pyproject manifest with index-resolved packages exists; do not create a meaningless ecosystem entry.
+- Add a dependency inventory with direct/transitive status, source URL, immutable version/commit, license, update owner and last verification date.
+
+### 14.4 GH-11 — job time limits are not consistently declared
+
+Only a small subset of the inspected workflows declares an explicit job-level `timeout-minutes`; several long test/validation workflows rely on GitHub-hosted runner defaults. A default timeout prevents infinite execution, but it can still allow a stuck or unexpectedly slow job to consume far more time than its intended role.
+
+**Required remediation:** assign explicit, evidence-based `timeout-minutes` to every job. Use shorter bounds for syntax/unit/contract checks and separately justified bounds for integration/media tests. A timeout must not be used to hide flaky or slow tests: record the expected runtime distribution and surface timeout as a failure.
+
+This is a reliability/cost hygiene gap, not a confirmed exploitable vulnerability.
+
+### 14.5 GH-12 — checkout credential persistence should be explicit
+
+Most inspected `actions/checkout` steps do not set `persist-credentials: false`; at least one production workflow already does. By default, checkout configures the token for subsequent Git operations in the workspace. Read-only token scopes reduce the impact, but steps that do not need authenticated Git operations should not retain credentials unnecessarily.
+
+**Required remediation:** set `persist-credentials: false` on read-only jobs unless a later step demonstrably needs authenticated Git access. For jobs that do need writes, isolate the write operation and use a narrowly scoped token only at that step. This is hardening guidance, not evidence that a token was leaked.
+
+### 14.6 Workflow trigger coverage and event behavior — verified distinctions
+
+The 15 workflows have different purposes and should not all be forced into identical triggers:
+- Some domain-specific workflows use `pull_request.paths` intentionally to avoid irrelevant test runs.
+- The globally required `integrity-contracts` check is different: its path filter can prevent the required context from being created for unrelated PRs. That remains P0 and must be fixed with an always-emitted required check or an always-running wrapper job.
+- `agent-pr-gate` contains a branch-prefix condition for `agent/*` and `review/*`; its conditional job may be skipped on other branches. Keep the distinction between the unconditional `selftest` and conditional `agent-pr-gate` explicit in ruleset/check-name testing.
+- `source-account-audit.yml` has workflow-level `contents: write`, a manual dispatch trigger without a branch restriction, and a publication step that writes generated audit output back to the triggering branch. This sharpens GH-06: manual dispatch can target a ref other than the intended dedicated audit branch. Restrict publication to a dedicated branch/PR and move write permission to the publication job only.
+- `pentad.yml` has workflow-level `contents: write` and is designed to append the canonical `dm/` journal on `main`. Its append-only semantics, overlap behavior, retry/idempotency and interaction with the active ruleset require a documented operational test; do not assume the write token can bypass branch governance.
+- No `pull_request_target` or `workflow_run` event was found in the inspected set, so the specific privileged-untrusted-checkout failure mode was not observed.
+
+### 14.7 New repository order plan — what to change and where
+
+The goal is not to force GENESIS into a vendor's source tree. It is to make the repository legible and operable through GitHub's own discovery and collaboration surfaces while preserving the project's existing domain boundaries.
+
+**Target repository entry points (recommended layout):**
+
+```text
+/
+├── README.md
+├── LICENSE
+├── CITATION.cff
+├── SECURITY.md
+├── CONTRIBUTING.md
+├── SUPPORT.md
+├── CODE_OF_CONDUCT.md        # only if an enforceable process is adopted
+├── CODEOWNERS                # optional only if chosen as the sole canonical location;
+│                             # current canonical location remains .github/CODEOWNERS
+├── .github/
+│   ├── CODEOWNERS            # retain this as the one effective ownership file
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── config.yml
+│   │   ├── bug_report.yml
+│   │   ├── feature_request.yml
+│   │   ├── production_qa_failure.yml
+│   │   └── documentation_architecture.yml
+│   └── workflows/
+├── docs/
+│   ├── README.md             # navigation map, not a duplicate manual
+│   ├── architecture/
+│   ├── assurance/
+│   ├── decisions/
+│   ├── engineering/
+│   ├── governance/
+│   ├── migration/
+│   ├── principles/
+│   ├── provenance/
+│   └── security/
+└── [existing source, tests, production assets and domain directories]
+```
+
+This is a target for contributor-facing documentation and navigation, not an authorization to relocate all current root-level code. The optional CODE_OF_CONDUCT file is not a universal technical GitHub requirement; adopt it only with a real response/enforcement owner. The root CODEOWNERS alternative above is shown only as a supported location; for this repository, retain `.github/CODEOWNERS` and remove the ignored root duplicate only in a dedicated reviewed PR.
+
+**Concrete remediation order:**
+
+1. **P0 — required check liveness:** repair `integrity-contracts` and add a governance test that reads the active ruleset and verifies all required contexts are emitted for representative PR paths/branches.
+2. **P0 — fail-closed scanner:** change the discovery scanner's process exit condition to reflect overall PASS only; add regressions for mixed PASS/PARTIAL/UNKNOWN/FAIL while preserving its JSON evidence output.
+3. **P1 — write-capable workflows:** split read and publish jobs in `source-account-audit.yml`; constrain the publishing ref; reduce token scopes. Test `pentad` concurrency, append idempotency and ruleset interaction.
+4. **P1 — security settings evidence:** verify the GitHub security features listed in §14.2 and align `SECURITY.md` with the actual private reporting channel.
+5. **P1 — public project identity:** rewrite the first screen of README around current GENESIS Engine identity, purpose, status, quickstart and navigation. Keep legacy v0.5 material as clearly labelled history/migration content.
+6. **P1 — reproducible contributor path:** add `CONTRIBUTING.md` with clean clone/setup/smoke/full-test commands and evidence rules; verify every command in a clean environment before publishing.
+7. **P1 — GitHub interaction templates:** add issue forms and PR template with reproduction, expected/actual result, commit/run IDs, evidence, impact, acceptance criteria, test status and rollback/security impact.
+8. **P1 — support and security policy:** add `SUPPORT.md`; refresh `SECURITY.md`; adopt a Code of Conduct only with enforceable ownership.
+9. **P1 — documentation navigation and ownership:** add `docs/README.md`; keep one effective `.github/CODEOWNERS`; validate patterns and owner permissions.
+10. **P2 — automation hardening:** add explicit job timeouts, disable checkout credential persistence where unnecessary, periodically review ignored action major versions and retain provenance for pins.
+11. **P2 — repository map before cleanup:** generate a machine-readable inventory for all tracked paths: kind, domain, lifecycle, owner, imports/references, workflow references, tests, generated/source-of-truth status, binary size/license/provenance and retention rationale.
+12. **P2 — controlled restructuring:** only after the inventory, propose one bounded move at a time with import/path/link checks, compatibility shims where needed, before/after tree evidence and rollback plan. Do not bulk-move files or delete historical artifacts.
+13. **P2 — production acceptance:** keep repository hygiene separate from the real-film gate; prove a reproducible run and independently inspect the final audio/video master.
+
+### 14.8 What is done / not done — updated measurable status
+
+- Workflow inspection: **15/15 files reviewed** in this pass.
+- Full-SHA pin format: **all inspected `uses:` references satisfy the 40-character SHA format**; publisher provenance and transitive lock remain not fully established.
+- Active ruleset: **1/1 current main ruleset verified** with three required contexts and no bypass.
+- Privileged trigger scan: **0 occurrences** of `pull_request_target` and `workflow_run` in the 15 inspected workflows.
+- Repository security feature enablement: **UNKNOWN** because repository Settings evidence was not available through the inspected API surface.
+- Dependabot: Actions ecosystem configured; major updates for three core actions explicitly ignored; Python ecosystem not configured. No unsupported claim of active alerts/security updates is made.
+- Workflow timeouts and checkout credential persistence: not consistently hardened; see GH-11/GH-12.
+- Repository-facing hygiene baseline remains **6/15 = 40.0%** under the same local 15-control rubric from §12.7. No score increase is claimed because this pass added evidence and remediation detail, not the missing repository files or fixes.
+- Current audit PR #54 is open and Draft. Before this update, the audit branch was 5 commits ahead and 0 behind `main`, with exactly one changed file (`docs/REPOSITORY_AUDIT_2026-12-24.md`). Latest exact-head workflow lookup returned only `А ПОЧЕМУ? — agent PR gate` SUCCESS; the other required contexts are not evidenced as passing for that exact SHA.
+- `main` was not modified. No source code, workflow, settings, or repository structure was changed by this audit update.
+
+**Updated verdict 0.5:** the repository has a real baseline of GitHub governance and automation, but it is not yet orderly enough at its public entry points, contributor workflow, security-settings evidence, required-check liveness and automation privilege boundaries. The right remediation is staged: repair merge gates and write scopes first, then improve discoverability and contributor interfaces, then inventory and selectively reorganize. Do not treat the repository tree as a cosmetic cleanup project; every move must preserve dependency, provenance and production continuity.
+
+### 14.9 Current external orientation sources
+
+- GitHub repository best practices (README, repository security features, branching, LFS): https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- GitHub contribution guidelines and supported locations: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors
+- GitHub secure use of Actions (least privilege, untrusted code, action pinning): https://docs.github.com/en/actions/reference/security/secure-use
+- GitHub `pull_request_target` threat model: https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+
+These sources orient the GitHub-facing repository controls only; they do not prescribe GENESIS creative or production architecture.
