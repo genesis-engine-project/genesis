@@ -67,14 +67,34 @@ def _prefix_union(left: list, right: list, field: str) -> list:
     raise ValueError(f"incompatible {field} provenance: neither branch is a prefix")
 
 
+def _validate_join_state(state: dict, label: str) -> None:
+    """Reject malformed state envelopes before attempting a merge."""
+    if not isinstance(state, dict):
+        raise ValueError(f"{label} state must be a mapping")
+    required = ("identity", "origin", "history", "data", "capabilities")
+    missing = [key for key in required if key not in state]
+    if missing:
+        raise ValueError(f"{label} state missing required fields: {', '.join(missing)}")
+    if not isinstance(state["identity"], str) or not state["identity"].strip():
+        raise ValueError(f"{label} state identity must be a non-empty string")
+    for field in ("origin", "history", "capabilities"):
+        if not isinstance(state[field], list):
+            raise ValueError(f"{label} state {field} must be a list")
+    if not isinstance(state["data"], dict):
+        raise ValueError(f"{label} state data must be a mapping")
+    if any(not isinstance(item, str) or not item for item in state["capabilities"]):
+        raise ValueError(f"{label} state capabilities must contain non-empty strings")
+
+
 def join(a: dict, b: dict) -> dict:
     """Join growth states without silently discarding conflicting data or provenance.
 
-    The lattice order is capabilities inclusion. Other state components are carried
-    forward only when their merge is unambiguous; divergent append-only journals and
-    conflicting values are rejected instead of selecting an arbitrary longer branch.
+    Validate both envelopes first. The lattice order is capabilities inclusion;
+    other components are carried forward only when their merge is unambiguous.
     """
-    if a.get("identity") != b.get("identity"):
+    _validate_join_state(a, "left")
+    _validate_join_state(b, "right")
+    if a["identity"] != b["identity"]:
         raise ValueError("identity mismatch: states belong to different processes")
 
     data = dict(a["data"])
