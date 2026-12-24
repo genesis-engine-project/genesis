@@ -738,3 +738,107 @@ Community health score (GitHub-расчёт): **75%** на срезе волны
 | Медиана lead-time PR | часы | не измерялась | базовая точка | ведётся | ведётся | ведётся |
 
 > Граница среза §14: только docs-изменения в этом файле; код не тронут, тесты не требуются (docs-only PR); прогоны волн 1–2 (pytest 2039 passed) не перезапускались — знаменатели §1–§2 не пересчитывались.
+
+
+---
+
+## 17. Независимый live-срез GitHub и контроль противоречий (2026-12-24)
+
+**Этот раздел фиксирует результаты нового прямого чтения GitHub API.** Он имеет приоритет над более ранними числами в предыдущих разделах там, где срезы расходятся. Исторические записи не удаляются.
+
+### 17.1 Зафиксированный срез
+
+| Контроль | Фактический результат | Статус |
+|---|---:|---|
+| HEAD `main` | `b39497889182d8d8cf75bb3b68750729af228d27854ab79d4f67fb5a73549f90` | подтверждён |
+| Recursive Git tree | 1 294 объектов; 1 208 файлов; 86 каталогов; `truncated=false` | подтверждён |
+| Python | 284 файла `.py` | инвентаризация, не аудит каждого файла |
+| Тестовые модули по имени | 142 | не равно числу тестов и не доказывает запуск |
+| Markdown / JSON | 495 / 240 | подтверждено деревом |
+| GitHub Actions | 16 workflow YAML | подтверждено деревом; старое значение 15 устарело |
+| Открытые PR | **35** | подтверждено `GET /pulls?state=open&per_page=100` |
+| PR аудита/документации | 13 из 35 | группировка по заголовкам, требует дедупликации |
+| Остальные PR | 22 из 35 | функциональные/миграционные изменения; не означают 22 независимых задачи |
+| Ruleset | 1 активный: `main-stream0-gate` | конфигурация прочитана напрямую |
+| Последние 10 Actions runs | 10/10 завершены с `success` | только последние 10, не вся история |
+| Branch protection endpoint | HTTP 403 `Resource not accessible by integration` | **UNKNOWN**, не PASS и не FAIL |
+| Security/analysis settings | недоступны через разрешённые API-инструменты этой сессии | **UNKNOWN** |
+
+### 17.2 Важные расхождения и исправления статуса
+
+1. **Открытых PR сейчас 35, а не 22/28.** В предыдущих разделах зафиксированы исторические срезы. Любые решения по очереди PR принимать только по свежему списку и diff.
+2. **Workflows сейчас 16, а не 15.** Полный разбор YAML всех 16 и фактических required checks ещё не завершён в этой сессии.
+3. **Дерево содержит 1 208 файлов и 86 каталогов**, а не 1 191/83 и не 1 205/137 из прежних снимков. Использовать SHA дерева из §17.1 как идентификатор воспроизводимого среза.
+4. **Текущая конфигурация Ruleset не обеспечивает весь заявленный governance-контур.** Активный ruleset защищает `refs/heads/main`, запрещает non-fast-forward и удаление ветки, требует strict status checks: `agent-pr-gate`, `selftest`, `integrity-contracts`. В полученной конфигурации отсутствуют правила Require a pull request, Required approvals, Code-owner review, Linear history и Code-scanning results.
+5. Наличие CODEOWNERS и PR template **не означает**, что GitHub принуждает к review. Текущий CODEOWNERS содержит глобальное назначение `* @rtynbirf` и `/.github/ @rtynbirf`; отдельные владельцы подсистем не заданы.
+6. Dependabot config включает только ecosystem `github-actions` с weekly schedule и исключениями major updates для трёх Actions. Python dependency updates не настроены; до их включения нужно определить и зафиксировать фактический manifest/lockfile, не создавать фиктивные зависимости.
+7. Из-за 403 на branch-protection endpoint и отсутствия доступного чтения security settings нельзя утверждать, что branch protection, Dependabot alerts, secret scanning, push protection или CodeQL включены/выключены. Везде поставить **UNKNOWN**, пока владелец не предоставит подтверждение из Settings или доступ read-only к соответствующим endpoint.
+
+### 17.3 PR: безопасная стратегия очереди
+
+Открытые PR делятся минимум на две очереди:
+
+- **Документальная консолидация (13 PR):** #94, #92, #91, #88, #87, #86, #82, #80, #78, #76, #73, #71, #70. Это риск параллельных конкурирующих изменений одного канонического документа. Нужен один выбранный интеграционный PR, остальные сравнить по уникальным строкам/доказательствам и переносить только неповторяющиеся факты. Не закрывать и не сливать автоматически.
+- **Функциональные/миграционные (22 PR):** #53, #52, #51, #50, #49, #48, #47, #46, #45, #44, #43, #42, #41, #40, #39, #38, #37, #36, #35, #32, #30, #28. Часть веток stacked: например, #52→#51→#50→#42→#40→#38→#35; #45 основан на #43. Сначала проверить base/head, changed files, commits, checks и merge-base. Не переводить stacked PR на main до аудита зависимости.
+- Приоритет первого forensic-прохода: #53 (CI path filters), затем цепочка #35/#38/#40/#42/#50/#51/#52 и #43/#45/#46, затем #44/#47/#48/#49. Для каждого PR фиксировать: changed paths, пересечение файлов, уникальную ценность, тесты на head SHA, актуальность base, риски side effects, решение (keep/rebase/split/close-with-reason).
+
+### 17.4 GitHub repository hygiene — конкретный целевой diff
+
+| Область | Сейчас подтверждено | Что сделать |
+|---|---|---|
+| Rulesets | один активный ruleset, 3 required checks | добавить Require a pull request; минимум 1 approval; dismiss stale approvals; require CODEOWNERS review для owned paths; запрет force-push уже обеспечивается non-fast-forward; включить Linear history после проверки merge strategy |
+| Required checks | `agent-pr-gate`, `selftest`, `integrity-contracts` strict | проверить, что каждый check стабильно публикуется для всех PR, включая docs-only и path-filtered изменения; не добавлять check в required до доказательства его надёжности |
+| CODEOWNERS | глобальный владелец один | разделить по реально существующим ответственным и подсистемам; не назначать фиктивные команды. Пока нет владельцев — оставить общий fallback и оформить owner-gap |
+| CI security | 16 workflow файлов | в каждом проверить минимальный `permissions`, pin Actions по full SHA, `persist-credentials: false` где checkout не требует записи, `timeout-minutes`, concurrency/cancel-in-progress, безопасные триггеры для fork PR, отсутствие выполнения недоверенного кода с secrets |
+| Dependency governance | Dependabot только GitHub Actions | определить runtime/dev manifests, выбрать lockfile, включить ecosystem updates только для реально используемых менеджеров; добавить Dependency Review как PR gate |
+| Code scanning | конфигурация не подтверждена | включить CodeQL/default setup для поддерживаемых языков, затем добавить merge protection по severity; не путать включение сканирования с обязательностью результата |
+| Secrets | настройки не подтверждены | проверить Secret Scanning и Push Protection; провести ревизию истории на утечки; ротация секретов важнее удаления строки из HEAD |
+| Supply chain | в репозитории есть release workflow и исторические утверждения о SHA pinning | на каждый release: SBOM CycloneDX/SPDX, checksums, provenance/attestation, immutable tag/release policy; проверить реальный release workflow и опубликованные assets |
+| Issues/PR | YAML templates и PR template существуют | валидировать формы, обязательные поля, labels и ссылки на acceptance criteria; включить шаблоны в CONTRIBUTING |
+| Repository structure | 284 Python-файла, 142 тестовых модуля; исторически много плоских файлов | сначала import graph + entrypoint census + external-consumer search + workflow path audit; затем миграция через compatibility shims и deprecation window |
+
+**Важно:** GitHub не предписывает единственную структуру каталогов и не требует от каждого проекта одинакового набора файлов. Это целевые инженерные меры, а не выдуманные «обязательные требования GitHub». Применимость функций зависит от типа репозитория и плана.
+
+### 17.5 Проценты готовности — только честные знаменатели
+
+- Инвентаризация дерева на зафиксированном SHA: **100%** (1 recursive tree, 1 294 объекта, без усечения).
+- Инвентаризация имён файлов: **100%** для этого дерева; содержательный аудит исходников: **не завершён**.
+- PR census: **100%** текущего списка (35/35); forensic review diff: **не завершён**.
+- Ruleset inspection: **100%** доступного ruleset (1/1); branch protection: **UNKNOWN** из-за 403.
+- Workflow inventory: **100%** имён (16/16); workflow security/config review: **не завершён**.
+- Последние Actions runs: **100% success в выборке 10/10**; это не эквивалентно успешности всей истории и не подтверждает полное тестовое покрытие.
+- Production readiness / GENESIS overall readiness: **UNKNOWN** до повторяемых end-to-end запусков, независимого Witness и acceptance evidence на одном актуальном commit.
+
+Не публиковать общий «процент готовности GENESIS» на основе количества файлов, PR или TODO. Capability score считать отдельно по каждому capability: implementation, tests, execution, independent witness, acceptance; UNKNOWN не преобразовывать в PASS.
+
+### 17.6 Новые предложения, выведенные из фактических рисков
+
+1. **PR Dependency Graph Gate:** строить DAG PR по base branch, merge-base, changed paths и зависимостям; блокировать автоматическую интеграцию при циклах, stale base или неразрешённом parent PR.
+2. **Repository Contract Map:** машинно-валидируемый реестр публичных импортов, CLI entrypoints, workflow path filters, schemas, artifact formats и внешних consumers. Любой rename/move требует migration mapping и contract test.
+3. **Evidence Freshness Gate:** каждый capability evidence имеет commit SHA, workflow run ID, timestamp, environment fingerprint и expiry policy; доказательство с другого SHA не подтверждает текущий HEAD.
+4. **One Canonical Audit Writer:** защита AUDIT.md от конкурирующих PR; append-only изменения через один интеграционный поток, ссылки на уникальные доказательства, автоматическая проверка дубликатов.
+5. **Creative Acceptance Suite:** F-04/F-05 развивать не как «AI оценил искусство», а через раздельные human rubric, слепые парные сравнения, continuity/audio/visual checks, provenance и воспроизводимые acceptance contracts. Машинная оценка не заменяет художественное решение.
+6. **Failure Replay Corpus:** сохранять реальные инциденты Runtime/Recovery/Fencing как детерминированные replay fixtures; новые реализации обязаны проходить регрессионный корпус.
+7. **Capability Change Impact Analysis:** перед добавлением capability вычислять затрагиваемые контракты, риски, стоимость сопровождения и дублирование существующих механизмов.
+
+### 17.7 Источники практик
+
+- GitHub — [Rulesets: available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets): PR requirement, reviews, status checks, linear history, code scanning.
+- GitHub — [Managing and standardizing pull requests](https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests): PR templates, CODEOWNERS, protected branches.
+- GitHub — [Protect against security threats](https://docs.github.com/en/code-security/tutorials/secure-your-organization/protect-against-threats): security coverage, secret scanning, push protection, CodeQL, Dependabot, rulesets.
+- GitHub — [Dependency review](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review): обнаружение уязвимых зависимостей в изменениях PR.
+- GitHub — [Security and analysis settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository): фактическое включение security features проверяется в Settings, а не выводится из наличия YAML.
+- GitHub — [Secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use): безопасное использование workflow и Actions.
+
+### 17.8 Что сделано этой сессией
+
+- Прочитан текущий repo metadata и подтверждены права read/write.
+- Получен полный recursive tree текущего `main` без усечения.
+- Получен полный список 35 открытых PR и их base/head для triage.
+- Прочитана фактическая конфигурация активного ruleset.
+- Прочитаны CODEOWNERS и Dependabot config.
+- Проверены последние 10 Actions runs.
+- Зафиксированы ограничения доступа (403) вместо ложного PASS.
+- Создана отдельная ветка `audit/live-census-and-governance-2026-12-24` от зафиксированного main SHA. `main` не изменялся; PR не сливался; функциональные PR не изменялись.
+
+**Следующий технический шаг:** forensic diff всех 35 PR с дедупликацией 13 audit PR, затем 16 workflow security review и source/import/consumer graph. Кодовую миграцию начинать только после contract map.
