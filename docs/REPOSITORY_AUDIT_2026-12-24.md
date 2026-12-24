@@ -1320,7 +1320,7 @@ This is a presence/structure checklist, not a GitHub certification or product-co
 | Workflow inventory | 15/15 | PASS (inspection coverage only; GH-29–GH-36 defects remain) |
 | Root dependency manifest/lock | 0/1 | FAIL / UNKNOWN (component-local dependency file exists) |
 
-Presence score: 6/15 = 40.0% if partial items count as present (README, LICENSE, CITATION, SECURITY, Dependabot, ruleset, workflows actually gives 7/15 = 46.7%; therefore the correct strict presence count is **7/15 = 46.7%**). This checklist differs from earlier 10/15 and 6/15 rubrics (§3.1, §12.7, §16.7, GH-27); do not merge them. The 15/15 workflow figure measures file-inspection coverage, not workflow correctness.
+Presence score: **7/15 = 46.7%** when partial items count as present (README, LICENSE, CITATION, SECURITY, Dependabot config, main ruleset, workflow inventory). This is a structural presence score only; partial-quality items are not treated as fully compliant. This checklist differs from earlier 10/15 and 6/15 rubrics (§3.1, §12.7, §16.7, GH-27); do not merge them. The 15/15 workflow figure measures file-inspection coverage, not workflow correctness.
 
 ### 19.12 Prioritized repository remediation plan
 
