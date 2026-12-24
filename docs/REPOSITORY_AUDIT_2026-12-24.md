@@ -1,6 +1,6 @@
 # GENESIS Engine — Repository Audit 2026-12-24
 
-**Версия отчёта:** 0.2.0 (расширенный доказательный срез)  
+**Версия отчёта:** 0.3.0 (GitHub hygiene и структура репозитория)  
 **Состояние:** IN PROGRESS — это не финальный аудит всех 1,274 объектов репозитория и не приёмка продукта.  
 **Проверяемая ветка:** `main`  
 **Проверенный HEAD:** `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`  
@@ -247,3 +247,119 @@ This is a source-level defect in the PR #41 implementation, separate from the cu
 5. Keep PR #53's two exact-head path-filter checks as confirmed PASS; separately decide whether the branch-scoped agent gate is intentionally required only for `agent/*` and `review/*`.
 
 **Updated verdict:** the primary cause of the missing `integrity-contracts` check is now identified: the active ruleset requires it globally, while the workflow is filtered to a limited set of paths. PR #53's two target workflows passed on its exact HEAD. PR #41's source graph scan passed its reported 92-repository snapshot, but its CLI exit condition contains a fail-open defect that must be corrected. Product-level film acceptance remains NOT ESTABLISHED.
+
+
+---
+
+## 12. Evidence update 0.3 — GitHub repository hygiene, discoverability and structural remediation (2026-12-24)
+
+### 12.1 Fresh repository snapshot — confirmed against main
+
+- Repository: public, default branch `main`; current main tree SHA: `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`.
+- Recursive Git tree: **1,274 entries = 1,191 files + 83 directories**; GitHub response was not truncated.
+- Root level: **129 entries**.
+- GitHub Actions: **15 workflow files** under `.github/workflows/`.
+- Open issue count in current repository metadata: **23** (the earlier section's 22 is a previous snapshot and is superseded).
+- Active ruleset `main-stream0-gate` remains enabled for `refs/heads/main`; it blocks deletion and non-fast-forward updates and requires `agent-pr-gate`, `selftest`, `integrity-contracts` with strict checks and no bypass actors.
+
+### 12.2 New finding GH-01 — README is present but materially stale and misidentifies the repository
+
+The root `README.md` exists, but its opening identity is still **“GENESIS v0.5 — Operator Genesis + неподвижная точка”** and its visual assets point to the historical `rtynbirf/genesis-v05` repository. Its embedded repository passport reports **343 files / 29 folders / 188 commits / updated 2026-12-16**, while the current repository tree contains **1,191 files / 83 directories**. It therefore gives visitors materially outdated repository identity and inventory data.
+
+The README later contains current GENESIS Engine architecture, migration and sandbox-runtime sections, but these are appended after the legacy v0.5 narrative. The document is internally mixed: historical project passport and current engine claims coexist without a clear hierarchy or status boundary.
+
+**Required remediation:**
+1. Rewrite the first screen of root `README.md` as the current GENESIS Engine entry point: purpose, current state, supported entry points, verified capabilities, explicit limitations, installation/test quickstart, documentation map, contribution and security links.
+2. Remove generated/stale numerical passport counters from the README, or generate them from the current tree/commit in CI with a timestamp and source SHA. Never hand-maintain counts.
+3. Move historical v0.5 narrative and its old visual identity into a clearly marked history/migration document only after checking inbound links and references. Preserve the material; do not delete or bulk-move production/code assets.
+4. Separate capability statements into **implemented**, **tested**, **observed in a real run**, **independently verified**, and **not yet production accepted**. Synthetic H.264/AAC tests must not be presented as a completed film.
+
+### 12.3 New finding GH-02 — community and contribution entry points are incomplete
+
+Direct checks on `main` confirmed:
+- Present: `LICENSE`, `CITATION.cff`, `SECURITY.md`, `README.md`, `.github/dependabot.yml`, workflow collection.
+- Missing at repository root / supported locations checked: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `.github/ISSUE_TEMPLATE/`.
+- No pull request template was found in the root, `docs`, or `.github` listing.
+- `docs/` contains domain folders (architecture, assurance, decisions, engineering, governance, migration, principles, provenance, security), but no obvious `docs/README.md` landing index was found in its directory listing.
+
+This is not a claim that GitHub requires every optional file for repository operation. These are contributor-discoverability and community-governance gaps. GitHub documents README, license, citation, contribution guidance and code of conduct as useful project communication; it supports issue forms and PR templates for structured submissions.
+
+**Required remediation:**
+1. Add `CONTRIBUTING.md` with exact setup, supported Python/runtime versions, test commands, test categories, evidence expectations, branch naming, PR rules, generated-file policy, no-main-direct-commit rule, and rollback expectations.
+2. Add a `CODE_OF_CONDUCT.md` only with an explicitly chosen policy and a real enforcement contact/process.
+3. Add `SUPPORT.md` explaining where to report usage questions versus defects, production blockers, security issues and urgent incidents.
+4. Add GitHub Issue Forms under `.github/ISSUE_TEMPLATE/`: bug report, feature proposal, production/QA failure, documentation/architecture issue. Each must collect reproduction, expected/actual behavior, exact commit/run, evidence links and severity.
+5. Add `.github/PULL_REQUEST_TEMPLATE.md` with intent, linked issue/decision, scope, changed artifacts, tests run, evidence SHA, migration/rollback impact, security impact and explicit status (PASS/PARTIAL/UNKNOWN/BLOCKED).
+6. Add `docs/README.md` as a navigable map by domain and lifecycle, with canonical links and status labels. Do not duplicate the contents of the underlying documents.
+
+### 12.4 New finding GH-03 — duplicate CODEOWNERS creates avoidable governance ambiguity
+
+Both `CODEOWNERS` at repository root and `.github/CODEOWNERS` exist. The root file contains `* @rtynbirf`; `.github/CODEOWNERS` contains a global owner and an explicit `/.github/` owner. GitHub searches `.github/CODEOWNERS` before the root file, so the two files are not equal-authority sources; the root copy is redundant and can mislead maintainers reviewing ownership policy.
+
+**Required remediation:** retain one canonical `.github/CODEOWNERS`; remove the root duplicate only in a dedicated PR after checking all ownership patterns and confirming that every listed owner has write access. Add an automated check that exactly one canonical CODEOWNERS file is maintained and that all patterns parse. Require CODEOWNERS review for sensitive paths only when the ruleset and actual reviewer availability support it.
+
+### 12.5 New finding GH-04 — documentation structure and root-level sprawl require controlled treatment
+
+The tree has 129 root entries, including many Python implementation and test modules alongside top-level project documents, multiple historical/runtime generations and domain directories. This is a discoverability and maintenance risk, but it does **not** justify mass relocation: root-level imports, scripts, CI path filters, manifests, docs links and historical evidence may depend on current paths.
+
+**Required remediation sequence:**
+1. Build a machine-readable inventory: path, type, domain, lifecycle status, owner, importers/references, workflow references, test coverage, generated/source-of-truth classification, last activity and retention reason.
+2. Identify canonical entry points and classify files as active core, active adapter/worker, test, generated artifact, historical/compatibility, evidence/ledger, production asset or unresolved.
+3. Add a root `README.md` navigation map and domain-level `README.md` files before moving files.
+4. For each proposed move, produce a dependency/reference diff (Python imports, dynamic imports, YAML paths, shell scripts, JSON manifests, docs links, workflow filters, artifact paths), then a reversible move PR with compatibility shims where needed.
+5. Move only one bounded domain at a time; require tests and link/path validation. Do not reorganize by aesthetic preference or copy a vendor's directory structure.
+
+### 12.6 New finding GH-05 — required-check policy and workflow triggers are not aligned
+
+The ruleset globally requires `integrity-contracts`, but `.github/workflows/integrity-contracts.yml` uses a restricted `pull_request.paths` list. PRs changing unrelated files do not create the required check. The exact root cause and examples are recorded in §11.2. This is a merge-governance defect, not merely a documentation issue.
+
+**Required remediation:** always emit the required check on every PR, or create an always-running wrapper job with a deterministic no-op success path when no relevant files changed. The required job name must remain stable and must not silently skip. Add a regression test that compares active ruleset required contexts to actual workflow event/branch/path coverage for representative changed-file sets.
+
+### 12.7 GitHub-facing repository hygiene score — explicit 15-control denominator
+
+This is a new, narrow control set for repository discoverability/governance. It is **not** GENESIS product completion and does not replace the earlier 10/15 checklist, which used a different rubric.
+
+| # | Control | Current result |
+|---:|---|---|
+| 1 | Current, accurate root README | FAIL — exists, but identity and embedded inventory are stale |
+| 2 | LICENSE | PASS |
+| 3 | CITATION.cff | PASS |
+| 4 | SECURITY.md | PASS — file exists; live security feature settings not inferred |
+| 5 | CONTRIBUTING.md | FAIL — not found |
+| 6 | CODE_OF_CONDUCT.md | FAIL — not found |
+| 7 | SUPPORT.md | FAIL — not found |
+| 8 | Single canonical CODEOWNERS | FAIL — duplicate root and .github copies |
+| 9 | Issue templates / forms | FAIL — directory not found |
+| 10 | Pull request template | FAIL — not found in checked supported locations |
+| 11 | Dependabot configuration | PASS — .github/dependabot.yml exists |
+| 12 | GitHub Actions workflows | PASS — 15 workflow files present; quality/gate coverage assessed separately |
+| 13 | Active main ruleset | PASS — strict required checks, deletion/non-FF blocked, no bypass |
+| 14 | Required-check trigger coverage | FAIL — integrity-contracts can be absent on PRs |
+| 15 | Documentation landing index | FAIL — no docs/README.md found |
+
+**Result: 6/15 = 40.0%** for this explicitly defined GitHub-facing repository hygiene control set. This score measures presence/accuracy of these 15 controls only. It does not measure source-code quality, security feature enablement, architecture maturity, runtime reliability or film readiness. A future reassessment must use the same denominator or publish a new rubric and baseline.
+
+### 12.8 Feature proposals grounded in repository operations
+
+- **Repository map generator:** CI-generated file/domain inventory with freshness SHA and ownership metadata; stale maps fail validation.
+- **GitHub governance contract test:** parse rulesets/workflows and fail when a required check can be omitted by event, branch or path filters.
+- **Issue/PR evidence schema:** every defect/feature carries intent, observed behavior, reproduction, commit/run SHA, evidence, impact, owner, acceptance criteria and closure proof.
+- **Docs link and path checker:** validate relative Markdown links, workflow paths, manifest references and code-owner patterns on every PR.
+- **Generated-vs-source-of-truth policy:** identify generated files, generator command, deterministic inputs and drift check; do not hand-edit generated output.
+- **Large/binary asset policy:** classify media/model assets, define Git LFS or external artifact storage only where file size and collaboration needs justify it; retain checksums, license/provenance and retrieval instructions.
+- **Architecture decision records:** record why a structural change is made, alternatives considered, consequences, reversibility and evidence; decisions do not become immutable law merely because they are recorded.
+- **Repository readiness dashboard:** separate repository hygiene, code/test health, operational reliability and production artifact acceptance; show UNKNOWN/BLOCKED distinctly.
+
+### 12.9 Current audit PR state
+
+PR #54 remains open and Draft on `audit/repository-assessment-2026-12-24`, head `d2557d723062927ef37b8396ed5ab8c8323603b016673226602969a4457c2661`. Its latest commit is documentation-only; `main` remains unchanged. The latest workflow-run lookup for this exact SHA returned only the agent-gate workflow run; it is not evidence that all three required checks passed. Do not reuse prior-SHA checks as proof for the current HEAD.
+
+### 12.10 External reference boundary
+
+The GitHub documentation used here is an orientation for repository discoverability, contribution workflows, rulesets and security features—not an authority over GENESIS architecture:
+- GitHub repository best practices: https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories
+- GitHub pull request standardization: https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests
+- GitHub public repository community profile: https://docs.github.com/en/enterprise-cloud@latest/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories
+- GitHub issue and PR templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates
+
+**Updated verdict 0.3:** the repository has a substantial code, tests, documentation and CI footprint, but the public-facing entry point is still materially anchored to the old v0.5 identity. Contributor/community files and documentation navigation are incomplete; CODEOWNERS is duplicated; the required-check trigger mismatch remains a merge blocker. The new GitHub-facing hygiene score is 6/15 (40.0%) under the stated 15-control rubric. No code or structural relocation was performed. GENESIS end-to-end production film acceptance remains NOT ESTABLISHED.
