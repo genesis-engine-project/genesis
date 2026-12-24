@@ -2267,3 +2267,73 @@ GitHub отдельно указывает, что настройка code-scann
 7. Только после карты совместимости проектировать перемещение файлов и изменение импортов.
 
 **Граница доказательств:** запись фиксирует чтение GitHub API и файлов конфигурации. Она не заявляет, что исправление уже внесено, что все PR разобраны, что тесты прошли или что GENESIS готов к production.
+
+
+---
+
+# Журнал продолжения аудита — 2026-12-24: PR #55 и актуализация CI-находки
+
+## Новые факты, проверенные в GitHub
+
+Проверка текущего списка открытых PR показала **23 открытых PR**, включая ранее не отражённый в исходном перечне PR **#55**:
+
+- PR #55: https://github.com/genesis-engine-project/genesis/pull/55
+- Заголовок: `ci: emit required integrity check on every pull request`
+- Ветка: `fix/required-integrity-check-pr-emission`
+- Head SHA: `f86b4848698728b707bca01e1f97a7aae12993ed0e4905d027eabea4ffa1d44c`
+- Base SHA: `6357fead7f43e62bc147872d26b5ae53d7e534846198eebb845e0153dbcac74b`
+- Изменено два файла: `.github/workflows/integrity-contracts.yml`, `test_integrity_law_document.py`.
+
+## Уточнение R-02 / CI required context
+
+На `main` в `.github/workflows/integrity-contracts.yml` всё ещё присутствует workflow-level `pull_request.paths`. Workflow требует статус `integrity-contracts` согласно ранее прочитанному Ruleset `main-stream0-gate`. Это конфигурационный риск: при несовпадении изменённых путей workflow может не стартовать и требуемый check context не появится.
+
+**Новый PR #55 предлагает прямое безопасное исправление:** удалить path filter именно у `pull_request`, оставить push path filter, запускать требуемую integrity suite на каждом PR и добавить timeout 10 минут. Тест в `test_integrity_law_document.py` допускает два варианта: полное покрытие required paths либо отсутствие PR-level paths filter.
+
+На точном PR #55 head SHA GitHub Actions вернули:
+- `GENESIS integrity contracts`: completed / success;
+- `А ПОЧЕМУ? — agent PR gate`: completed / success.
+
+Это подтверждает успешность указанных workflow runs на PR #55 head. Это **не подтверждает**, что PR #55 уже слит, что исправление присутствует на `main`, или что все три required contexts проверены на этом SHA. PR #55 на момент проверки оставался open.
+
+**Изменение статуса находки:** исправление предложено и проверено частично в открытом PR; дефект на `main` остаётся до merge и последующей проверки. Не создавать дублирующий PR на ту же проблему. Следующий шаг — проверить полный набор required contexts и mergeability на точном head SHA, затем дождаться независимого review и решения владельца репозитория.
+
+## PR #54 — текущая точка долговременного аудита
+
+Этот журнал обновляется в ветке `audit/repository-assessment-2026-12-24` и существующем PR #54. Не создавать отдельные PDF/DOCX/XLSX или конкурирующие отчёты. Следующие сессии должны продолжать этот же Markdown-файл и PR.
+
+## Уточнение процентов
+
+- Открытые PR: **23** на момент текущего запроса (перечислены через GitHub search; список меняется).
+- PR inventory: 23/23 перечислены в этом срезе; содержательный аудит всех 23 diff не завершён.
+- CI finding: 1 подтверждённая конфигурационная проблема на main; 1 открытый PR #55 предлагает исправление; merge не подтверждён.
+- Готовность GENESIS: **UNKNOWN**. Ни процент инвентаризации, ни число открытых PR, ни успешные workflow одного PR не являются процентом производственной готовности.
+
+## Практическое уточнение к рекомендациям GitHub
+
+Не следует вводить в отчёт формулировку «GitHub требует CONTRIBUTING.md / CODE_OF_CONDUCT.md / SUPPORT.md». Это полезные community-health документы и элементы зрелого репозитория, но не универсальные обязательные требования для каждого репозитория. Требования merge governance задаются фактическими Rulesets/branch protection, а не наличием этих файлов.
+
+Также не добавлять фиктивных CODEOWNERS. Владельцами могут быть только существующие GitHub users/teams с необходимыми правами. Текущий `CODEOWNERS` на main содержит единственную запись `* @rtynbirf`; отдельные владельцы подсистем должны появляться только после подтверждения реальных ответственных.
+
+## Источники GitHub Docs, сверенные для этой записи
+
+- Required checks и пропущенные workflow: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+- Workflow path filters: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+- Ruleset PR reviews / required checks: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- CODEOWNERS: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+## Что выполнено именно в этой сессии
+
+| Действие | Результат |
+|---|---|
+| Повторный live-поиск открытых PR | 23 PR обнаружены |
+| Чтение README.md на main | Устаревший заголовок GENESIS v0.5 и паспорт 343 файла подтверждены |
+| Чтение integrity-contracts.yml на main | PR-level paths filter подтверждён |
+| Чтение CODEOWNERS на main | `* @rtynbirf` подтверждено |
+| Чтение SECURITY.md на main | Документ есть; содержание ориентировано на историческую идентичность v05 |
+| Анализ PR #55 diff | Два файла; proposed fix изучен |
+| Проверка Actions на точном PR #55 head | Два перечисленных workflow завершились success |
+| Изменение main / merge PR / изменение Rulesets | Не выполнялось |
+| Полный анализ всех PR / всех workflows / всех исходников | Не выполнен; UNKNOWN |
+
+**Следующий технический шаг:** не дублировать PR #55; дождаться/проверить его review и полный набор required checks, затем продолжить матрицу всех 15 workflows и аудит PR в цепочке Runtime → Recovery → Retry → Fencing → Witness.
