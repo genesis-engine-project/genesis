@@ -287,7 +287,7 @@ For exact head `fdb59f88bae7f82a35466d8d45598c7db3f502e02243f48edd8cd1f97889e2d9
 - `А ПОЧЕМУ? — agent PR gate`
 - `genesis-v05-watch`
 
-This is **not yet sufficient to claim all three Ruleset contexts passed**. In particular, the run list does not itself prove the exact status contexts `agent-pr-gate`, `selftest`, and `integrity-contracts` are all present and successful. The PR #67 check-runs endpoint must be compared directly with the three required contexts before merge. The workflow run count is not a substitute for the check-runs list.
+This is **not yet sufficient to claim all three Ruleset contexts passed**. In particular, the run list does not itself prove the exact status contexts `agent-pr-gate`, `selftest`, and `integrity-contracts` are all present and successful. The PR #67 exact-head check-runs endpoint has now been inspected. The workflow run count is not a substitute for the check-runs list.
 
 ### 11.6 PR #55 changes the historical CI finding
 
@@ -313,3 +313,10 @@ These are sensible minimal fixes, but remain **proposed** until merged. The PR b
 3. Reconcile all unique PR #56 findings into this file; retain the other PR's history, then explicitly mark it superseded rather than maintaining two current reports.
 4. Review the 25 PRs in dependency clusters, starting with #55 (required CI context), then #53 (path filters), then #40–#52 (runtime/retry/recovery/fencing/witness). Capture per-PR base/head SHA, changed files, exact checks, review threads, and dependency edges.
 5. Continue full source/import/workflow consumer census. The 1,274-entry tree is inventoried; source contents and runtime behavior are not fully audited.
+
+
+### 11.9 Required contexts and review state — exact-head check-runs read
+
+- PR #67 HEAD `fdb59f88bae7f82a35466d8d45598c7db3f502e02243f48edd8cd1f97889e2d9`: `selftest=success`, `integrity-contracts=success`, `agent-pr-gate=skipped`; two `genesis=success` check runs are also present. The skipped gate is consistent with the workflow's branch-name condition for non-`agent/*` / non-`review/*` heads. GitHub documents skipped jobs as successful for required-check evaluation, but verify the PR's live mergeability summary before any merge.
+- PR #56 HEAD `fe9cb6ef87dcc4e12eb2e283d7cde15d46b68803fea303c31029e641e67ec795`: check-runs returned `selftest=success`, `agent-pr-gate=skipped`, `genesis=success`; **`integrity-contracts` is absent**. This independently demonstrates why #56's current head does not satisfy the required-context set, unlike #67's current head.
+- PR #67 has **no submitted reviews** in the reviews endpoint at this snapshot. Passing checks do not replace required human review if/when that policy is enabled.
