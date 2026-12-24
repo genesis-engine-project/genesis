@@ -32,7 +32,8 @@ class WorkerEvolutionTests(unittest.TestCase):
             return {'capability': 'media.fixture', 'gap_id': gap['id']}
         def build(proposal):
             return {'candidate': copy.deepcopy(self.candidate),
-                    'source_bytes': SOURCE, 'worker': self.worker}
+                    'source_bytes': SOURCE, 'worker': self.worker,
+                    'worker_source_sha256': hashlib.sha256(SOURCE).hexdigest()}
         def independent_test(candidate, source_bytes):
             return test_result or {'status': 'PASS', 'verifier_id': 'witness-2',
                 'subject_sha256': hashlib.sha256(source_bytes).hexdigest(),
@@ -59,6 +60,28 @@ class WorkerEvolutionTests(unittest.TestCase):
         self.assertEqual(result['status'], 'FAIL')
         self.assertIsNone(self.registry.get('media.image.generate'))
         self.assertEqual(self.events[-1]['event'], 'WORKER_TEST_REJECTED')
+
+    def test_runtime_worker_must_be_bound_to_exact_tested_source(self):
+        def discover(gap):
+            return {'capability': 'media.fixture', 'gap_id': gap['id']}
+        def build(proposal):
+            return {'candidate': copy.deepcopy(self.candidate),
+                    'source_bytes': SOURCE, 'worker': self.worker,
+                    'worker_source_sha256': '0' * 64}
+        result = self.run_evolution(build=build)
+        self.assertEqual(result['status'], 'BLOCKED')
+        self.assertIsNone(self.registry.get('media.image.generate'))
+        self.assertEqual(self.events[-1]['event'], 'WORKER_EVOLUTION_BLOCKED')
+
+    def test_missing_runtime_source_binding_blocks_admission(self):
+        def discover(gap):
+            return {'capability': 'media.fixture', 'gap_id': gap['id']}
+        def build(proposal):
+            return {'candidate': copy.deepcopy(self.candidate),
+                    'source_bytes': SOURCE, 'worker': self.worker}
+        result = self.run_evolution(build=build)
+        self.assertEqual(result['status'], 'BLOCKED')
+        self.assertIsNone(self.registry.get('media.image.generate'))
 
     def test_test_evidence_for_other_bytes_is_blocked(self):
         result = self.run_evolution({'status': 'PASS', 'verifier_id': 'witness-2',

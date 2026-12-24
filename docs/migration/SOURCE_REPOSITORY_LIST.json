@@ -1,0 +1,655 @@
+{
+  "schema": "genesis.source-repository-list",
+  "schema_version": "0.1.0",
+  "owner": "rtynbirf",
+  "captured_at": "2026-12-23",
+  "source": "Authenticated read-only repository listing via GitHub connector",
+  "repository_count": 92,
+  "visibility_scope": "All 92 returned repositories were public at capture time; the scanner only fetches public Git objects.",
+  "repositories": [
+    {
+      "repository": "rtynbirf/.github",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6949
+    },
+    {
+      "repository": "rtynbirf/agryp",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 4683
+    },
+    {
+      "repository": "rtynbirf/assembly-protocol",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3118
+    },
+    {
+      "repository": "rtynbirf/cell-rs",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5673
+    },
+    {
+      "repository": "rtynbirf/cell-swarm",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6784
+    },
+    {
+      "repository": "rtynbirf/cell65-host",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6701
+    },
+    {
+      "repository": "rtynbirf/code",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2192
+    },
+    {
+      "repository": "rtynbirf/combain-v2",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2826
+    },
+    {
+      "repository": "rtynbirf/commons",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 7389
+    },
+    {
+      "repository": "rtynbirf/disciplina-myshleniya",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 1193
+    },
+    {
+      "repository": "rtynbirf/dogovor",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2609
+    },
+    {
+      "repository": "rtynbirf/domovenok",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3896
+    },
+    {
+      "repository": "rtynbirf/domovoy",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 19565
+    },
+    {
+      "repository": "rtynbirf/domovoy-ritual",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2709
+    },
+    {
+      "repository": "rtynbirf/domovoy-tweaker",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 7005
+    },
+    {
+      "repository": "rtynbirf/door-zero",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2803
+    },
+    {
+      "repository": "rtynbirf/edinyy-svod",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3552
+    },
+    {
+      "repository": "rtynbirf/ekonomika",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 13829
+    },
+    {
+      "repository": "rtynbirf/ekspozicii",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 15905
+    },
+    {
+      "repository": "rtynbirf/factum",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2607
+    },
+    {
+      "repository": "rtynbirf/fond-host",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2507
+    },
+    {
+      "repository": "rtynbirf/free-man",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2948
+    },
+    {
+      "repository": "rtynbirf/genesis-v05",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 339043
+    },
+    {
+      "repository": "rtynbirf/github-doctrine",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5675
+    },
+    {
+      "repository": "rtynbirf/github-runbook",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5247
+    },
+    {
+      "repository": "rtynbirf/global-practice-atlas",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3430
+    },
+    {
+      "repository": "rtynbirf/global-video-platforms-registry",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6010
+    },
+    {
+      "repository": "rtynbirf/H-PE11-PHOENIX",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 17666
+    },
+    {
+      "repository": "rtynbirf/hologram",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3566
+    },
+    {
+      "repository": "rtynbirf/index",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 73757
+    },
+    {
+      "repository": "rtynbirf/inv-automat",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5007
+    },
+    {
+      "repository": "rtynbirf/invariant-manifest",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 4285
+    },
+    {
+      "repository": "rtynbirf/karaoke-dream",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6401
+    },
+    {
+      "repository": "rtynbirf/karta",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3999
+    },
+    {
+      "repository": "rtynbirf/kb",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2888
+    },
+    {
+      "repository": "rtynbirf/khozyain",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3634
+    },
+    {
+      "repository": "rtynbirf/language-through-the-ages",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 7105
+    },
+    {
+      "repository": "rtynbirf/lean-canon",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 12285
+    },
+    {
+      "repository": "rtynbirf/lex-domus",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2475
+    },
+    {
+      "repository": "rtynbirf/lex-naturae",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2829
+    },
+    {
+      "repository": "rtynbirf/lfs-core",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3306
+    },
+    {
+      "repository": "rtynbirf/linguistic-code",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2478
+    },
+    {
+      "repository": "rtynbirf/markitdown",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 11997
+    },
+    {
+      "repository": "rtynbirf/meta",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2387
+    },
+    {
+      "repository": "rtynbirf/meta-layer-kit",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 1929
+    },
+    {
+      "repository": "rtynbirf/mirror-vault",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 725
+    },
+    {
+      "repository": "rtynbirf/nemoy-svidetel",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 1825
+    },
+    {
+      "repository": "rtynbirf/neutral-browser",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 7522
+    },
+    {
+      "repository": "rtynbirf/noosetka",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2482
+    },
+    {
+      "repository": "rtynbirf/nous",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5676
+    },
+    {
+      "repository": "rtynbirf/os-forge",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5675
+    },
+    {
+      "repository": "rtynbirf/phoenix-engine",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 1828
+    },
+    {
+      "repository": "rtynbirf/pid-integrity",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 292
+    },
+    {
+      "repository": "rtynbirf/polimat-hub",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 109864
+    },
+    {
+      "repository": "rtynbirf/polimat-task174",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 15579
+    },
+    {
+      "repository": "rtynbirf/polymat-hive",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2712
+    },
+    {
+      "repository": "rtynbirf/polymath-atlas",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 8640
+    },
+    {
+      "repository": "rtynbirf/POLYMATH-ATLAS-GESTALT-CANON",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3768
+    },
+    {
+      "repository": "rtynbirf/polymath-atlas-v107",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5947
+    },
+    {
+      "repository": "rtynbirf/polymath-core",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 55406
+    },
+    {
+      "repository": "rtynbirf/polymath-gen",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 14607
+    },
+    {
+      "repository": "rtynbirf/polymath-multiagent",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5112
+    },
+    {
+      "repository": "rtynbirf/polymath-os",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 9156
+    },
+    {
+      "repository": "rtynbirf/polymath-stckg-core",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3260
+    },
+    {
+      "repository": "rtynbirf/polymath-tools-atlas",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 7264
+    },
+    {
+      "repository": "rtynbirf/red-thread-debt-audit",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 13822
+    },
+    {
+      "repository": "rtynbirf/release-vault",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6995
+    },
+    {
+      "repository": "rtynbirf/relomat",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2265
+    },
+    {
+      "repository": "rtynbirf/rent-mechanism-q43",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5505
+    },
+    {
+      "repository": "rtynbirf/repo-doctrine",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6731
+    },
+    {
+      "repository": "rtynbirf/repo-seed",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2250
+    },
+    {
+      "repository": "rtynbirf/revo",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 13032
+    },
+    {
+      "repository": "rtynbirf/rtynbirf",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 40326
+    },
+    {
+      "repository": "rtynbirf/rtynbirf.github.io",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 11946
+    },
+    {
+      "repository": "rtynbirf/rumu",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 3038
+    },
+    {
+      "repository": "rtynbirf/runtime-protocol",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6402
+    },
+    {
+      "repository": "rtynbirf/ruvson",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 21202
+    },
+    {
+      "repository": "rtynbirf/ruvson-lyrics",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 7120
+    },
+    {
+      "repository": "rtynbirf/ruvson-rse2",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 6436
+    },
+    {
+      "repository": "rtynbirf/singulyar",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 1030124
+    },
+    {
+      "repository": "rtynbirf/singulyar-a0-audit",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2492
+    },
+    {
+      "repository": "rtynbirf/singulyar-llm",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 4926
+    },
+    {
+      "repository": "rtynbirf/svobodny-dom",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 509
+    },
+    {
+      "repository": "rtynbirf/task-graph-propagator",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 4799
+    },
+    {
+      "repository": "rtynbirf/uace",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 8286
+    },
+    {
+      "repository": "rtynbirf/uace-pml",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 9007
+    },
+    {
+      "repository": "rtynbirf/uace-polymat",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2270
+    },
+    {
+      "repository": "rtynbirf/universal-agent",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 4540
+    },
+    {
+      "repository": "rtynbirf/voice-atlas-llm",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 70989
+    },
+    {
+      "repository": "rtynbirf/web-evolution-1991-2026",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 5794
+    },
+    {
+      "repository": "rtynbirf/windows-chronicle",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 4407
+    },
+    {
+      "repository": "rtynbirf/yazyk-skvoz-epohi",
+      "default_branch": "main",
+      "visibility": "public",
+      "archived": false,
+      "size_kb": 2775
+    }
+  ]
+}

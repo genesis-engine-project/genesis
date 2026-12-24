@@ -15,3 +15,10 @@
 - The USE integration provides a useful evidence-promotion gate, but strict evidence mode defaults off; protected promotion can be bypassed unless strict mode is explicitly enabled.
 - Decision: candidate for agent orchestration and evidence-store patterns; not accepted as autonomous worker admission or production runtime.
 - Full pin: `docs/migration/SOURCE_CAPABILITY_EVIDENCE.json#SRC-ORCH-POLYMATH-MULTIAGENT-001`.
+
+
+## Worker evolution source-binding increment — v0.1
+
+`worker_evolution_v01.py` now requires the trusted builder adapter to return `worker_source_sha256` equal to SHA-256 of the exact `source_bytes` independently tested and admitted. Missing or mismatched binding blocks activation before admission or registry mutation. The candidate-built journal event records both digests. Regression tests cover missing and mismatched bindings.
+
+This is an explicit builder attestation boundary, not a proof that arbitrary Python callables are semantically equivalent to source bytes. The trusted builder must construct the runtime callable from those exact bytes (or produce a separately verifiable sandbox adapter); generated code remains subject to the existing isolated-worker boundary. Durable deployment and production authority remain absent.
