@@ -142,12 +142,12 @@
     {
       "id": "visual_qa_v09.py",
       "uri": "repo-file:visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "7586568ef894f7606f39ddaad6c8f56822dcacad5f693054b9b465806a46a710"
+      "sha256": "c7dc4f427872049d772561e650a58ca6d607990395b84030660e3c338bc0bb8a"
     },
     {
       "id": "test_visual_qa_v09.py",
       "uri": "repo-file:test_visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "eab315d96e694464af3835ad7011fbabf90c6dc1104553c584240860e8bc7926"
+      "sha256": "bfe94114c587abe90b07fac82febc909d5bd7d4b4a155eee2357009d125c33d4"
     },
     {
       "id": "capability_gap_v01.py",
