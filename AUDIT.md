@@ -2265,3 +2265,9 @@ GENESIS = система с четырьмя взаимосвязанными с
 - PR #132 changes only README lease-expiry wording; all checks on head `9274d3ffe9a0d5742cc647230d498670045803495dbfba3eedb6ccaf9426c124` were PASS.
 - After PR #131 advanced main, GitHub reported the branch behind. Merge attempt was rejected with HTTP 405: 3 required status checks are expected. No branch protection or required-check settings were changed.
 - Action: update/rebase branch against current main and obtain fresh exact-head checks before merge.
+
+
+### 23.6 CD-06 current-main replacement after merge wave
+
+- Earlier PR #132 was closed unmerged after becoming behind main; replacement PR #134 also became behind when CD-07 regression PR #133 merged.
+- This branch is based on current main `2286f1252cb096724cd33a2e4660015c3392ce132568d7652530b93ae89944d3`; README lease-contract correction is replayed without changing runtime behavior.
