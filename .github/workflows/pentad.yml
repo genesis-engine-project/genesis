@@ -7,6 +7,7 @@ on:
       - main
     paths-ignore:
       - 'dm/**'
+      - 'accountability/records/pentad-*'
   schedule:
     - cron: '23 21 * * 3'
   workflow_dispatch:
@@ -15,44 +16,22 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  pull-requests: write
 jobs:
   pentad:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # SHA-256-совместимый пин (верифицирован прогоном genesis в новом доме)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # SHA-256-совместимый пин
+        with:
+          fetch-depth: 0
+          # С PENTAD_TOKEN проверки PR бота идут сами; с GITHUB_TOKEN ждут «Approve workflows».
+          token: ${{ secrets.PENTAD_TOKEN || secrets.GITHUB_TOKEN }}
       - name: испытание автомата (selftest)
         run: python3 pentad/pentad.py --selftest
-      - name: тик автомата (наблюдение -> переход -> состояние)
+      - name: тик и доставка журнала через PR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # 2026-12-22: дом перенесён в genesis-engine-project/genesis (SHA-256) —
-          # автомат наблюдает СВОЙ дом; GITHUB_TOKEN читает приватный /repos/ API
-          # (поля pushed_at/default_branch/archived/size). Первый тик по новому src
-          # даст в журнале переходную запись наблюдения (src сменился — дедупликация
-          # по src не подавит её).
-          # exit: 0 без изменений, 2 мир изменился, 3 сеть/лимиты; остальное — отказ
-          rc=0
-          python3 pentad/pentad.py --tick dm/ledger.jsonl --observe "https://api.github.com/repos/genesis-engine-project/genesis" --emit dm/state.json || rc=$?
-          case "$rc" in
-            0|2) ;;
-            3) echo "::warning::наблюдение не состоялось (сеть/лимиты) — автомат переждал" ;;
-            *) exit "$rc" ;;
-          esac
-      - name: запись (ЗАПИСАТЬ)
-        run: |
-          if [ -n "$(git status --porcelain dm/)" ]; then
-            git config user.name "pentad-bot"
-            git config user.email "pentad-bot@users.noreply.github.com"
-            git add dm/
-            git commit -m "[pentad] тик: свидетельство записано, состояние пересчитано" || echo "нечего коммитить"
-            for i in 1 2 3; do
-              git pull --rebase origin "$GITHUB_REF_NAME" || true
-              git push origin HEAD:"$GITHUB_REF_NAME" && break
-              echo "push отклонён (гонка), попытка $i" && sleep 3
-            done
-          else
-            echo "мир не изменился — автомат стоит"
-          fi
+          GH_TOKEN: ${{ secrets.PENTAD_TOKEN || secrets.GITHUB_TOKEN }}
+        run: bash tools/pentad_publish.sh

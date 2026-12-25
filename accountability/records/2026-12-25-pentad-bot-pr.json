@@ -1,0 +1,5 @@
+{"schema":"genesis.accountability.v1","actor":{"kind":"agent","id":"Claude (Anthropic)"},"accountable_human":"rtynbirf",
+"delegation_chain":["rtynbirf","Claude (Anthropic)"],
+"mandate":{"id":"2026-12-25-pentad-bot-pr","granted_by":"rtynbirf","scope":"доставка журнала pentad через PR",
+"paths":[".github/workflows/pentad.yml","tools/pentad_publish.sh"],"expires":"2027-01-09"},
+"criteria":["тики накапливаются без разрыва цепочки","сбои не скрываются"],"evidence":["локальный прогон с bare-репозиторием","CI этого PR"]}
