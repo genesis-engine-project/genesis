@@ -105,8 +105,11 @@ class EnqueuePlanContractTests(unittest.TestCase):
             self.assertEqual(store.enqueue_plan(original)["enqueued"], 1)
             with self.assertRaisesRegex(ValueError, "different plan contract"):
                 store.enqueue_plan(changed)
-            row = store.task("same")
-            self.assertEqual(json.loads(row["acceptance"]), {"x": {"type": "object"}})
+            with sqlite3.connect(str(Path(tmp) / "state.db")) as conn:
+                row = conn.execute(
+                    "SELECT acceptance FROM tasks WHERE process_id='same'"
+                ).fetchone()
+            self.assertEqual(json.loads(row[0]), {"x": {"type": "object"}})
             self.assertEqual(len(events_of(store, "TASK_ENQUEUED")), 1)
 
     def test_mixed_plan_rolls_back_new_rows_on_contract_conflict(self):
@@ -126,8 +129,13 @@ class EnqueuePlanContractTests(unittest.TestCase):
             # is intentionally irrelevant): no partial insert may survive.
             with self.assertRaisesRegex(ValueError, "different plan contract"):
                 store.enqueue_plan(mixed)
-            self.assertIsNone(store.task("new"))
-            self.assertEqual(store.task("existing")["status"], "QUEUED")
+            with sqlite3.connect(str(Path(tmp) / "state.db")) as conn:
+                self.assertIsNone(conn.execute(
+                    "SELECT process_id FROM tasks WHERE process_id='new'"
+                ).fetchone())
+                self.assertEqual(conn.execute(
+                    "SELECT status FROM tasks WHERE process_id='existing'"
+                ).fetchone()[0], "QUEUED")
 
 
 class DistributedQueueLeaseTests(unittest.TestCase):
