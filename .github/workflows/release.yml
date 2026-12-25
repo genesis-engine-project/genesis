@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -51,6 +53,11 @@ jobs:
           git archive --format=zip --prefix="genesis-${GITHUB_REF_NAME}/" -o "dist/genesis-${GITHUB_REF_NAME}.zip" HEAD
           sha256sum "dist/genesis-${GITHUB_REF_NAME}.zip" > dist/SHA256SUMS.txt
           cat dist/SHA256SUMS.txt
+
+      - name: Attest build provenance of the release artifacts
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
 
       - name: Create GitHub Release with CHANGELOG notes (С-03)
         env:
