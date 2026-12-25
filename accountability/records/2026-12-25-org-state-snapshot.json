@@ -1,0 +1,34 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Полимат-Универсум (GLM, сессия-8)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Полимат-Универсум (GLM, сессия-8)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-org-state-snapshot",
+    "granted_by": "rtynbirf",
+    "scope": "Owner order 2026-12-25: understand the real state of the whole organization genesis-engine-project before any further work; no new parallel programs, no unauthorized changes. Read-only GitHub-API and account-SSOT reconnaissance recorded into the canonical AUDIT.md as section 25 plus one append-only register entry; docs-only, no code, workflow, rule or registry changes, no merges performed.",
+    "paths": [
+      "AUDIT.md",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Every organization-level fact in section 25 is an OBSERVED GitHub-API or repo-content slice dated 2026-12-25, with explicit SHA or branch where applicable.",
+    "No file other than AUDIT.md and the accountability record is changed; no PR is merged; no account-level SSOT of another repository is modified.",
+    "Stale premises are flagged, not silently fixed: INITIATIVES.md INIT-GEN-001 orbit, index/projects.json missing the org repository, role matrix missing the org repository, PR #174 premise and PR #169 superseded status are recorded as owner decisions, not agent actions.",
+    "Section numbering is collision-free (no prior '## 25.'; register entry 25.0 appended append-only) and tools/audit_reconciliation_v01.py reports 0 errors."
+  ],
+  "evidence": [
+    "GitHub API slice 2026-12-25T10:50-11:05 UTC: org genesis-engine-project (public_repos=1, members=rtynbirf), repo genesis HEAD main 51b2b36 (PR #175), ruleset main-stream0-gate active, 21 open PRs (9 draft) + 3 open issues, release v0.5.0 (tag 8aa128f), Actions on HEAD success.",
+    "rtynbirf/genesis-v05 HEAD e9c4631 (2026-12-25T08:02), releases ep001-v1.0.0/ep002-v1.0.0, 19 open PRs, 100 branches; rtynbirf/rtynbirf INITIATIVES.md and rtynbirf/index projects.json (generated 2026-12-25) read via contents API.",
+    "Local validation: tools/audit_reconciliation_v01.py AUDIT.md -> PASS 0 errors (only legit TODO warnings); tools/validate_audit_sections.py -> OK no duplicate numbered H2; tools/check_accountability.py --base origin/main --head HEAD -> PASS expected 2 files covered by this record.",
+    "Exact-HEAD CI (agent-pr-gate, selftest, integrity-contracts) is an acceptance gate of this PR; no PASS is claimed until observed."
+  ]
+}
