@@ -2299,3 +2299,37 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Exact-head full test suite failed during collection: CLI replay appended the entire old visual QA module because the extraction anchor omitted the function's return annotation. This duplicated the shebang and placed a second `from __future__ import annotations` at line 309.
 - Rebuilt `visual_qa_v09.py` from current-main module content plus only the typed `main(argv=None) -> int` entrypoint. Refreshed its exact SHA-256 in `REVIEW_PACKAGE.json`.
 - Fresh full CI is mandatory; the previous failure remains in Actions history.
+
+
+### 23.13 CD-11 — enqueue_plan truthful idempotency (current-main replay)
+
+- `INSERT OR IGNORE` previously emitted TASK_ENQUEUED for ignored rows and returned the staged count even when the database retained an older task contract.
+- New rows alone emit TASK_ENQUEUED and count toward `enqueued`. An identical replay is idempotent and reports zero insertions. A duplicate process_id with a changed execution/acceptance contract raises and rolls back the entire plan transaction.
+- Regression covers exact replay, acceptance-rule drift, and mixed-plan atomic rollback.
+- Current-main branch `fix/distributed-enqueue-contract-v02`; implementation `48c0187bfffa58505d1700fe7d6539c257fbf7d365c24cdc4a3f1c83465811aa`, tests `3aa296900daec4f202f236dffbc87dc83f850e5a2f68d6092deffcb5c982b984`. Fresh CI required.
+
+
+### 23.14 CD-11 assurance digest correction
+
+- The initial `genesis-v05-watch` for the CD-11 replay failed its review-package stale-digest gate. Refreshed exact SHA-256 entries for `distributed_v09.py` and `test_distributed_v09.py` in the same branch.
+- Previous failed run remains visible; require fresh watch PASS on the new exact head.
+
+
+### 23.15 Review-package digest reconciliation
+
+- The main-branch watch after PR #139 merged identified a stale `visual_qa_v09.py` digest. The review package on the CD-11 branch now records the actual main-file digest and exact current branch digests for `distributed_v09.py` and `test_distributed_v09.py`.
+- This corrects the earlier hand-computed visual digest; fresh watch PASS is required before merge.
+
+
+### 23.16 Visual digest aligned to CI worktree evidence
+
+- The main-branch CI digest report gives the authoritative worktree SHA-256 for `visual_qa_v09.py`: `eebc1562211dc1015fc4fca0ab50e4d757097cc7314a81eb8fff12cf242c4bc4`. Replaced the earlier incorrect value with the CI-observed digest.
+
+
+### 23.17 Digest values taken from the watch diagnostic
+
+- The diagnostic on the exact branch worktree reported:
+  - `visual_qa_v09.py`: `eebc1562211dc1015fc4fca0ab50e4d757097cc7314a81eb8fff12cf242c4bc4`
+  - `distributed_v09.py`: `6da31da273386c4dda496878f7e0fe93f4c32ae357b8151a92b3cfe1c9e56898`
+  - `test_distributed_v09.py`: `74798923b37dda7396fe4dcd5dc4d2e8264fbf418c2abcef7ca1147f5d8cb96c`
+- The review package now uses the diagnostic's actual bytes rather than the earlier hand-computed values.
