@@ -142,7 +142,7 @@
     {
       "id": "visual_qa_v09.py",
       "uri": "repo-file:visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "c7dc4f427872049d772561e650a58ca6d607990395b84030660e3c338bc0bb8a"
+      "sha256": "f014524e7b2281512aee18db743ddf486145681e22ec1ce386a2c70e340c1f6d"
     },
     {
       "id": "test_visual_qa_v09.py",
