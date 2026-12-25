@@ -8,6 +8,7 @@ system that enforces it, or use an idempotency key at that boundary.
 """
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -34,7 +35,7 @@ class ExecutionClaimLedger:
         if self.path == ":memory:":
             raise ValueError("file-backed database required for durable claims")
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS execution_claims (
                     idempotency_key TEXT PRIMARY KEY,
@@ -180,7 +181,7 @@ class ExecutionClaimLedger:
 
     def get(self, idempotency_key: str) -> dict | None:
         key = self._required(idempotency_key, "idempotency_key")
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             row = db.execute(
                 "SELECT execution_id,request_sha256,owner,fencing_token,lease_expires_at,status,result_sha256 "
                 "FROM execution_claims WHERE idempotency_key=?", (key,)
