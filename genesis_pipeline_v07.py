@@ -59,6 +59,20 @@ def _manifest_digest(deterministic: dict, verdict: str, stage: str) -> str:
     })
 
 
+def _publish_verified_video(temp_video: Path, final_video: Path) -> None:
+    """Durably publish a fully written same-filesystem media staging file."""
+    with temp_video.open("rb") as staged:
+        os.fsync(staged.fileno())
+    os.replace(temp_video, final_video)
+    dir_fd = os.open(
+        str(final_video.parent), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    )
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
+
+
 def _write_run_manifest(release_dir: Path, manifest: dict) -> Path:
     release_dir.mkdir(parents=True, exist_ok=True)
     target = release_dir / "run_manifest.json"
@@ -340,19 +354,7 @@ def run_pipeline(manifest, *, worker_overrides=None) -> dict:
         shutil.copyfile(video_path, temp_video)
         if _sha256_file(temp_video) != video_descriptor["sha256"]:
             raise IOError("release copy checksum mismatch")
-        # copyfile() closes its writer, but close alone does not make the
-        # copied media durable. Flush the file before publishing its name.
-        with temp_video.open("rb") as staged:
-            os.fsync(staged.fileno())
-        os.replace(temp_video, final_video)
-        # Persist the directory entry created by replace(), not just bytes.
-        dir_fd = os.open(
-            str(release_dir), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-        )
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
+        _publish_verified_video(temp_video, final_video)
     finally:
         if temp_video.exists():
             temp_video.unlink()
