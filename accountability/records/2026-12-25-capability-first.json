@@ -1,0 +1,36 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Polymath (ChatGPT)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Polymath (ChatGPT)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-capability-first-execution",
+    "granted_by": "rtynbirf",
+    "scope": "Capability-first registry contract and fail-closed capability gap discovery implementation",
+    "paths": [
+      "docs/architecture/**",
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "capability_gap_v01.py",
+      "test_capability_gap_v01.py",
+      "validate_capability_registry.py",
+      "test_capability_registry.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "All six completion dimensions are validated and no capability is promoted without exact test evidence.",
+    "Every incomplete capability has a named role owner, blocker and next executable step.",
+    "Registry and gap-discovery negative cases fail closed; existing discovery behavior remains covered.",
+    "Review-package digests and exact-HEAD CI are verified before merge."
+  ],
+  "evidence": [
+    "Regression coverage: test_capability_gap_v01.py and test_capability_registry.py",
+    "Exact-HEAD CI for PR #168 is an acceptance gate; no PASS is claimed until observed."
+  ]
+}
