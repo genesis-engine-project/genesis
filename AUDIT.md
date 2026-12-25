@@ -2299,3 +2299,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Exact-head full test suite failed during collection: CLI replay appended the entire old visual QA module because the extraction anchor omitted the function's return annotation. This duplicated the shebang and placed a second `from __future__ import annotations` at line 309.
 - Rebuilt `visual_qa_v09.py` from current-main module content plus only the typed `main(argv=None) -> int` entrypoint. Refreshed its exact SHA-256 in `REVIEW_PACKAGE.json`.
 - Fresh full CI is mandatory; the previous failure remains in Actions history.
+
+
+### 23.13 CD-11 — enqueue_plan truthful idempotency (current-main replay)
+
+- `INSERT OR IGNORE` previously emitted TASK_ENQUEUED for ignored rows and returned the staged count even when the database retained an older task contract.
+- New rows alone emit TASK_ENQUEUED and count toward `enqueued`. An identical replay is idempotent and reports zero insertions. A duplicate process_id with a changed execution/acceptance contract raises and rolls back the entire plan transaction.
+- Regression covers exact replay, acceptance-rule drift, and mixed-plan atomic rollback.
+- Current-main branch `fix/distributed-enqueue-contract-v02`; implementation `48c0187bfffa58505d1700fe7d6539c257fbf7d365c24cdc4a3f1c83465811aa`, tests `3aa296900daec4f202f236dffbc87dc83f850e5a2f68d6092deffcb5c982b984`. Fresh CI required.
