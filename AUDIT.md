@@ -2348,3 +2348,10 @@ GENESIS = система с четырьмя взаимосвязанными с
 - The final media copy was the remaining exception: it verified a staged copy and renamed it without fsyncing the staged video or the release directory.
 - Added file fsync before `os.replace` and parent-directory fsync after publication. The staged media filename is already unique via `tempfile.mkstemp`.
 - Regression verifies both durability barriers and final bytes. This is a targeted CD-08 closure candidate; full CI and integrity gate still required.
+
+
+### 23.23 Multi-agent DAG schedule validation — rebased after CD-08 merge
+
+- Rebased the current-main implementation after PR #146 merged. No changes to the fail-closed schedule contract: exact node partition, unique node IDs, known dependencies, strict earlier-batch ordering, and per-batch resource exclusion.
+- Malformed schedules are blocked before worker invocation; regression tests cover duplicate scheduling, same-batch dependency violations, and resource contention.
+- Fresh full CI and integrity contracts required.
