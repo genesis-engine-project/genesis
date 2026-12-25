@@ -2348,3 +2348,10 @@ GENESIS = система с четырьмя взаимосвязанными с
 - It now validates the complete output mapping before writing the worker status. Invalid names, non-object output maps, or unknown artifact IDs produce a FAIL status with phase `ARTIFACT_REGISTRATION_REJECTED` and an explicit error; no partial ARTIFACT_REGISTERED events are emitted.
 - Regression directly exercises the adapter with an unregistered artifact ID.
 - Branch `fix/genesis-artifact-registration-fail-closed-v01`; implementation `686475f32e555f891702d2355ecf918793af09cee7361c9ba40522d1bce0b673`, test `89392a490ae97bf4997959215b2e5f47c701bccbc0a0a596ec0aa942b952a5e8`. Fresh full CI and digest watch required.
+
+
+### 23.20 CD-13 assurance manifest binding
+
+- Full-suite CI showed the two changed core files still carried the previous Git-blob digests in `REVIEW_PACKAGE.json`.
+- Updated both `repo-file` references to the exact implementation/test commits and refreshed the SHA-256 values using Git's blob hash domain (`blob <length>\0<bytes>`), validated against the known visual-QA blob digest from the main-branch watch.
+- Fresh full suite and integrity watch remain mandatory.
