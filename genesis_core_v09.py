@@ -54,6 +54,7 @@ class HashChainedJournal:
         self.latest_checkpoint_payload = None
         self.latest_checkpoint_receipt = None
         self.checkpoint_status = "ABSENT" if not callable(checkpoint_writer) else "NOT_RUN"
+        self.checkpoint_error: str | None = None
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise FileExistsError(f"refusing to overwrite an existing run journal: {self.path}")
@@ -98,8 +99,10 @@ class HashChainedJournal:
                             self.checkpoint_status = "PASS"
                         else:
                             self.checkpoint_status = "FAIL"
-                except Exception:
+                except Exception as exc:
+                    # Safe diagnostic only: exception messages may contain secrets.
                     self.checkpoint_status = "UNKNOWN"
+                    self.checkpoint_error = type(exc).__name__
             return event
 
 
@@ -384,6 +387,7 @@ def _blocked_run(
         "checkpoint_payload": None,
         "checkpoint_status": "ABSENT",
         "journal_checkpoint_status": journal.checkpoint_status,
+        "journal_checkpoint_error": journal.checkpoint_error,
     }
 
 
@@ -506,12 +510,30 @@ def execute_genesis(
         checkpoint_writer=checkpoint_writer,
         checkpoint_verifier=checkpoint_verifier,
     )
-    run = engine.execute(
-        plan,
-        initial_artifacts=initial_artifacts or {},
-        max_retries=max_retries,
-        approval_evidence=approval_evidence or set(),
-    )
+    try:
+        run = engine.execute(
+            plan,
+            initial_artifacts=initial_artifacts or {},
+            max_retries=max_retries,
+            approval_evidence=approval_evidence or set(),
+        )
+    except FileExistsError:
+        # Never overwrite or append to a journal owned by an earlier run.
+        return {
+            "schema": "genesis.core-run.v0.9",
+            "status": "BLOCKED",
+            "run_id": None,
+            "reason": "journal_path_already_in_use",
+            "run": None,
+            "events": [],
+            "manifest": None,
+            "release": {"decision": "HOLD", "status": "BLOCKED"},
+            "evidence": [],
+            "state": None,
+            "witness": {"status": "BLOCKED", "reason": "journal_path_already_in_use"},
+            "blockers": [{"kind": "journal", "reason": "journal_path_already_in_use"}],
+            "checkpoint_status": "NOT_RUN",
+        }
     journal = engine.canonical_journal
     if journal is None:
         return {"schema": "genesis.core-run.v0.9", "status": "FAIL",
