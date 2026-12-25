@@ -101,14 +101,7 @@ class GenesisPipelineTests(unittest.TestCase):
                 # Exercise the same publication sequence with a controlled staged file.
                 temp_video = staged
                 final_video = release_dir / "final.mp4"
-                with temp_video.open("rb") as stream:
-                    os.fsync(stream.fileno())
-                os.replace(temp_video, final_video)
-                dir_fd = os.open(str(release_dir), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-                try:
-                    os.fsync(dir_fd)
-                finally:
-                    os.close(dir_fd)
+                pipeline._publish_verified_video(temp_video, final_video)
             self.assertEqual(len(calls), 2)
             self.assertEqual(final_video.read_bytes(), b"verified-video")
 
