@@ -1,0 +1,34 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "GLM (Z.ai)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "GLM (Z.ai)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-house-entry-rules",
+    "granted_by": "rtynbirf",
+    "scope": "Приказ владельца от 2026-12-25: внести полный устав входа для агентов (правила дома) в §0 AGENTS.md и обновить отсылки в CLAUDE.md, GEMINI.md, .github/copilot-instructions.md; прежние шесть правил §0 сохраняются по смыслу",
+    "paths": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      ".github/copilot-instructions.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "§0 остаётся первым разделом и сохраняет все шесть прежних правил по смыслу",
+    "§0 дополнен правилами: чей дом, первое действие, ответственность, полномочия, спор",
+    "отсылки в CLAUDE.md, GEMINI.md, .github/copilot-instructions.md указывают на §0 (правила дома)",
+    "tools/check_accountability.py PASS; CI этого PR зелёный"
+  ],
+  "evidence": [
+    "tools/check_accountability.py --base origin/main --head HEAD -> PASS",
+    "CI этого PR"
+  ]
+}
