@@ -120,6 +120,42 @@ class TestRuntimeV06(unittest.TestCase):
         self.assertEqual(second["tasks"]["render"]["status"], "REUSED")
         self.assertEqual(calls["n"], 1)
 
+    def test_cache_key_binds_acceptance_criteria(self):
+        # CD-09: a result accepted under weak rules cannot be reused under
+        # stricter rules for the same process, worker version and inputs.
+        catalog = ProcessCatalog()
+        catalog.upsert(
+            ProcessSpec("render", (), ("master_video",), "render"),
+            "cache acceptance criteria regression",
+        )
+        calls = {"n": 0}
+        workers = WorkerRegistry()
+
+        def render(_):
+            calls["n"] += 1
+            return {"master_video": {"codec": "h264"}}
+
+        workers.register("render", render, version="render-cache-contract-1")
+        planner = DAGPlanner(catalog)
+        plan = planner.plan(GoalSpec("cache-contract", ("master_video",)), workers.capabilities)
+        registry = ArtifactRegistry()
+        engine = ExecutionEngine(catalog, workers, registry)
+
+        weak = dict(plan, acceptance_criteria={"master_video": {}})
+        first = engine.execute(weak)
+        self.assertEqual(first["tasks"]["render"]["status"], "ACCEPTED")
+
+        strict = dict(plan, acceptance_criteria={
+            "master_video": {"type": "object", "field_equals": {"codec": "prores"}}
+        })
+        second = engine.execute(strict)
+        task = second["tasks"]["render"]
+        self.assertEqual(second["status"], "FAILED")
+        self.assertEqual(task["status"], "FAILED")
+        self.assertFalse(task.get("cache_hit", False))
+        self.assertEqual(calls["n"], 2)
+        self.assertTrue(any("field verdict mismatch" in error for error in task["errors"]))
+
     def test_cancelled_task_blocks_downstream(self):
         engine = ExecutionEngine(self.catalog, self.workers)
         run = engine.execute(self.plan, cancelled_tasks={"voice"})
