@@ -1,0 +1,28 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-accountability-law",
+    "granted_by": "rtynbirf",
+    "scope": "Закон ответственности и ссылка на него",
+    "paths": [
+      "AGENTS.md",
+      "docs/principles/ACCOUNTABILITY_LAW_v1.0.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "тесты проходят"
+  ],
+  "evidence": [
+    "CI этого PR"
+  ]
+}
