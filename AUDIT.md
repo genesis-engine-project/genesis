@@ -2292,3 +2292,10 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 - GENESIS watch on the consolidated PR initially failed the review-package digest gate because the two modified visual QA files were not yet refreshed in `REVIEW_PACKAGE.json`.
 - Updated the exact SHA-256 entries for `visual_qa_v09.py` and `test_visual_qa_v09.py` in the same branch. Exact-head CI must rerun; the earlier failed run is retained as evidence, not overwritten.
+
+
+### 23.12 CD-10 duplicate-module correction
+
+- Exact-head full test suite failed during collection: CLI replay appended the entire old visual QA module because the extraction anchor omitted the function's return annotation. This duplicated the shebang and placed a second `from __future__ import annotations` at line 309.
+- Rebuilt `visual_qa_v09.py` from current-main module content plus only the typed `main(argv=None) -> int` entrypoint. Refreshed its exact SHA-256 in `REVIEW_PACKAGE.json`.
+- Fresh full CI is mandatory; the previous failure remains in Actions history.
