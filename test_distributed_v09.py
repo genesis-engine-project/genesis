@@ -75,6 +75,67 @@ def events_of(store: DistributedStore, name: str) -> list[dict]:
     return [e for e in store.journal() if e["event"] == name]
 
 
+class EnqueuePlanContractTests(unittest.TestCase):
+    """CD-11 / issue #65: never claim an ignored plan row was enqueued."""
+
+    def test_identical_replay_is_idempotent_and_reports_zero_insertions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            plan = plan_for(
+                [ProcessSpec("same", (), ("x",), "fixture.a")], ("x",), "same-plan",
+                acceptance={"x": {"type": "object"}},
+            )
+            self.assertEqual(store.enqueue_plan(plan)["enqueued"], 1)
+            replay = store.enqueue_plan(plan)
+            self.assertEqual(replay["enqueued"], 0)
+            self.assertEqual(len(events_of(store, "TASK_ENQUEUED")), 1)
+
+    def test_changed_acceptance_contract_is_rejected_atomically(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            original = plan_for(
+                [ProcessSpec("same", (), ("x",), "fixture.a")], ("x",), "original",
+                acceptance={"x": {"type": "object"}},
+            )
+            changed = plan_for(
+                [ProcessSpec("same", (), ("x",), "fixture.a")], ("x",), "changed",
+                acceptance={"x": {"type": "string"}},
+            )
+            self.assertEqual(store.enqueue_plan(original)["enqueued"], 1)
+            with self.assertRaisesRegex(ValueError, "different plan contract"):
+                store.enqueue_plan(changed)
+            with sqlite3.connect(str(Path(tmp) / "state.db")) as conn:
+                row = conn.execute(
+                    "SELECT acceptance FROM tasks WHERE process_id='same'"
+                ).fetchone()
+            self.assertEqual(json.loads(row[0]), {"x": {"type": "object"}})
+            self.assertEqual(len(events_of(store, "TASK_ENQUEUED")), 1)
+
+    def test_mixed_plan_rolls_back_new_rows_on_contract_conflict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DistributedStore(tmp)
+            original = plan_for(
+                [ProcessSpec("existing", (), ("x",), "fixture.a")], ("x",), "first",
+            )
+            self.assertEqual(store.enqueue_plan(original)["enqueued"], 1)
+            mixed = plan_for(
+                [
+                    ProcessSpec("new", (), ("y",), "fixture.a"),
+                    ProcessSpec("existing", (), ("x",), "fixture.a"),
+                ], ("x", "y"), "mixed",
+                acceptance={"x": {"type": "string"}},
+            )
+            with self.assertRaisesRegex(ValueError, "different plan contract"):
+                store.enqueue_plan(mixed)
+            with sqlite3.connect(str(Path(tmp) / "state.db")) as conn:
+                self.assertIsNone(conn.execute(
+                    "SELECT process_id FROM tasks WHERE process_id='new'"
+                ).fetchone())
+                self.assertEqual(conn.execute(
+                    "SELECT status FROM tasks WHERE process_id='existing'"
+                ).fetchone()[0], "QUEUED")
+
+
 class DistributedQueueLeaseTests(unittest.TestCase):
     def test_claim_contention_has_exactly_one_winner(self):
         with tempfile.TemporaryDirectory() as tmp:
