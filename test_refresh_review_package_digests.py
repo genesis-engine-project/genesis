@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -18,15 +19,23 @@ class RefreshReviewPackageDigestsTests(unittest.TestCase):
         self.assertEqual(result["missing"], [])
         self.assertIn(result["status"], {"PASS", "STALE"})
 
-    def test_refresh_is_idempotent_when_already_synced(self):
+    def test_refresh_repairs_a_stale_copy_and_leaves_the_repository_alone(self):
         pkg = ROOT / "docs/assurance/REVIEW_PACKAGE.json"
         if not pkg.is_file():
             self.skipTest("no review package")
-        first = refresh(pkg, check_only=False)
-        second = refresh(pkg, check_only=True)
+        original = pkg.read_bytes()
+        data = json.loads(original)
+        ref = next(r for r in data["artifacts"] if r["uri"].startswith("repo-file:"))
+        ref["sha256"] = "0" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "REVIEW_PACKAGE.json"
+            copy.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(refresh(copy, check_only=True)["status"], "STALE")
+            refresh(copy, check_only=False)
+            second = refresh(copy, check_only=True)
         self.assertEqual(second["status"], "PASS")
         self.assertEqual(second["changed"], [])
-        json.dumps(first)
+        self.assertEqual(pkg.read_bytes(), original)
 
 
 if __name__ == "__main__":
