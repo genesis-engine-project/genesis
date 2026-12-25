@@ -12,6 +12,7 @@ from genesis_contracts_v01 import sha256_value
 from independent_witness_v01 import verify_event_chain, verify_final_release
 from planner_v06 import ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, WorkerRegistry
+from state_reconstruction_v01 import reconstruct_state as reconstruct_state_real
 
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
@@ -451,6 +452,157 @@ class GenesisCoreV09Tests(unittest.TestCase):
             events = list(journal.events)
             events[0] = dict(events[0], payload={"tampered": True})
             self.assertEqual(verify_event_chain(events)["status"], "FAIL")
+
+
+class IncrementalCheckpointProjectionTests(unittest.TestCase):
+    """CD-12 regression (AUDIT.md 6.3): the journal must stop replaying the
+    full event chain on every append and must surface checkpoint failures
+    instead of silently degrading them into a permanent UNKNOWN."""
+
+    def system(self):
+        catalog = ProcessCatalog()
+        catalog.upsert(
+            ProcessSpec("render-master", (), ("master",), "render"),
+            reason="integration fixture",
+        )
+        workers = WorkerRegistry()
+
+        def render(_):
+            return {"master": {"kind": "test-artifact", "payload": "GENESIS"}}
+
+        workers.register("render", render, version="fixture-render-1")
+        return catalog, workers
+
+    def journal(self, tmp, *, run_id="run-cd12", writer=None, verifier=None):
+        if writer is None or verifier is None:
+            fixture_writer, fixture_verifier = checkpoint_adapter_fixture()
+            writer = writer or fixture_writer
+            verifier = verifier or fixture_verifier
+        return HashChainedJournal(Path(tmp) / "events.jsonl", run_id,
+                                  checkpoint_writer=writer,
+                                  checkpoint_verifier=verifier)
+
+    @staticmethod
+    def valid_specs(count):
+        specs = [
+            ("RUN_STARTED", {"intent_id": "intent-cd12", "required_outputs": ["master"]}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
+            ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
+        ]
+        for index in range(count):
+            specs.append(("WORKER_STATUS_CHANGED", {
+                "worker_id": f"w-{index}", "execution_id": "run-cd12",
+                "attempt": 1, "status": "PASS", "phase": "ACCEPTED",
+            }))
+            specs.append(("ARTIFACT_REGISTERED", {
+                "artifact_id": f"master-{index}", "sha256": "a" * 64,
+                "name": "master" if index == 0 else f"support-{index}",
+            }))
+        specs.append(("RUN_STATUS_CHANGED", {"status": "PASS"}))
+        return specs
+
+    def test_long_run_passes_checkpoints_with_bounded_full_replays(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            journal = self.journal(tmp)
+            with mock.patch("genesis_core_v09.reconstruct_state",
+                            side_effect=lambda events, **kwargs: (
+                                reconstruct_state_real(events, **kwargs))) as probe:
+                for kind, payload in self.valid_specs(count=60):
+                    journal.append(kind, payload, "test")
+            # 124 appends: O(N^2) replay would call reconstruct_state 124
+            # times; the incremental projection calls it only on resyncs.
+            self.assertLessEqual(probe.call_count, 6)
+            self.assertGreaterEqual(probe.call_count, 1)
+        self.assertEqual(journal.checkpoint_status, "PASS")
+        self.assertIsNone(journal.checkpoint_error)
+        batch = reconstruct_state_real(journal.events)
+        self.assertEqual(batch["status"], "PASS")
+        self.assertEqual(
+            journal.latest_checkpoint_payload["state_sha256"],
+            batch["state_sha256"],
+        )
+        self.assertEqual(journal.latest_checkpoint_payload["sequence"],
+                         len(journal.events) - 1)
+
+    def test_checkpoint_adapter_error_is_surfaced_and_recoverable(self):
+        fixture_writer, fixture_verifier = checkpoint_adapter_fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = {"n": 0}
+
+            def flaky_writer(payload):
+                calls["n"] += 1
+                if calls["n"] <= 2:
+                    raise RuntimeError("boom")
+                return fixture_writer(payload)
+
+            journal = self.journal(tmp, writer=flaky_writer,
+                                   verifier=fixture_verifier)
+            journal.append("RUN_STARTED", {"intent_id": "i", "required_outputs": ["x"]}, "test")
+            self.assertEqual(journal.checkpoint_status, "UNKNOWN")
+            self.assertIn("RuntimeError: boom", journal.checkpoint_error)
+            self.assertEqual(journal.checkpoint_failures, 1)
+            journal.append("DECREE_STATUS_CHANGED", {"status": "PASS"}, "test")
+            self.assertEqual(journal.checkpoint_status, "UNKNOWN")
+            self.assertEqual(journal.checkpoint_failures, 2)
+            journal.append("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}, "test")
+            self.assertEqual(journal.checkpoint_status, "PASS")
+            self.assertIsNone(journal.checkpoint_error)
+            self.assertEqual(journal.checkpoint_failures, 2)
+
+    def test_projection_divergence_fails_closed_and_sticks(self):
+        fixture_writer, fixture_verifier = checkpoint_adapter_fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            journal = self.journal(tmp, writer=fixture_writer,
+                                   verifier=fixture_verifier)
+            journal._resync_interval = 1
+            journal.append("RUN_STARTED", {"intent_id": "i", "required_outputs": ["x"]}, "test")
+            self.assertEqual(journal.checkpoint_status, "PASS")
+            # Simulate internal divergence between the incremental projection
+            # and the durable event chain. A phantom artifact is not derived
+            # from any journal event, so the next full-replay resync must
+            # detect the mismatch.
+            journal._projection.state["artifacts"]["ghost-artifact"] = "b" * 64
+            journal.append("DECREE_STATUS_CHANGED", {"status": "PASS"}, "test")
+            self.assertEqual(journal.checkpoint_status, "FAIL")
+            self.assertIn("projection_divergence", journal.checkpoint_error)
+            self.assertEqual(journal.checkpoint_failures, 1)
+            # Fail-closed: no further checkpoint is anchored for this run.
+            journal.append("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}, "test")
+            self.assertEqual(journal.checkpoint_status, "FAIL")
+            self.assertIn("projection_divergence", journal.checkpoint_error)
+
+    def test_bundle_checkpoint_record_carries_journal_error_fields(self):
+        fixture_writer, fixture_verifier = checkpoint_adapter_fixture()
+        catalog, workers = self.system()
+        calls = {"n": 0}
+
+        def flaky_writer(payload):
+            calls["n"] += 1
+            if calls["n"] <= 2:
+                raise RuntimeError("boom")
+            return fixture_writer(payload)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=flaky_writer, checkpoint_verifier=fixture_verifier,
+                now=NOW,
+            )
+            record = json.loads(
+                (Path(result["evidence_bundle_path"]) / "checkpoint.json").read_text(encoding="utf-8")
+            )
+        self.assertIn("checkpoint_error", record)
+        self.assertIn("checkpoint_failures", record)
+        self.assertGreaterEqual(record["checkpoint_failures"], 1)
+        self.assertGreaterEqual(result["journal_checkpoint_failures"], 1)
 
 
 if __name__ == "__main__":
