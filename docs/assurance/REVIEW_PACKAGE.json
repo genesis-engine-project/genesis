@@ -77,12 +77,12 @@
     {
       "id": "distributed_v09.py",
       "uri": "repo-file:distributed_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "1adb812b5acefc9a8250bc9bcb519c1b9a2632556016bd74734ccdafefc1f38d"
+      "sha256": "100af14b616c772e057d759e8efcb29c1543eb6b7aca98ef45db15d7cd185b63"
     },
     {
       "id": "test_distributed_v09.py",
       "uri": "repo-file:test_distributed_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "1e8dbdebbd630702654eb15d71c397e19418bbb51e6878c5a116669bc2cb5926"
+      "sha256": "c4b6f5c886d3d8f8ae9699d3f66799f78181b01e97cfb6d90313106a3c18efff"
     },
     {
       "id": "sandbox_execution_v01.py",
