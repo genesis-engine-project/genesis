@@ -1,0 +1,32 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-25-cd15-checkpoint-diagnostic",
+    "granted_by": "rtynbirf",
+    "scope": "Закрыть CD-15 повторного запуска журнала и добавить безопасную диагностику отказа внешнего checkpoint в GENESIS Core",
+    "paths": [
+      "genesis_core_v09.py",
+      "test_genesis_core_v09.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Повторный execute_genesis с уже существующим журналом возвращает структурированный BLOCKED/HOLD и не изменяет байты существующего журнала",
+    "Ошибки checkpoint остаются fail-closed UNKNOWN; наружу выводится только класс исключения без текста",
+    "Регрессионные тесты проходят на точном HEAD"
+  ],
+  "evidence": [
+    "PR #166",
+    "Implementation commits 081024393e7082102d08cffe4bdfbca73d47a6b5bf9bb3537c4d2a5c6cb039cf and ab0e3c4bd537d951dd2686a216e2f41d6a0fa11f1239b8e6525dfb07b543a0a",
+    "Exact-head CI runs 51747273682, 51747273649, 51747273620, 51747273709"
+  ]
+}
