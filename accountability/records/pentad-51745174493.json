@@ -1,0 +1,10 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "pentad-bot"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "pentad-bot"],
+  "mandate": {"id": "pentad-journal", "granted_by": "rtynbirf", "scope": "дозапись журнала pentad",
+              "paths": ["dm/**"], "expires": "2027-03-31"},
+  "criteria": ["цепочка журнала цела"],
+  "evidence": ["workflow pentad, run 51745174493"]
+}
