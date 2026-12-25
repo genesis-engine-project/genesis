@@ -2340,3 +2340,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 - PR #142 found that the idempotent digest-refresh test rewrote the real `REVIEW_PACKAGE.json` before the integrity gate ran. This let the full suite pass while the dedicated watch failed.
 - Replayed the fix on current main after CD-11 merged: digest refresh regression now operates on a temporary manifest copy, and the full-test workflow fails if any test leaves the repository dirty.
 - Current-main base `968db3db4ab525adf42fa6bfb33312f607d089664e2f22ca47371fb321e022f7`; workflow commit `c32e4df8d461cfddaecd0f4123b0f1e8fbe90aff6124f46b53ad19125d17507e`, test commit `deb99d2ab38b0b368c3ca13e10ac0ee3ec8807681e52d2921b2837d8ec7ca008`.
+
+
+### 23.21 CD-08 — durable release-video publication
+
+- The shared `durable_io_v01.atomic_write_bytes/text` helper already covers registry, manifest, and QA sidecar writes with unique same-directory temp files plus file and directory fsync.
+- The final media copy was the remaining exception: it verified a staged copy and renamed it without fsyncing the staged video or the release directory.
+- Added file fsync before `os.replace` and parent-directory fsync after publication. The staged media filename is already unique via `tempfile.mkstemp`.
+- Regression verifies both durability barriers and final bytes. This is a targeted CD-08 closure candidate; full CI and integrity gate still required.
