@@ -258,6 +258,22 @@ class TestReconcile(unittest.TestCase):
         self.assertEqual(conflicts[0]["carrier_value"], "A")
         self.assertEqual(conflicts[0]["account_value"], "B")
 
+    def test_18b_all_conflicts_are_recorded_not_truncated(self):
+        ca, cb, base = self._branches()
+        carrier = json.loads(canonical(ca.state))
+        account = json.loads(canonical(cb.state))
+        for index in range(10):
+            key = f"conflict-{index}"
+            carrier["data"][key] = "carrier"
+            account["data"][key] = "account"
+        result = reconcile_into(ca, carrier, account)
+        conflicts = [item for item in result["R_ij"] if item["kind"] == "data-conflict"]
+        self.assertEqual(len(conflicts), 11)  # stage + ten additional keys
+        self.assertTrue(result["R_ij_recorded"])
+        recorded = [rule.key for rule in ca.versions[-1].rules if rule.key.startswith("R_ij:")]
+        self.assertEqual(len(recorded), 11)
+        self.assertIn("R_ij:10", recorded)
+
     def test_18_identity_mismatch_refused(self):
         a = dict(EMPTY, identity="OTHER")
         r = reconcile(dict(EMPTY), a)
