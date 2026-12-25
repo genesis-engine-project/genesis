@@ -194,24 +194,39 @@ class DistributedStore:
                 canonical(list(node.get("resources", ()))),
                 canonical(rules), max_attempts, now, now,
             ))
+        inserted = 0
         with closing(_connect(self.db_path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 for row in staged:
-                    conn.execute(
+                    cursor = conn.execute(
                         "INSERT OR IGNORE INTO tasks"
                         "(process_id, capability, requires, produces, resources,"
                         " acceptance, status, max_attempts, created_at, updated_at)"
                         " VALUES (?,?,?,?,?,?,'QUEUED',?,?,?)",
                         row,
                     )
-                    self._event(conn, "TASK_ENQUEUED", task_id=row[0],
-                                capability=row[1])
+                    if cursor.rowcount == 1:
+                        inserted += 1
+                        self._event(conn, "TASK_ENQUEUED", task_id=row[0],
+                                    capability=row[1])
+                        continue
+                    existing = conn.execute(
+                        "SELECT process_id, capability, requires, produces, resources,"
+                        " acceptance, max_attempts FROM tasks WHERE process_id=?",
+                        (row[0],),
+                    ).fetchone()
+                    expected = row[:6] + (row[6],)
+                    if existing is None or tuple(existing) != expected:
+                        raise ValueError(
+                            "task already exists with a different plan contract: "
+                            + str(row[0])
+                        )
                 conn.commit()
             except Exception:
                 conn.rollback()
                 raise
-        return {"enqueued": len(staged), "plan_goal": plan.get("goal_id")}
+        return {"enqueued": inserted, "plan_goal": plan.get("goal_id")}
 
     def seed_artifacts(self, values: dict) -> dict:
         """Publish externally produced inputs (producer='external')."""
