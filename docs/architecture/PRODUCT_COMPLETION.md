@@ -31,7 +31,8 @@ A capability is `ACCEPTED` only when all applicable dimensions pass:
 - reliability and failure behavior are tested;
 - authority/security boundaries are enforced;
 - observability provides enough information to diagnose a run;
-- evidence identifies the exact commit, run and artifact digest;
+- every PASS test record pins the full source commit SHA, workflow run reference and subject artifact SHA-256;
+- an acceptance record binds that same commit and artifact to distinct producer and verifier identities;
 - an independent verifier confirms the evidence.
 
 `PARTIAL`, `UNKNOWN`, `NOT_RUN`, `BLOCKED`, `ABSENT` and `UNAVAILABLE` are valid outcomes. Missing evidence is never interpreted as success.
