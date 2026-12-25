@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
-      "sha256": "d3cf54f7f1d65a9a85aca6f931f64b0fd22d80eea5cc58ccfd03a5753dd163d9"
+      "sha256": "b9269379ae5ef1e073bc37e9e7d1c3985789912b39d09b2b7de7193c423c24f5"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
