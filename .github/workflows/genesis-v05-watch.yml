@@ -48,6 +48,9 @@ on:
   pull_request:
     paths:
       - "source_event_import_v01.py"
+      - "witness_v05.py"
+      - "lattice.py"
+      - "test_v05.py"
       - "durable_io_v01.py"
       - "test_durable_io_v01.py"
       - "state_reconstruction_v01.py"

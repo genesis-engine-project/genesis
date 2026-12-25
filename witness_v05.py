@@ -97,6 +97,12 @@ class WitnessV05:
         if s_at is None:
             return {"verdict": UNKNOWN, "why": "стабилизация не заявлена"}
         tail = [s for s in steps if s.get("step", 0) > s_at and "d_q" in s]
+        if not tail:
+            return {
+                "verdict": UNKNOWN,
+                "why": "no post-stabilization observation; last-step stabilization is unverified",
+                "stabilized_at": s_at,
+            }
         stable = all(s["d_q"] == 0.0 for s in tail)
         hl = [s["history_len"] for s in steps if "history_len" in s]
         growing = all(b > a for a, b in zip(hl, hl[1:])) and len(hl) >= 2

@@ -336,7 +336,19 @@ class TestWitness(unittest.TestCase):
         w = WitnessV05().verify_fixed_point(run)
         self.assertEqual(w["verdict"], "CONFIRMED")
 
-    def test_25_tampered_trajectory_refuted(self):
+    def test_25_last_step_stabilization_is_not_confirmed(self):
+        run = {
+            "stabilized_at": 2,
+            "steps": [
+                {"step": 1, "d_q": 0.5, "history_len": 1},
+                {"step": 2, "d_q": 0.0, "history_len": 2},
+            ],
+        }
+        witness = WitnessV05().verify_fixed_point(run)
+        self.assertEqual(witness["verdict"], "UNKNOWN")
+        self.assertIn("no post-stabilization observation", witness["why"])
+
+    def test_26_tampered_trajectory_refuted(self):
         run = iterate_fixed_point({"source": "w-fp2"})
         run["steps"][-1]["d_q"] = 0.5
         w = WitnessV05().verify_fixed_point(run)
