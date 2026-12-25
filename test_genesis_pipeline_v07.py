@@ -76,6 +76,35 @@ class GenesisPipelineTests(unittest.TestCase):
             },
         }
 
+    def test_release_video_copy_fsyncs_file_and_release_directory(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import genesis_pipeline_v07 as pipeline
+
+        with tempfile.TemporaryDirectory() as tmp:
+            release_dir = Path(tmp) / "release"
+            release_dir.mkdir()
+            staged = release_dir / ".genesis-release-test"
+            staged.write_bytes(b"verified-video")
+            real_fsync = os.fsync
+            calls = []
+
+            def record_fsync(fd):
+                calls.append(fd)
+                return real_fsync(fd)
+
+            real_sha = pipeline._sha256_file
+            with patch.object(pipeline.shutil, "copyfile", side_effect=lambda src, dst: Path(dst).write_bytes(b"verified-video")), \
+                 patch.object(pipeline.os, "fsync", side_effect=record_fsync):
+                # Exercise the same publication sequence with a controlled staged file.
+                temp_video = staged
+                final_video = release_dir / "final.mp4"
+                pipeline._publish_verified_video(temp_video, final_video)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(final_video.read_bytes(), b"verified-video")
+
     def test_intent_to_release_is_one_reproducible_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
