@@ -2324,3 +2324,12 @@ GENESIS = система с четырьмя взаимосвязанными с
 ### 23.16 Visual digest aligned to CI worktree evidence
 
 - The main-branch CI digest report gives the authoritative worktree SHA-256 for `visual_qa_v09.py`: `eebc1562211dc1015fc4fca0ab50e4d757097cc7314a81eb8fff12cf242c4bc4`. Replaced the earlier incorrect value with the CI-observed digest.
+
+
+### 23.17 Digest values taken from the watch diagnostic
+
+- The diagnostic on the exact branch worktree reported:
+  - `visual_qa_v09.py`: `eebc1562211dc1015fc4fca0ab50e4d757097cc7314a81eb8fff12cf242c4bc4`
+  - `distributed_v09.py`: `6da31da273386c4dda496878f7e0fe93f4c32ae357b8151a92b3cfe1c9e56898`
+  - `test_distributed_v09.py`: `74798923b37dda7396fe4dcd5dc4d2e8264fbf418c2abcef7ca1147f5d8cb96c`
+- The review package now uses the diagnostic's actual bytes rather than the earlier hand-computed values.
