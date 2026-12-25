@@ -165,6 +165,46 @@ class TestRuntimeV06(unittest.TestCase):
         final_run = result["attempts"][-1]["run"]
         self.assertEqual(final_run["tasks"]["render-fallback"]["status"], "ACCEPTED")
 
+    def test_non_finite_worker_outputs_are_rejected_before_publication(self):
+        # CD-07: NaN/Infinity are not valid JSON values. The worker must fail
+        # closed as a structured FAILED task, without publishing any sibling.
+        for invalid_value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=repr(invalid_value)):
+                catalog = ProcessCatalog()
+                catalog.upsert(
+                    ProcessSpec("render", (), ("master_video", "render_log"), "render"),
+                    "non-finite output regression",
+                )
+                workers = WorkerRegistry()
+                workers.register(
+                    "render",
+                    lambda _, bad=invalid_value: {
+                        "master_video": {"payload": "valid sibling"},
+                        "render_log": {"measurement": bad},
+                    },
+                )
+                planner = DAGPlanner(catalog)
+                plan = planner.plan(
+                    GoalSpec("reject-non-finite", ("master_video", "render_log")),
+                    workers.capabilities,
+                )
+                registry = ArtifactRegistry()
+                engine = ExecutionEngine(catalog, workers, registry)
+                run = engine.execute(plan, max_retries=0)
+                task = run["tasks"]["render"]
+                self.assertEqual(run["status"], "FAILED")
+                self.assertEqual(task["status"], "FAILED")
+                self.assertEqual(task["attempts"], 1)
+                self.assertEqual(task["outputs"], {})
+                self.assertTrue(
+                    any("ValueError" in error and "Out of range float values" in error
+                        for error in task["errors"]),
+                    task["errors"],
+                )
+                self.assertIsNone(registry.get("master_video"))
+                self.assertIsNone(registry.get("render_log"))
+                self.assertEqual(registry.snapshot()["artifacts"], [])
+
     def test_multi_output_publish_is_atomic(self):
         catalog = ProcessCatalog()
         catalog.upsert(
