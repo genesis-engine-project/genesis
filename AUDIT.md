@@ -2280,3 +2280,9 @@ GENESIS = система с четырьмя взаимосвязанными с
 - CD-10: visual QA CLI returns 0 only for PASS, 1 for FAIL/UNKNOWN/missing verdict, 2 for usage errors; tests cover all branches.
 - Review-package digest for `runtime_v06.py` refreshed to the new content SHA in the same commit sequence.
 - Branch `fix/runtime-cache-and-visual-cli-v01`; CI pending at PR creation.
+
+
+### 23.10 CD-10 test assembly correction
+
+- The first replay attempt on PR #138 failed pytest collection because the CLI test-class extraction included the old module shebang in the middle of the file. The failure was confirmed from Actions log for run 51736161039.
+- Corrected the consolidated PR #139 test module by rebuilding it from current-main tests plus only the `VisualQaCliExitContractTests` class. New head must complete a fresh full test suite before merge.
