@@ -15,6 +15,8 @@ from copy import deepcopy
 from dataclasses import asdict
 import json
 import os
+
+from durable_io_v01 import atomic_write_text
 from pathlib import Path
 from threading import Lock, RLock
 from time import time
@@ -128,10 +130,10 @@ class ArtifactRegistry:
             "latest": self.latest,
             "task_cache": self.task_cache,
         }
-        temp = self.state_path.with_suffix(".json.tmp")
-        temp.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-                        encoding="utf-8")
-        os.replace(temp, self.state_path)
+        atomic_write_text(
+            self.state_path,
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        )
 
     def publish(self, name: str, value, producer: str,
                 task_id: str | None = None,
