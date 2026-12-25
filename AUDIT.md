@@ -2286,3 +2286,9 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 - The first replay attempt on PR #138 failed pytest collection because the CLI test-class extraction included the old module shebang in the middle of the file. The failure was confirmed from Actions log for run 51736161039.
 - Corrected the consolidated PR #139 test module by rebuilding it from current-main tests plus only the `VisualQaCliExitContractTests` class. New head must complete a fresh full test suite before merge.
+
+
+### 23.11 CD-10 assurance digest correction
+
+- GENESIS watch on the consolidated PR initially failed the review-package digest gate because the two modified visual QA files were not yet refreshed in `REVIEW_PACKAGE.json`.
+- Updated the exact SHA-256 entries for `visual_qa_v09.py` and `test_visual_qa_v09.py` in the same branch. Exact-head CI must rerun; the earlier failed run is retained as evidence, not overwritten.
