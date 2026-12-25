@@ -2313,3 +2313,9 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 - The initial `genesis-v05-watch` for the CD-11 replay failed its review-package stale-digest gate. Refreshed exact SHA-256 entries for `distributed_v09.py` and `test_distributed_v09.py` in the same branch.
 - Previous failed run remains visible; require fresh watch PASS on the new exact head.
+
+
+### 23.15 Review-package digest reconciliation
+
+- The main-branch watch after PR #139 merged identified a stale `visual_qa_v09.py` digest. The review package on the CD-11 branch now records the actual main-file digest and exact current branch digests for `distributed_v09.py` and `test_distributed_v09.py`.
+- This corrects the earlier hand-computed visual digest; fresh watch PASS is required before merge.
