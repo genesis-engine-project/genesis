@@ -270,7 +270,9 @@ class TestReconcile(unittest.TestCase):
         conflicts = [item for item in result["R_ij"] if item["kind"] == "data-conflict"]
         self.assertEqual(len(conflicts), 11)  # stage + ten additional keys
         self.assertTrue(result["R_ij_recorded"])
-        self.assertIn("R_ij:10", ca.state["data"])
+        recorded = [rule.key for rule in ca.versions[-1].rules if rule.key.startswith("R_ij:")]
+        self.assertEqual(len(recorded), 11)
+        self.assertIn("R_ij:10", recorded)
 
     def test_18_identity_mismatch_refused(self):
         a = dict(EMPTY, identity="OTHER")
