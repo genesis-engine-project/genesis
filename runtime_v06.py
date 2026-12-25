@@ -110,9 +110,18 @@ class ArtifactRegistry:
             expected_id = digest({"name": record.get("name"), "content_sha256": value_sha})
             if record.get("content_sha256") != value_sha or artifact_id != expected_id:
                 raise ValueError(f"artifact content integrity failure: {artifact_id}")
+            if record.get("artifact_id") != artifact_id:
+                raise ValueError(f"artifact identity field mismatch: {artifact_id}")
             parents = record.get("parent_artifacts", {})
-            if not isinstance(parents, dict) or any(aid not in artifacts for aid in parents.values()):
-                raise ValueError(f"artifact lineage references missing parent: {artifact_id}")
+            if not isinstance(parents, dict):
+                raise ValueError(f"artifact lineage structure failure: {artifact_id}")
+            if any(
+                not isinstance(parent_name, str) or not parent_name
+                or parent_id not in artifacts
+                or artifacts[parent_id].get("name") != parent_name
+                for parent_name, parent_id in parents.items()
+            ):
+                raise ValueError(f"artifact lineage references missing or mismatched parent: {artifact_id}")
         if any(aid not in artifacts or artifacts[aid].get("name") != name
                for name, aid in latest.items()):
             raise ValueError("latest pointer references missing or mismatched artifact")
@@ -162,9 +171,14 @@ class ArtifactRegistry:
             record["record_sha256"] = digest(record)
             staged[name] = (artifact_id, record)
         with self._lock:
-            missing_parents = sorted(set(parents.values()) - set(self.artifacts))
-            if missing_parents:
-                raise ValueError(f"artifact lineage references unknown parents: {missing_parents}")
+            invalid_parents = sorted(
+                name for name, artifact_id in parents.items()
+                if not isinstance(name, str) or not name
+                or artifact_id not in self.artifacts
+                or self.artifacts[artifact_id].get("name") != name
+            )
+            if invalid_parents:
+                raise ValueError(f"artifact lineage references unknown or mismatched parents: {invalid_parents}")
             old_artifacts = self.artifacts.copy()
             old_latest = self.latest.copy()
             for name, (artifact_id, record) in staged.items():
