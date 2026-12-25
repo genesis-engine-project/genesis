@@ -62,7 +62,7 @@
     {
       "id": "CAPABILITY_REGISTRY.json",
       "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "47ce140a434458a15fe4cd8be125cfaa7e4eb956fd6cfd2a1472549cb9822585"
+      "sha256": "ac4a99dc42c133722c4b2bae2385cd2474fcaec64cf2c27e55deee00f0bbab4a"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",
@@ -152,12 +152,12 @@
     {
       "id": "capability_gap_v01.py",
       "uri": "repo-file:capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
-      "sha256": "0d079b104586086bf4e4314667a25f32a551502ce90caf4eb64af5b2b5323f04"
+      "sha256": "7ca2a78d58a58d2425260b5fd3651bcfd937869172cec2ac89e421970f4cca59"
     },
     {
       "id": "test_capability_gap_v01.py",
       "uri": "repo-file:test_capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
-      "sha256": "ff9b3e1e89107b3eb6ff50520b70046e479925043ddb6cb1a26102773effe7a5"
+      "sha256": "99b20a9ac7695caa565246255721e9a396d7eddcce8a32a9b03939eb736e142f"
     },
     {
       "id": "temporal_integrity_v01",

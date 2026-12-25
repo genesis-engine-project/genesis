@@ -1,0 +1,38 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Polymath (ChatGPT)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Polymath (ChatGPT)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-revert-misdirected-capability-first",
+    "granted_by": "rtynbirf",
+    "scope": "Restore canonical state after the owner closed the duplicate-repository issue as misdirected",
+    "paths": [
+      "capability_gap_v01.py",
+      "docs/architecture/CAPABILITY_REGISTRY.json",
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "test_capability_gap_v01.py",
+      "test_capability_registry.py",
+      "validate_capability_registry.py",
+      "docs/architecture/PRODUCT_COMPLETION.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Restore every code and registry file changed by the noncanonical PR to the exact pre-change main snapshot.",
+    "Remove the noncanonical program document without deleting append-only accountability history.",
+    "Preserve the original accountability record and append a separate record for the corrective revert.",
+    "Exact-HEAD CI and accountability checks pass before merge."
+  ],
+  "evidence": [
+    "Owner's closed issue #167 states rtynbirf/genesis-v05 is canonical.",
+    "Restoration source is exact parent commit 80868d990a333f0bdfe66fed970812cdfb88addaf7e3fc24ebac30209638bc22.",
+    "Exact-HEAD CI is required; no PASS is claimed until observed."
+  ]
+}

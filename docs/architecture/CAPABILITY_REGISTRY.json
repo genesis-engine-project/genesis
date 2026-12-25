@@ -2,7 +2,7 @@
   "schema": "genesis.capability-registry",
   "schema_version": "0.1.0",
   "authority": "evidence-labelled working registry; not execution authority",
-  "generated_from_target_base": "80868d990a333f0bdfe66fed970812cdfb88addaf7e3fc24ebac30209638bc22",
+  "generated_from_target_base": "17f416b3a39b514d9a970da1d962e770670af574ca4d8df2f7d55d4cfb4ace7c",
   "status_vocabulary": [
     "PASS",
     "FAIL",
@@ -45,20 +45,7 @@
       ],
       "reclassified_sources": [
         "rtynbirf/runtime-protocol — mathematical phase-transition model; not an Intent parser or execution runtime"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "OBSERVED",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Wire the canonical Intent contract through every runtime entry point and prove one exact-SHA end-to-end execution.",
-        "owner": "ARCHITECT",
-        "blocker": "canonical contract adapter not yet wired through all runtime entry points"
-      }
+      ]
     },
     {
       "id": "CAP-AUTH-001",
@@ -91,20 +78,7 @@
       ],
       "source_evidence_ids": [
         "SRC-DECREE-RUNTIME-001"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "PARTIAL",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Implement and test trusted-key policy, authenticated signatures, expiry and revocation in the existing Decree/Authority path.",
-        "owner": "ARCHITECT",
-        "blocker": "legacy approval strings are not authenticated signatures; trusted key policy and revocation are not implemented; Core enforces execute/release scopes, but production key lifecycle remains absent"
-      }
+      ]
     },
     {
       "id": "CAP-RUNTIME-001",
@@ -140,20 +114,7 @@
       ],
       "reclassified_sources": [
         "rtynbirf/runtime-protocol — mathematical phase-transition model; not a production execution runtime"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "OBSERVED",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Integrate GENESIS Core with the durable DistributedStore and supervised recovery; prove restart recovery and no duplicate side effects.",
-        "owner": "ENGINEER",
-        "blocker": "distributed execution is on one shared filesystem; multi-host behavior not demonstrated; Core automatic retries are disabled until NOT_EXECUTED supervisor evidence is integrated"
-      }
+      ]
     },
     {
       "id": "CAP-MEMORY-001",
@@ -195,20 +156,7 @@
         "SRC-CONSENT-SWARM-001",
         "SRC-EVENT-DISCIPLINA-001",
         "SRC-ORCH-POLYMATH-MULTIAGENT-001"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "OBSERVED",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Add externally held checkpoint custody and prove deterministic replay across process restart.",
-        "owner": "ENGINEER",
-        "blocker": "no independent external checkpoint; no unified cross-system memory model; Core Evidence Bundle is durable locally; external checkpoint custody remains absent"
-      }
+      ]
     },
     {
       "id": "CAP-ORCH-001",
@@ -244,20 +192,7 @@
         "SRC-PLANNER-TASKGRAPH-001",
         "SRC-CONSENT-SWARM-001",
         "SRC-ORCH-POLYMATH-MULTIAGENT-001"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "OBSERVED",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Connect admitted workers to the existing planner and distributed runtime under the fail-closed sandbox; prove the complete multi-process path.",
-        "owner": "INTEGRATOR",
-        "blocker": "candidate discovery and worker code creation are not automated; admission now has a fail-closed activation adapter with exact source-byte pinning and append-only hash-chained receipts; registration is process-local; OS sandbox execution remains a separate required boundary and is not implied by admission"
-      }
+      ]
     },
     {
       "id": "CAP-PROD-001",
@@ -289,20 +224,7 @@
       "source_evidence_ids": [
         "SRC-PRODUCTION-GENESIS-001",
         "SRC-PRODUCTION-POLYMATH-GEN-001"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Keep real production blocked; after explicit human unpause, integrate real media providers, binary storage and independent media QA.",
-        "owner": "INTEGRATOR",
-        "blocker": "project-wide pause blocks real production; synthetic test media is not a finished film; Core media path is sandbox-only and uses synthetic test media; production pause remains active"
-      }
+      ]
     },
     {
       "id": "CAP-WITNESS-001",
@@ -349,20 +271,7 @@
       ],
       "related_monitoring_sources": [
         "rtynbirf/factum — repository-health monitoring only; not release witness"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "OBSERVED_FOR_SUBPROPERTIES",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Establish a separate trust-domain verifier/checkpoint path and adversarially verify exact artifact binding.",
-        "owner": "ENGINEER",
-        "blocker": "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review; Independent implementation is same-process; no separate trust-domain service or checkpoint backend; distributed release gate verifies explicit QA attestations against the exact required subject artifact ID and SHA-256; this establishes subject binding only, not assessor independence or artistic/semantic correctness"
-      }
+      ]
     },
     {
       "id": "CAP-EPISTEMIC-001",
@@ -396,20 +305,7 @@
       ],
       "related_monitoring_sources": [
         "rtynbirf/factum — repository-health monitoring only, not an epistemic claim validator"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "PARTIAL",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Integrate an independently operated semantic assessor with artifact-bound evidence and counterexample tests.",
-        "owner": "RESEARCHER",
-        "blocker": "semantic_core_v01.py validates Intent-rooted claims, assumptions, preserved constraints, contradiction state, branching/merging provenance and independent evidence bound to exact artifact digests; not a general-purpose truth engine; meaning=truth remains an experimentally testable hypothesis; no production-grade independent semantic assessor or artistic/aesthetic QA service is admitted"
-      }
+      ]
     },
     {
       "id": "CAP-SUPERVISOR-001",
@@ -450,20 +346,7 @@
       "reclassified_sources": [
         "rtynbirf/cell65-host — network proxy/Codespaces node, not worker supervisor",
         "rtynbirf/os-forge — OS image builder, not process sandbox"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "TESTED_IN_SANDBOX_CI",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Integrate process supervision and multi-host lease authority into the Core/Distributed lifecycle; test crash, restart and fencing.",
-        "owner": "ENGINEER",
-        "blocker": "container command execution is isolated through a pinned Docker image with no network, read-only root filesystem, dropped capabilities, non-root UID, and resource limits; after timeout, container termination is independently queried before cleanup; unverified termination returns UNKNOWN and never authorizes retry; no durable host-level process supervisor service, multi-host lease authority, OS-level restart manager, or production container runtime has been independently deployed; isolated worker output can be published through the existing BinaryArtifactStore when configured; the store is optional and retention/GC, replication and real-daemon acceptance remain open"
-      }
+      ]
     },
     {
       "id": "CAP-EVOLUTION-001",
@@ -496,20 +379,7 @@
       ],
       "source_evidence_ids": [
         "SRC-ORCH-POLYMATH-MULTIAGENT-001"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "PARTIAL",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Complete one worker-evolution cycle from candidate discovery through sandboxed execution and independent admission.",
-        "owner": "EVOLUTION",
-        "blocker": "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle; per-capability passport completeness pre-gate now requires source/target pins, license review, contract compatibility, positive/negative/boundary/mutation/failure/recovery tests, runtime trace, independent exact-digest verification, threat model and rollback; it returns READY_FOR_INDEPENDENT_ACCEPTANCE only and never admits or authorizes execution"
-      }
+      ]
     },
     {
       "id": "CAP-CORE-001",
@@ -548,64 +418,8 @@
       "source_evidence_ids": [
         "SRC-PRODUCTION-GENESIS-001",
         "SRC-DECREE-RUNTIME-001"
-      ],
-      "completion_assessment": {
-        "implementation": "PARTIAL",
-        "runtime_use": "TESTED_WITH_SYNTHETIC_MEDIA_ONLY_IN_CI",
-        "integration": "UNKNOWN",
-        "reliability": "UNKNOWN",
-        "security_authority": "UNKNOWN",
-        "observability": "UNKNOWN",
-        "acceptance_evidence": "UNKNOWN",
-        "completion_state": "PARTIAL",
-        "next_step": "Connect the Core v0.9 execution path to the distributed queue and witnessed release path without bypassing Decree or Authority.",
-        "owner": "INTEGRATOR",
-        "blocker": "external checkpoint writer/verifier is an injected interface; production signing/key lifecycle is not implemented; media execution is path-confined but not OS-sandboxed; production pause forces canonical release HOLD; automatic retries remain disabled until NOT_EXECUTED supervisor proof is integrated; semantic assessment is now a conditional Core release gate when required by Intent; artistic/aesthetic QA remains separate and no production-grade assessor is admitted"
-      }
+      ]
     }
   ],
-  "source_evidence_register": "docs/migration/SOURCE_CAPABILITY_EVIDENCE.json",
-  "assessment_contract": {
-    "version": "1.0.0",
-    "assessed_at": "2026-12-25",
-    "target_base_sha": "80868d990a333f0bdfe66fed970812cdfb88addaf7e3fc24ebac30209638bc22",
-    "rule": "Registry status is descriptive; ACCEPTED requires exact-SHA runtime evidence and independent verification. Existing PARTIAL labels are not upgraded by this metadata refresh.",
-    "dimensions": [
-      "implementation",
-      "runtime_use",
-      "integration",
-      "reliability",
-      "security_authority",
-      "observability",
-      "acceptance_evidence"
-    ],
-    "dimension_status_vocabulary": [
-      "PASS",
-      "FAIL",
-      "UNKNOWN",
-      "ABSENT",
-      "UNAVAILABLE",
-      "NOT_RUN",
-      "INCONCLUSIVE",
-      "BLOCKED",
-      "PARTIAL"
-    ],
-    "acceptance_required": [
-      "production_path_execution",
-      "downstream_integration",
-      "positive_negative_boundary_tests",
-      "failure_retry_recovery_tests_when_applicable",
-      "authority_security_verification",
-      "exact_commit_run_artifact_digest",
-      "independent_verifier"
-    ],
-    "evidence_fields": [
-      "commit_sha",
-      "workflow_run_id",
-      "artifact_digest",
-      "verifier",
-      "verified_at"
-    ],
-    "no_implicit_promotion": true
-  }
+  "source_evidence_register": "docs/migration/SOURCE_CAPABILITY_EVIDENCE.json"
 }
