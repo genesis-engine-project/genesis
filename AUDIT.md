@@ -2239,3 +2239,29 @@ GENESIS = система с четырьмя взаимосвязанными с
 Итог по P-08 Recoverable Execution: fence (#35) + effect-ledger (#38) + default-deny (#40) + supervised continuation (#42) — весь горизонт single-host recovery собран; multi-host и DAG-интеграция остаются в draft-ветках #43/#45/#46/#50/#51/#52 (авторские draft, не тронуты).
 
 Открытые не-draft PR: только #117 (РШ-027 вердикт §22.3). Всё остальное — draft (10 шт.) или закрыто.
+
+
+---
+
+## 23. DELIVERY 2026-12-25 — durable storage merged; CD-07 regression pinned
+
+### 23.1 VERIFIED — durable storage (PR #131)
+
+- PR #131 merged to main; merge commit `d1b8f87acfd74d7a52edbf097e46abaa10727a8f10ba54166ebcbb31ae214e97`.
+- Exact PR head: `46b0874d4ddcbf59d24a1bad7b3a0f8051da9c7a5b53eacc29bf3f7c2454915a`.
+- All eight exact-head checks PASS: CodeQL, genesis, agent-pr-gate, selftest, integrity-contracts, pytest, Analyze (python), Analyze (actions).
+- Shared `durable_io_v01.py` now provides unique same-directory temp files, file fsync, atomic replace, parent-directory fsync and cleanup; migrated `runtime_v06.py`, `genesis_pipeline_v07.py`, `integrity_criteria_registry_v01.py`, `real_video_runtime_v08.py`.
+- Tests include byte/text replacement, concurrent unique temp paths, type rejection, fsync failure preserving old target, and file+directory fsync.
+
+### 23.2 VERIFIED — CD-07 implementation already present; regression coverage added
+
+- On main before this session's test branch, `engine_v0_2.py::canonical` already sets `allow_nan=False`; `runtime_v06.py::ArtifactRegistry.publish_many` canonicalizes every output before mutating registry state, and `ExecutionEngine._run_task` converts worker/output exceptions to a structured task result with `status=FAILED` and an error list.
+- This is fail-closed rejection, but the externally visible task status is `FAILED`, not a new `REJECTED` enum. No status-contract change was made without evidence that downstream consumers accept it.
+- Added regression test `test_non_finite_worker_outputs_are_rejected_before_publication` in `test_runtime_v06.py`: NaN, +Infinity and -Infinity nested in one sibling output must fail the task, preserve empty outputs and publish neither sibling artifact.
+- Branch: `test/nonfinite-artifact-rejection-v01`; test commit: `89a541f2fc094a8a0e34c5a7efa9264344ae4ed4289d358a78bae91fb8cecd7a`. CI status at audit update: NOT YET OBSERVED.
+
+### 23.3 BLOCKED — PR #132 lease-contract documentation
+
+- PR #132 changes only README lease-expiry wording; all checks on head `9274d3ffe9a0d5742cc647230d498670045803495dbfba3eedb6ccaf9426c124` were PASS.
+- After PR #131 advanced main, GitHub reported the branch behind. Merge attempt was rejected with HTTP 405: 3 required status checks are expected. No branch protection or required-check settings were changed.
+- Action: update/rebase branch against current main and obtain fresh exact-head checks before merge.
