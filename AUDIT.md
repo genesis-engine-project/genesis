@@ -2333,3 +2333,10 @@ GENESIS = система с четырьмя взаимосвязанными с
   - `distributed_v09.py`: `6da31da273386c4dda496878f7e0fe93f4c32ae357b8151a92b3cfe1c9e56898`
   - `test_distributed_v09.py`: `74798923b37dda7396fe4dcd5dc4d2e8264fbf418c2abcef7ca1147f5d8cb96c`
 - The review package now uses the diagnostic's actual bytes rather than the earlier hand-computed values.
+
+
+### 23.18 CD-19 — prevent test suite from masking stale assurance digests
+
+- PR #142 found that the idempotent digest-refresh test rewrote the real `REVIEW_PACKAGE.json` before the integrity gate ran. This let the full suite pass while the dedicated watch failed.
+- Replayed the fix on current main after CD-11 merged: digest refresh regression now operates on a temporary manifest copy, and the full-test workflow fails if any test leaves the repository dirty.
+- Current-main base `968db3db4ab525adf42fa6bfb33312f607d089664e2f22ca47371fb321e022f7`; workflow commit `c32e4df8d461cfddaecd0f4123b0f1e8fbe90aff6124f46b53ad19125d17507e`, test commit `deb99d2ab38b0b368c3ca13e10ac0ee3ec8807681e52d2921b2837d8ec7ca008`.
