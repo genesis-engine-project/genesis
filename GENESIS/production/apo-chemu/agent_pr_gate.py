@@ -338,7 +338,8 @@ def cmd_check_pr(a: argparse.Namespace) -> int:
     if rc != 0:
         print("FATAL: не удалось получить список изменённых файлов", file=sys.stderr)
         return 2
-    changed = [x for x in out.splitlines() if x]
+    # accountability records are checked by their own gate, not by role scopes
+    changed = [x for x in out.splitlines() if x and not x.startswith("accountability/records/")]
     rc, revs = _git(root, "rev-list", "--no-merges", f"{a.base}..{a.head}")
     messages = [_git(root, "show", "-s", "--format=%B", h)[1] for h in revs.split()] if rc == 0 else []
     errs = check_trailers(messages, role)
