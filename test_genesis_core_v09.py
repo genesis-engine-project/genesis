@@ -441,6 +441,40 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["status"], "PARTIAL")
         self.assertEqual(result["release"]["decision"], "HOLD")
 
+    def test_repeated_execute_on_existing_journal_returns_structured_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = self.execute(tmp)
+            journal_path = Path(tmp) / "events.jsonl"
+            original = journal_path.read_bytes()
+            second = self.execute(tmp)
+        self.assertIn(first["status"], {"PASS", "PARTIAL"})
+        self.assertEqual(second["status"], "BLOCKED")
+        self.assertEqual(second["reason"], "journal_path_already_in_use")
+        self.assertEqual(second["release"]["decision"], "HOLD")
+        self.assertIsNone(second["run"])
+        self.assertEqual(journal_path.read_bytes(), original)
+
+    def test_checkpoint_exception_is_reported_without_exception_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog, workers = self.system()
+            def broken_writer(_):
+                raise RuntimeError("sensitive provider detail")
+            result = execute_genesis(
+                INTENT, catalog, workers,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda _: True,
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda _: True,
+                journal_path=Path(tmp) / "events.jsonl",
+                artifact_store_path=Path(tmp) / "artifacts",
+                checkpoint_writer=broken_writer,
+                checkpoint_verifier=lambda *_: True,
+                now=NOW,
+            )
+        self.assertEqual(result["journal_checkpoint_status"], "UNKNOWN")
+        self.assertEqual(result["journal_checkpoint_error"], "RuntimeError")
+        self.assertNotIn("sensitive provider detail", json.dumps(result))
+
     def test_journal_is_exclusive_create_and_chain_detects_mutation(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "events.jsonl"
