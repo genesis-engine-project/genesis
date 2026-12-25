@@ -1,0 +1,32 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (GPT-6)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (GPT-6)"
+  ],
+  "mandate": {
+    "id": "2026-12-26-protochelovek-corpus-ingestion",
+    "granted_by": "rtynbirf",
+    "scope": "Ingest the owner-provided Проточеловек archive as an immutable archival corpus with provenance and checksum evidence; do not modify source artifacts.",
+    "paths": [
+      "corpus/Проточеловек/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "All archive source files are preserved byte-for-byte; no silent edits or normalization.",
+    "Manifest records source archive identity, inventory, duplicate relationships, and extraction notes.",
+    "SHA-256 checksums independently match every committed corpus file.",
+    "Only archival documentation paths are changed; production code, CI, and configuration remain untouched."
+  ],
+  "evidence": [
+    "Owner-provided archive ПРОТОЧЕЛОВЕК.tar; SHA-256 39fafcaa4e98fb46ea76ab078ef57f1653e31192a23f34721745e5a452f6b1c5.",
+    "corpus/Проточеловек/MANIFEST.md and corpus/Проточеловек/SHA256SUMS.txt.",
+    "Exact-HEAD CI and GitHub blob checks for PR #180."
+  ]
+}
