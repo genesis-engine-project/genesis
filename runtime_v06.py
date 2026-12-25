@@ -425,6 +425,9 @@ class ExecutionEngine:
             "process": asdict(process),
             "worker_version": self.workers.version(process.capability),
             "inputs": input_ids,
+            # Acceptance rules are part of the execution contract. A cache entry
+            # validated under weaker rules must never satisfy a stricter intent.
+            "acceptance_criteria": acceptance_criteria,
         })
         cacheable = getattr(worker, "cacheable", True) is not False
         retry_safe = getattr(worker, "retry_safe", False) is True

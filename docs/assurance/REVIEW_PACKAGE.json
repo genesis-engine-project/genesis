@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
-      "sha256": "984e931ab6849932c3cba558f177d2b52c7a5793a1b6dd2c950edf440ff9d241"
+      "sha256": "f3500ba558c333788a1028b7e07d878268d455506d5fff1ffb425258ba7b6bb4"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
@@ -142,12 +142,12 @@
     {
       "id": "visual_qa_v09.py",
       "uri": "repo-file:visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "7586568ef894f7606f39ddaad6c8f56822dcacad5f693054b9b465806a46a710"
+      "sha256": "f014524e7b2281512aee18db743ddf486145681e22ec1ce386a2c70e340c1f6d"
     },
     {
       "id": "test_visual_qa_v09.py",
       "uri": "repo-file:test_visual_qa_v09.py@00fdf94cc27cc7d66a71e47f9d9ebc7a90ba871618fc8cf77613e15e63ca9f5a",
-      "sha256": "eab315d96e694464af3835ad7011fbabf90c6dc1104553c584240860e8bc7926"
+      "sha256": "bfe94114c587abe90b07fac82febc909d5bd7d4b4a155eee2357009d125c33d4"
     },
     {
       "id": "capability_gap_v01.py",

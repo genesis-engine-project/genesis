@@ -294,3 +294,19 @@ if __name__ == "__main__":
         raise SystemExit(2)
     print(json.dumps(verify_visual(sys.argv[1]), ensure_ascii=False,
                      indent=2, sort_keys=True))
+
+
+def main(argv=None) -> int:
+    import json
+    import sys
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 1:
+        print("usage: python3 visual_qa_v09.py <media-file>", file=sys.stderr)
+        return 2
+    report = verify_visual(args[0])
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0 if report.get("status") == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
