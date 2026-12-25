@@ -2340,3 +2340,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 - PR #142 found that the idempotent digest-refresh test rewrote the real `REVIEW_PACKAGE.json` before the integrity gate ran. This let the full suite pass while the dedicated watch failed.
 - Replayed the fix on current main after CD-11 merged: digest refresh regression now operates on a temporary manifest copy, and the full-test workflow fails if any test leaves the repository dirty.
 - Current-main base `968db3db4ab525adf42fa6bfb33312f607d089664e2f22ca47371fb321e022f7`; workflow commit `c32e4df8d461cfddaecd0f4123b0f1e8fbe90aff6124f46b53ad19125d17507e`, test commit `deb99d2ab38b0b368c3ca13e10ac0ee3ec8807681e52d2921b2837d8ec7ca008`.
+
+
+### 23.19 CD-13 — unknown worker output references fail closed
+
+- The journal adapter silently skipped worker outputs whose artifact IDs were absent from the artifact registry, while the worker status remained PASS.
+- It now validates the complete output mapping before writing the worker status. Invalid names, non-object output maps, or unknown artifact IDs produce a FAIL status with phase `ARTIFACT_REGISTRATION_REJECTED` and an explicit error; no partial ARTIFACT_REGISTERED events are emitted.
+- Regression directly exercises the adapter with an unregistered artifact ID.
+- Branch `fix/genesis-artifact-registration-fail-closed-v01`; implementation `686475f32e555f891702d2355ecf918793af09cee7361c9ba40522d1bce0b673`, test `89392a490ae97bf4997959215b2e5f47c701bccbc0a0a596ec0aa942b952a5e8`. Fresh full CI and digest watch required.
