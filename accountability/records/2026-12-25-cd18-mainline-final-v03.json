@@ -1,0 +1,37 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-25-cd18-mainline-final-v03",
+    "granted_by": "rtynbirf",
+    "scope": "Исправить CD-18: полная запись R_ij и fail-closed разрешение артефактов через authoritative latest pointer",
+    "paths": [
+      "reconcile.py",
+      "test_v05.py",
+      "genesis_pipeline_v07.py",
+      "test_genesis_pipeline_v07.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "R_ij не обрезается по фиксированному лимиту; регрессионный тест проверяет более восьми конфликтов",
+    "Release gate разрешает артефакты только через registry latest pointers",
+    "Отсутствующий или несогласованный latest pointer приводит к отказу",
+    "Полный тестовый набор, GENESIS watch и integrity contracts проходят на точном HEAD"
+  ],
+  "evidence": [
+    "Implementation commit: ad2a0bdaf70703c269f2a17f26670b2739d99b810a5140d3590496cebe4474b8",
+    "PR #165",
+    "GENESIS integrity contracts run 51745354311: success",
+    "Accountability run 51745354315: failed because this required record was not yet present; rerun required",
+    "Full test suite run 51745354284 and GENESIS watch run 51745354276: running at record creation"
+  ]
+}
