@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from genesis_core_v09 import HashChainedJournal, execute_genesis
+from genesis_core_v09 import HashChainedJournal, execute_genesis, _JournaledExecutionEngine
 from genesis_contracts_v01 import sha256_value
 from independent_witness_v01 import verify_event_chain, verify_final_release
 from planner_v06 import ProcessCatalog, ProcessSpec
@@ -63,6 +63,38 @@ def checkpoint_adapter_fixture():
             and receipt.get("test_receipt") == "fixture-only"
         )
     return write, verify
+
+
+class ArtifactRegistrationFailClosedTests(unittest.TestCase):
+    """CD-13 / issue #65: unknown worker output IDs must not vanish silently."""
+
+    def test_unknown_output_artifact_changes_worker_verdict_to_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = _JournaledExecutionEngine(
+                ProcessCatalog(), WorkerRegistry(), ArtifactRegistry(),
+                Path(tmp) / "events.jsonl",
+                intent_id="intent-cd13", decree_status="PASS",
+                authority_status="PASS", intent_sha256="0" * 64,
+            )
+            engine._event("run-cd13", "RUN_STARTED", goal_id="goal-cd13")
+            engine._event(
+                "run-cd13", "TASK_ACCEPTED",
+                task_id="worker-cd13", attempts=1,
+                outputs={"master": "artifact-id-that-was-never-registered"},
+            )
+            events = engine.canonical_journal.events
+            worker = next(
+                event for event in events
+                if event["kind"] == "WORKER_STATUS_CHANGED"
+            )
+            self.assertEqual(worker["payload"]["status"], "FAIL")
+            self.assertEqual(
+                worker["payload"]["phase"], "ARTIFACT_REGISTRATION_REJECTED"
+            )
+            self.assertIn("unknown artifact", worker["payload"]["error"])
+            self.assertFalse(any(
+                event["kind"] == "ARTIFACT_REGISTERED" for event in events
+            ))
 
 
 class GenesisCoreV09Tests(unittest.TestCase):
