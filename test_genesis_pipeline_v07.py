@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from genesis_pipeline_v07 import run_pipeline
+from genesis_pipeline_v07 import _latest_artifact_records, run_pipeline
 
 
 def executable(path: Path, source: str) -> str:
@@ -17,6 +17,22 @@ def executable(path: Path, source: str) -> str:
 
 
 class GenesisPipelineTests(unittest.TestCase):
+    def test_release_gate_uses_registry_latest_pointer_not_insertion_order(self):
+        snapshot = {
+            "artifacts": [
+                {"artifact_id": "older", "name": "video", "version": 1},
+                {"artifact_id": "newer", "name": "video", "version": 2},
+            ],
+            "latest": {"video": "older"},
+        }
+        self.assertEqual(_latest_artifact_records(snapshot)["video"]["version"], 1)
+
+    def test_release_gate_rejects_invalid_latest_pointer(self):
+        snapshot = {"artifacts": [{"artifact_id": "x", "name": "video"}],
+                    "latest": {"video": "missing"}}
+        with self.assertRaisesRegex(ValueError, "latest artifact pointer is invalid"):
+            _latest_artifact_records(snapshot)
+
     def manifest(self, root: Path, *, audio=True):
         ffprobe_payload = {
             "streams": [{"codec_type": "video", "width": 1280, "height": 720}]
