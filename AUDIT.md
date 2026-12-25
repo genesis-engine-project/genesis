@@ -2271,3 +2271,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 - Earlier PR #132 was closed unmerged after becoming behind main; replacement PR #134 also became behind when CD-07 regression PR #133 merged.
 - This branch is based on current main `2286f1252cb096724cd33a2e4660015c3392ce132568d7652530b93ae89944d3`; README lease-contract correction is replayed without changing runtime behavior.
+
+
+### 23.13 CD-11 — enqueue_plan truthful idempotency
+
+- `INSERT OR IGNORE` previously emitted TASK_ENQUEUED for ignored rows and returned the staged count even when the database retained an older task contract.
+- New rows alone emit TASK_ENQUEUED and count toward `enqueued`. An identical replay is idempotent and reports zero insertions. A duplicate process_id with a changed execution/acceptance contract raises and rolls back the entire plan transaction.
+- Regression covers exact replay, acceptance-rule drift, and mixed-plan atomic rollback.
+- Branch `fix/distributed-enqueue-contract-v01`; implementation `ae7f06680d9398e844622e37ae2008fb1e6987768f97c2be2558dc339d9f66f6`, tests `079f2d1064c666f9ce71cbe55a42879503d422bad9337d1d94a8c442e7fa8e3e`. Fresh CI required.
