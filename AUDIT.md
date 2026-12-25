@@ -2307,3 +2307,9 @@ GENESIS = система с четырьмя взаимосвязанными с
 - New rows alone emit TASK_ENQUEUED and count toward `enqueued`. An identical replay is idempotent and reports zero insertions. A duplicate process_id with a changed execution/acceptance contract raises and rolls back the entire plan transaction.
 - Regression covers exact replay, acceptance-rule drift, and mixed-plan atomic rollback.
 - Current-main branch `fix/distributed-enqueue-contract-v02`; implementation `48c0187bfffa58505d1700fe7d6539c257fbf7d365c24cdc4a3f1c83465811aa`, tests `3aa296900daec4f202f236dffbc87dc83f850e5a2f68d6092deffcb5c982b984`. Fresh CI required.
+
+
+### 23.14 CD-11 assurance digest correction
+
+- The initial `genesis-v05-watch` for the CD-11 replay failed its review-package stale-digest gate. Refreshed exact SHA-256 entries for `distributed_v09.py` and `test_distributed_v09.py` in the same branch.
+- Previous failed run remains visible; require fresh watch PASS on the new exact head.
