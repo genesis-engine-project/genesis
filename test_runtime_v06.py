@@ -272,6 +272,57 @@ class TestRuntimeV06(unittest.TestCase):
                              parent_artifacts={"input": "missing-artifact"})
         self.assertEqual(registry.snapshot()["artifact_count"], 0)
 
+    def test_publish_rejects_parent_id_bound_to_the_wrong_artifact_name(self):
+        registry = ArtifactRegistry()
+        other_id = registry.publish("other", {"value": 1}, "worker")
+        with self.assertRaisesRegex(ValueError, "mismatched parents"):
+            registry.publish(
+                "derived", {"value": 2}, "worker",
+                parent_artifacts={"input": other_id},
+            )
+        self.assertIsNone(registry.get("derived"))
+
+    def test_durable_registry_rejects_mislabeled_parent_lineage_on_reload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "registry"
+            registry = ArtifactRegistry(root)
+            other_id = registry.publish("other", {"value": 1}, "worker")
+            derived_id = registry.publish(
+                "derived", {"value": 2}, "worker",
+                parent_artifacts={"other": other_id},
+            )
+            state_path = root / "registry.json"
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["artifacts"][derived_id]["parent_artifacts"] = {"input": other_id}
+            from engine_v0_2 import digest
+            record = state["artifacts"][derived_id]
+            record["record_sha256"] = digest({
+                key: value for key, value in record.items()
+                if key != "record_sha256"
+            })
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "mismatched parent"):
+                ArtifactRegistry(root)
+
+    def test_durable_registry_rejects_artifact_id_field_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "registry"
+            registry = ArtifactRegistry(root)
+            artifact_id = registry.publish("master", {"ok": True}, "worker")
+            state_path = root / "registry.json"
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["artifacts"][artifact_id]["artifact_id"] = "different-id"
+            from engine_v0_2 import digest
+            record = state["artifacts"][artifact_id]
+            record["record_sha256"] = digest({
+                key: value for key, value in record.items()
+                if key != "record_sha256"
+            })
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "identity field mismatch"):
+                ArtifactRegistry(root)
+
+
     def test_cache_and_cached_activation_roll_back_on_persistence_failure(self):
         # Exercise the durable-registry path: an in-memory registry deliberately
         # has no persistence side effect, so patching its persistence hook would
