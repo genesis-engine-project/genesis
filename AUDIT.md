@@ -2239,3 +2239,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 Итог по P-08 Recoverable Execution: fence (#35) + effect-ledger (#38) + default-deny (#40) + supervised continuation (#42) — весь горизонт single-host recovery собран; multi-host и DAG-интеграция остаются в draft-ветках #43/#45/#46/#50/#51/#52 (авторские draft, не тронуты).
 
 Открытые не-draft PR: только #117 (РШ-027 вердикт §22.3). Всё остальное — draft (10 шт.) или закрыто.
+
+
+### 23.5 CD-09 — cache identity must include acceptance contract
+
+- Source audit identified `runtime_v06.py::ExecutionEngine._run_task` fingerprinting process, worker version and input artifact IDs but omitting per-output acceptance criteria.
+- Risk: a cached artifact accepted under weaker rules can be REUSED for a stricter intent without re-running validation.
+- Branch `fix/cache-key-acceptance-criteria-v01`: fingerprint now includes the exact acceptance-criteria mapping; regression executes same worker/process twice, first with weak criteria and then strict mismatching criteria, requiring second execution and FAILED rather than REUSED.
+- Commits: runtime `29f7f1f24f389555426bae5c1472ad8e8f92cc119d62b975ec41d352de98b6cc`; regression `45fdab4f13114b24f4b9c2b1606daea6bd344af011522bd25d12c9e7f6d855cf`. CI not yet observed.
