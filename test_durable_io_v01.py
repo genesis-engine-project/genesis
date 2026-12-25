@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -37,11 +38,30 @@ class AtomicWriteTests(unittest.TestCase):
                 return result
 
             with patch("durable_io_v01.tempfile.mkstemp", side_effect=recording_mkstemp):
-                atomic_write_text(path, "first")
-                atomic_write_text(path, "second")
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    futures = [
+                        pool.submit(atomic_write_text, path, "first"),
+                        pool.submit(atomic_write_text, path, "second"),
+                    ]
+                    for future in futures:
+                        future.result()
             self.assertEqual(len(seen), 2)
             self.assertEqual(len(set(seen)), 2)
-            self.assertEqual(path.read_text(encoding="utf-8"), "second")
+            self.assertIn(path.read_text(encoding="utf-8"), {"first", "second"})
+
+    def test_success_fsyncs_file_and_parent_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            real_fsync = os.fsync
+            calls = []
+
+            def recording_fsync(fd):
+                calls.append(fd)
+                return real_fsync(fd)
+
+            with patch("durable_io_v01.os.fsync", side_effect=recording_fsync):
+                atomic_write_text(path, "durable")
+            self.assertEqual(len(calls), 2, "file and containing directory must both be fsynced")
 
     def test_invalid_payload_types_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
