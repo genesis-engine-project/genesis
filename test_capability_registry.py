@@ -82,6 +82,20 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual(result["structural_status"], "FAIL")
         self.assertTrue(any("owner must be non-empty" in item for item in result["errors"]))
 
+    def test_acceptance_evidence_requires_a_distinct_verifier_and_pins(self):
+        data = json.loads((ROOT / "docs/architecture/CAPABILITY_REGISTRY.json").read_text(encoding="utf-8"))
+        item = data["capabilities"][0]
+        assessment = item["completion_assessment"]
+        assessment["acceptance_evidence"] = "PASS"
+        assessment["acceptance_record"] = {
+            "status": "PASS", "producer_id": "worker-1", "verifier_id": "worker-1",
+            "commit_sha": "a" * 40, "run_ref": "https://ci.example.invalid/run/1",
+            "artifact_sha256": "b" * 64,
+        }
+        result = validate_registry(data, ROOT)
+        self.assertEqual(result["structural_status"], "FAIL")
+        self.assertTrue(any("distinct producer and verifier" in item for item in result["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()

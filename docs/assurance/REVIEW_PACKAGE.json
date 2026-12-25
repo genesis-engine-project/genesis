@@ -152,12 +152,12 @@
     {
       "id": "capability_gap_v01.py",
       "uri": "repo-file:capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
-      "sha256": "bea3d1f8cfcb21ec4f4215696dec5242c3151676890fbfc22688677762852446"
+      "sha256": "0d079b104586086bf4e4314667a25f32a551502ce90caf4eb64af5b2b5323f04"
     },
     {
       "id": "test_capability_gap_v01.py",
       "uri": "repo-file:test_capability_gap_v01.py@6ea309ca8c57bb6cb5707a02ae591d18d5c1ce6cb1b8499c49f84cc08d08b0d4",
-      "sha256": "86dbf0203d545904f2ca56ecdff10e0ba75fc64a1f4a26c176fe30460e10fbb4"
+      "sha256": "ff9b3e1e89107b3eb6ff50520b70046e479925043ddb6cb1a26102773effe7a5"
     },
     {
       "id": "temporal_integrity_v01",

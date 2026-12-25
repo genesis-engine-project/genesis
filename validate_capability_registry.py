@@ -32,6 +32,12 @@ def _nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def _is_sha(value, lengths):
+    return isinstance(value, str) and len(value) in lengths and all(
+        char in "0123456789abcdef" for char in value
+    )
+
+
 def validate_registry(data: dict, root: Path) -> dict:
     errors = []
     if not isinstance(data, dict):
@@ -103,6 +109,28 @@ def validate_registry(data: dict, root: Path) -> dict:
             for field in ("owner", "blocker", "next_step"):
                 if not _nonempty(assessment.get(field)):
                     errors.append(f"{cid}: completion_assessment {field} must be non-empty")
+            if assessment["acceptance_evidence"] == "PASS":
+                record = assessment.get("acceptance_record")
+                required_record = {"status", "producer_id", "verifier_id", "commit_sha", "run_ref", "artifact_sha256"}
+                if not isinstance(record, dict):
+                    errors.append(f"{cid}: PASS acceptance_evidence requires acceptance_record")
+                else:
+                    missing_record = required_record - set(record)
+                    if missing_record:
+                        errors.append(f"{cid}: acceptance_record missing fields: {sorted(missing_record)}")
+                    else:
+                        if record["status"] != "PASS":
+                            errors.append(f"{cid}: acceptance_record status must be PASS")
+                        if not _nonempty(record["producer_id"]) or not _nonempty(record["verifier_id"]):
+                            errors.append(f"{cid}: acceptance_record producer_id and verifier_id must be non-empty")
+                        elif record["producer_id"] == record["verifier_id"]:
+                            errors.append(f"{cid}: acceptance_record must have distinct producer and verifier identities")
+                        if not _is_sha(record["commit_sha"], {40, 64}):
+                            errors.append(f"{cid}: acceptance_record commit_sha must be a full lowercase object ID")
+                        if not _nonempty(record["run_ref"]):
+                            errors.append(f"{cid}: acceptance_record run_ref must be non-empty")
+                        if not _is_sha(record["artifact_sha256"], {64}):
+                            errors.append(f"{cid}: acceptance_record artifact_sha256 must be lowercase SHA-256")
             if assessment["completion_state"] == "PASS" and (
                 any(assessment[dimension] != "PASS" for dimension in COMPLETION_DIMENSIONS)
                 or item["implementation_status"] != "PASS"

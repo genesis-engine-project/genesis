@@ -29,7 +29,7 @@ SATISFIED = {"PASS"}
 TERMINAL_BLOCKERS = {"FAIL", "BLOCKED", "UNAVAILABLE", "ABSENT"}
 
 
-def _validate_completion_assessment(item: Mapping[str, Any], capability_id: str):
+def _validate_completion_assessment(item: Mapping[str, Any], capability_id: str, evidence_by_test: Mapping[str, Any]):
     assessment = item.get("completion_assessment")
     if assessment is None:
         return None
@@ -61,6 +61,36 @@ def _validate_completion_assessment(item: Mapping[str, Any], capability_id: str)
         value = assessment.get(field)
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"completion_assessment {field} for {capability_id} must be non-empty")
+    if assessment.get("acceptance_evidence") == "PASS":
+        record = assessment.get("acceptance_record")
+        required_record = {"status", "producer_id", "verifier_id", "commit_sha", "run_ref", "artifact_sha256"}
+        if not isinstance(record, Mapping):
+            raise ValueError(f"PASS acceptance_evidence for {capability_id} requires acceptance_record")
+        missing_record = required_record - set(record)
+        if missing_record:
+            raise ValueError(f"acceptance_record for {capability_id} missing fields: {sorted(missing_record)}")
+        if record.get("status") != "PASS":
+            raise ValueError(f"acceptance_record for {capability_id} must have PASS status")
+        producer_id, verifier_id = record.get("producer_id"), record.get("verifier_id")
+        if not isinstance(producer_id, str) or not producer_id.strip() or not isinstance(verifier_id, str) or not verifier_id.strip():
+            raise ValueError(f"acceptance_record for {capability_id} requires producer_id and verifier_id")
+        if producer_id == verifier_id:
+            raise ValueError(f"acceptance_record for {capability_id} requires distinct producer and verifier identities")
+        commit_sha = record.get("commit_sha")
+        if not isinstance(commit_sha, str) or len(commit_sha) not in {40, 64} or any(c not in "0123456789abcdef" for c in commit_sha):
+            raise ValueError(f"acceptance_record for {capability_id} requires a full lowercase commit_sha")
+        if not isinstance(record.get("run_ref"), str) or not record["run_ref"].strip():
+            raise ValueError(f"acceptance_record for {capability_id} requires run_ref")
+        artifact_sha256 = record.get("artifact_sha256")
+        if not isinstance(artifact_sha256, str) or len(artifact_sha256) != 64 or any(c not in "0123456789abcdef" for c in artifact_sha256):
+            raise ValueError(f"acceptance_record for {capability_id} requires a lowercase artifact SHA-256")
+        passing_evidence = [e for e in evidence_by_test.values() if e.get("status") == "PASS"]
+        if not passing_evidence:
+            raise ValueError(f"acceptance_record for {capability_id} requires passing exact-SHA test evidence")
+        if {e.get("commit_sha") for e in passing_evidence} != {commit_sha}:
+            raise ValueError(f"acceptance_record commit_sha for {capability_id} does not match test evidence")
+        if artifact_sha256 not in {e.get("subject_sha256") for e in passing_evidence}:
+            raise ValueError(f"acceptance_record artifact_sha256 for {capability_id} does not match test evidence")
     if assessment.get("completion_state") == "PASS":
         if any(assessment.get(dimension) != "PASS" for dimension in COMPLETION_DIMENSIONS):
             raise ValueError(
@@ -126,6 +156,7 @@ def discover_capability_gaps(
             evidence_status = evidence.get("status")
             run_ref = evidence.get("run_ref")
             subject_sha256 = evidence.get("subject_sha256")
+            commit_sha = evidence.get("commit_sha")
             if test_id not in item.get("tests", []):
                 raise ValueError(f"test_evidence for {cid} references an undeclared test")
             if test_id in evidence_by_test:
@@ -137,8 +168,10 @@ def discover_capability_gaps(
                     raise ValueError(f"PASS test_evidence for {cid} requires run_ref")
                 if not isinstance(subject_sha256, str) or len(subject_sha256) != 64 or any(c not in "0123456789abcdef" for c in subject_sha256):
                     raise ValueError(f"PASS test_evidence for {cid} requires a lowercase SHA-256 subject")
+                if not isinstance(commit_sha, str) or len(commit_sha) not in {40, 64} or any(c not in "0123456789abcdef" for c in commit_sha):
+                    raise ValueError(f"PASS test_evidence for {cid} requires a full lowercase commit_sha")
             evidence_by_test[test_id] = evidence
-        _validate_completion_assessment(item, cid)
+        _validate_completion_assessment(item, cid, evidence_by_test)
         by_id[cid] = item
 
     graph = dependency_graph or {}
