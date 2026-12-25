@@ -447,6 +447,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | Волна merge-ей и консолидация (ветка `audit/merge-wave-8-0-2026-12-24`, по прямой директиве владельца: «токен дан — делай сам, „ждёт владельца" отменено») | **8.0 — ИСПОЛНЕНИЕ ДЕЛОМ:** (1) смержено: **#110** — fix CD-04/CD-05 (merge `c981462`; все 7 проверок зелёные на точном HEAD `f06fd98`; первый пуш честно покрасил гвард «digests stale vs worktree» → REVIEW_PACKAGE.json обновлён штатным `refresh_review_package_digests.py` — fail-closed гвард работает как задумано), **#105** — dependabot pip ecosystem (F-32, merge `8f1cedf` = main на момент среза), **#104** — инструмент `tools/audit_reconciliation_v01.py` механической целостности канона (merge `5e58be3`; синхронизация behind через update-branch — ruleset strict работает); (2) **#107 (§18 дельта из закрытых #91/#94) закрыт БЕЗ merge** 13:45Z — уникальное перенесено этой волной: CD-04/CD-05 в реестре помечены ИСПРАВЛЕНО с line-level доказательствами (см. выше); из §18.4 действует остаток задач гигиены (root CODEOWNERS, merge-политика ≠ CONTRIBUTING, lint/coverage-контур F-31 0/4); §18.5-проценты не канонизировались (знаменатели объявлены, нормативно не усреднять); (3) P0-записи про PAT (строки 5.0(5) и 6.0(11)): **тема закрыта решением владельца 2026-12-24** — более не предмет аудита/работ, новых записей не требовать; (4) ценз на `8f1cedf`: открытых PR 29; #103 закрыта без merge (линия другой сессии — не переносилась); после merge #104 — 28; стековые серии #35→#52 живы (CD-реестр ссылается на них как на multihost-линию); веток ~46; #114 (dependabot upload-artifact 4.6.0→4.6.2) — сливается при зелёных гейтах; (5) следующий код-деед — CD-06/CD-07… из реестра по рецепту «fix + regression test + evidence» (line-level доказательства уже в каноне) |
 | 2026-12-24 | волна 9 — механическая целостность канона (ветка `recon-fix-9-0`, инструмент из PR #104) | **9.0 — КАНОН ПРОХОДИТ RECONCILIATION:** первый прогон `audit_reconciliation_v01` на каноне выявил 16 ошибок — 14 канонических (поправка к заявлению в теле PR #115: PASS там был ошибочен; PASS валидировался на дельта-файле #107, не на каноне) + 2 от волны 8.0 (CD-04/05 — 5 ячеек против заголовка 4); исправлено: (1) дубль нумерации §15.14/§15.15 — коллизия якоря §15 двух сессий; содержимое РАЗНОЕ (не дубль текста), второй блок «LIVE DELTA» перенумерован в §15.16 (+15.16.1–15.16.8), второй «Live repository» — в §15.17; внешних ссылок на старые номера нет (grep); (2) слипшийся сепаратор реестра §10 `\|---\|\|` (класс дефекта PR #79) — разделён на корректный `\|---\|---\|---\|` + строку; (3) неэкранированные `\|` в ячейках строк 0.2 и 3.0 (yaml `'agent/')\|\|'review/'` и glob `agent/*\|review/*`) — экранированы `\|`; (4) CD-04/CD-05 приведены к 4 ячейкам своей таблицы (вердикт в ячейке «Дефект»); итог: `audit_reconciliation_v01 AUDIT.md` → **0 errors** (warnings — легитимные упоминания TODO в тексте) |
 | 2026-12-25 | сессия-7 (Claude/Polymat, ветка `fix/cd12-incremental-projection-v01`) | **1.0 — §24 CAPABILITY FIRST + единый снимок `80868d9` + CD-12 закрыт кодом:** (1) единый снимок: клон на одном SHA, 1273 файла/317 py/20 workflows, полный pytest 2227 passed/0 failed на дереве PR после ребейза (§24.1); (2) **SECURITY P0 §24.2: утёкший PAT по-прежнему активен (HTTP 200, 2026-12-25) — требуется ротация владельцем (WP-06)**; (3) инвентаризация 11 способностей CAPABILITY_REGISTRY на четырёх осях — все PARTIAL, PROVEN 0/11, гигиена реестра §24.3 (без новых ID); (4) базовая линия 5 метрик владельца с знаменателями §24.4; (5) WP-01–WP-06 backlog §24.5; (6) **код-деед: CD-12 ИСПРАВЛЕН** — `StateProjector` (единая логика с batch-replay), O(1) append + resync-страж, checkpoint_error/checkpoint_failures surfaced, 9 новых регрессий, дайджесты REVIEW_PACKAGE обновлены штатным инструментом; (7) §6.3 статусы CD-12/CD-13(#149)/CD-16(#156)/CD-17(#154) приведены к фактам main |
+| 2026-12-25 | сессия-8 организационный аудит (Z.ai GLM, ветка `agent/org-survey-2026-12-25`) | **2.0 — §25 ОРГ-АУДИТ genesis-engine-project — единый дом GENESIS (директива владельца: org — основная организация, genesis-v05 — ошибка отклонения; «сначала понимать состояние всей организации»; «никаких самовольных изменений»; docs-only, ничего не сливалось/не закрывалось/настройки не менялись):** (1) топология: org = 1 репо (genesis, public, 212 МБ, 1276 файлов, main `51b2b36` verified) + 1 member (rtynbirf admin); 24 открытых объекта = 3 issues + 21 PR; аккаунт rtynbirf — 92 репо, связи: genesis-v05 (старый дом), index/.github (реестры инициатив), release-vault; (2) **P0 governance: PR #174 («restore canonical state in duplicate…») претендует, что канон — rtynbirf/genesis-v05, — инвертирован директивой владельца 2026-12-25; НЕ сливать; кросс-repo compare 404 (истории несвязанные)**; (3) PR-поток 24–25.12: 54 merged / 46 closed-unmerged (окно 100), паттерн «параллельных попыток» → 25 веток-сирот без open PR, дубли-семейства cd18×3/cache-key×2/visual-qa×2/lattice-join×3 и др.; коллизия якоря §24 повторена (#169 dirty vs merged #175) — тот же класс, что убил #86/#87/#96; (4) триаж 21 открытого PR §25.4 (семьи A supervisor-chain behind 228+ 9 шт., B capability/дом, C законы, D текущие фиксы, E реестры): вердикты по каждому, ни у одного нет зелёных required-контекстов на текущем head; (5) **платформенный чек-лист §25.6: 9/16 actionable = 56%; security-подмножество 5/5 пере-подтверждено; НОВЫЕ дефекты настроек: GITHUB_TOKEN default=write + can_approve_pull_request_reviews=true (оба P0, противоречат закону независимой проверки), allowed_actions=all, корневой CODEOWNERS шэдоуит канонический .github/CODEOWNERS (GitHub читает один файл — детальные правила мертвы), required_reviews rule отсутствует, org 2FA не задана**; (6) гигиена контента §25.7: ~170 МБ медиа в git (max 38.6 МБ < лимита 100), README канона грузит 3 баннера с CDN старого дома rtynbirf/genesis-v05@main при локальном наличии всех трёх — P2 замена на локальные пути; (7) дельта кода/CI §25.8: CI-матрица 20/20 timeout + 20/20 concurrency + 100% pinned SHA (историческая «3/15» §14.7 закрыта волнами), main зелёный на `51b2b36`, 14 сирот-модулей + 3 test-only ядровых перепроверены импорт-графом (согласуется §24.7/WP-03), pytest-конфига нет; (8) предложения §25.9 (9 позиций, дескриптивно без новых ID): P0-пара настроек Actions, протокол резервирования номеров секций AUDIT.md (гонка append-at-EOF третий раз), merge queue, required_reviews, pytest-конфиг, CODEOWNERS-шэдоу-детект, README-локализация, процедура диспозиции 25 сирот, org-клин 2FA; (9) границы: settings/PR/ветки не тронуты, выверка genesis-v05↔канон по контенту — UNKNOWN, производство PAUSED; локальные проверки: `audit_reconciliation_v01` 0 errors, `check_accountability.py` PASS, `validate_review_package.py` PASS |
 
 ---
 
@@ -2450,3 +2451,139 @@ GENESIS = система с четырьмя взаимосвязанными с
 - PROVEN-способностей по-прежнему 0/11 — этот PR закрывает дефект, но не поднимает ни одну способность до 6/6 критериев (нет сквозного принимающего прогона capability-уровня).
 - 6 островов и 10 сирот-модулей не интегрированы (WP-03 и последующие).
 - Production по-прежнему PAUSED; этот раздел не даёт разрешения запускать производство.
+
+## 25. ОРГАНИЗАЦИОННЫЙ АУДИТ genesis-engine-project — единый дом GENESIS (2026-12-25)
+
+**Мандат (директива владельца, 2026-12-25):** «`genesis-engine-project` — основная организация, в которой ведётся вся работа GENESIS»; переключение на `rtynbirf/genesis-v05` как самостоятельную точку разработки было ошибкой; «сначала нужно понимать реальное состояние всей организации, а не одного случайно выбранного репозитория» — существующие репозитории, распределение ответственности, инициативы/backlog, CI/CD, правила, производственные процессы, зависимости между компонентами; «никаких новых параллельных программ и самовольных изменений».
+
+**Границы исполнения:** docs-only; ни один PR/issue/ветка/настройка платформы этой секцией не изменялись; чужие PR не тронуты; срез — живой GitHub API (авторизованный) + свежий клон main. Правило реестров §15.3 соблюдено: новых глобальных ID (F/N/PC/CD/GH) не вводится, новые предложения — дескриптивно.
+
+### 25.0 Метод и воспроизводимость
+
+- Клон: `git clone --filter=blob:none https://github.com/genesis-engine-project/genesis.git`, HEAD main = `51b2b3601306` (merge #175, verified, 2026-12-25T09:57:58Z, committer GitHub; серия verified True).
+- API-срезы: org/repos/pulls/issues/branches/rulesets/settings/releases/tags/actions-permissions/code-scanning/community-profile — выполнены 2026-12-25, 10:47–11:05 (время сессии, UTC+8); числа волатильны (параллельные сессии), каждый клейм датировать.
+- Локальная верификация веток: `git fetch origin '+refs/heads/*:refs/remotes/origin/*'` + `rev-list --count` (behind/ahead), 47 head-refs согласованы с API `/branches` (47).
+- pytest этой сессией не перезапускался (docs-only срез); опора — CI main (full test suite success на `51b2b36`, 09:58) и единый снимок §24.1 (2227 passed на `80868d9`+фикс).
+
+### 25.1 Топология организации: вся работа GENESIS = один канонический репозиторий
+
+**org `genesis-engine-project`** (создана 2026-12-22): public_repos=**1**; members=**1** (`rtynbirf`, role=admin, state=active); two_factor_required_enforcement — **не задано** (null); members_can_create_repositories=true; description = «GENESIS is an emergent film creation intelligence system…».
+
+**repo `genesis`** (public, Python, default main, ~212 МБ git, 1276 файлов на main, pushed 2026-12-25): 24 открытых объекта = **3 issues** (#61, #65, #77) + **21 PR**; watchers/subscribers 0; has_projects=true, has_discussions=true, has_wiki=false; release **v0.5.0** (2026-12-24, ассет SHA256SUMS.txt); topics 12; homepage `/tree/main/docs`; community health **87%**.
+
+**Аккаунт `rtynbirf`** (92 публичных репо, все активные пушатся 2026-12-25): релевантные связи с домом — `genesis-v05` (старый дом GENESIS v0.5, 340 МБ, сущ. workflow `genesis-v05-watch.yml` следит за дрейфом пинов исходников), `index` (SSOT-хаб инициатив аккаунта — входит в «ПЕРЕД НАЧАЛОМ РАБОТЫ» AGENTS.md), `.github` (инженерный хаб, законы/протоколы), `meta`+`karta` (карта вселенной из API), `release-vault`/`mirror-vault` (хранилища релизных ассетов), `AAPS`-интеграции тянут `commons`/`singulyar` через pinned SHA (workflows `aaps-*-integration.yml`).
+
+**Вывод распределения ответственности:** каноническая разработка = единственный репо организации; org-уровень иначе пуст (нет boards, нет вторых репо); `rtynbirf/genesis-v05` — предок и источник CDN-ассетов/пинов, не точка разработки (директива владельца 2026-12-25 это подтверждает явно, см. §25.2).
+
+### 25.2 Конфликт «канонического дома» — P0 governance, требует решения владельца
+
+- **PR #174** (open, READY, mergeable, head `agent/revert-noncanonical-capability-first`, 2026-12-25T09:30): тело утверждает — «owner закрыл issue #167 как misdirected и **явно объявил `rtynbirf/genesis-v05` каноническим** GENESIS production repository», и потому откатывает capability-first изменения в репо организации (восстановление pre-change версий реестра способностей, gap-кода/тестов, валидатора; удаление дубля PRODUCT_COMPLETION.md).
+- **Директива владельца 2026-12-25 (позже, чем создание #174):** основная организация = `genesis-engine-project`; переход на `rtynbirf/genesis-v05` — ошибка. **Претензия #174 инвертирована относительно актуальной директивы.**
+- Действие: **#174 не сливать** до явного подтверждения владельцем; при подтверждении директивы 2026-12-25 — закрыть как premise-invalid с переносом полезного (корректные pre-change регрессии сверить с merged #172/#175, рецепт консолидации §17.4). Merge-окно опасно: PR формально mergeable (state=behind, 1 own commit) и откатывает свежий capability-код.
+- Факт синхронизации: cross-repo compare `main...rtynbirf:genesis-v05:main` → **404** — истории несвязанные; любая выверка «старый дом ↔ канон» только переносом контента (cherry-pick содержимого), не git-merge.
+
+### 25.3 Поток PR 24–25.12: конвейер «параллельных попыток» и его цена
+
+- Окно последних 100 закрытых PR (срез 2026-12-25): **54 merged / 46 closed-unmerged**.
+- Паттерн дома: несколько сессий параллельно готовят фикс одного дефекта → канонической становится одна «current-main» версия, остальные закрываются. Примеры вчерашнего утра: #147/#148 → merged #150; #151 → merged #152; #153 → merged #154; #155 → merged #156; #157/#160 closed-unmerged (канон по той же линии вошёл через merged #172); #168/#170/#171 → merged #172.
+- **Повтор класса «коллизия номера секции»** (§17.4-рецепт ещё раз доказан): два PR претендуют на один якорь `## 24` — #169 (§24 CAPABILITY FIRST, 09:16) и цепочка #172/#175 (§24/CD-12, merged 09:28/09:57). #169 теперь `dirty`. Это тот же дефект, что погубил #86/#87/#96 (тройная коллизия «## 15», §10 записи 5.0/9.0): **хвост AUDIT.md — гонка append-at-EOF без протокола резервирования номера секции** (предложение — §25.9(2)).
+- Цена паттерна: 25 веток-сирот без открытых PR (§25.5), ~46 закрытых-без-merge PR в окне, дубли-семейства веток на одни дефекты.
+
+### 25.4 Триаж 21 открытого PR (срез 2026-12-25; вердикты — этой секции, merge/close не выполнялись)
+
+| PR | Семья | head | state (mergeable/mergeable_state) | behind* | Вердикт секции |
+|---|---|---|---|---|---|
+| #28 | A supervisor-chain | `agent/os-process-supervision-v1` | false / **dirty** | 232 | устарел; суперсеты переехали в merged #38/#40/#42/#44; кандидаты на закрытие по рецепту §10-0.5 «волна закрыта → PR закрываются с комментарием-ссылкой» |
+| #43 | A | `agent/os-process-supervisor-v01` | false / dirty | 228 | как #28 |
+| #45 | A (stacked base=#43) | `agent/process-supervisor-journal-fencing-v01` | true / clean | 228 | стековая на устаревшую базу; смысла без #43 нет |
+| #46 | A | `agent/multihost-fencing-v01` | false / dirty | 228 | как #28 |
+| #49 | A | `agent/real-engine-preflight-integration-v01` | false / dirty | 228 | как #28 |
+| #50 | A | `agent/dag-retry-runtime-v01` | false / dirty | 228 | как #28 |
+| #51 | A (stacked base=#50) | `agent/process-kill-restore-drill-v01` | true / clean | 229 | стековая; деградирует вместе с #50 |
+| #52 | A (stacked base=#51) | `agent/runtime-dag-resume-v01` | true / clean | 229 | стековая |
+| #53 | A | `fix/gh23-pr-path-filters` | true / behind | 228 | гигиенический фикс path-фильтров; закрыт ли класс дефекта на main — сверить с merged #97/#112 |
+| #117 | E реестры | `agent/dynamic-episode-registry-v2` | true / behind | 121 | живой контракт (repoint #29/#37); требует update-branch → гейты → merge по команде владельца |
+| #120 | C законы | `law/human-token-agent-work-v1` | false / **dirty** | 28 | Human Token Privilege law; конфликт AGENTS.md с merged #145/#176-линией; пересобрать поверх main |
+| #121 | C исследования | `research/emergent-knowledge-foundation` | true / behind | 28 | docs-only; update-branch → merge |
+| #122 | C архитектура | `arch/2026-12-24-membrane-lease-reconcile` | true / behind | 28 | DEC-20261224-01; совместим с enforced P-линией; update-branch → merge |
+| #123 | C | `agents/human-key-account-pointer` | false / dirty | 28 | точечный указатель HUMAN KEY; конфликт с merged #145 — пересобрать |
+| #125 | C | `session/2026-12-24-critical-path` | false / dirty | 28 | суперсет #120–#123; решать после их диспозиции |
+| #165 | D фикс | `fix/cd18-mainline-final-v03` | true / behind | 4 | CD-18 current-main; ближайший к merge: update-branch → exact-head гейты |
+| #166 | D фикс | `fix/cd12-checkpoint-diagnostics-cd15-structured-block-v01` | false / dirty | 2 | CD-15 пересёкся с merged #175 (та же зона checkpoint/journal) — пересобрать поверх `51b2b36` |
+| #169 | B capability | `agent/capability-first-program-2026-12-25` | false / **dirty** | 2 | коллизия якоря §24 с merged #175 (§25.3); консолидация уникального §24-контента, далее close-as-superseded или ручной перенос |
+| #173 | бот pentad | `pentad/journal` | true / **blocked** | 0 | накопительный PR бота (mandate `pentad-journal`, paths `dm/**`); blocked — платформа ждёт обязательные контексты/ревью; обновляется каждым тиком |
+| #174 | B revert | `agent/revert-noncanonical-capability-first` | true / behind | 1 | **претензия инвертирована директивой владельца** — §25.2; НЕ сливать |
+| #176 | B дом | `docs/house-entry-rules` | true / **clean** | 0 | устав входа §0 (приказ владельца 2026-12-25); локальная верификация в теле PR; готов к merge по команде владельца |
+
+\* behind — собственных коммитов отстания от main по `rev-list --count main..head` на клоне `51b2b36` (запись точнее не даёт: числа двигаются каждым merge).
+
+**Сквозное наблюдение:** ни у одного из 21 открытых PR на текущем head нет зелёных обязательных контекстов (combined status pending) — старые PR созданы до текущего ruleset; для любого merge нужен свежий push/rebase → exact-head прогоны (требование тел самих PR #165/#166/#176: «Require exact-head full test suite…»).
+
+### 25.5 Ветки: 47 = 1 main (protected) + 21 голова открытых PR + **25 сирот без открытого PR**
+
+- Сироты (head-refs без open PR — наследие closed-unmerged и брошенных попыток): `agent/capability-first-completion-v02`, `agent/failclosed-dag-schedule-v01`, `agent/lattice-join-failclosed-v01`, `agent/lattice-join-state-validation-v01`, `agent/live-audit-and-repo-hygiene-2026-12-24`, `audit/live-refresh-2026-12-24`, `docs/distributed-lease-contract-v01`, `docs/distributed-lease-contract-v02`, `fix/artifact-lineage-name-binding-v01`, `fix/cache-key-acceptance-criteria-v01`, `fix/cache-key-acceptance-criteria-v02`, `fix/cd16-require-post-stabilization-evidence-v01`, `fix/cd17-close-sqlite-connections-v01`, `fix/cd18-preserve-all-conflicts-and-latest-artifacts-main-v02`, `fix/cd18-preserve-all-conflicts-and-latest-artifacts-v01`, `fix/dag-schedule-validation-current-main-v01`, `fix/dag-schedule-validation-main-after-cd08-v02`, `fix/distributed-enqueue-contract-v01`, `fix/genesis-artifact-registration-fail-closed-v01`, `fix/lattice-join-fail-closed-main-v01`, `fix/review-digest-masking`, `fix/visual-qa-cli-fail-closed-v01`, `fix/visual-qa-cli-fail-closed-v02`, `governance/dynamic-episode-registry-v2`, `work/issue-167-capability-completion`.
+- Дубли-семейства на один дефект: cd18 ×3, cache-key ×2, visual-qa-cli ×2, distributed-lease-contract ×2, dag-schedule-validation ×2, lattice-join ×3 (failclosed / state-validation / fail-closed-main), dynamic-episode-registry ×2 (agent/ + governance/).
+- Распределение behind (клон `51b2b36`): 8 веток отстали на ≥200 (цепочка 22–23.12), 8 — на 26–30 (волны 24.12), 8 — на 10–23, 22 — на ≤9. Сироты до удаления проверять содержательно: часть содержит уникальные коммиты (собственные ahead=1–8), терять которые без решения нельзя (закон Repository as Memory). Удаление — только явным решением владельца после диспозиции PR (эта секция удалений не выполняла).
+
+### 25.6 Платформенные настройки GitHub — живой срез и дельта к §12
+
+Пере-зонд настроек (API, авторизованный, 2026-12-25) поверх исполненного в волнах 2–4: **security-подмножество 5/5 подтверждено** — secret scanning enabled, push protection enabled, dependabot alerts enabled, dependabot security updates enabled, CodeQL default setup `configured [actions, python]`. Правило `main-stream0-gate` (ruleset 30273547) активное: non_fast_forward, deletion, required checks `agent-pr-gate`/`selftest`/`integrity-contracts`/`accountability` (strict).
+
+Чек-лист платформенного порядка (знаменатель: 16 actionable-пунктов; исполнено **9/16 = 56%**):
+
+| # | Пункт | Состояние (API 2026-12-25) | Вердикт | Что сделать |
+|---|---|---|---|---|
+| 1 | secret scanning | enabled | OK | — |
+| 2 | push protection | enabled | OK | — |
+| 3 | dependabot alerts | enabled | OK | — |
+| 4 | dependabot security updates | enabled | OK | — |
+| 5 | CodeQL default setup | configured (actions, python) | OK | — |
+| 6 | dependabot.yml | github-actions weekly + pip weekly, осознанные ignore-major (документированы в шапке) | OK | — |
+| 7 | ruleset main | active, non_fast_forward+deletion+4 required, strict | OK | — |
+| 8 | required reviews на ruleset | **нет** required_reviews rule (человек-аппрув платформой не обязателен) | ДЕФЕКТ | добавить rule: required_reviews (min 1 approval) — согласуется с §15.3 «агенты не мерджат собственные PR» и §10-7.0 |
+| 9 | Actions allowed_actions | **`all`** | ДЕФЕКТ | Settings→Actions→General→Actions permissions→selected; allowlist текущих пинов (actions/*, setup-*) |
+| 10 | GITHUB_TOKEN default permissions | **`write`** (по умолчанию на все workflows) | ДЕФЕКТ P0 | переключить на `read`; write оставить только job-level в pentad.yml/release.yml (permissions уже объявлены в них) |
+| 11 | GITHUB_TOKEN approve PR reviews | **`true`** (бот может сам аппрувить PR) | ДЕФЕКТ P0 — прямое противоречие закону независимой проверки | переключить `false` |
+| 12 | merge-методы | squash + merge-commit + rebase все разрешены | отложено владельцем осознанно (§10-4.0 п.7 — во время конкурирующих PR) | вернуться к вопросу после разгрузки PR-очереди; §12.3 требовал squash-only |
+| 13 | org 2FA enforcement | не задано | ДЕФЕКТ (P2) | org Settings→Authentication security→Require 2FA |
+| 14 | CODEOWNERS | **корневой `CODEOWNERS` (12 Б, `* @rtynbirf`) шэдоуит канонический `.github/CODEOWNERS`** — GitHub читает один файл (root → .github/ → docs/), действует корневой, детальные правила канона мертвы | ДЕФЕКТ (P1, 1 строка) | удалить корневой копию (канонический файл сам требует: «root and docs/ copies must be removed»); детект в integrity-гейт — §25.9(6) |
+| 15 | topics/description/homepage | 12 topics; homepage docs; description есть | OK (исполнено волной 4) | — |
+| 16 | releases/tags | v0.5.0 + SHA256SUMS; тег 1 | OK (исполнено волной 3) | — |
+
+Вне знаменателя (наблюдения): `web_commit_signoff=false` — нейтрально; `delete_branch_on_merge=true` — работает, но **не чистит** ветки closed-unmerged PR (механика GitHub) → источник 25 сирот §25.5; community health 87% — детектор issue_template в профиле по-прежнему не видит валидные формы (платформенный кэш, файлы валидны: §10-4.1 п.4; пересмотр при следующих срезах).
+
+### 25.7 Гигиена контента: вес git и внешние зависимости канонического README
+
+- Git ~212 МБ при 1276 файлах на main: топ-вес — медиа-поставка ep001/ep002 в `GENESIS/production/apo-chemu/assets/`: ep002 animatic 38.6 МБ, ep002 master 37.8 МБ, ep002 shorts 27.4 МБ, ep001 master 12.9 МБ, ep001 shorts 11.1 МБ, ep001 final_mix 9.9 МБ, music_stem 8.8 МБ, animatic_audio 8.4 МБ, ep002 shorts discovery 7.4 МБ, ep002 final_mix 6.9 МБ (≈170 МБ на 10 файлов). Плюс: `docs/migration/source-audit/2026-12-22/source_code_graph.json` 4.4 МБ, `REPO.txt` 0.84 МБ, `docs/REPOSITORY_AUDIT_2026-12-24.md` 0.6 МБ, `AUDIT.md` 0.42 МБ.
+- Лимиты GitHub: предупреждение >50 МБ/файл, блок >100 МБ — сейчас в пределах (max 38.6 МБ), но каждый клон тянет ~207 МБ истории; `--filter=blob:none` смягчает.
+- **Новая находка — внешняя зависимость канона от старого дома:** `README.md` канонического репо грузит 3 баннера через `cdn.jsdelivr.net/gh/rtynbirf/genesis-v05@main/...` (repo-muse.svg, forge-divider.svg, social-preview.png), при том что **все три файла уже существуют локально в репо** (repo-muse.svg 2.2 КБ, forge-divider.svg 2.7 КБ, `.github/social-preview.png` 0.9 МБ). Пока `rtynbirf/genesis-v05` жив, баннеры работают; снос/переименование старого дома сломает оформление канона. Действие (P2, 3 строки): заменить CDN-URL на локальные пути; старый дом не трогать.
+- Политика без перемещений (7 запретов): существующие медиа не перемещать; для будущих поставок — прецедент release-assets (SHA256SUMS) или Git LFS — решение владельца (см. milestone «Aesthetic QA + внешнее бинарное хранилище»).
+
+### 25.8 Код/тесты/CI — дельта к §2/§7 (перепроверка на `51b2b36`, не переписывая §2)
+
+- Объём: 317 .py; 159 тестовых файлов; 117 .py в корне (51 модуль + 66 тестов); 20 workflow-файлов.
+- **CI-матрица живым grep (2026-12-25):** `timeout-minutes` **20/20**, `concurrency` **20/20**, `uses:` с полным 40-символьным SHA **100%** (все uses). Историческая цифра §14.7 «timeouts 3/15» закрыта волнами (#112/#127 и далее) — зафиксирована как исполненная.
+- Main зелёный: runs на `51b2b36` (09:58) — full test suite success, pentad success, genesis-v05-watch success, Push on main success; на `573dae6` (09:28) аналогично. Один cancelled в 07:03 — замещён повторным success (07:05).
+- Сироты-модули перепроверены grep-импортами на `51b2b36` (независимое подтверждение §24.7/WP-03): 14 root-модулей без non-test импортёров — `real_video_runtime_v08`, `creative_discovery_v10`, `genesis_loop_v01`, `genesis_recovery_v01`, `llm_anthropic_v01`, `event_witness_v01`, `temporal_integrity_v01`, `source_event_import_v01`, `source_pin_verifier_v01`, `principles_registry_v01`, `capability_acceptance_v01`, `capability_gap_v01`, `execution_claim_ledger_v01`, `source_dependency_graph_v01`; +3 «ядровых» модуля только под тестами (`genesis_core_v09`, `distributed_v09`, `distributed_fixtures_v09`) — прим.: их контрактные тесты в CI идут, а runtime-вызовы идут через журнальные мосты; интерпретация «остров/мост» — за WP-03, здесь только факт импорт-графа.
+- Packaging: pyproject.toml metadata-only (py-modules=[]); секции `[tool.pytest.*]`/pytest.ini нет — конфиг pytest не централизован (предложение §25.9(5)).
+- KNOWN_ISSUES.md (32 строки) — 8 открытых честных позиций (q̂-оценка без гарантий; bridges вне Budget; автоизобретение операций не реализовано; witness делит семантику с генератором; revomat не подключён; DAG v0.6 жадный; runtime in-memory частично закрыт durable-линией; v0.8 distributed открыт) — согласованны с TODO.md; де-дублирования с AUDIT.md не требуется.
+
+### 25.9 Предложения по наведению порядка (дескриптивно, без новых глобальных ID — правило §15.3)
+
+1. **P0-пара настроек Actions** (§25.6 п.10–11): GITHUB_TOKEN → read по умолчанию; запрет само-аппрува ботом. Два PATCH-вызова API, обратимы, не касаются кода.
+2. **Протокол номеров секций AUDIT.md**: перед началом большой сессии — микро-резервирование: сессия первым делом коммитит в §10 строку-клейм «беру §N» мелким PR (или в issue), иначе append-at-EOF гонки (#169-vs-#175, ранее #86/#87/#96) повторяются третий раз; альтернатива — merge-очередь (п.3).
+3. **Merge queue** (GitHub merge queue) поверх strict required checks: устраняет класс `behind/dirty`-гонок при 20+ параллельных PR в день; включается на ruleset, требует owner-решения.
+4. **required_reviews rule** на ruleset (§25.6 п.8): платформенное подкрепление закона «агенты не мерджат собственные PR».
+5. **pytest-конфиг**: `[tool.pytest.ini_options]` в pyproject (testpaths, markers, addopts `-p no:cacheprovider` как в CI) — единая точка для локальных и CI прогонов.
+6. **CODEOWNERS-шэдоу-детект** в integrity-contracts: fail, если существует корневой `CODEOWNERS` при наличии `.github/CODEOWNERS` (1 строка логики).
+7. **README-локализация ассетов** (§25.7): 3 CDN-URL → локальные пути.
+8. **Процедура диспозиции сирот-веток** (§25.5): владельцем одним батчем: для каждой сироты — «уникальный контент → перенос по §17.4» либо «удалить»; фиксировать в §10 реестре одной строкой на ветку (Repository as Memory).
+9. **Org-клин**: 2FA enforcement; и, по мере роста, boards/projects (has_projects=true пока не использован) — канбан открытых PR по семьям §25.4 заменил бы ручной триаж.
+
+### 25.10 Честно НЕ сделано этой секцией
+
+- Настройки платформы не изменены (PATCH/PATCH/PUT не выполнялись) — директива «никаких самовольных изменений»; таблица §25.6 = план, не исполнение.
+- PR/issue/ветки не закрывались, не мержились, не ребейзились; #174/#169 диспозируются владельцем (§25.2/§25.4).
+- Содержательная выверка `rtynbirf/genesis-v05` ↔ канон (диффы контента, не истории) не выполнялась — истории несвязанные (404), объём вне мандата этого среза; UNKNOWN.
+- production_cycle и aaps-контуры не запускались; производство PAUSED; эта секция не даёт разрешения на производство.
+- pytest не перезапускался (docs-only; опора на CI main 09:58 success и снимок §24.1).

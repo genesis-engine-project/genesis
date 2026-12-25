@@ -1,0 +1,35 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM"
+  ],
+  "mandate": {
+    "id": "2026-12-25-org-survey",
+    "granted_by": "rtynbirf",
+    "scope": "Организационный аудит genesis-engine-project (директива владельца 2026-12-25: org — основная организация; понять состояние всей организации до вмешательств; никаких самовольных изменений). Новый раздел §25 AUDIT.md: топология организации, P0-конфликт канонического дома (PR #174), триаж 21 открытого PR, 25 веток-сирот, платформенный чек-лист GitHub 9/16 с P0-дефектами GITHUB_TOKEN (write/default + self-approve), гигиена веса git и README-CDN, дельта кода/CI, предложения §25.9. Docs-only: AUDIT.md + эта запись; настройки/PR/ветки/код не изменялись.",
+    "paths": [
+      "AUDIT.md",
+      "accountability/**"
+    ],
+    "expires": "2027-01-31"
+  },
+  "criteria": [
+    "append-only: существующий текст AUDIT.md не переписывался, добавлен только §25 + одна строка реестра §10",
+    "каждый факт раздела датирован и воспроизводим (API-срезы 2026-12-25, клон main 51b2b36)",
+    "ни один PR/issue/ветка/настройка платформы не изменены; производство не запускалось",
+    "новые глобальные ID не вводятся (правило реестров §15.3)",
+    "audit_reconciliation_v01 AUDIT.md -> 0 errors; check_accountability.py -> PASS"
+  ],
+  "evidence": [
+    "клон main 51b2b3601306 (merge #175, verified) — факты §25.0–§25.8",
+    "GitHub API-срезы 2026-12-25 10:47–11:05 UTC+8: /orgs, /repos, /pulls, /issues, /branches, /rulesets/30273547, /actions/permissions*, /code-scanning/default-setup, /community/profile, /releases",
+    "локальные проверки: python3 tools/audit_reconciliation_v01.py AUDIT.md; python3 tools/check_accountability.py --base origin/main --head HEAD; python3 tools/validate_review_package.py",
+    "CI main: full test suite / pentad / genesis-v05-watch success на 51b2b36 (09:58, 2026-12-25)"
+  ]
+}
