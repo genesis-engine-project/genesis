@@ -124,9 +124,10 @@ class EnqueuePlanContractTests(unittest.TestCase):
                     ProcessSpec("new", (), ("y",), "fixture.a"),
                     ProcessSpec("existing", (), ("x",), "fixture.a"),
                 ], ("x", "y"), "mixed",
+                acceptance={"x": {"type": "string"}},
             )
-            # Existing row's produced contract is not the same (and plan order
-            # is intentionally irrelevant): no partial insert may survive.
+            # The existing process receives a changed acceptance contract;
+            # no newly staged row may survive this conflict.
             with self.assertRaisesRegex(ValueError, "different plan contract"):
                 store.enqueue_plan(mixed)
             with sqlite3.connect(str(Path(tmp) / "state.db")) as conn:
