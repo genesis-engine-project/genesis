@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-accountability-gate",
+    "granted_by": "rtynbirf",
+    "scope": "Запись ответственности и её проверка в CI",
+    "paths": [
+      "accountability/authorities.json",
+      "tools/check_accountability.py",
+      "test_check_accountability.py",
+      ".github/workflows/accountability.yml",
+      "GENESIS/production/apo-chemu/agent_pr_gate.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "отказные сценарии покрыты тестами",
+    "все тесты проходят"
+  ],
+  "evidence": [
+    "test_check_accountability.py",
+    "CI этого PR"
+  ]
+}

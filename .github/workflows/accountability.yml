@@ -1,0 +1,36 @@
+name: accountability
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  accountability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Check the record with the BASE branch checker
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "$BASE"
+          if git cat-file -e "origin/$BASE:tools/check_accountability.py" 2>/dev/null; then
+            git show "origin/$BASE:tools/check_accountability.py" > /tmp/check.py
+          else
+            cp tools/check_accountability.py /tmp/check.py
+            echo "::warning::bootstrap: checker is not in the base branch yet"
+          fi
+          python3 /tmp/check.py --base "origin/$BASE"
