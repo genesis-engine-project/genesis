@@ -2340,3 +2340,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 - PR #142 found that the idempotent digest-refresh test rewrote the real `REVIEW_PACKAGE.json` before the integrity gate ran. This let the full suite pass while the dedicated watch failed.
 - Replayed the fix on current main after CD-11 merged: digest refresh regression now operates on a temporary manifest copy, and the full-test workflow fails if any test leaves the repository dirty.
 - Current-main base `968db3db4ab525adf42fa6bfb33312f607d089664e2f22ca47371fb321e022f7`; workflow commit `c32e4df8d461cfddaecd0f4123b0f1e8fbe90aff6124f46b53ad19125d17507e`, test commit `deb99d2ab38b0b368c3ca13e10ac0ee3ec8807681e52d2921b2837d8ec7ca008`.
+
+
+### 23.22 Multi-agent DAG schedule validation replayed on current main
+
+- Replayed the intent of stale PR #128 onto current main rather than asking maintainers to merge a branch based on an obsolete base.
+- Execution now validates that schedule batches form an exact partition of declared nodes; node IDs are unique, dependencies exist and occur in earlier batches, and shared resources do not collide within a batch.
+- Any malformed schedule returns BLOCKED before worker invocation. Added regression tests for duplicate scheduling, same-batch dependency violations, and resource contention.
+- Fresh full CI and integrity contracts required before merge.
