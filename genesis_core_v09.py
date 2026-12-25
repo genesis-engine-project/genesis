@@ -168,32 +168,47 @@ class _JournaledExecutionEngine(ExecutionEngine):
             attempts = fields.get("attempts", fields.get("attempt", 1))
             if not isinstance(attempts, int) or isinstance(attempts, bool) or attempts < 1:
                 attempts = 1
-            journal.append(
-                "WORKER_STATUS_CHANGED",
-                {
-                    "worker_id": task_id, "execution_id": run_id,
-                    "attempt": attempts, "status": status, "phase": status_token,
-                },
-                "runtime",
-            )
+            artifacts_to_register = []
+            registration_error = None
             if status == "PASS":
                 snapshot = self.artifacts.snapshot()
                 by_id = {item["artifact_id"]: item for item in snapshot["artifacts"]}
                 outputs = fields.get("outputs", {})
-                if isinstance(outputs, Mapping):
-                    for name, artifact_id in sorted(outputs.items()):
+                if not isinstance(outputs, Mapping):
+                    registration_error = "worker outputs must be an object"
+                else:
+                    for name, artifact_id in sorted(outputs.items(), key=lambda item: str(item[0])):
                         record = by_id.get(artifact_id) if isinstance(artifact_id, str) else None
-                        if record is None:
-                            continue
-                        journal.append(
-                            "ARTIFACT_REGISTERED",
-                            {
-                                "artifact_id": artifact_id,
-                                "sha256": record["content_sha256"],
-                                "name": name,
-                            },
-                            task_id,
-                        )
+                        if not isinstance(name, str) or not name or record is None:
+                            registration_error = (
+                                "worker output references an unknown artifact or invalid name: "
+                                + repr(name)
+                            )
+                            break
+                        artifacts_to_register.append((name, artifact_id, record))
+                if registration_error is not None:
+                    # Never journal PASS when the worker's claimed outputs
+                    # cannot be resolved to registered, content-addressed artifacts.
+                    status = "FAIL"
+                    status_token = "ARTIFACT_REGISTRATION_REJECTED"
+            worker_event = {
+                "worker_id": task_id, "execution_id": run_id,
+                "attempt": attempts, "status": status, "phase": status_token,
+            }
+            if registration_error is not None:
+                worker_event["error"] = registration_error
+            journal.append("WORKER_STATUS_CHANGED", worker_event, "runtime")
+            if status == "PASS":
+                for name, artifact_id, record in artifacts_to_register:
+                    journal.append(
+                        "ARTIFACT_REGISTERED",
+                        {
+                            "artifact_id": artifact_id,
+                            "sha256": record["content_sha256"],
+                            "name": name,
+                        },
+                        task_id,
+                    )
             return
 
         if event == "RUN_FINISHED":
