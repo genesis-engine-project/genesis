@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Sequence
 
 from media_adapters_v07 import BinaryArtifactStore, verify_media
+from durable_io_v01 import atomic_write_text
 
 
 def _sha256(path: Path) -> str:
@@ -269,12 +270,10 @@ class RealVideoPackageWorker:
         qc_dir = master.parent / "qc"
         qc_dir.mkdir(parents=True, exist_ok=True)
         sidecar = qc_dir / "runtime_final_master_qa.json"
-        temp_sidecar = sidecar.with_suffix(".json.tmp")
-        temp_sidecar.write_text(
+        atomic_write_text(
+            sidecar,
             json.dumps(qa, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-            encoding="utf-8",
         )
-        os.replace(temp_sidecar, sidecar)
 
         command = [
             *self.command_prefix, self.python, str(self.script_path), str(self.config_path),

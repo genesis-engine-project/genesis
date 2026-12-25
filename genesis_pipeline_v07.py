@@ -17,6 +17,8 @@ import tempfile
 from pathlib import Path
 from time import time
 
+from durable_io_v01 import atomic_write_text
+
 from media_adapters_v07 import (
     BinaryArtifactStore, CommandMediaWorker, StructuralMediaQAWorker,
     image_worker, tts_worker, video_worker,
@@ -60,10 +62,10 @@ def _manifest_digest(deterministic: dict, verdict: str, stage: str) -> str:
 def _write_run_manifest(release_dir: Path, manifest: dict) -> Path:
     release_dir.mkdir(parents=True, exist_ok=True)
     target = release_dir / "run_manifest.json"
-    temp = target.with_suffix(".json.tmp")
-    temp.write_text(json.dumps(manifest, ensure_ascii=False, sort_keys=True,
-                               indent=2) + "\n", encoding="utf-8")
-    os.replace(temp, target)
+    atomic_write_text(
+        target,
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+    )
     return target
 
 
@@ -368,10 +370,10 @@ def run_pipeline(manifest, *, worker_overrides=None) -> dict:
         "human_approvals_supplied": sorted(set(config.get("approval_evidence", ()))),
     }
     release_path = release_dir / "release.json"
-    temp_release = release_path.with_suffix(".json.tmp")
-    temp_release.write_text(json.dumps(release, ensure_ascii=False, sort_keys=True,
-                                       indent=2) + "\n", encoding="utf-8")
-    os.replace(temp_release, release_path)
+    atomic_write_text(
+        release_path,
+        json.dumps(release, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+    )
     manifest = _assemble_manifest(
         deterministic, verdict="RELEASE_CANDIDATE", stage="release_published",
         reason="independent QA PASS bound to the published master",

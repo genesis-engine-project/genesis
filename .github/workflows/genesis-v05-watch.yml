@@ -5,6 +5,8 @@ on:
       - main
     paths:
       - "source_event_import_v01.py"
+      - "durable_io_v01.py"
+      - "test_durable_io_v01.py"
       - "state_reconstruction_v01.py"
       - "test_state_reconstruction_v01.py"
       - "admitted_worker_registry_v01.py"
@@ -44,6 +46,8 @@ on:
   pull_request:
     paths:
       - "source_event_import_v01.py"
+      - "durable_io_v01.py"
+      - "test_durable_io_v01.py"
       - "state_reconstruction_v01.py"
       - "test_state_reconstruction_v01.py"
       - "genesis_recovery_v01.py"
@@ -118,6 +122,8 @@ jobs:
         run: python3 -m unittest -v test_source_baseline_validator
       - name: Проверка реестра способностей и provenance
         run: python3 -m unittest -v test_capability_registry
+      - name: Crash-durable atomic file replacement and fsync contract
+        run: python3 -m unittest -v test_durable_io_v01
       - name: Durable single-use retry fencing across processes
         run: python3 -m unittest -v test_retry_fence_v01
       - name: Durable side-effect intent and independent reconciliation ledger
