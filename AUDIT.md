@@ -2265,3 +2265,11 @@ GENESIS = система с четырьмя взаимосвязанными с
 - PR #132 changes only README lease-expiry wording; all checks on head `9274d3ffe9a0d5742cc647230d498670045803495dbfba3eedb6ccaf9426c124` were PASS.
 - After PR #131 advanced main, GitHub reported the branch behind. Merge attempt was rejected with HTTP 405: 3 required status checks are expected. No branch protection or required-check settings were changed.
 - Action: update/rebase branch against current main and obtain fresh exact-head checks before merge.
+
+
+### 23.8 CD-10 — visual QA CLI exit contract replayed on current main
+
+- Audit found `visual_qa_v09.py` printed FAIL/UNKNOWN JSON but always exited 0, allowing shell/CI callers to treat failed media verification as success.
+- Replayed PR #130's fix on current main: `main(argv)` returns 0 only for explicit PASS, 1 for FAIL/UNKNOWN/missing verdict, 2 for usage errors; JSON report remains on stdout.
+- Added regression tests for PASS, FAIL, UNKNOWN and bad arguments.
+- Fresh-main branch `fix/visual-qa-cli-fail-closed-v02`; implementation commit `3c6bdf47a6193888d5544e040853980d6e37639b9404a1973df7ae433997fa93`, test commit `e17645670e553cbe6d61b00a609c0e7db3747bcc947e04194b69f136ac82a6f2`. CI not yet observed.
