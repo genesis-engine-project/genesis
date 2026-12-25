@@ -55,7 +55,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Wire the canonical Intent contract through every runtime entry point and prove one exact-SHA end-to-end execution.",
+        "owner": "ARCHITECT",
+        "blocker": "canonical contract adapter not yet wired through all runtime entry points"
       }
     },
     {
@@ -99,7 +101,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Implement and test trusted-key policy, authenticated signatures, expiry and revocation in the existing Decree/Authority path.",
+        "owner": "ARCHITECT",
+        "blocker": "legacy approval strings are not authenticated signatures; trusted key policy and revocation are not implemented; Core enforces execute/release scopes, but production key lifecycle remains absent"
       }
     },
     {
@@ -146,7 +150,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Integrate GENESIS Core with the durable DistributedStore and supervised recovery; prove restart recovery and no duplicate side effects.",
+        "owner": "ENGINEER",
+        "blocker": "distributed execution is on one shared filesystem; multi-host behavior not demonstrated; Core automatic retries are disabled until NOT_EXECUTED supervisor evidence is integrated"
       }
     },
     {
@@ -199,7 +205,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Add externally held checkpoint custody and prove deterministic replay across process restart.",
+        "owner": "ENGINEER",
+        "blocker": "no independent external checkpoint; no unified cross-system memory model; Core Evidence Bundle is durable locally; external checkpoint custody remains absent"
       }
     },
     {
@@ -246,7 +254,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Connect admitted workers to the existing planner and distributed runtime under the fail-closed sandbox; prove the complete multi-process path.",
+        "owner": "INTEGRATOR",
+        "blocker": "candidate discovery and worker code creation are not automated; admission now has a fail-closed activation adapter with exact source-byte pinning and append-only hash-chained receipts; registration is process-local; OS sandbox execution remains a separate required boundary and is not implied by admission"
       }
     },
     {
@@ -289,7 +299,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Keep real production blocked; after explicit human unpause, integrate real media providers, binary storage and independent media QA.",
+        "owner": "INTEGRATOR",
+        "blocker": "project-wide pause blocks real production; synthetic test media is not a finished film; Core media path is sandbox-only and uses synthetic test media; production pause remains active"
       }
     },
     {
@@ -347,7 +359,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Establish a separate trust-domain verifier/checkpoint path and adversarially verify exact artifact binding.",
+        "owner": "ENGINEER",
+        "blocker": "some shared imports/common-mode risk; pixel QA is not semantic or aesthetic review; Independent implementation is same-process; no separate trust-domain service or checkpoint backend; distributed release gate verifies explicit QA attestations against the exact required subject artifact ID and SHA-256; this establishes subject binding only, not assessor independence or artistic/semantic correctness"
       }
     },
     {
@@ -392,7 +406,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Integrate an independently operated semantic assessor with artifact-bound evidence and counterexample tests.",
+        "owner": "RESEARCHER",
+        "blocker": "semantic_core_v01.py validates Intent-rooted claims, assumptions, preserved constraints, contradiction state, branching/merging provenance and independent evidence bound to exact artifact digests; not a general-purpose truth engine; meaning=truth remains an experimentally testable hypothesis; no production-grade independent semantic assessor or artistic/aesthetic QA service is admitted"
       }
     },
     {
@@ -444,7 +460,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Integrate process supervision and multi-host lease authority into the Core/Distributed lifecycle; test crash, restart and fencing.",
+        "owner": "ENGINEER",
+        "blocker": "container command execution is isolated through a pinned Docker image with no network, read-only root filesystem, dropped capabilities, non-root UID, and resource limits; after timeout, container termination is independently queried before cleanup; unverified termination returns UNKNOWN and never authorizes retry; no durable host-level process supervisor service, multi-host lease authority, OS-level restart manager, or production container runtime has been independently deployed; isolated worker output can be published through the existing BinaryArtifactStore when configured; the store is optional and retention/GC, replication and real-daemon acceptance remain open"
       }
     },
     {
@@ -488,7 +506,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Complete one worker-evolution cycle from candidate discovery through sandboxed execution and independent admission.",
+        "owner": "EVOLUTION",
+        "blocker": "operator rule evolution is not a complete self-discovered worker build/sandbox/independent-admission cycle; per-capability passport completeness pre-gate now requires source/target pins, license review, contract compatibility, positive/negative/boundary/mutation/failure/recovery tests, runtime trace, independent exact-digest verification, threat model and rollback; it returns READY_FOR_INDEPENDENT_ACCEPTANCE only and never admits or authorizes execution"
       }
     },
     {
@@ -538,7 +558,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Revalidate this capability against the current runtime at an exact commit SHA; collect integration and independent acceptance evidence before changing status."
+        "next_step": "Connect the Core v0.9 execution path to the distributed queue and witnessed release path without bypassing Decree or Authority.",
+        "owner": "INTEGRATOR",
+        "blocker": "external checkpoint writer/verifier is an injected interface; production signing/key lifecycle is not implemented; media execution is path-confined but not OS-sandboxed; production pause forces canonical release HOLD; automatic retries remain disabled until NOT_EXECUTED supervisor proof is integrated; semantic assessment is now a conditional Core release gate when required by Intent; artistic/aesthetic QA remains separate and no production-grade assessor is admitted"
       }
     }
   ],

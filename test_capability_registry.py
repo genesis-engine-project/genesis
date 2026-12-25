@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import copy
 import json
 import unittest
 from pathlib import Path
@@ -16,7 +17,14 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual(result["structural_status"], "PASS", result["errors"])
         self.assertEqual(result["capability_count"], 11)
         self.assertEqual(result["unique_ids"], 11)
+        self.assertEqual(result["completion_assessment_count"], 11)
         self.assertIn("CAP-CORE-001", {item["id"] for item in data["capabilities"]})
+        for item in data["capabilities"]:
+            assessment = item["completion_assessment"]
+            self.assertEqual(assessment["completion_state"], "PARTIAL")
+            self.assertTrue(assessment["owner"])
+            self.assertTrue(assessment["blocker"])
+            self.assertTrue(assessment["next_step"])
         self.assertEqual(result["scope_status"], "PARTIAL")
 
     def test_duplicate_capability_ids_fail(self):
@@ -50,6 +58,29 @@ class CapabilityRegistryTests(unittest.TestCase):
         result = validate_registry(data, ROOT)
         self.assertEqual(result["structural_status"], "FAIL")
         self.assertTrue(any("PASS requires tests" in item for item in result["errors"]))
+
+    def test_completion_pass_requires_all_six_dimensions(self):
+        data = json.loads((ROOT / "docs/architecture/CAPABILITY_REGISTRY.json").read_text(encoding="utf-8"))
+        item = copy.deepcopy(data["capabilities"][0])
+        item["implementation_status"] = "PASS"
+        item["runtime_use"] = "OBSERVED"
+        item["completion_assessment"].update({
+            "implementation": "PASS", "runtime_use": "OBSERVED",
+            "integration": "PASS", "reliability": "PASS",
+            "security_authority": "UNKNOWN", "observability": "PASS",
+            "acceptance_evidence": "PASS", "completion_state": "PASS",
+        })
+        data["capabilities"] = [item]
+        result = validate_registry(data, ROOT)
+        self.assertEqual(result["structural_status"], "FAIL")
+        self.assertTrue(any("completion_state PASS requires all six dimensions" in item for item in result["errors"]))
+
+    def test_completion_assessment_requires_owner_blocker_and_next_step(self):
+        data = json.loads((ROOT / "docs/architecture/CAPABILITY_REGISTRY.json").read_text(encoding="utf-8"))
+        data["capabilities"][0]["completion_assessment"]["owner"] = ""
+        result = validate_registry(data, ROOT)
+        self.assertEqual(result["structural_status"], "FAIL")
+        self.assertTrue(any("owner must be non-empty" in item for item in result["errors"]))
 
 
 if __name__ == "__main__":

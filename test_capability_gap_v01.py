@@ -1,4 +1,5 @@
 """Adversarial tests for intent-driven capability gap discovery."""
+import copy
 import unittest
 
 from capability_gap_v01 import discover_capability_gaps
@@ -8,6 +9,24 @@ INTENT = {
     "intent_id": "intent-1",
     "required_capabilities": ["media.render", "media.qa"],
 }
+
+
+def passed_assessment():
+    return {
+        "implementation": "PASS",
+        "runtime_use": "OBSERVED",
+        "integration": "PASS",
+        "reliability": "PASS",
+        "security_authority": "PASS",
+        "observability": "PASS",
+        "acceptance_evidence": "PASS",
+        "completion_state": "PASS",
+        "owner": "INTEGRATOR",
+        "blocker": "none",
+        "next_step": "none",
+    }
+
+
 REGISTRY = {
     "capabilities": [
         {
@@ -19,6 +38,7 @@ REGISTRY = {
             "target": ["runtime_v06"],
             "limitations": [],
             "source_evidence_ids": ["source:genesis-v05"],
+            "completion_assessment": passed_assessment(),
         },
         {
             "id": "media.qa",
@@ -29,6 +49,7 @@ REGISTRY = {
             "target": ["visual_qa_v09"],
             "limitations": [],
             "source_evidence_ids": ["source:visual-qa"],
+            "completion_assessment": passed_assessment(),
         },
     ]
 }
@@ -132,8 +153,6 @@ class CapabilityGapTests(unittest.TestCase):
                 registry,
             )
 
-
-
     def test_pass_requires_exact_test_run_and_subject_evidence(self):
         registry = {"capabilities": [{
             "id": "a", "implementation_status": "PASS",
@@ -143,6 +162,7 @@ class CapabilityGapTests(unittest.TestCase):
                 "run_ref": "https://ci.example.invalid/run/1",
                 "subject_sha256": "c" * 64,
             }],
+            "completion_assessment": passed_assessment(),
         }]}
         result = discover_capability_gaps(
             {"intent_id": "intent-10", "required_capabilities": ["a"]}, registry
@@ -158,6 +178,7 @@ class CapabilityGapTests(unittest.TestCase):
                 "run_ref": "https://ci.example.invalid/run/1",
                 "subject_sha256": "c" * 64,
             }],
+            "completion_assessment": passed_assessment(),
         }]}
         result = discover_capability_gaps(
             {"intent_id": "intent-11", "required_capabilities": ["a"]}, registry
@@ -172,11 +193,55 @@ class CapabilityGapTests(unittest.TestCase):
                 "test_id": "test-a", "status": "PASS",
                 "run_ref": "", "subject_sha256": "c" * 64,
             }],
+            "completion_assessment": passed_assessment(),
         }]}
         with self.assertRaisesRegex(ValueError, "requires run_ref"):
             discover_capability_gaps(
-                {"intent_id": "intent-12", "required_capabilities": ["a"]}, registry
+                {"intent_id": "intent-12", "required_capabilities": ["a"]},
+                registry,
             )
+
+    def test_registry_assessment_is_required_for_satisfaction(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["capabilities"][0].pop("completion_assessment")
+        result = discover_capability_gaps(
+            {"intent_id": "intent-13", "required_capabilities": ["media.render"]},
+            registry,
+        )
+        self.assertEqual(result["findings"][0]["status"], "PARTIAL")
+        self.assertEqual(result["findings"][0]["blocker"], "completion_assessment_missing")
+        self.assertEqual(result["findings"][0]["owner"], "UNASSIGNED")
+
+    def test_any_incomplete_dimension_blocks_a_pass(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["capabilities"][0]["completion_assessment"]["integration"] = "UNKNOWN"
+        registry["capabilities"][0]["completion_assessment"]["completion_state"] = "PARTIAL"
+        result = discover_capability_gaps(
+            {"intent_id": "intent-14", "required_capabilities": ["media.render"]},
+            registry,
+        )
+        self.assertEqual(result["findings"][0]["status"], "PARTIAL")
+        self.assertEqual(result["findings"][0]["owner"], "INTEGRATOR")
+        self.assertTrue(result["findings"][0]["next_step"])
+
+    def test_pass_summary_with_non_pass_dimension_is_rejected(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["capabilities"][0]["completion_assessment"]["integration"] = "UNKNOWN"
+        with self.assertRaisesRegex(ValueError, "all six dimensions"):
+            discover_capability_gaps(
+                {"intent_id": "intent-15", "required_capabilities": ["media.render"]},
+                registry,
+            )
+
+    def test_missing_owner_or_next_step_is_rejected(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["capabilities"][0]["completion_assessment"]["owner"] = ""
+        with self.assertRaisesRegex(ValueError, "owner"):
+            discover_capability_gaps(
+                {"intent_id": "intent-16", "required_capabilities": ["media.render"]},
+                registry,
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
