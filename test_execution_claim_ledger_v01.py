@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -75,6 +76,21 @@ class ExecutionClaimLedgerTests(unittest.TestCase):
             owner="worker-a", fencing_token=claim.fencing_token,
             result_sha256=RESULT, now=NOW + timedelta(seconds=31))
         self.assertEqual(result["reason"], "claim_lease_expired")
+
+    def test_get_closes_its_sqlite_connection(self):
+        connections = []
+        original_connect = self.ledger._connect
+
+        def tracked_connect():
+            connection = original_connect()
+            connections.append(connection)
+            return connection
+
+        self.ledger._connect = tracked_connect
+        self.assertIsNone(self.ledger.get("missing"))
+        self.assertEqual(len(connections), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            connections[0].execute("SELECT 1")
 
     def test_concurrent_claims_have_exactly_one_winner(self):
         barrier = threading.Barrier(8)
