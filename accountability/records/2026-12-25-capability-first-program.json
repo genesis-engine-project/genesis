@@ -1,0 +1,32 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "GLM (Z.ai)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "GLM (Z.ai)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-capability-first-program",
+    "granted_by": "rtynbirf",
+    "scope": "Интеграция директивы владельца CAPABILITY FIRST в канонический аудит: §24 + запись 10.0 (docs-only)",
+    "paths": [
+      "AUDIT.md"
+    ],
+    "expires": "2027-01-31"
+  },
+  "criteria": [
+    "единый срез код+платформа на одном SHA 80868d9 (pytest 2210 passed / 0 failed / 68 subtests)",
+    "механический reconciliation канона 0 errors",
+    "директива сведена с §14-§21 без конкурирующих планов и без новых глобальных номеров (Р2)"
+  ],
+  "evidence": [
+    "AUDIT.md §24.0-§24.10 + запись 10.0 в реестре §10",
+    "tools/audit_reconciliation_v01.py AUDIT.md -> 0 errors",
+    "полный pytest на HEAD 80868d9: 2210 passed / 0 failed / 68 subtests за 13.44s",
+    "CI этого PR"
+  ]
+}
