@@ -29,8 +29,14 @@ from independent_witness_v01 import (
 )
 from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
-from state_reconstruction_v01 import reconstruct_state
+from state_reconstruction_v01 import StateProjector, reconstruct_state
 from semantic_core_v01 import validate_semantic_assessment
+
+# CD-12: a full event replay is re-verified against the incremental
+# projection every time the journal reaches this many events. This bounds
+# the cost of checkpointing at O(N) per 32 appends instead of O(N) per
+# append (O(N^2) per run) while keeping an independent cross-check alive.
+CHECKPOINT_RESYNC_INTERVAL = 32
 
 
 def _utc_now() -> str:
@@ -54,6 +60,14 @@ class HashChainedJournal:
         self.latest_checkpoint_payload = None
         self.latest_checkpoint_receipt = None
         self.checkpoint_status = "ABSENT" if not callable(checkpoint_writer) else "NOT_RUN"
+        # CD-12: surfaced checkpoint failure state. The status vocabulary is
+        # unchanged; checkpoint_error records the actual failure reason so a
+        # swallowed exception can no longer degrade into a silent UNKNOWN.
+        self.checkpoint_error: str | None = None
+        self.checkpoint_failures: int = 0
+        self._projection: StateProjector | None = None
+        self._projection_broken = False
+        self._resync_interval = CHECKPOINT_RESYNC_INTERVAL
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise FileExistsError(f"refusing to overwrite an existing run journal: {self.path}")
@@ -80,27 +94,72 @@ class HashChainedJournal:
                 os.fsync(stream.fileno())
             self.events.append(event)
             if callable(self.checkpoint_writer) and callable(self.checkpoint_verifier):
-                try:
-                    state = reconstruct_state(self.events)
-                    if state.get("status") != "PASS":
-                        self.checkpoint_status = "UNKNOWN"
-                    else:
-                        checkpoint_payload = {
-                            "run_id": self.run_id,
-                            "sequence": len(self.events) - 1,
-                            "event_head_sha256": self.head_sha256,
-                            "state_sha256": state["state_sha256"],
-                        }
-                        receipt = self.checkpoint_writer(checkpoint_payload)
-                        if self.checkpoint_verifier(receipt, checkpoint_payload) is True:
-                            self.latest_checkpoint_payload = checkpoint_payload
-                            self.latest_checkpoint_receipt = receipt
-                            self.checkpoint_status = "PASS"
-                        else:
-                            self.checkpoint_status = "FAIL"
-                except Exception:
-                    self.checkpoint_status = "UNKNOWN"
+                self._update_checkpoint()
             return event
+
+
+    def _update_checkpoint(self) -> None:
+        """Advance the incremental projection and anchor one checkpoint.
+
+        CD-12 fix, two parts:
+        1. The projection advances incrementally (O(1) amortized per append
+           instead of a full O(N) replay per append, which made runs O(N^2)).
+           A periodic full-replay resync cross-checks the incremental state;
+           divergence is a hard FAIL, not a silent UNKNOWN.
+        2. Checkpoint failures are surfaced in ``checkpoint_error`` and
+           ``checkpoint_failures`` instead of being swallowed; a failed
+           state projection records its reason, and a transient checkpoint
+           adapter exception no longer vanishes.
+        """
+        if self._projection_broken:
+            # Fail closed for the rest of the run: once the incremental
+            # projection diverged from the full replay, its hashes must not
+            # be trusted again without a fresh external anchor.
+            self.checkpoint_status = "FAIL"
+            return
+        try:
+            if self._projection is None:
+                self._projection = StateProjector(self.run_id)
+            outcome = self._projection.extend([self.events[-1]])
+            if outcome is not None:
+                self.checkpoint_status = "UNKNOWN"
+                self.checkpoint_error = "state_projection:" + str(outcome.get("reason"))
+                return
+            checkpoint_payload = {
+                "run_id": self.run_id,
+                "sequence": len(self.events) - 1,
+                "event_head_sha256": self.head_sha256,
+                "state_sha256": sha256_value(self._projection.state),
+            }
+            if self._resync_due():
+                full = reconstruct_state(self.events)
+                if (full.get("status") != "PASS"
+                        or full.get("state_sha256") != checkpoint_payload["state_sha256"]):
+                    self._projection_broken = True
+                    self.checkpoint_status = "FAIL"
+                    self.checkpoint_failures += 1
+                    self.checkpoint_error = (
+                        "projection_divergence: incremental state does not match full replay"
+                    )
+                    return
+            receipt = self.checkpoint_writer(checkpoint_payload)
+            if self.checkpoint_verifier(receipt, checkpoint_payload) is True:
+                self.latest_checkpoint_payload = checkpoint_payload
+                self.latest_checkpoint_receipt = receipt
+                self.checkpoint_status = "PASS"
+                self.checkpoint_error = None
+            else:
+                self.checkpoint_status = "FAIL"
+        except Exception as exc:
+            self.checkpoint_status = "UNKNOWN"
+            self.checkpoint_failures += 1
+            self.checkpoint_error = f"{type(exc).__name__}: {exc}"
+
+    def _resync_due(self) -> bool:
+        return (
+            self._resync_interval > 0
+            and len(self.events) % self._resync_interval == 0
+        )
 
 
 class _JournaledExecutionEngine(ExecutionEngine):
@@ -297,6 +356,8 @@ def _persist_evidence_bundle(
     blockers: list[dict], checkpoint_receipt: Mapping[str, Any] | None = None,
     checkpoint_payload: Mapping[str, Any] | None = None,
     checkpoint_status: str = "ABSENT",
+    checkpoint_error: str | None = None,
+    checkpoint_failures: int = 0,
     semantic_assessment: Mapping[str, Any] | None = None,
     semantic_verification: Mapping[str, Any] | None = None,
 ) -> str:
@@ -333,6 +394,8 @@ def _persist_evidence_bundle(
             "status": checkpoint_status,
             "payload": checkpoint_payload,
             "receipt": checkpoint_receipt,
+            "checkpoint_error": checkpoint_error,
+            "checkpoint_failures": checkpoint_failures,
         })
     _write_json_exclusive(bundle_dir / "run_summary.json", {
         "schema": "genesis.run-summary", "schema_version": SCHEMA_VERSION,
@@ -814,6 +877,8 @@ def execute_genesis(
         state=state, witness=witness, status=final_status, blockers=blockers,
         checkpoint_receipt=checkpoint_receipt, checkpoint_payload=checkpoint_payload,
         checkpoint_status=checkpoint_status,
+        checkpoint_error=journal.checkpoint_error,
+        checkpoint_failures=journal.checkpoint_failures,
         semantic_assessment=semantic_assessment_record,
         semantic_verification=semantic_result,
     )
@@ -834,6 +899,8 @@ def execute_genesis(
         "checkpoint_payload": checkpoint_payload,
         "checkpoint_status": checkpoint_status,
         "journal_checkpoint_status": journal.checkpoint_status,
+        "journal_checkpoint_error": journal.checkpoint_error,
+        "journal_checkpoint_failures": journal.checkpoint_failures,
         "semantic_assessment": semantic_assessment_record,
         "semantic_verification": semantic_result,
         "decree": decree_result,

@@ -218,12 +218,12 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | CD-09 | Ключ кэша fingerprint не включает acceptance-критерии: устаревший REUSED обходит более строгие ворота | `runtime_v06.py:422-434` | #65 |
 | CD-10 | CLI exit 0 при FAIL-вердикте visual_qa | `visual_qa_v09.py:289-296` | #65 |
 | CD-11 | `enqueue_plan` сообщает enqueued:N при молчаливом `INSERT OR IGNORE` | `distributed_v09.py:169-182` | #65 |
-| CD-12 | Полный replay на каждый append — O(N²); глотание всех ошибок checkpoint → постоянный UNKNOWN | `genesis_core_v09.py:82-102` | #65 |
-| CD-13 | Выходы с неизвестными артефактами молча пропадают из журнала | `genesis_core_v09.py:181-184` | #65 |
+| CD-12 | Полный replay на каждый append — O(N²); глотание всех ошибок checkpoint → постоянный UNKNOWN. **ИСПРАВЛЕНО 2026-12-25 (§24.6, PR из ветки `fix/cd12-incremental-projection-v01`):** инкрементальный `StateProjector` в `state_reconstruction_v01.py` — единая логика с batch-replay (тесты байт-в-байт); журнал ведёт O(1)-проекцию + resync-страж каждые 32 события (расхождение = sticky FAIL); ошибки checkpoint видны: `checkpoint_error`/`checkpoint_failures` в журнале, в bundle `checkpoint.json` и в result dict; 9 новых регрессий | `genesis_core_v09.py:82-102` | #65 |
+| CD-13 | Выходы с неизвестными артефактами молча пропадают из журнала. **ИСПРАВЛЕНО НА MAIN: merge PR #149 2026-12-25 — fail-closed rejection unknown worker output artifacts (статус в этой строке отставал от кода; регрессия в `test_genesis_core_v09.py` `ArtifactRegistrationFailClosedTests`)** | `genesis_core_v09.py:181-184` | #65 |
 | CD-14 | Wall-clock lease без skew-запаса | `distributed_v09.py:297-328,462-490` | #65 |
 | CD-15 | Сырой FileExistsError при повторном прогоне | `genesis_core_v09.py:58-59,336` | #65 |
-| CD-16 | Вакуумный CONFIRMED при стабилизации на последнем шаге | `witness_v05.py:99-110` | #65 |
-| CD-17 | Соединения SQLite не закрываются | `execution_claim_ledger_v01.py:37,183` | #65 |
+| CD-16 | Вакуумный CONFIRMED при стабилизации на последнем шаге. **ИСПРАВЛЕНО НА MAIN: merge PR #156 2026-12-25 — witness требует evidence после fixed-point стабилизации** | `witness_v05.py:99-110` | #65 |
+| CD-17 | Соединения SQLite не закрываются. **ИСПРАВЛЕНО НА MAIN: merge PR #154 2026-12-25 — закрытие соединений во всех read-путях** | `execution_claim_ledger_v01.py:37,183` | #65 |
 | CD-18 | Обрезка конфликтов до 8 + gate читает last-inserted вместо `latest` | `reconcile.py:79`, `genesis_pipeline_v07.py:289` | #65 |
 
 ### 6.4 Исправлено на main 2026-12-24 (фиксировать статус, не терять)
@@ -446,6 +446,7 @@ Ruleset `main-stream0-gate` (ID 30273547), enforcement `active`, bypass: none:
 | 2026-12-24 | Сессия-6, addendum переноса уникального (закрытие #86 как superseded-#88) | **7.1 — ADDENDUM §20:** таблица «принято с ограничениями» (8 строк: Emergence Detector, Autonomous Experiment Engine, Living Film State, Evidence Expiration, Causal Integrity Engine, Result-driven allocation, Dual Evidence Ledger, PR convergence) и минимальный сквозной контракт (`Intent + Constraints + Acceptance Criteria → … → Accepted Result`) перенесены из PR #86 одним блоком; повторы против свода #88 не переносились (§17.4 рецепт шаг 3) |
 | 2026-12-24 | Волна merge-ей и консолидация (ветка `audit/merge-wave-8-0-2026-12-24`, по прямой директиве владельца: «токен дан — делай сам, „ждёт владельца" отменено») | **8.0 — ИСПОЛНЕНИЕ ДЕЛОМ:** (1) смержено: **#110** — fix CD-04/CD-05 (merge `c981462`; все 7 проверок зелёные на точном HEAD `f06fd98`; первый пуш честно покрасил гвард «digests stale vs worktree» → REVIEW_PACKAGE.json обновлён штатным `refresh_review_package_digests.py` — fail-closed гвард работает как задумано), **#105** — dependabot pip ecosystem (F-32, merge `8f1cedf` = main на момент среза), **#104** — инструмент `tools/audit_reconciliation_v01.py` механической целостности канона (merge `5e58be3`; синхронизация behind через update-branch — ruleset strict работает); (2) **#107 (§18 дельта из закрытых #91/#94) закрыт БЕЗ merge** 13:45Z — уникальное перенесено этой волной: CD-04/CD-05 в реестре помечены ИСПРАВЛЕНО с line-level доказательствами (см. выше); из §18.4 действует остаток задач гигиены (root CODEOWNERS, merge-политика ≠ CONTRIBUTING, lint/coverage-контур F-31 0/4); §18.5-проценты не канонизировались (знаменатели объявлены, нормативно не усреднять); (3) P0-записи про PAT (строки 5.0(5) и 6.0(11)): **тема закрыта решением владельца 2026-12-24** — более не предмет аудита/работ, новых записей не требовать; (4) ценз на `8f1cedf`: открытых PR 29; #103 закрыта без merge (линия другой сессии — не переносилась); после merge #104 — 28; стековые серии #35→#52 живы (CD-реестр ссылается на них как на multihost-линию); веток ~46; #114 (dependabot upload-artifact 4.6.0→4.6.2) — сливается при зелёных гейтах; (5) следующий код-деед — CD-06/CD-07… из реестра по рецепту «fix + regression test + evidence» (line-level доказательства уже в каноне) |
 | 2026-12-24 | волна 9 — механическая целостность канона (ветка `recon-fix-9-0`, инструмент из PR #104) | **9.0 — КАНОН ПРОХОДИТ RECONCILIATION:** первый прогон `audit_reconciliation_v01` на каноне выявил 16 ошибок — 14 канонических (поправка к заявлению в теле PR #115: PASS там был ошибочен; PASS валидировался на дельта-файле #107, не на каноне) + 2 от волны 8.0 (CD-04/05 — 5 ячеек против заголовка 4); исправлено: (1) дубль нумерации §15.14/§15.15 — коллизия якоря §15 двух сессий; содержимое РАЗНОЕ (не дубль текста), второй блок «LIVE DELTA» перенумерован в §15.16 (+15.16.1–15.16.8), второй «Live repository» — в §15.17; внешних ссылок на старые номера нет (grep); (2) слипшийся сепаратор реестра §10 `\|---\|\|` (класс дефекта PR #79) — разделён на корректный `\|---\|---\|---\|` + строку; (3) неэкранированные `\|` в ячейках строк 0.2 и 3.0 (yaml `'agent/')\|\|'review/'` и glob `agent/*\|review/*`) — экранированы `\|`; (4) CD-04/CD-05 приведены к 4 ячейкам своей таблицы (вердикт в ячейке «Дефект»); итог: `audit_reconciliation_v01 AUDIT.md` → **0 errors** (warnings — легитимные упоминания TODO в тексте) |
+| 2026-12-25 | сессия-7 (Claude/Polymat, ветка `fix/cd12-incremental-projection-v01`) | **1.0 — §24 CAPABILITY FIRST + единый снимок `80868d9` + CD-12 закрыт кодом:** (1) единый снимок: клон на одном SHA, 1273 файла/317 py/20 workflows, полный pytest 2227 passed/0 failed на дереве PR после ребейза (§24.1); (2) **SECURITY P0 §24.2: утёкший PAT по-прежнему активен (HTTP 200, 2026-12-25) — требуется ротация владельцем (WP-06)**; (3) инвентаризация 11 способностей CAPABILITY_REGISTRY на четырёх осях — все PARTIAL, PROVEN 0/11, гигиена реестра §24.3 (без новых ID); (4) базовая линия 5 метрик владельца с знаменателями §24.4; (5) WP-01–WP-06 backlog §24.5; (6) **код-деед: CD-12 ИСПРАВЛЕН** — `StateProjector` (единая логика с batch-replay), O(1) append + resync-страж, checkpoint_error/checkpoint_failures surfaced, 9 новых регрессий, дайджесты REVIEW_PACKAGE обновлены штатным инструментом; (7) §6.3 статусы CD-12/CD-13(#149)/CD-16(#156)/CD-17(#154) приведены к фактам main |
 
 ---
 
@@ -2348,3 +2349,104 @@ GENESIS = система с четырьмя взаимосвязанными с
 - The final media copy was the remaining exception: it verified a staged copy and renamed it without fsyncing the staged video or the release directory.
 - Added file fsync before `os.replace` and parent-directory fsync after publication. The staged media filename is already unique via `tempfile.mkstemp`.
 - Regression verifies both durability barriers and final bytes. This is a targeted CD-08 closure candidate; full CI and integrity gate still required.
+
+
+---
+
+## 24. GENESIS PRODUCT COMPLETION PROGRAM — CAPABILITY FIRST, единый снимок на одном SHA, CD-12 закрыт кодом (2026-12-25)
+
+Директива владельца (2026-12-25): единица прогресса — не PR и не документ, а **доказанная способность** (CAPABILITY FIRST); сначала единый снимок на одном SHA, затем работа. Раздел выполняет обе части: §24.1 — снимок, §24.5 — backlog, §24.6 — реальный код-деед в этом же PR. МЕНЬШЕ СЛОВ, БОЛЬШЕ ДЕЛ: программа сопровождается закрытым дефектом, а не планом планов.
+
+### 24.1 Единый снимок — один SHA для кода и платформы
+
+| Параметр | Значение |
+|---|---|
+| Срез кода | `main` @ `80868d990a333f0bdfe66fed970812cdfb88addaf7e3fc24ebac30209638bc22` «Merge pull request #164 (pentad/journal)» (2026-12-25T07:12Z) — свежий клон в чистую среду; инвентарь, инвентаризация способностей и тесты исполнены на этом SHA |
+| Срез платформы | GitHub API 2026-12-25: ruleset `main-stream0-gate` active, bypass none, required contexts `agent-pr-gate`/`selftest`/`integrity-contracts` (strict); открытых PR 8 (#165 CD-18, #166 CD-15, #125, #122, #121, #120, #123, #117) |
+| Объём | 1273 файла в git; 317 .py (117 в корне); 20 workflows; MIT; license распознаётся |
+| Тесты на снимке | полный pytest на итоговом дереве этого PR (ребейз на `573dae6` — первый гейт завершения способностей параллельной орбиты): **2227 passed, 2 skipped, 0 failed, 68 subtests** — включая 9 новых регрессий CD-12 (§24.6) |
+
+Число 2227 — измерено на итоговом дереве этого PR; знаменатель = все собранные pytest'ом тесты репозитория. Прежние числа §1 (2029/2031) относились к снимку `6357fea` 2026-12-23 и не усредняются с этим (§0).
+
+### 24.2 SECURITY P0: утёкший PAT НЕ отозван — подтверждено живым зондом
+
+По директиве владельца 2026-12-25 («подтвердить отзыв и ротацию») выполнена проверка: тот же секрет (в документ НЕ повторяется; 4-я утечка зафиксирована в §17) отправлен в `GET /api.github.com/user` **2026-12-25 → HTTP 200**, login `rtynbirf`. Вывод: **токен активен** спустя сутки+ после четырёх утечек в чаты. Отзыв возможен только владельцем аккаунта (ядро не имеетauthority отзывать чужие токены):
+
+1. `Settings → Developer settings → Personal access tokens → Delete` — немедленно.
+2. Выпустить fine-grained токен: scope только этот репозиторий, `Contents: Read & Write`, срок ≤30 дней.
+3. Проверить `Security log` аккаунта на сторонние события за окно утечек.
+4. После ротации — повторить зонд: `HTTP 401` = тема закрыта, записать в §10.
+
+Статус: **BLOCKED on human action** (единственный шаг этого раздела, который не может сделать агент).
+
+### 24.3 Инвентаризация способностей — CAPABILITY_REGISTRY 0.1.0 (11 способностей, все PARTIAL)
+
+Реестр: `docs/architecture/CAPABILITY_REGISTRY.json` (authority: «evidence-labelled working registry; not execution authority»; vocabulary PASS/FAIL/UNKNOWN/ABSENT/UNAVAILABLE/NOT_RUN/INCONCLUSIVE/BLOCKED/PARTIAL). Верификация на снимке `80868d9` (агент-инвентаризация, код+тесты+импортёры+CI на четыре оси):
+
+| ID | Домен | Код (есть/заявлено, LOC) | Тесты (def test_) | Импортёры без тестов | CI | Статус |
+|---|---|---|---|---|---|---|
+| CAP-INTENT-001 | intent | 3/3 (1361) | 42 | 14 | full + watch | PARTIAL |
+| CAP-AUTH-001 | authority | 5/5 (2780) | 85 | 16 | full + watch | PARTIAL |
+| CAP-RUNTIME-001 | runtime | 4/4 (2926) | 88 | 8 | full + watch | PARTIAL |
+| CAP-MEMORY-001 | organism | 5/5 (3471) | 111 | 16 | full + watch | PARTIAL |
+| CAP-ORCH-001 | orchestration | 3/3 (1734) | 57 | 6 | full + watch + aaps | PARTIAL |
+| CAP-PROD-001 | production | 5/5 (2800) | 57 | 6 | full + watch | PARTIAL (synthetic-media-only в CI) |
+| CAP-WITNESS-001 | verification | 7/7 (4092) | 146 | 12 | full + watch | PARTIAL |
+| CAP-EPISTEMIC-001 | epistemics | 1/1 (545) | 23 | 10 | full + watch | PARTIAL (сам `semantic_core_v01` не объявлен target'ом) |
+| CAP-SUPERVISOR-001 | supervisor | 5/5 (1917) | 51 | 8 | full + watch | PARTIAL |
+| CAP-EVOLUTION-001 | evolution | 4/4 (1171) | 41 | 3 | full + watch | PARTIAL |
+| CAP-CORE-001 | core | 9/9 (4528) | 126 | 19 | full + watch | PARTIAL |
+
+**Вывод:** ни одна способность не «пустая» — все 22 target-модуля существуют, у каждого есть тесты и CI-исполнение; ни одна не доведена до end-to-end «PROVEN» по критериям приёмки §24.5 (реализация+интеграция+надёжность+безопасность+наблюдаемость+независимая приёмка). Отсюда честная базовая линия программы: **0 из 11 способностей приняты как PROVEN** (знаменатель = 11 способностей реестра).
+
+Гигиена реестра (без новых ID — только сверка существующих):
+- 6 деклараций `tests` не включают 5 существующих тест-файлов: `test_state_reconstruction_v01.py` (13), `test_media_adapters_v07.py` (9), `test_genesis_pipeline_v07.py` (5), `test_visual_qa_v09.py` (9), `test_independent_witness_v01.py` (15) → занижают доказательную базу способностей.
+- Dangling: `test_media_runtime_bridge_v07.py` (7 тестов) ссылается на модуль, которого нет на main.
+- `runtime_use`-значения (`OBSERVED`, `OBSERVED_FOR_SUBPROPERTIES`, …) вне status_vocabulary реестра.
+- `genesis-v05-watch.yml` содержит шаги по 7 несуществующим модулям (verification lease, fixed-point reconcile, human delegation, …) — шаги молча пропускаются через `hashFiles()`: способности «мембрана/lease/reconcile» заявлены ветками PR #122/#125, но на main их код = ABSENT, не PARTIAL.
+
+Острова (0 не-тестовых импортёров): `distributed_v09`, `creative_discovery_v10`, `real_video_runtime_v08`, `capability_acceptance_v01`, `sandbox_worker_adapter_v01` (`genesis_core_v09` — легальный entrypoint). Вне реестра (сироты, top по LOC): `genesis_recovery_v01` (365), `principles_registry_v01` (332), `lattice.py` (329), `integrity_model_v01` (319), `genesis_loop_v01` (315), `semantic_core_v01` (269), `engine_v0_2.py` (267, мембрана), `temporal_integrity_v01` (249), `source_pin_verifier_v01` (242), `meta_operator.py` (237).
+
+### 24.4 Базовая линия метрик владельца (знаменатели явные, §0)
+
+| Метрика | Базовое значение | Знаменатель/метод |
+|---|---|---|
+| Capability throughput | **1** доказанный дефект-фикс с полной цепочкой (код+тесты+дайджесты+accountability+CI) — этим PR; способностей PROVEN: **0/11** | приёмка по §24.5 |
+| Integration ratio | **16/22** (73%) target-модулей имеют ≥1 не-тестового импортёра; 6 островов | grep по snapshot `80868d9` |
+| Defect escape rate | открытых кодовых дефектов на main: **CD-14** (P2), CD-15/CD-18 — в работе открытыми PR #166/#165; НОВ-03/04/05/07–11 — P2-гигиена | §6.2–6.3 |
+| Recovery success | fault-injection MVP drills есть (`test_fault_injection_mvp.py`); доля успешных восстановлений **UNKNOWN** (систематический fault-injection прогон не собирался) | honest UNKNOWN |
+| Autonomous completion | **UNKNOWN** — AAPS управляющий контур не исполняется автономно (§2: 10–15%) | honest UNKNOWN |
+
+### 24.5 Рабочие пакеты Capability First (backlog с критериями приёмки)
+
+Критерии приёмки каждой способности (6): реализация (код) → интеграция (импортёр из основного контура) → надёжность (негативные/аварийные тесты) → безопасность (границы полномочий) → наблюдаемость (журнал/метрики) → независимая приёмка (witness/сквозной тест). Только 6/6 = PROVEN.
+
+| WP | Что | Приоритет | Основа (существующие ID) | Критерий результата |
+|---|---|---|---|---|
+| WP-01 | Гигиена CAPABILITY_REGISTRY: включить 5 пропущенных тест-файлов, убрать dangling-тест, выровнять `runtime_use` с vocabulary, пометить несуществующие watch-модули как ABSENT. **Дельта 2026-12-25: параллельная орбита в `573dae6` добавила completion-гейт и расширила реестр (+212 строк) — остаток WP-01 требует сверки с их версией реестра** | P0 | существующий реестр + `test_capability_registry.py` | `validate_capability_registry` PASS на расширенных правилах; никакого нового ID |
+| WP-02 | CD-14: skew-запас lease (сравнение wall-clock против monotonic-доказательств) | P1 | CD-14 §6.3 | регрессии lease-renewal/takeover; fail-closed при обратном ходе времени |
+| WP-03 | Интеграция `creative_discovery_v10` в core-контур (сегодня 0 импортёров) | P1 | CAP-INTENT-001 | сквозной тест: intent → discovery → IntentSpec → execute_genesis |
+| WP-04 | LLM Provider Layer (подсистема 10%): унифицированный интерфейс + model router | P1 | НОВ-04, §2.9 | контракт-тесты провайдера, fail-closed без ключа (гвард НОВ-04 уже на main) |
+| WP-05 | AAPS управляющий контур: автономное продвижение backlog в пределах полномочий | P2 | AAPS/, Wave 4 директивы | e2e: цель → декомпозиция → исполнение → witness → принятая capability |
+| WP-06 | Ротация PAT (см. §24.2) | P0 | human | зонд → HTTP 401 |
+
+Порядок: WP-01/WP-06 — немедленно (они дешёвые и разблокируют честные метрики), затем WP-02→WP-03→WP-04→WP-05 по волнам владельца (1→3→4).
+
+### 24.6 СДЕЛАНО (код в этом PR): CD-12 закрыт
+
+Дефект (§6.3): `HashChainedJournal.append` исполнял полный `reconstruct_state(self.events)` на **каждый** append → O(N²) на прогон; все исключения checkpoint глотались в безликий UNKNOWN без детали.
+
+Реализовано (ветка `fix/cd12-incremental-projection-v01`):
+1. `state_reconstruction_v01.py`: новый публичный `StateProjector` — инкрементальная проекция с **той же** логикой применения событий, что batch-replay (функция перенесена, не скопирована: `reconstruct_state` теперь сам делегирует в `StateProjector`; исходы ошибок байт-в-байт идентичны, покрыто тестами сравнения).
+2. `genesis_core_v09.py`: журнал ведёт живую проекцию → O(1) амортизированный append; независимый страж — полный replay каждые 32 события (`CHECKPOINT_RESYNC_INTERVAL`); расхождение = **sticky FAIL** fail-closed (дальнейшие чекпойнты не пишутся до нового внешнего якоря), не UNKNOWN.
+3. Ошибки checkpoint surfaced: `checkpoint_error` (последняя причина: исключение адаптера `RuntimeError: boom`, причина непроходимой проекции `state_projection:…`, `projection_divergence:…`) + `checkpoint_failures` (счётчик) — в журнале, в `result` dict ядра (`journal_checkpoint_error`/`journal_checkpoint_failures`) и в evidence bundle `checkpoint.json`. Словарь статусов не расширялся (PASS/FAIL/UNKNOWN/ABSENT/NOT_RUN — без новодельни).
+4. Тесты: +5 (`StateProjectorIncrementalTests` — эквивалентность batch/incremental, sticky-исходы) + 4 (`IncrementalCheckpointProjectionTests` — ограничение полных replays ≤6 на 124-событийном прогоне вместо 124, видимость и восстановимость ошибки адаптера, divergence fail-closed, поля ошибки в bundle). Полный pytest: **2227 passed, 2 skipped, 0 failed** (дерево PR после ребейза на `573dae6`).
+5. REVIEW_PACKAGE.json: дайджесты обновлены штатным `tools/refresh_review_package_digests.py` (genesis_core_v09.py + test_genesis_core_v09.py), `tools/validate_review_package.py` → PASS.
+
+Доказательство скорости, не время-чувствительное: тест-гвард считает вызовы `reconstruct_state` (mock) — детерминированный O(N²)→O(N/32) маркер.
+
+### 24.7 Что осталось честно НЕ сделанным
+
+- PROVEN-способностей по-прежнему 0/11 — этот PR закрывает дефект, но не поднимает ни одну способность до 6/6 критериев (нет сквозного принимающего прогона capability-уровня).
+- 6 островов и 10 сирот-модулей не интегрированы (WP-03 и последующие).
+- Production по-прежнему PAUSED; этот раздел не даёт разрешения запускать производство.

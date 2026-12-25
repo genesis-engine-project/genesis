@@ -3,7 +3,9 @@
 import unittest
 
 from genesis_contracts_v01 import build_event
-from state_reconstruction_v01 import build_trusted_checkpoint, reconstruct_state
+from state_reconstruction_v01 import (
+    StateProjector, build_trusted_checkpoint, reconstruct_state,
+)
 from source_event_import_v01 import build_source_event_import_payload
 
 RUN = "run-1"
@@ -208,6 +210,96 @@ class StateReconstructionTests(unittest.TestCase):
                 source_commit_sha="d3d5793de44cd19c13b1137465239102b4b814b8",
                 source_path="../outside.jsonl", source_blob_sha="37f7b11077cd88dd102c4760b21f6289222121e6",
             )
+
+
+class StateProjectorIncrementalTests(unittest.TestCase):
+    """CD-12 regression: incremental projection must be byte-identical to the
+    batch replay in reconstruct_state, including failure outcomes."""
+
+    def valid_events(self, *, declared=True):
+        specs = [
+            ("RUN_STARTED", {"required_outputs": ["film"]} if declared else {}),
+            ("DECREE_STATUS_CHANGED", {"status": "PASS"}),
+            ("AUTHORITY_STATUS_CHANGED", {"status": "PASS"}),
+        ]
+        for index in range(4):
+            specs.append(("WORKER_STATUS_CHANGED", {
+                "worker_id": f"w-{index}", "execution_id": RUN,
+                "attempt": 1, "status": "PASS", "phase": "ACCEPTED",
+            }))
+            specs.append(("ARTIFACT_REGISTERED", {
+                "artifact_id": f"film-{index}", "sha256": ARTIFACT_SHA,
+                "name": "film" if index == 0 else f"support-{index}",
+            }))
+        specs.append(("EVIDENCE_REGISTERED", {"evidence_id": "e-1",
+             "subject_sha256": ARTIFACT_SHA, "status": "PASS",
+             "verifier_id": "witness", "producer_id": "worker"}))
+        specs.append(("RUN_STATUS_CHANGED", {"status": "PASS"}))
+        specs.append(("RELEASE_DECIDED", {"decision": "RELEASE"}))
+        return chain(specs)
+
+    def test_incremental_state_matches_batch_replay_hash_and_content(self):
+        events = self.valid_events()
+        projector = StateProjector(RUN)
+        self.assertIsNone(projector.extend(events))
+        batch = reconstruct_state(events)
+        self.assertEqual(batch["status"], "PASS")
+        self.assertEqual(projector.state, batch["state"])
+        from genesis_contracts_v01 import sha256_value
+        self.assertEqual(sha256_value(projector.state), batch["state_sha256"])
+
+    def test_chunked_extension_matches_batch_replay(self):
+        events = self.valid_events()
+        projector = StateProjector(RUN)
+        for event in events:
+            self.assertIsNone(projector.extend([event]))
+        batch = reconstruct_state(events)
+        self.assertEqual(projector.state, batch["state"])
+
+    def test_unsupported_event_outcome_is_sticky_and_matches_batch(self):
+        events = chain([("RUN_STARTED", {}), ("NEW_UNREGISTERED_EVENT", {}),
+                        ("DECREE_STATUS_CHANGED", {"status": "PASS"})])
+        projector = StateProjector(RUN)
+        outcome = projector.extend(events)
+        batch = reconstruct_state(events)
+        self.assertEqual(outcome, {
+            "status": "UNKNOWN", "reason": "unsupported_event_kind",
+            "event_index": 1, "event_kind": "NEW_UNREGISTERED_EVENT",
+        })
+        self.assertEqual(outcome, batch)
+        # Sticky: later events are not applied; the first error stays first.
+        self.assertEqual(projector.extend(events), outcome)
+        self.assertEqual(projector.applied, 1)
+
+    def test_invalid_event_outcome_matches_batch_and_is_sticky(self):
+        events = chain([
+            ("RUN_STARTED", {}),
+            ("WORKER_STATUS_CHANGED", {
+                "worker_id": "w", "execution_id": RUN,
+                "attempt": 0, "status": "PASS",
+            }),
+        ])
+        projector = StateProjector(RUN)
+        outcome = projector.extend(events)
+        self.assertIsNotNone(outcome)
+        self.assertEqual(outcome, reconstruct_state(events))
+        self.assertIn("state_replay_invalid", outcome["reason"])
+        self.assertEqual(projector.applied, 1)
+
+    def test_reconstruct_state_error_results_unchanged(self):
+        # Chain-valid but semantically invalid: PASS evidence from a
+        # verifier identical to its producer must fail the replay the same
+        # way in batch and incremental modes.
+        events = chain([
+            ("RUN_STARTED", {}),
+            ("EVIDENCE_REGISTERED", {"evidence_id": "e-1",
+             "subject_sha256": ARTIFACT_SHA, "status": "PASS",
+             "verifier_id": "worker", "producer_id": "worker"}),
+        ])
+        self.assertEqual(reconstruct_state(events)["status"], "FAIL")
+        projector = StateProjector(RUN)
+        outcome = projector.extend(events)
+        self.assertEqual(outcome, reconstruct_state(events))
 
 
 if __name__ == "__main__":

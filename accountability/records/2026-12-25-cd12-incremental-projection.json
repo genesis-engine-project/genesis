@@ -1,0 +1,41 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-cd12-incremental-projection",
+    "granted_by": "rtynbirf",
+    "scope": "Закрытие дефекта CD-12 (AUDIT.md §6.3): инкрементальная проекция события журнала, поверхностная видимость ошибок checkpoint, регрессии, дайджесты REVIEW_PACKAGE, раздел §24 AUDIT.md",
+    "paths": [
+      "genesis_core_v09.py",
+      "state_reconstruction_v01.py",
+      "test_genesis_core_v09.py",
+      "test_state_reconstruction_v01.py",
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "AUDIT.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "инкрементальная проекция байт-в-байт совпадает с полным replay (состояние и исходы ошибок)",
+    "полный replay исполняется ограниченно (resync-страж), а не на каждый append",
+    "ошибки checkpoint видимы: checkpoint_error и checkpoint_failures в журнале, result dict и evidence bundle",
+    "расхождение проекции с полным replay переводит checkpoint в sticky FAIL (fail-closed)",
+    "словарь статусов checkpoint не расширялся",
+    "полный pytest зелёный; дайджесты REVIEW_PACKAGE валидны"
+  ],
+  "evidence": [
+    "test_state_reconstruction_v01.py::StateProjectorIncrementalTests",
+    "test_genesis_core_v09.py::IncrementalCheckpointProjectionTests",
+    "tools/validate_review_package.py -> PASS",
+    "tools/audit_reconciliation_v01.py AUDIT.md -> PASS (0 errors)",
+    "CI этого PR"
+  ]
+}
