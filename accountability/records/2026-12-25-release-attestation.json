@@ -1,0 +1,28 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-25-release-attestation",
+    "granted_by": "rtynbirf",
+    "scope": "Аттестация артефактов релиза",
+    "paths": [
+      ".github/workflows/release.yml"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "YAML валиден",
+    "тесты проходят"
+  ],
+  "evidence": [
+    "CI этого PR; сам релиз по тегу не запускался"
+  ]
+}
