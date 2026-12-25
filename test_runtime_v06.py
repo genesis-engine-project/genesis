@@ -315,6 +315,42 @@ class TestRuntimeV06(unittest.TestCase):
         self.assertEqual(second["tasks"]["render"]["status"], "ACCEPTED")
         self.assertEqual(calls["n"], 2)
 
+    def test_malformed_schedule_is_rejected_before_any_worker_runs(self):
+        calls = []
+        self.workers.register("research", lambda _: (calls.append("research") or {"science_card": {"ok": True}}))
+        self.workers.register("writing", lambda _: (calls.append("writing") or {"screenplay": {"ok": True}}))
+        plan = self.planner.plan(GoalSpec("write", ("screenplay",)), self.workers.capabilities)
+        malformed = dict(plan)
+        malformed["batches"] = [list(plan["batches"][0]), list(plan["batches"][0])]
+        engine = ExecutionEngine(self.catalog, self.workers)
+        result = engine.execute(malformed)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("scheduled more than once", result["reason"])
+        self.assertEqual(calls, [])
+
+    def test_schedule_rejects_dependency_in_same_batch(self):
+        plan = self.planner.plan(GoalSpec("write", ("screenplay",)), self.workers.capabilities)
+        malformed = dict(plan)
+        flattened = [pid for batch in plan["batches"] for pid in batch]
+        malformed["batches"] = [flattened]
+        engine = ExecutionEngine(self.catalog, self.workers)
+        result = engine.execute(malformed)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("dependency is not scheduled earlier", result["reason"])
+
+    def test_schedule_rejects_resource_contention_inside_batch(self):
+        plan = self.planner.plan(GoalSpec("write", ("screenplay",)), self.workers.capabilities)
+        nodes = [dict(node) for node in plan["nodes"]]
+        for node in nodes:
+            node["resources"] = ["shared-gpu"]
+        malformed = dict(plan, nodes=nodes, batches=[[node["process_id"] for node in nodes]])
+        for node in malformed["nodes"]:
+            node["depends_on"] = []
+        engine = ExecutionEngine(self.catalog, self.workers)
+        result = engine.execute(malformed)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("resource conflict", result["reason"])
+
     def test_parallel_frontier_executes_concurrently(self):
         barrier = threading.Barrier(2)
         self.catalog.upsert(
