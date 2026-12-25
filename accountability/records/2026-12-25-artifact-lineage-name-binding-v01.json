@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-25-artifact-lineage-name-binding-v01",
+    "granted_by": "rtynbirf",
+    "scope": "Закрыть несоответствие между именем входного артефакта и ID родителя в provenance ArtifactRegistry.",
+    "paths": [
+      "runtime_v06.py",
+      "test_runtime_v06.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "ArtifactRegistry.publish_many отклоняет parent_artifacts, где ключ имени не совпадает с именем фактического родительского артефакта.",
+    "ArtifactRegistry._load_state отклоняет сохранённые записи с неверным artifact_id или подменённым именем родителя.",
+    "Регрессионные тесты покрывают runtime и повторную загрузку durable registry.",
+    "CI проверяется на точном HEAD; ни один production/release статус не повышается."
+  ],
+  "evidence": [
+    "Implementation commit: 5a462a8aed94041ba7fd3eeae1af25f5eb5bb09ceac2621b744e53c75f63e769",
+    "Regression tests commit: a6a48496a0bbdcc3781dc1bbf4494fda9df34dbfd715f280dd3a260322c25d14",
+    "CI evidence: NOT_RUN at PR creation"
+  ]
+}
