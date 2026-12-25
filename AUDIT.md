@@ -2239,3 +2239,9 @@ GENESIS = система с четырьмя взаимосвязанными с
 Итог по P-08 Recoverable Execution: fence (#35) + effect-ledger (#38) + default-deny (#40) + supervised continuation (#42) — весь горизонт single-host recovery собран; multi-host и DAG-интеграция остаются в draft-ветках #43/#45/#46/#50/#51/#52 (авторские draft, не тронуты).
 
 Открытые не-draft PR: только #117 (РШ-027 вердикт §22.3). Всё остальное — draft (10 шт.) или закрыто.
+
+
+### 23.4 CD-06 documentation follow-up
+
+- PR #132 passed all checks on its original head but could not merge after PR #131 advanced main: GitHub required fresh status checks (HTTP 405, 3 checks expected).
+- Rebased the one-line README correction onto the then-current main in branch `docs/distributed-lease-contract-v02`; old PR #132 will be superseded after fresh exact-head checks. No runtime lease behavior changed.
