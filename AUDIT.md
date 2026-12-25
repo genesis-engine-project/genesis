@@ -2319,3 +2319,8 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 - The main-branch watch after PR #139 merged identified a stale `visual_qa_v09.py` digest. The review package on the CD-11 branch now records the actual main-file digest and exact current branch digests for `distributed_v09.py` and `test_distributed_v09.py`.
 - This corrects the earlier hand-computed visual digest; fresh watch PASS is required before merge.
+
+
+### 23.16 Visual digest aligned to CI worktree evidence
+
+- The main-branch CI digest report gives the authoritative worktree SHA-256 for `visual_qa_v09.py`: `eebc1562211dc1015fc4fca0ab50e4d757097cc7314a81eb8fff12cf242c4bc4`. Replaced the earlier incorrect value with the CI-observed digest.
