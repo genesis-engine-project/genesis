@@ -13,6 +13,8 @@ import hashlib
 import json
 import re
 
+from durable_io_v01 import atomic_write_bytes
+
 SCHEMA = "genesis.integrity-criteria"
 SCHEMA_VERSION = "1.0.0"
 KINDS = {"mandatory", "change_within_limits", "optional", "continuity_only"}
@@ -174,9 +176,7 @@ class CriteriaRegistry:
         payload = {"schema": "genesis.integrity-criteria-ledger",
                    "schema_version": "1.0.0", "entries": self._entries}
         data = canonical(payload) + b"\n"
-        temp = self.path.with_name(self.path.name + ".tmp")
-        temp.write_bytes(data)
-        temp.replace(self.path)
+        atomic_write_bytes(self.path, data)
 
     def _load(self) -> None:
         payload = json.loads(self.path.read_text(encoding="utf-8"))
