@@ -340,7 +340,19 @@ def run_pipeline(manifest, *, worker_overrides=None) -> dict:
         shutil.copyfile(video_path, temp_video)
         if _sha256_file(temp_video) != video_descriptor["sha256"]:
             raise IOError("release copy checksum mismatch")
+        # copyfile() closes its writer, but close alone does not make the
+        # copied media durable. Flush the file before publishing its name.
+        with temp_video.open("rb") as staged:
+            os.fsync(staged.fileno())
         os.replace(temp_video, final_video)
+        # Persist the directory entry created by replace(), not just bytes.
+        dir_fd = os.open(
+            str(release_dir), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+        )
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
     finally:
         if temp_video.exists():
             temp_video.unlink()
