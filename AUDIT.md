@@ -2271,3 +2271,12 @@ GENESIS = система с четырьмя взаимосвязанными с
 
 - Earlier PR #132 was closed unmerged after becoming behind main; replacement PR #134 also became behind when CD-07 regression PR #133 merged.
 - This branch is based on current main `2286f1252cb096724cd33a2e4660015c3392ce132568d7652530b93ae89944d3`; README lease-contract correction is replayed without changing runtime behavior.
+
+
+### 23.9 Consolidated current-main replay — CD-09 and CD-10
+
+- To avoid stacked PRs invalidating each other's required status checks, CD-09 and CD-10 are consolidated on one branch based on main `1a8fb21c44c997959d8e8f12701b51265baf10b28b0811a42927869f304672a0`.
+- CD-09: task fingerprint binds acceptance criteria; regression proves weak-rule cache cannot bypass stricter validation.
+- CD-10: visual QA CLI returns 0 only for PASS, 1 for FAIL/UNKNOWN/missing verdict, 2 for usage errors; tests cover all branches.
+- Review-package digest for `runtime_v06.py` refreshed to the new content SHA in the same commit sequence.
+- Branch `fix/runtime-cache-and-visual-cli-v01`; CI pending at PR creation.
