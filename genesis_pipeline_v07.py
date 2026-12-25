@@ -27,6 +27,28 @@ from planner_v06 import DAGPlanner, IntentSpec, ProcessCatalog, ProcessSpec
 from runtime_v06 import ArtifactRegistry, ExecutionEngine, WorkerRegistry
 
 
+def _latest_artifact_records(snapshot: dict) -> dict:
+    """Resolve named outputs through the registry's authoritative latest pointers."""
+    if not isinstance(snapshot, dict):
+        raise ValueError("artifact snapshot must be an object")
+    artifacts = snapshot.get("artifacts")
+    latest = snapshot.get("latest")
+    if not isinstance(artifacts, list) or not isinstance(latest, dict):
+        raise ValueError("artifact snapshot requires artifacts list and latest mapping")
+    by_id = {
+        record.get("artifact_id"): record
+        for record in artifacts
+        if isinstance(record, dict) and isinstance(record.get("artifact_id"), str)
+    }
+    resolved = {}
+    for name, artifact_id in latest.items():
+        record = by_id.get(artifact_id)
+        if not isinstance(name, str) or record is None or record.get("name") != name:
+            raise ValueError(f"latest artifact pointer is invalid: {name!r}")
+        resolved[name] = record
+    return resolved
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -302,7 +324,7 @@ def run_pipeline(manifest, *, worker_overrides=None) -> dict:
                 "plan": plan, "run": run, "run_manifest_path": str(manifest_path)}
 
     snapshot = run["artifacts"]
-    records = {record["name"]: record for record in snapshot["artifacts"]}
+    records = _latest_artifact_records(snapshot)
     qa_name = config.get("qa_output", "media_qa")
     video_name = config.get("video_output", "video")
     if qa_name not in records or video_name not in records:
