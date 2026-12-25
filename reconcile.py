@@ -76,7 +76,7 @@ def reconcile_into(compiler: GenesisCompiler, carrier: dict, account: dict) -> d
     merged = r["merged"]
     compiler.load_state(merged, "reconcile carrier+account")
     # фиксируем отношения R_ij как данные процесса (наблюдаемые, не декларативные)
-    rel_rules = tuple(Rule("set", f"R_ij:{i}", rel) for i, rel in enumerate(r["R_ij"][:8]))
+    rel_rules = tuple(Rule("set", f"R_ij:{i}", rel) for i, rel in enumerate(r["R_ij"]))
     ok, why = compiler.propose(rel_rules, [merged], reason="record R_ij relations")
     return {**r, "load_recorded": True, "R_ij_recorded": ok, "record_verdict": why,
             "ledger_valid": compiler.verify_ledger()}
