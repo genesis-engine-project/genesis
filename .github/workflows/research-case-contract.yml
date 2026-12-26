@@ -6,6 +6,9 @@ on:
       - "research_case_v01.py"
       - "test_research_case_v01.py"
       - ".github/workflows/research-case-contract.yml"
+      - "AAPS/integrations/genesis/**"
+      - "accountability/records/*protohuman-research-contract.json"
+      - "docs/research/protohuman/**"
   push:
     branches:
       - main
@@ -14,6 +17,9 @@ on:
       - "research_case_v01.py"
       - "test_research_case_v01.py"
       - ".github/workflows/research-case-contract.yml"
+      - "AAPS/integrations/genesis/**"
+      - "accountability/records/*protohuman-research-contract.json"
+      - "docs/research/protohuman/**"
 
 permissions:
   contents: read
