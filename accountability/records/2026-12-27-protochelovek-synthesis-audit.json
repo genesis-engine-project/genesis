@@ -1,0 +1,37 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-synthesis-audit",
+    "granted_by": "rtynbirf",
+    "scope": "Independently compare the analytical positions in ADD_Проточеловек.txt, reconstruct the logical research sequence against the normalized theory documents, preserve source files byte-for-byte, and add a separately identified derivative synthesis artifact. Do not modify production code, CI, or configuration.",
+    "paths": [
+      "corpus/Проточеловек/**",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Проточеловек.txt and ADD_Проточеловек.txt remain unchanged byte-for-byte.",
+    "Source statements, interpretations, hypotheses, and empirical status are distinguished.",
+    "No individual LLM authorship or independence is invented where the corpus does not identify it.",
+    "The logical sequence is cross-checked against the normalized theory and version 1.2; raw source order is not silently rewritten.",
+    "The synthesis artifact is listed in MANIFEST.md and SHA256SUMS.txt with a matching SHA-256.",
+    "Only archival/research documentation and accountability paths are changed; production code, CI, and configuration remain untouched."
+  ],
+  "evidence": [
+    "Sources reviewed: corpus/Проточеловек/Проточеловек.txt (28,030 lines); ADD_Проточеловек.txt (2,429 lines); Теория проточеловека.md; Теория проточеловека, версия 1.2.md; GENESIS_исправленный_исследовательский_текст.txt; MANIFEST.md; SHA256SUMS.txt.",
+    "Theoretical spine checked against Parts II-X of Теория проточеловека.md and Parts X-XI / test appendix of version 1.2.",
+    "Final primary-source checkpoint at Проточеловек.txt lines 27942-28030 records X.3.2 analytical completion, empirical validation NOT PERFORMED, and no authorization to jump to X.3.3 without its exact source.",
+    "ADD_Проточеловек.txt contains multiple iterative positions but does not consistently identify model authors; synthesis therefore compares arguments rather than assigning model identities.",
+    "Derivative artifact SHA-256: e3d5eb6ff3b868982e007e1188e77632679dab6b79e0d66de658392a712d3bb3; UTF-8 bytes: 27035."
+  ]
+}
