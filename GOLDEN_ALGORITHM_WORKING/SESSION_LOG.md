@@ -46,3 +46,14 @@ Append-only по смыслу: новые сессии добавляются в
 - В матрицу добавлены T-16…T-19: повторное использование данных, ad hoc-сужение области, выборочное сообщение успешных гипотез и псевдорепликация.
 - Число сценариев стало 19; все 19 остаются NOT_RUN.
 - Выведено важное ограничение: эмпирическая поддержка в области D не равна математическому доказательству инвариантности всех переходов модели.
+
+## 2026-12-26 — Сверка с существующим Semantic Core
+
+- Прочитаны Semantic Core Mission, LAW_OF_EXISTENCE_AND_NON_SELF_CIRCULAR_INQUIRY, AGENTS.md и полный MISTAKES.md репозитория polymath-multiagent.
+- Прочитаны AGENTS.md, README.md, model.py, device.py, store.py, scalars.py, automaton.py, docs/16_СИНТЕЗ_v0.4.md и docs/19_КОНЕЧНЫЙ_АВТОМАТ.md репозитория disciplina-myshleniya.
+- Обнаружено: значительная часть операций уже реализована — immutable source capture, provenance, claims, context audit, contradictions, hypothesis versions, exact-version tests, observations, sampling plans, competing hypotheses, information-gain-per-cost test selection, deterministic move automaton.
+- Создан 06_EXISTING_CORE_MAP.md: разделены PRESENT_CONNECTED, PARTIAL и NOT_CHECKED; зафиксированы ограничения ε, SUFFICIENT_W, dependency_group и отсутствие калиброванного n_eff в просмотренном коде.
+- Золотой алгоритм теперь определён как последовательность системных связей и недостающих переходов поверх существующего ядра, а не дубликат журнала/прибора/автомата.
+- Зафиксировано правило: окончательный выбор остаётся за Человеком/PID1; алгоритм предъявляет основания, альтернативы, неопределённость и рекомендацию, не присваивая ответ.
+- Глобальный реестр инициатив связывает роль Operator Genesis прежде всего с genesis-v05; genesis-engine-project/genesis в проверенной матрице орбит не указан. Работа здесь продолжена только по прямому поручению владельца и локальному migration backlog/PR #182; глобальное соответствие не заявляется.
+- В текущем интерфейсе не обнаружен runtime запуска независимых subagents. Поэтому не заявляется multi-agent review; выполнены параллельное чтение независимых источников и отдельные логические проверки. Это self-review, не независимое подтверждение.
