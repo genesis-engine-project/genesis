@@ -30,6 +30,7 @@ def registration():
             "namespaces": ["RfC", "Archive"],
             "tools": ["tool-a"],
             "access_channels": ["public-web", "archive-export", "public-api"],
+            "selection_methods": ["query-set-a", "query-set-b", "query-set-c"],
         },
         "exhaustion_rule": "Stop at the frozen end date after all listed domains and namespaces are queried once.",
         "search_tooling_description": "Tool versions and query syntax are recorded in the search log.",
@@ -91,6 +92,12 @@ class K2PreregistrationTests(unittest.TestCase):
     def test_attempt_cannot_escape_preregistered_search_boundaries(self):
         data = registration()
         data["attempts"][0]["domain"] = "unregistered-domain"
+        with self.assertRaisesRegex(PreregistrationError, "outside frozen search boundaries"):
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
+
+    def test_selection_method_must_be_preregistered(self):
+        data = registration()
+        data["attempts"][1]["selection_method"] = "unregistered-method"
         with self.assertRaisesRegex(PreregistrationError, "outside frozen search boundaries"):
             validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
