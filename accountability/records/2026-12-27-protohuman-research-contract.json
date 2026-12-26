@@ -30,7 +30,8 @@
     "Adversarial unit tests and a dedicated GitHub Actions workflow exercise the contract.",
     "Primary Protohuman corpus and canonical theory files remain unchanged; no empirical outcome is claimed.",
     "EMPIRICALLY-TESTED is blocked while source_independence remains UNKNOWN; assessment must be explicit.",
-    "AAPS consumes validated Research Cases only through a read-only projection; source owner, hashes, uncertainty, dissent, and epistemic status are preserved without promotion."
+    "AAPS consumes validated Research Cases only through a read-only projection; source owner, hashes, uncertainty, dissent, and epistemic status are preserved without promotion.",
+    "K2+ pre-registration is frozen before search, fixes search boundaries and the three non-replaceable attempts, records observer B prior exposure, and prevents B from searching or suggesting candidates before observer A freezes selection."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
@@ -41,6 +42,8 @@
     "A failing checkout attempt was diagnosed: checkout treated a commit SHA as a branch ref. Workflow now checks out github.head_ref/github.ref_name and runs on pushes to the dedicated research branch.",
     "Added adversarial tests proving UNKNOWN source independence cannot be promoted to EMPIRICALLY-TESTED; CI rerun is in progress.",
     "Added AAPS/integrations/genesis/research_case_adapter.py and adversarial tests; adapter revalidates the frozen protocol/case, preserves epistemic status and provenance, and declares no source mutation, selection, promotion, or truth verdict.",
-    "Dedicated Research Case Contract workflow now runs both the core contract suite and AAPS adapter tests; latest run is queued at recorded HEAD."
+    "Dedicated Research Case Contract workflow now runs both the core contract suite and AAPS adapter tests; latest run is queued at recorded HEAD.",
+    "Added AAPS/integrations/genesis/k2_preregistration.py and adversarial tests for frozen K2+ preregistration, exact unit of analysis, timezone-bounded search window, observer B prior exposure and pre-selection prohibition, three distinct non-replaceable attempts, and screening-before-analysis.",
+    "K2+ protocol explicitly prohibits observer B (assistant) from searching or suggesting candidate cases before observer A fixes selection; no candidate search or empirical claim was made."
   ]
 }
