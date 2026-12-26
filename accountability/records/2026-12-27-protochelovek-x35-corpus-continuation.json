@@ -40,5 +40,17 @@
       "sha256": "",
       "note": "Корпусная реконструкция X.3.5, созданная в PR #191; исходники не изменены."
     }
-  ]
+  ],
+  "status_correction": {
+    "status": "RECLASSIFIED — THEORY-DERIVED ANALYTICAL RECONSTRUCTION; NOT RECOVERED PRIMARY DIALOGUE",
+    "date": "2026-12-27",
+    "reason": "Теоретическая опора IV.7 и переходы от X.3.3–X.3.4 не подтверждают непрерывную первичную диалоговую цепь. Это аналитическая реконструкция, а не восстановленное корпусное продолжение.",
+    "authority": "Explicit X.3.2 checkpoint in PR #185 and density map in PR #187; correction documented in PROTOHUMAN_X3_CORPUS_STATUS_CORRECTION_2026-12-27.md.",
+    "consequences": [
+      "No claim of recovered primary dialogue or historical continuity.",
+      "The primary X.3.3 source gap remains open.",
+      "X.3.4–X.3.7 are conditional theory-derived reconstructions, not independently established consecutive corpus links.",
+      "Original actor, mandate, and prior action history remain unchanged."
+    ]
+  }
 }
