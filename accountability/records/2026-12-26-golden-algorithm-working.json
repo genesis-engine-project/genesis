@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "accountable_human": "rtynbirf",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT"
+  },
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT"
+  ],
+  "mandate": {
+    "id": "GA-WORKSPACE-2026-12-26",
+    "granted_by": "rtynbirf",
+    "scope": "Продолжение черновой разработки первой нити Золотого алгоритма сознания внутри GOLDEN_ALGORITHM_WORKING; без изменений main, исходного корпуса и production.",
+    "paths": [
+      "GOLDEN_ALGORITHM_WORKING/**"
+    ],
+    "expires": "2027-01-26"
+  },
+  "criteria": [
+    "Работать только в существующей ветке agent/golden-algorithm-working-space и каталоге GOLDEN_ALGORITHM_WORKING.",
+    "Сохранять исходные архивные материалы без редактирования.",
+    "Разделять исходные положения, выводы, гипотезы и неизвестное.",
+    "Для каждого этапа указывать понятное объяснение, вход, операцию, выход, настоящий проверяемый инвариант и контрпример.",
+    "Не утверждать универсальность алгоритма без достаточных проверок."
+  ],
+  "evidence": [
+    "Исходная цепь: corpus/Проточеловек/Проточеловек.txt и corpus/Проточеловек/Теория проточеловека (1).md, часть II.",
+    "Формальная рамка: rtynbirf/rtynbirf/LAW_OF_INTEGRITY.md.",
+    "Рабочий результат: GOLDEN_ALGORITHM_WORKING/01_FIRST_THREAD.md."
+  ]
+}
