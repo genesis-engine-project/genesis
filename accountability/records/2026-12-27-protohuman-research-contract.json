@@ -28,13 +28,16 @@
     "Self-review is rejected and EMPIRICALLY-TESTED cannot be assigned without an included case, data references, and a method reference.",
     "Decision journal detects modification, reordering, and broken hash links while explicitly disclaiming external identity and custody authentication.",
     "Adversarial unit tests and a dedicated GitHub Actions workflow exercise the contract.",
-    "Primary Protohuman corpus and canonical theory files remain unchanged; no empirical outcome is claimed."
+    "Primary Protohuman corpus and canonical theory files remain unchanged; no empirical outcome is claimed.",
+    "EMPIRICALLY-TESTED is blocked while source_independence remains UNKNOWN; assessment must be explicit."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
     "GitHub read-back verified the changed source files and their blob hashes.",
     "GENESIS integrity-contract CI completed successfully on the branch before the latest CLI-only extension.",
     "Dedicated Research Case Contract and full test suite workflows are running on the branch head; their results are not pre-claimed.",
-    "No primary corpus files or canonical theory statements were modified."
+    "No primary corpus files or canonical theory statements were modified.",
+    "A failing checkout attempt was diagnosed: checkout treated a commit SHA as a branch ref. Workflow now checks out github.head_ref/github.ref_name and runs on pushes to the dedicated research branch.",
+    "Added adversarial tests proving UNKNOWN source independence cannot be promoted to EMPIRICALLY-TESTED; CI rerun is in progress."
   ]
 }
