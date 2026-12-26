@@ -111,7 +111,8 @@ def validate_k2_preregistration(
         signatures.add(signature)
         for field in ("domain", "namespace", "tool", "access_channel"):
             boundary_field = "namespaces" if field == "namespace" else ("tools" if field == "tool" else ("access_channels" if field == "access_channel" else "domains"))
-            if signature[("domain", "namespace", "tool", "access_channel", "selection_method").index(field)] not in boundaries[boundary_field]:
+            value = _text(attempt.get(field), f"attempts[{index}].{field}")
+            if value not in boundaries[boundary_field]:
                 raise PreregistrationError(f"attempts[{index}].{field} falls outside frozen search boundaries")
         if attempt.get("replacement_allowed") is not False:
             raise PreregistrationError("failed or inconvenient attempts must not be replaced")
