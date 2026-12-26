@@ -1,0 +1,30 @@
+name: Research Case Contract
+
+on:
+  pull_request:
+    paths:
+      - "research_case_v01.py"
+      - "test_research_case_v01.py"
+      - ".github/workflows/research-case-contract.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "research_case_v01.py"
+      - "test_research_case_v01.py"
+      - ".github/workflows/research-case-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  research-case-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Research Case adversarial tests
+        run: python -m unittest -v test_research_case_v01
