@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import unittest
 
 from AAPS.integrations.genesis.k2_preregistration import (
@@ -7,13 +8,16 @@ from AAPS.integrations.genesis.k2_preregistration import (
 )
 
 
+PROTOCOL_TEXT = '# Frozen K2+ protocol fixture\nExact bytes used by this test.\n'
+
+
 def registration():
     return {
         "schema": "protohuman.k2-preregistration",
         "schema_version": "0.1.0",
         "registration_id": "k2-cycle-001",
         "protocol_ref": "corpus/Проточеловек/Пакет документов испытательного цикла.md",
-        "protocol_sha256": "a" * 64,
+        "protocol_sha256": hashlib.sha256(PROTOCOL_TEXT.encode("utf-8")).hexdigest(),
         "frozen": True,
         "observer_a_id": "observer-A",
         "observer_b_id": "observer-B",
@@ -55,11 +59,16 @@ class K2PreregistrationTests(unittest.TestCase):
         self.assertEqual(len(result["attempts"]), 3)
         self.assertTrue(result["authority"]["no_post_hoc_boundary_changes"])
 
+    def test_protocol_hash_must_match_exact_frozen_text(self):
+        data = registration()
+        with self.assertRaisesRegex(PreregistrationError, "does not match"):
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT + "tampered")
+
     def test_requires_freeze_before_search(self):
         data = registration()
         data["frozen"] = False
         with self.assertRaisesRegex(PreregistrationError, "frozen"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_observer_b_must_not_search_before_a_registration(self):
         data = registration()
