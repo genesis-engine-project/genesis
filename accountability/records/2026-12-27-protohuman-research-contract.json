@@ -29,7 +29,8 @@
     "Decision journal detects modification, reordering, and broken hash links while explicitly disclaiming external identity and custody authentication.",
     "Adversarial unit tests and a dedicated GitHub Actions workflow exercise the contract.",
     "Primary Protohuman corpus and canonical theory files remain unchanged; no empirical outcome is claimed.",
-    "EMPIRICALLY-TESTED is blocked while source_independence remains UNKNOWN; assessment must be explicit."
+    "EMPIRICALLY-TESTED is blocked while source_independence remains UNKNOWN; assessment must be explicit.",
+    "AAPS consumes validated Research Cases only through a read-only projection; source owner, hashes, uncertainty, dissent, and epistemic status are preserved without promotion."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
@@ -38,6 +39,8 @@
     "Dedicated Research Case Contract and full test suite workflows are running on the branch head; their results are not pre-claimed.",
     "No primary corpus files or canonical theory statements were modified.",
     "A failing checkout attempt was diagnosed: checkout treated a commit SHA as a branch ref. Workflow now checks out github.head_ref/github.ref_name and runs on pushes to the dedicated research branch.",
-    "Added adversarial tests proving UNKNOWN source independence cannot be promoted to EMPIRICALLY-TESTED; CI rerun is in progress."
+    "Added adversarial tests proving UNKNOWN source independence cannot be promoted to EMPIRICALLY-TESTED; CI rerun is in progress.",
+    "Added AAPS/integrations/genesis/research_case_adapter.py and adversarial tests; adapter revalidates the frozen protocol/case, preserves epistemic status and provenance, and declares no source mutation, selection, promotion, or truth verdict.",
+    "Dedicated Research Case Contract workflow now runs both the core contract suite and AAPS adapter tests; latest run is queued at recorded HEAD."
   ]
 }
