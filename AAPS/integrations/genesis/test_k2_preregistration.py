@@ -82,6 +82,12 @@ class K2PreregistrationTests(unittest.TestCase):
         with self.assertRaisesRegex(PreregistrationError, "must differ"):
             validate_k2_preregistration(data)
 
+    def test_namespace_only_difference_does_not_count_as_independent_attempt(self):
+        data = registration()
+        data["attempts"][2] = dict(data["attempts"][0], attempt_id="A3", namespace="Archive")
+        with self.assertRaisesRegex(PreregistrationError, "must differ"):
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
+
     def test_attempt_cannot_escape_preregistered_search_boundaries(self):
         data = registration()
         data["attempts"][0]["domain"] = "unregistered-domain"
