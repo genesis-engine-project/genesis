@@ -26,7 +26,8 @@
     "Only archival documentation paths are changed; production code, CI, and configuration remain untouched."
   ],
   "evidence": [
-    "Owner-provided files from session 2026-12-27: Проточеловек.txt (2741230 bytes), ADD_Проточеловек.txt (196984 bytes).",
+    "Metadata correction in follow-up PR #186: the GitHub raw-base64 object for ADD_Проточеловек.txt is 199412 bytes; its SHA-256 a472500b3e5519851cc62bc229b196d42c1414a1f78b717c6cb1c1cfddfb62a9 matches SHA256SUMS.txt. The earlier 196984-byte manifest/record figure was a metadata error; source bytes were not modified.",
+    "Owner-provided files from session 2026-12-27: Проточеловек.txt (2741230 bytes), ADD_Проточеловек.txt (199412 bytes).",
     "Prefix check: previous corpus version (2458286 bytes, SHA-256 6ce6ae5f874a5a4e59c1e48702c7fdc8aa854d99617d8cd26394eb47382391bd) is an exact byte-prefix of the restored file (21b313fcb78224a7df0c04a1dfc9a810752a687a55e30961f1258e3790a6cf0f).",
     "corpus/Проточеловек/MANIFEST.md and corpus/Проточеловек/SHA256SUMS.txt updated in the same commit.",
     "Exact-HEAD CI to be observed via check-runs API on the PR branch SHA; no PASS claimed before completion."
