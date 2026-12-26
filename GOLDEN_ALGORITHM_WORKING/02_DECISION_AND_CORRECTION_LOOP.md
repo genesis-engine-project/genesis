@@ -319,8 +319,9 @@ I_{19}:\quad history_{before}\subseteq history_{after},
 **Инвариант I-20 — независимость проверки:** число подтверждений не увеличивается простым копированием одного исходного наблюдения; происхождение и зависимость каналов проверки учитываются явно.
 
 \[
-I_{20}:\quad independentEvidenceCount=|distinct(sourceLineage)|;
-\quad duplicate(sourceLineage)\not\Rightarrow newIndependentEvidence.
+I_{20}:\quad lineageGroupCount=|distinct(sourceLineage)|;
+\quad n_{eff}=UNKNOWN
+\quad\text{без калиброванных парных ошибок на общей выборке}.
 \]
 
 ## 6. Буфер аномалий: непонятное не равно незначимому
@@ -380,7 +381,8 @@ I_{22}:\quad significanceFilter\in correctionLoop.
 
 \[
 I_{23}:\quad count(voices)>1
-\not\Rightarrow independent(errorDetectionConditions).
+\not\Rightarrow independent(errorDetectionConditions);
+\quad independence=UNKNOWN\text{ без проверки общей линии ошибок}.
 \]
 
 ## 9. Воспроизводимость
