@@ -105,7 +105,7 @@ def validate_k2_preregistration(
             raise PreregistrationError("attempt_id values must be unique")
         attempt_ids.add(attempt_id)
         signature = tuple(_text(attempt.get(field), f"attempts[{index}].{field}")
-                          for field in ("domain", "namespace", "tool", "access_channel", "selection_method"))
+                          for field in ("domain", "access_channel", "selection_method"))
         if signature in signatures:
             raise PreregistrationError("three attempts must differ by discovery conditions, not only by material")
         signatures.add(signature)
