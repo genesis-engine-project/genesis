@@ -1,0 +1,108 @@
+import copy
+import unittest
+
+from AAPS.integrations.genesis.k2_preregistration import (
+    PreregistrationError,
+    validate_k2_preregistration,
+)
+
+
+def registration():
+    return {
+        "schema": "protohuman.k2-preregistration",
+        "schema_version": "0.1.0",
+        "registration_id": "k2-cycle-001",
+        "protocol_ref": "corpus/Проточеловек/Пакет документов испытательного цикла.md",
+        "protocol_sha256": "a" * 64,
+        "frozen": True,
+        "observer_a_id": "observer-A",
+        "observer_b_id": "observer-B",
+        "selection_criteria_ref": "K2+ frozen protocol §4",
+        "unit_of_analysis": "one closed RfC discussion",
+        "window_start": "2012-01-01T00:00:00Z",
+        "window_end": "2015-01-01T00:00:00Z",
+        "search_boundaries": {
+            "domains": ["domain-a", "domain-b"],
+            "namespaces": ["RfC", "Archive"],
+            "tools": ["tool-a"],
+            "access_channels": ["public-web", "archive-export"],
+        },
+        "exhaustion_rule": "Stop at the frozen end date after all listed domains and namespaces are queried once.",
+        "search_tooling_description": "Tool versions and query syntax are recorded in the search log.",
+        "observer_b_prior_exposure": {
+            "known_materials": ["previously disclosed RfC material"],
+            "known_searches": ["prior independent web search"],
+            "known_outcomes": ["one known closing date"],
+            "limitations": ["training-corpus exposure is incompletely traceable"],
+        },
+        "observer_b_preselection_actions": [],
+        "screening_before_analysis": True,
+        "attempts": [
+            {"attempt_id": "A1", "domain": "domain-a", "access_channel": "public-web",
+             "selection_method": "query-set-a", "replacement_allowed": False},
+            {"attempt_id": "A2", "domain": "domain-b", "access_channel": "archive-export",
+             "selection_method": "query-set-b", "replacement_allowed": False},
+            {"attempt_id": "A3", "domain": "domain-c", "access_channel": "public-api",
+             "selection_method": "query-set-c", "replacement_allowed": False},
+        ],
+    }
+
+
+class K2PreregistrationTests(unittest.TestCase):
+    def test_valid_preregistration_is_accepted(self):
+        result = validate_k2_preregistration(registration())
+        self.assertTrue(result["frozen"])
+        self.assertEqual(len(result["attempts"]), 3)
+        self.assertTrue(result["authority"]["no_post_hoc_boundary_changes"])
+
+    def test_requires_freeze_before_search(self):
+        data = registration()
+        data["frozen"] = False
+        with self.assertRaisesRegex(PreregistrationError, "frozen"):
+            validate_k2_preregistration(data)
+
+    def test_observer_b_must_not_search_before_a_registration(self):
+        data = registration()
+        data["observer_b_preselection_actions"] = ["search candidates"]
+        with self.assertRaisesRegex(PreregistrationError, "observer B must not search"):
+            validate_k2_preregistration(data)
+
+    def test_exactly_three_distinct_attempt_conditions(self):
+        data = registration()
+        data["attempts"][2] = dict(data["attempts"][1], attempt_id="A3")
+        with self.assertRaisesRegex(PreregistrationError, "must differ"):
+            validate_k2_preregistration(data)
+
+    def test_failed_attempt_cannot_be_replaced(self):
+        data = registration()
+        data["attempts"][0]["replacement_allowed"] = True
+        with self.assertRaisesRegex(PreregistrationError, "must not be replaced"):
+            validate_k2_preregistration(data)
+
+    def test_search_window_must_be_ordered_and_timezone_aware(self):
+        data = registration()
+        data["window_end"] = "2011-01-01T00:00:00Z"
+        with self.assertRaisesRegex(PreregistrationError, "after start"):
+            validate_k2_preregistration(data)
+
+    def test_screening_must_precede_analysis(self):
+        data = registration()
+        data["screening_before_analysis"] = False
+        with self.assertRaisesRegex(PreregistrationError, "before substantive analysis"):
+            validate_k2_preregistration(data)
+
+    def test_observer_b_exposure_is_explicit(self):
+        data = registration()
+        data["observer_b_prior_exposure"]["limitations"] = []
+        with self.assertRaisesRegex(PreregistrationError, "limitations must be explicit"):
+            validate_k2_preregistration(data)
+
+    def test_input_is_not_mutated(self):
+        data = registration()
+        before = copy.deepcopy(data)
+        validate_k2_preregistration(data)
+        self.assertEqual(data, before)
+
+
+if __name__ == "__main__":
+    unittest.main()
