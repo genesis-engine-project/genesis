@@ -180,8 +180,8 @@ I_{13}:\quad V_{before}=V_{after}
 **Инвариант I-14 — запрет вынужденной уверенности:** если критическое предусловие неизвестно или нарушено, система не выдаёт решение как подтверждённое.
 
 \[
-I_{14}:\quad criticalUnknown\lor constraintViolation
-\Rightarrow status\in\{UNKNOWN,BLOCKED,DEFER,REJECT\}.
+I_{14}:\quad criticalUnknown\Rightarrow status\in\{UNKNOWN,BLOCKED,DEFER\};
+\quad constraintViolation\Rightarrow status\in\{BLOCKED,REJECT\}.
 \]
 
 **Контрпример:** системе не хватает данных о ключевом риске, но она выбирает вариант только потому, что интерфейс требует нажатия кнопки.
@@ -317,8 +317,8 @@ I_{19}:\quad history_{before}\subseteq history_{after},
 **Инвариант I-20 — независимость проверки:** число подтверждений не увеличивается простым копированием одного исходного наблюдения; происхождение и зависимость каналов проверки учитываются явно.
 
 \[
-I_{20}:\quad independentEvidenceCount
-\neq rawMentionCount.
+I_{20}:\quad independentEvidenceCount=|distinct(sourceLineage)|;
+\quad duplicate(sourceLineage)\not\Rightarrow newIndependentEvidence.
 \]
 
 ## 6. Буфер аномалий: непонятное не равно незначимому
@@ -377,7 +377,8 @@ I_{22}:\quad significanceFilter\in correctionLoop.
 **Инвариант I-23 — несведение независимости к числу голосов:** два согласных мнения не считаются независимыми, если их условия обнаружения ошибки имеют общий источник.
 
 \[
-I_{23}:\quad independence\neq multiplicity.
+I_{23}:\quad count(voices)>1
+\not\Rightarrow independent(errorDetectionConditions).
 \]
 
 ## 9. Воспроизводимость
