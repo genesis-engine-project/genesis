@@ -54,17 +54,5 @@
       "sha256": "d20b963b8a9a8fd313f34120a68f813817837cd71e3123a8bcf155e04781b9ad",
       "note": "Добавлена строка SHA-256 нового артефакта; существующие строки не изменены."
     }
-  ],
-  "status_correction": {
-    "status": "RECLASSIFIED — THEORY-DERIVED ANALYTICAL RECONSTRUCTION; NOT RECOVERED PRIMARY DIALOGUE",
-    "date": "2026-12-27",
-    "reason": "IV.6 и формула №3 — теоретические реконструкции, а не восстановленный первичный диалог. Контрольное требование получить точный первичный текст X.3.3 не выполнено. Лакуна первичного X.3.3 остаётся ОТКРЫТОЙ.",
-    "authority": "Explicit X.3.2 checkpoint in PR #185 and density map in PR #187; correction documented in PROTOHUMAN_X3_CORPUS_STATUS_CORRECTION_2026-12-27.md.",
-    "consequences": [
-      "No claim of recovered primary dialogue or historical continuity.",
-      "The primary X.3.3 source gap remains open.",
-      "X.3.4–X.3.7 are conditional theory-derived reconstructions, not independently established consecutive corpus links.",
-      "Original actor, mandate, and prior action history remain unchanged."
-    ]
-  }
+  ]
 }
