@@ -87,14 +87,23 @@ def validate_k2_preregistration(record: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(attempts, list) or len(attempts) != 3:
         raise PreregistrationError("K2+ requires exactly three pre-registered attempts")
     signatures = set()
+    attempt_ids = set()
     for index, attempt in enumerate(attempts):
         if not isinstance(attempt, Mapping):
             raise PreregistrationError(f"attempts[{index}] must be an object")
+        attempt_id = _text(attempt.get("attempt_id"), f"attempts[{index}].attempt_id")
+        if attempt_id in attempt_ids:
+            raise PreregistrationError("attempt_id values must be unique")
+        attempt_ids.add(attempt_id)
         signature = tuple(_text(attempt.get(field), f"attempts[{index}].{field}")
-                          for field in ("domain", "access_channel", "selection_method"))
+                          for field in ("domain", "namespace", "tool", "access_channel", "selection_method"))
         if signature in signatures:
             raise PreregistrationError("three attempts must differ by discovery conditions, not only by material")
         signatures.add(signature)
+        for field in ("domain", "namespace", "tool", "access_channel"):
+            boundary_field = "namespaces" if field == "namespace" else ("tools" if field == "tool" else ("access_channels" if field == "access_channel" else "domains"))
+            if signature[("domain", "namespace", "tool", "access_channel", "selection_method").index(field)] not in boundaries[boundary_field]:
+                raise PreregistrationError(f"attempts[{index}].{field} falls outside frozen search boundaries")
         if attempt.get("replacement_allowed") is not False:
             raise PreregistrationError("failed or inconvenient attempts must not be replaced")
 
