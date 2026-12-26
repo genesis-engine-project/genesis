@@ -6,6 +6,7 @@ search, select, replace, or analyse cases and does not claim an empirical result
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
 from typing import Any, Mapping
 
 
@@ -30,10 +31,18 @@ def _date(value: Any, field: str) -> datetime:
     return parsed
 
 
-def validate_k2_preregistration(record: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate a pre-search registration; return a detached normalized record."""
+def validate_k2_preregistration(
+    record: Mapping[str, Any], *, protocol_text: str
+) -> dict[str, Any]:
+    """Validate registration against the exact frozen protocol bytes."""
+    if not isinstance(protocol_text, str):
+        raise PreregistrationError("protocol_text must be the exact UTF-8 protocol content")
+    actual_digest = hashlib.sha256(protocol_text.encode("utf-8")).hexdigest()
     if not isinstance(record, Mapping):
         raise PreregistrationError("registration must be an object")
+    declared_digest = record.get("protocol_sha256")
+    if not isinstance(declared_digest, str) or declared_digest.lower() != actual_digest:
+        raise PreregistrationError("protocol_sha256 does not match the supplied frozen protocol text")
     if record.get("schema") != "protohuman.k2-preregistration" or record.get("schema_version") != "0.1.0":
         raise PreregistrationError("unsupported K2+ preregistration schema/version")
     for field in ("registration_id", "protocol_ref", "protocol_sha256",
