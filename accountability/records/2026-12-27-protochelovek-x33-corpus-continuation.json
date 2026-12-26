@@ -1,0 +1,58 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM (ZCode session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM (ZCode session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-x33-corpus-continuation",
+    "granted_by": "rtynbirf",
+    "scope": "Owner's direct mandate (session 2026-12-27): build the missing corpus-level X.3.3 link himself instead of waiting for an external fragment ('ТЫ ОБЯЗАН САМ ЕГО БЫЛ ДОСТРОИТЬ'), following the pattern rule that a row's continuation is derived from its visible links. Resolution of the X.3.2 checkpoint demand (line 28028: primary text 'if it is in another document') via primary sources already inside the corpus: IV.6 of Теория проточеловека.md (lines 224-245) and formula №3 of Теория проточеловека, версия 1.2.md (line 43). The artifact is a marked reconstruction (РК), eight-step protocol demanded by the checkpoint itself (lines 28015-28024) is executed verbatim. No invented dialogue; no byte changes to Проточеловек.txt, ADD_Проточеловек.txt or any archival original; changes limited to one new corpus artifact, MANIFEST.md row, SHA256SUMS.txt line and this accountability record. No changes to production code, CI or configuration.",
+    "paths": [
+      "corpus/Проточеловек/ADD_X3_3_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/SHA256SUMS.txt",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Ни одна строка нового артефакта не выдаётся за дословный диалог или слова владельца; все выведенные положения помечены [ДОСТРОЙКА].",
+    "Каждая дословная цитата сверена с файлом в корпусе по указанному blob SHA и диапазону строк (IV.6: 224-245; v1.2: строка 43; контрольная точка X.3.2: строки 28026-28030 в 28030-строчной версии ветки agent/corpus-restoration-2026-12-27-v01).",
+    "Архивные оригиналы корпуса не изменяются байт-в-байт; Проточеловек.txt остаётся 28030 строк / 2741230 байт / SHA-256 21b313fcb78224a7df0c04a1dfc9a810752a687a55e30961f1258e3790a6cf0f.",
+    "Восьмишаговый протокол контрольной точки X.3.2 (строки 28015-28024) выполнен полностью и в том же порядке (§1-§8 артефакта).",
+    "Статусы не завышены: реконструкция РК, эмпирическая проверка NOT PERFORMED, независимая рецензия NOT PERFORMED, универсальность UNKNOWN.",
+    "Стоп-цитирование (26 практик №2: не восполнять пробелы выдумками) соблюдено: внешняя диалоговая генеалогия X.3.3 не имитируется; лакуна №1 карты плотности остаётся открытой и помечена в §0 артефакта.",
+    "Код, CI и конфигурации не затрагиваются; слияние только через требуемые проверки защиты main, без обхода."
+  ],
+  "evidence": [
+    "Теория проточеловека.md (main, blob 8b0f1f3c51a59861d400b25c08c20621ddc834655f71b79b13c86f0d9ad3f54b): раздел IV.6 «Атрибуция отказа (РК)», строки 224-245, цитаты перенесены дословно (вопрос зрелости 226, D1 228, D2 229, D3 230, стартовая ставка 232, режимы 234-241, открытая атрибуция и тревога 243, индивидуальный протокол 245).",
+    "Теория проточеловека, версия 1.2.md (main, blob 1be1f1830fec2b9ccff2842a03efaea4ad52d51bd0c4bfcdf8b06dbb50ffef4f): формула X.3 №3, строка 43, перенесена дословно.",
+    "Проточеловек.txt (ветка agent/corpus-restoration-2026-12-27-v01, blob d3df13d7574328c2f923f8b4862b8ee508e9475353cd1631393d6049b021ed36, 28030 строк): контрольная точка X.3.2 цитируется по строкам 28026-28030 дословно; эти координаты принадлежат 28030-строчной версии PR #185 и приведены раздельно от main-версии (23631 строк, blob 38886733fe080bd086843092f1bb9fd3597c4261beb91a6f9677cb0bff53d7cf), чтобы не смешивать версии.",
+    "PROTOHUMAN_X3_3_OPEN_ATTRIBUTION.md (PR #184, ветка analysis/protohuman-x3-2-3-3, blob 9391ba05885b82b09931d1a08ef6e5bc101dba4b7a760affca947187fcf65ae4): сверка выполнена в §8 артефакта; совпадения перечислены, расхождений не обнаружено.",
+    "PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md (PR #187, ветка analysis/protohuman-x3-5-6-7-chain-density): лакуна №1 (первичный текст X.3.3) и контрольная точка корпуса упомянуты; настоящий проход не отменяет карту, а закрывает аналитическую часть лакуны с сохранением корпус-лакуны.",
+    "Проверка ветки: новый файл прочитан обратно через GitHub после коммита; фактический blob SHA артефакта совпадает с записанным в SHA256SUMS.txt."
+  ],
+  "artifacts": [
+    {
+      "path": "corpus/Проточеловек/ADD_X3_3_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "sha256": "7baf44699d51300c71de1ea940af285254d3883724d64e4981509acb2335d7bd",
+      "note": "Новый артефакт: корпус-продолжение X.3.3 после контрольной точки строки 28 030; восьмишаговый протокол; реконструкция РК."
+    },
+    {
+      "path": "corpus/Проточеловек/MANIFEST.md",
+      "sha256": "c522f789e3feed861a44061ebf4be251166ef423c6bfe66e09c59a4cfce87788",
+      "note": "Добавлена строка состава и координаты нового артефакта; остальные записи не изменены."
+    },
+    {
+      "path": "corpus/Проточеловек/SHA256SUMS.txt",
+      "sha256": "d20b963b8a9a8fd313f34120a68f813817837cd71e3123a8bcf155e04781b9ad",
+      "note": "Добавлена строка SHA-256 нового артефакта; существующие строки не изменены."
+    }
+  ]
+}
