@@ -1,0 +1,46 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-full-linear-chain-audit",
+    "granted_by": "rtynbirf",
+    "scope": "Самостоятельно проверить найденную в Library 80-звенную линейную сборку «Проточеловек», сверить её с исходниками PR #185, исправить обнаруженные метаданные, зафиксировать границы доказанности и не выдавать производную сборку за первоисточник.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_FULL_LINEAR_CHAIN_AUDIT_2026-12-27.md",
+      "corpus/Проточеловек/MANIFEST.md",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "SHA-256 и размеры исходников сверены.",
+    "Диапазоны 80 сегментов проверены на полное покрытие и отсутствие пересечений.",
+    "Все уникальные строки источников проверены на присутствие; seam markers классифицированы.",
+    "Пределы проверки и незакрытые лакуны явно зафиксированы.",
+    "Первичные источники не изменены."
+  ],
+  "evidence": [
+    "Library file Проточеловек_полная_линейная_цепь.txt: 3,042,770 bytes, 31,401 lines, SHA-256 22c815e066f562af5155b0272a87e187b2aa40083f7e073eac576ba20a087b17.",
+    "Проточеловек.txt: SHA-256 21b313fcb78224a7df0c04a1dfc9a810752a687a55e30961f1258e3790a6cf0f.",
+    "ADD_Проточеловек.txt: SHA-256 a472500b3e5519851cc62bc229b196d42c1414a1f78b717c6cb1c1cfddfb62a9.",
+    "PR #185 and PR #187 control map."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_FULL_LINEAR_CHAIN_AUDIT_2026-12-27.md",
+      "status": "created; read-back verification pending"
+    },
+    {
+      "path": "corpus/Проточеловек/MANIFEST.md",
+      "status": "corrected ADD size and line count"
+    }
+  ]
+}

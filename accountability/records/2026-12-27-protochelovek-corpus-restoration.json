@@ -1,0 +1,34 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM (сессия Полимат+мультиагент, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM (сессия Полимат+мультиагент, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-corpus-restoration",
+    "granted_by": "rtynbirf",
+    "scope": "Restore owner-provided missing content into the corpus byte-for-byte: extend the accumulative Проточеловек.txt and ingest ADD_Проточеловек.txt; update checksums and manifest; no compression or abridgement; do not modify production code, CI, or configuration.",
+    "paths": [
+      "corpus/Проточеловек/**",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Both owner-provided files are preserved byte-for-byte; no silent edits, normalization, compression, or abridgement.",
+    "Previous corpus Проточеловек.txt verified as exact byte-prefix of the restored file before update.",
+    "SHA-256 checksums independently match every committed corpus file after restoration.",
+    "Only archival documentation paths are changed; production code, CI, and configuration remain untouched."
+  ],
+  "evidence": [
+    "Owner-provided files from session 2026-12-27: Проточеловек.txt (2741230 bytes), ADD_Проточеловек.txt (196984 bytes).",
+    "Prefix check: previous corpus version (2458286 bytes, SHA-256 6ce6ae5f874a5a4e59c1e48702c7fdc8aa854d99617d8cd26394eb47382391bd) is an exact byte-prefix of the restored file (21b313fcb78224a7df0c04a1dfc9a810752a687a55e30961f1258e3790a6cf0f).",
+    "corpus/Проточеловек/MANIFEST.md and corpus/Проточеловек/SHA256SUMS.txt updated in the same commit.",
+    "Exact-HEAD CI to be observed via check-runs API on the PR branch SHA; no PASS claimed before completion."
+  ]
+}
