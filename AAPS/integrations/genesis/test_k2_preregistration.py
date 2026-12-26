@@ -22,10 +22,10 @@ def registration():
         "window_start": "2012-01-01T00:00:00Z",
         "window_end": "2015-01-01T00:00:00Z",
         "search_boundaries": {
-            "domains": ["domain-a", "domain-b"],
+            "domains": ["domain-a", "domain-b", "domain-c"],
             "namespaces": ["RfC", "Archive"],
             "tools": ["tool-a"],
-            "access_channels": ["public-web", "archive-export"],
+            "access_channels": ["public-web", "archive-export", "public-api"],
         },
         "exhaustion_rule": "Stop at the frozen end date after all listed domains and namespaces are queried once.",
         "search_tooling_description": "Tool versions and query syntax are recorded in the search log.",
@@ -38,11 +38,11 @@ def registration():
         "observer_b_preselection_actions": [],
         "screening_before_analysis": True,
         "attempts": [
-            {"attempt_id": "A1", "domain": "domain-a", "access_channel": "public-web",
+            {"attempt_id": "A1", "domain": "domain-a", "namespace": "RfC", "tool": "tool-a", "access_channel": "public-web",
              "selection_method": "query-set-a", "replacement_allowed": False},
-            {"attempt_id": "A2", "domain": "domain-b", "access_channel": "archive-export",
+            {"attempt_id": "A2", "domain": "domain-b", "namespace": "Archive", "tool": "tool-a", "access_channel": "archive-export",
              "selection_method": "query-set-b", "replacement_allowed": False},
-            {"attempt_id": "A3", "domain": "domain-c", "access_channel": "public-api",
+            {"attempt_id": "A3", "domain": "domain-c", "namespace": "RfC", "tool": "tool-a", "access_channel": "public-api",
              "selection_method": "query-set-c", "replacement_allowed": False},
         ],
     }
@@ -71,6 +71,12 @@ class K2PreregistrationTests(unittest.TestCase):
         data = registration()
         data["attempts"][2] = dict(data["attempts"][1], attempt_id="A3")
         with self.assertRaisesRegex(PreregistrationError, "must differ"):
+            validate_k2_preregistration(data)
+
+    def test_attempt_cannot_escape_preregistered_search_boundaries(self):
+        data = registration()
+        data["attempts"][0]["domain"] = "unregistered-domain"
+        with self.assertRaisesRegex(PreregistrationError, "outside frozen search boundaries"):
             validate_k2_preregistration(data)
 
     def test_failed_attempt_cannot_be_replaced(self):
