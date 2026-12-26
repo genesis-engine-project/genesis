@@ -1,0 +1,40 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (GPT-6)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (GPT-6)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-research-contract",
+    "granted_by": "rtynbirf",
+    "scope": "Implement a bounded, fail-closed Research Protocol and Research Case contract in the GENESIS repository, add adversarial tests and a focused CI workflow, and document the integration with the existing Protohuman corpus and AAPS research lifecycle. Do not alter primary corpus files, canonical theory statements, or merge the PR.",
+    "paths": [
+      "docs/research/protohuman/**",
+      "research_case_v01.py",
+      "test_research_case_v01.py",
+      ".github/workflows/research-case-contract.yml"
+    ],
+    "expires": "2027-01-10"
+  },
+  "criteria": [
+    "Frozen research protocol is content-hashed and each case is bound to the exact protocol hash.",
+    "Included cases require competing hypotheses, discriminating observations, explicit blind spots, dissent, and disconfirmers.",
+    "Source provenance and dependency assessment are explicit; UNKNOWN is preserved rather than silently promoted.",
+    "Self-review is rejected and EMPIRICALLY-TESTED cannot be assigned without an included case, data references, and a method reference.",
+    "Decision journal detects modification, reordering, and broken hash links while explicitly disclaiming external identity and custody authentication.",
+    "Adversarial unit tests and a dedicated GitHub Actions workflow exercise the contract.",
+    "Primary Protohuman corpus and canonical theory files remain unchanged; no empirical outcome is claimed."
+  ],
+  "evidence": [
+    "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
+    "GitHub read-back verified the changed source files and their blob hashes.",
+    "GENESIS integrity-contract CI completed successfully on the branch before the latest CLI-only extension.",
+    "Dedicated Research Case Contract and full test suite workflows are running on the branch head; their results are not pre-claimed.",
+    "No primary corpus files or canonical theory statements were modified."
+  ]
+}
