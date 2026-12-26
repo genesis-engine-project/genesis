@@ -1,0 +1,47 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-x3-provenance-correction",
+    "granted_by": "rtynbirf",
+    "scope": "Самостоятельно проверить целостность основной линии «Проточеловек», сопоставить PR и контрольные точки, исправить неподтверждённые заявления о восстановлении первичной генеалогии. Сохранить исходные материалы и авторство прежних агентов; не выдавать реконструкцию за первоисточник.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_CORPUS_STATUS_CORRECTION_2026-12-27.md",
+      "corpus/Проточеловек/MANIFEST.md",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Контрольная точка X.3.2 и карта плотности PR #187 прочитаны непосредственно.",
+    "Различие между первичным диалогом и теоретико-основанной реконструкцией зафиксировано.",
+    "Лакуна первичного X.3.3 не объявлена закрытой.",
+    "Аналитические артефакты X.3.3–X.3.7 сохранены; прежние авторы не переатрибутированы.",
+    "Изменения не затрагивают исходный Проточеловек.txt и канонические теоретические файлы."
+  ],
+  "evidence": [
+    "PR #185: контрольная точка в corpus/Проточеловек/Проточеловек.txt, строки 27942–28030.",
+    "PR #187: PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md, §§6, 8, 10.",
+    "PR #188: X.3.3 выводит IV.6 (РК) и формулу №3 как локализацию первоисточника; это не первичный диалог.",
+    "PR #189: IV.8 указан как эпистемическая обратимость (РК).",
+    "PR #194: консолидированная корректировка статуса."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_CORPUS_STATUS_CORRECTION_2026-12-27.md",
+      "status": "created; read-back verification pending"
+    },
+    {
+      "path": "corpus/Проточеловек/MANIFEST.md",
+      "status": "updated; read-back verification pending"
+    }
+  ]
+}
