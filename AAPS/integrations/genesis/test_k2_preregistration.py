@@ -54,7 +54,7 @@ def registration():
 
 class K2PreregistrationTests(unittest.TestCase):
     def test_valid_preregistration_is_accepted(self):
-        result = validate_k2_preregistration(registration())
+        result = validate_k2_preregistration(registration(), protocol_text=PROTOCOL_TEXT)
         self.assertTrue(result["frozen"])
         self.assertEqual(len(result["attempts"]), 3)
         self.assertTrue(result["authority"]["no_post_hoc_boundary_changes"])
@@ -74,7 +74,7 @@ class K2PreregistrationTests(unittest.TestCase):
         data = registration()
         data["observer_b_preselection_actions"] = ["search candidates"]
         with self.assertRaisesRegex(PreregistrationError, "observer B must not search"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_exactly_three_distinct_attempt_conditions(self):
         data = registration()
