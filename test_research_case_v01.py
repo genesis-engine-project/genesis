@@ -131,6 +131,19 @@ class ResearchCaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "data_refs"):
             self.validate(case)
 
+    def test_unknown_source_independence_blocks_empirical_promotion(self):
+        case = dict(CASE, epistemic_status="EMPIRICALLY-TESTED",
+                    data_refs=["data://raw-observations"], method_ref="method://protocol")
+        with self.assertRaisesRegex(ValueError, "UNKNOWN cannot be promoted"):
+            self.validate(case)
+
+    def test_assessed_source_independence_allows_structural_empirical_status(self):
+        case = dict(CASE, epistemic_status="EMPIRICALLY-TESTED",
+                    data_refs=["data://raw-observations"], method_ref="method://protocol",
+                    source_independence={"assessment": "ASSESSED", "dependency_notes": ["lineage reviewed"]})
+        result = self.validate(case)
+        self.assertEqual(result["epistemic_status"], "EMPIRICALLY-TESTED")
+
     def test_empirical_status_requires_included_case(self):
         case = dict(CASE, selection="EXCLUDED", hypotheses=[], epistemic_status="EMPIRICALLY-TESTED",
                     data_refs=["data://1"], method_ref="method://1")
