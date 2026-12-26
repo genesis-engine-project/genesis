@@ -28,6 +28,9 @@
     "Only archival/research documentation and accountability paths are changed; production code, CI, and configuration remain untouched."
   ],
   "evidence": [
+    "Supplementary Claude registry reviewed: Проточеловек реестр X.3.2 и A1–A8.md (90 lines; 12,196 bytes); its own provenance note states that X.3.2 pathologies/hypotheses/questions and A1-A3 are newly written, not recovered originals, and no empirical tests were performed.",
+    "Original X.3.2 anchors verified in Проточеловек.txt lines 4935-4964: four blindness signals, four anti-apophenia checks, three knowledge-entry routes, significance filter, anomaly buffer.",
+    "Original X.3.2 checkpoint lines 27962-28030 gives counts and statuses but points to a separate attachment for detailed lists; that referenced attachment was not found in the accessible Library listing.",
     "Source-checked operational sections: X.2.3 (lines 27365-27716), X.2.4 (26955-27366), X.2.5 (26377-26954), V.3 (17276-17561), V.4 (17562-17818), V.5 (17819-18100), VIII.6 / IX.3 / X.4 (5230-5325), 26-practice regulation (10845-10964), and O/RK/G definitions (8104, 10524).",
     "Grok critique in Library file Вставленный текст(5).txt was treated as a competing assessment; its qualitative coverage gaps were cross-checked, its percentage estimates were not accepted as measured.",
     "Terminology corrected: Проточеловек.txt is treated as an accumulated source archive, not as uniformly author-authenticated prose; provenance is assigned per fragment.",
@@ -37,6 +40,6 @@
     "Theoretical spine checked against Parts II-X of Теория проточеловека.md and Parts X-XI / test appendix of version 1.2.",
     "Final primary-source checkpoint at Проточеловек.txt lines 27942-28030 records X.3.2 analytical completion, empirical validation NOT PERFORMED, and no authorization to jump to X.3.3 without its exact source.",
     "ADD_Проточеловек.txt contains multiple iterative positions but does not consistently identify model authors; synthesis therefore compares arguments rather than assigning model identities.",
-    "Derivative artifact SHA-256: 7af4a4fb364528d0b505efd12f55dc5774954f10953bd65b85af0686dca3d69a; UTF-8 bytes: 72308."
+    "Derivative artifact SHA-256: 7c49b38b5f15bc0bb4541f3ad8607150baece356098ab3854fe51354df24ca8b; UTF-8 bytes: 89536."
   ]
 }
