@@ -12,7 +12,7 @@
   "mandate": {
     "id": "2026-12-27-protohuman-manifest-provenance-correction",
     "granted_by": "rtynbirf",
-    "scope": "Correct the corpus manifest so X.3.3–X.3.4 are accurately classified as theory-derived analytical reconstructions, not recovered primary dialogue or completed historical corpus links. Align manifest claims with the already merged provenance correction in PR #194. No primary source content is altered.",
+    "scope": "Correct the corpus manifest so X.3.3–X.3.7 are accurately classified as theory-derived analytical reconstructions, not recovered primary dialogue or completed historical corpus links. Align all five entries with the merged provenance correction in PR #194. No primary source content is altered.",
     "paths": [
       "corpus/Проточеловек/MANIFEST.md",
       "accountability/records/2026-12-27-protohuman-manifest-provenance-correction.json"
@@ -20,8 +20,8 @@
     "expires": "2027-01-09"
   },
   "criteria": [
-    "X.3.3 is explicitly marked as theory-derived analytical reconstruction based on IV.6 and formula #3; primary dialogue gap remains open.",
-    "X.3.4 is explicitly marked as theory-derived analytical reconstruction based on IV.8 and formula #4; no historical continuity is claimed.",
+    "X.3.3–X.3.7 are explicitly classified as theory-derived analytical reconstructions.",
+    "The primary dialogue gap after X.3.2 remains open; no historical continuity or primary-source recovery is claimed.",
     "No source corpus files, theoretical source files, SHA256SUMS entries, or production code are changed.",
     "Manifest correction is submitted through a pull request and validated by repository CI."
   ],
