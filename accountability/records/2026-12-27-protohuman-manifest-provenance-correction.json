@@ -2,7 +2,7 @@
   "schema": "genesis.accountability.v1",
   "actor": {
     "kind": "agent",
-    "id": "OpenAI GPT-6 session, 2026-12-27"
+    "id": "OpenAI GPT-6"
   },
   "accountable_human": "rtynbirf",
   "delegation_chain": [
@@ -14,7 +14,7 @@
     "granted_by": "rtynbirf",
     "scope": "Correct the corpus manifest so X.3.3–X.3.7 are accurately classified as theory-derived analytical reconstructions, not recovered primary dialogue or completed historical corpus links. Align all five entries with the merged provenance correction in PR #194. No primary source content is altered.",
     "paths": [
-      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/**",
       "accountability/records/2026-12-27-protohuman-manifest-provenance-correction.json"
     ],
     "expires": "2027-01-09"
