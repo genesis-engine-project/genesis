@@ -170,6 +170,10 @@ def validate_research_case(record: Mapping[str, Any], protocol: Mapping[str, Any
     if record.get("epistemic_status") == ResearchStatus.EMPIRICALLY_TESTED.value:
         if record.get("selection") != "INCLUDED" or not record.get("data_refs") or not record.get("method_ref"):
             raise ValueError("EMPIRICALLY-TESTED requires included case, data_refs and method_ref")
+        _strings(record.get("data_refs"), "data_refs", minimum=1)
+        _text(record.get("method_ref"), "method_ref")
+        if independence["assessment"] == "UNKNOWN":
+            raise ValueError("EMPIRICALLY-TESTED requires source-independence assessment; UNKNOWN cannot be promoted")
     detached = deepcopy(dict(record))
     detached["case_sha256"] = sha256_value({
         key: value for key, value in detached.items() if key != "case_sha256"
