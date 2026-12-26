@@ -43,6 +43,8 @@ def validate_k2_preregistration(
     declared_digest = record.get("protocol_sha256")
     if not isinstance(declared_digest, str) or declared_digest.lower() != actual_digest:
         raise PreregistrationError("protocol_sha256 does not match the supplied frozen protocol text")
+    if record.get("protocol_ref") != "corpus/Проточеловек/Пакет документов испытательного цикла.md":
+        raise PreregistrationError("protocol_ref must identify the frozen K2+ protocol in the corpus")
     if record.get("schema") != "protohuman.k2-preregistration" or record.get("schema_version") != "0.1.0":
         raise PreregistrationError("unsupported K2+ preregistration schema/version")
     for field in ("registration_id", "protocol_ref", "protocol_sha256",
@@ -73,7 +75,7 @@ def validate_k2_preregistration(
     boundaries = record.get("search_boundaries")
     if not isinstance(boundaries, Mapping):
         raise PreregistrationError("search_boundaries must be an object")
-    for field in ("domains", "namespaces", "tools", "access_channels"):
+    for field in ("domains", "namespaces", "tools", "access_channels", "selection_methods"):
         values = boundaries.get(field)
         if not isinstance(values, list) or not values or any(not isinstance(x, str) or not x.strip() for x in values):
             raise PreregistrationError(f"search_boundaries.{field} must be a non-empty string list")
@@ -109,8 +111,8 @@ def validate_k2_preregistration(
         if signature in signatures:
             raise PreregistrationError("three attempts must differ by discovery conditions, not only by material")
         signatures.add(signature)
-        for field in ("domain", "namespace", "tool", "access_channel"):
-            boundary_field = "namespaces" if field == "namespace" else ("tools" if field == "tool" else ("access_channels" if field == "access_channel" else "domains"))
+        for field in ("domain", "namespace", "tool", "access_channel", "selection_method"):
+            boundary_field = {"domain": "domains", "namespace": "namespaces", "tool": "tools", "access_channel": "access_channels", "selection_method": "selection_methods"}[field]
             value = _text(attempt.get(field), f"attempts[{index}].{field}")
             if value not in boundaries[boundary_field]:
                 raise PreregistrationError(f"attempts[{index}].{field} falls outside frozen search boundaries")
