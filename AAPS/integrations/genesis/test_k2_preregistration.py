@@ -80,7 +80,7 @@ class K2PreregistrationTests(unittest.TestCase):
         data = registration()
         data["attempts"][2] = dict(data["attempts"][1], attempt_id="A3")
         with self.assertRaisesRegex(PreregistrationError, "must differ"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_namespace_only_difference_does_not_count_as_independent_attempt(self):
         data = registration()
@@ -92,36 +92,36 @@ class K2PreregistrationTests(unittest.TestCase):
         data = registration()
         data["attempts"][0]["domain"] = "unregistered-domain"
         with self.assertRaisesRegex(PreregistrationError, "outside frozen search boundaries"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_failed_attempt_cannot_be_replaced(self):
         data = registration()
         data["attempts"][0]["replacement_allowed"] = True
         with self.assertRaisesRegex(PreregistrationError, "must not be replaced"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_search_window_must_be_ordered_and_timezone_aware(self):
         data = registration()
         data["window_end"] = "2011-01-01T00:00:00Z"
         with self.assertRaisesRegex(PreregistrationError, "after start"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_screening_must_precede_analysis(self):
         data = registration()
         data["screening_before_analysis"] = False
         with self.assertRaisesRegex(PreregistrationError, "before substantive analysis"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_observer_b_exposure_is_explicit(self):
         data = registration()
         data["observer_b_prior_exposure"]["limitations"] = []
         with self.assertRaisesRegex(PreregistrationError, "limitations must be explicit"):
-            validate_k2_preregistration(data)
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_input_is_not_mutated(self):
         data = registration()
         before = copy.deepcopy(data)
-        validate_k2_preregistration(data)
+        validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
         self.assertEqual(data, before)
 
 
