@@ -236,3 +236,45 @@ def verify_decision_journal(journal: list[Mapping[str, Any]]) -> dict:
         return {"status": "FAIL", "entry_count": len(journal) if isinstance(journal, list) else 0,
                 "reason": str(exc),
                 "scope_note": "Internal tamper evidence only; external custody and actor identity are not authenticated."}
+
+def main() -> int:
+    """Validate frozen protocol/case JSON or verify a decision journal."""
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    protocol_parser = sub.add_parser("validate-protocol")
+    protocol_parser.add_argument("protocol")
+    case_parser = sub.add_parser("validate-case")
+    case_parser.add_argument("--protocol", required=True)
+    case_parser.add_argument("--case", required=True)
+    journal_parser = sub.add_parser("verify-journal")
+    journal_parser.add_argument("journal")
+    args = parser.parse_args()
+
+    try:
+        if args.command == "validate-protocol":
+            result = validate_protocol(json.loads(Path(args.protocol).read_text(encoding="utf-8")))
+            output = {"status": "PASS", "protocol_id": result["protocol_id"],
+                      "protocol_sha256": result["protocol_sha256"]}
+        elif args.command == "validate-case":
+            protocol = json.loads(Path(args.protocol).read_text(encoding="utf-8"))
+            case = json.loads(Path(args.case).read_text(encoding="utf-8"))
+            result = validate_research_case(case, protocol)
+            output = {"status": "PASS", "case_id": result["case_id"],
+                      "case_sha256": result["case_sha256"],
+                      "protocol_sha256": result["protocol_sha256"]}
+        else:
+            journal = json.loads(Path(args.journal).read_text(encoding="utf-8"))
+            output = verify_decision_journal(journal)
+        print(json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2))
+        return 0 if output.get("status") == "PASS" else 1
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        print(json.dumps({"status": "FAIL", "reason": str(exc)},
+                         ensure_ascii=False, sort_keys=True))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
