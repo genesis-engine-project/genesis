@@ -14,7 +14,8 @@
     "granted_by": "rtynbirf",
     "scope": "Продолжение черновой разработки первой нити Золотого алгоритма сознания внутри GOLDEN_ALGORITHM_WORKING; без изменений main, исходного корпуса и production.",
     "paths": [
-      "GOLDEN_ALGORITHM_WORKING/**"
+      "GOLDEN_ALGORITHM_WORKING/**",
+      "AUDIT.md"
     ],
     "expires": "2027-01-26"
   },
