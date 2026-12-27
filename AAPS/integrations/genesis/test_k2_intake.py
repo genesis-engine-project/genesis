@@ -32,7 +32,11 @@ class K2IntakeTests(unittest.TestCase):
     def test_valid_a_fixed_screened_unit_is_accepted(self):
         result = self.validate(intake())
         self.assertEqual(result["intake_status"], "SCREENED-PASS")
-        self.assertTrue(result["authority"]["selection_fixed_by_observer_a"])
+        self.assertTrue(result["validated_constraints"]["selected_by_matches_registered_observer_a_id"])
+        self.assertTrue(result["validated_constraints"]["screening_snapshot_matches_exact_bytes"])
+        self.assertEqual(len(result["assurance_limitations"]), 4)
+        self.assertTrue(any("cannot prove" in item for item in result["assurance_limitations"]))
+        self.assertNotIn("authority", result)
 
     def test_only_observer_a_may_select(self):
         data = intake()
