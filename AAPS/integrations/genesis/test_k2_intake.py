@@ -27,7 +27,7 @@ def intake():
 
 class K2IntakeTests(unittest.TestCase):
     def validate(self, data):
-        return validate_k2_intake(registration(), data, protocol_text=PROTOCOL_TEXT)
+        return validate_k2_intake(registration(), data, protocol_text=PROTOCOL_TEXT, screening_snapshot_text="screening snapshot")
 
     def test_valid_a_fixed_screened_unit_is_accepted(self):
         result = self.validate(intake())
@@ -73,6 +73,12 @@ class K2IntakeTests(unittest.TestCase):
         data = intake()
         data["attempt_id"] = "A4"
         with self.assertRaisesRegex(IntakeError, "not part"):
+            self.validate(data)
+
+    def test_snapshot_digest_must_match_exact_screening_bytes(self):
+        data = intake()
+        data["screening_snapshot_sha256"] = hashlib.sha256(b"different bytes").hexdigest()
+        with self.assertRaisesRegex(IntakeError, "does not match exact"):
             self.validate(data)
 
     def test_snapshot_digest_must_be_sha256(self):
