@@ -1,0 +1,51 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-local-tts",
+    "granted_by": "rtynbirf",
+    "scope": "Локальный синтез речи espeak-ng для produce_episode без внешнего сервиса. Механизм исполнения, без выпуска эпизодов. РШ-027 на выпуск действует.",
+    "paths": [
+      "tools/local_tts.py",
+      "tools/examples/providers_local_tts.json",
+      "test_local_tts.py",
+      "accountability/records/2026-12-28-local-tts.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "espeak-ng пишет моно WAV PCM16 24 кГц",
+    "voice_cmd совместим с produce_episode placeholders",
+    "нет вызовов внешних TTS API",
+    "production-контент не затронут",
+    "полный pytest и все check-runs на точном SHA успешны"
+  ],
+  "evidence": [
+    "test_local_tts.py",
+    "check-runs этого PR"
+  ],
+  "handoff": {
+    "done": [
+      "tools/local_tts.py на espeak-ng",
+      "пример providers_local_tts.json",
+      "unit-тест формата WAV"
+    ],
+    "next": [
+      "прогнать produce_episode с local_tts + заглушкой картинок",
+      "подобрать голоса ближе к детским персонажам",
+      "при доступе к image-ref генератору — полный непробный прогон"
+    ],
+    "blocked_by": [
+      "РШ-027 на выпуск",
+      "нет генератора изображений с поддержкой эталонов в CI"
+    ]
+  }
+}
