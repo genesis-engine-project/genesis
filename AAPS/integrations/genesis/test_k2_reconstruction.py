@@ -62,6 +62,16 @@ class K2ReconstructionTests(unittest.TestCase):
         data["influence_assessments"][0].update(level="T3", evidence_refs=["src:3"])
         self.assertEqual(self.validate(data)["k2_assessment"], "INFLUENCE_NOT_ESTABLISHED")
 
+    def test_authorised_objector_cannot_be_counted_as_k2_plus(self):
+        data = packet()
+        data["actors"][0]["authority_category"] = "B"
+        self.assertEqual(self.validate(data)["k2_assessment"], "NO_T1_T2_WITNESS_IN_THIS_UNIT")
+
+    def test_missing_false_positive_check_blocks_positive_status(self):
+        data = packet()
+        data["checks"]["negative_trace"]["status"] = "UNAVAILABLE"
+        self.assertEqual(self.validate(data)["k2_assessment"], "INDETERMINATE")
+
     def test_prior_approval_blocks_positive_k2(self):
         data = packet()
         data["influence_assessments"][0]["prior_approval"] = "YES"
