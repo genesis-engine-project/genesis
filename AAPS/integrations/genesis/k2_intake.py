@@ -62,12 +62,12 @@ def validate_k2_intake(
     if intake["screened_by"] != frozen["observer_a_id"]:
         raise IntakeError("screening record must identify Observer A before B analysis")
     selected_at = _timestamp(intake.get("selected_at"), "selected_at")
+    frozen_at = _timestamp(frozen.get("frozen_at"), "frozen_at")
+    if selected_at < frozen_at:
+        raise IntakeError("Observer A cannot fix a unit before the preregistration is frozen")
     screened_at = _timestamp(intake.get("screened_at"), "screened_at")
     if screened_at < selected_at:
         raise IntakeError("screening cannot precede A's fixed selection")
-    if screened_at.tzinfo != selected_at.tzinfo:
-        # Different offsets are allowed; comparisons above normalize absolute time.
-        pass
     digest = intake["screening_snapshot_sha256"]
     if len(digest) != 64:
         raise IntakeError("screening_snapshot_sha256 must be 64 hexadecimal characters")
