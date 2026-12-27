@@ -172,6 +172,24 @@ class Review(unittest.TestCase):
         self.assertTrue(any("не принимается" in x for x in e))
 
 
+class EngineExemption(unittest.TestCase):
+    """Узкое исключение из паузы: механизм можно, производство нельзя."""
+
+    def test_engine_files_pass_during_pause(self):
+        self.assertEqual(g.out_of_series_verdict(sorted(g.ENGINE_EXEMPT), True), [])
+
+    def test_everything_else_stays_blocked(self):
+        for rel in ("PRODUCTION_PIPELINE.json", "scripts/episodes/apo-chemu-002.json",
+                    "EPISODE_002_SCREENPLAY_v0_1.md", "assets/release/ep002/x.mp4",
+                    "scripts/other.py"):
+            self.assertTrue(g.out_of_series_verdict([f"{g.APO}/{rel}"], True), rel)
+
+    def test_mixed_change_reports_only_protected_file(self):
+        errs = g.out_of_series_verdict([*g.ENGINE_EXEMPT, g.PIPE], True)
+        self.assertEqual(len(errs), 1)
+        self.assertNotIn("real_video_engine", errs[0])
+
+
 class Freeze(unittest.TestCase):
     def test_status_reports_pause(self):
         import argparse, contextlib, io, tempfile
@@ -280,6 +298,14 @@ class OutOfSeries(unittest.TestCase):
         for f in (f"{APO}/agent_pr_gate.py", f"{APO}/AGENT_WORK_RULES.json",
                   f"{APO}/tests/test_agent_pr_gate.py", f"{APO}/validate_agent_docs.py"):
             self.assertEqual(self.run_v([f]), [], f)
+
+    def test_engine_exempt_while_paused_but_release_stays_blocked(self):
+        for f in g.ENGINE_EXEMPT:
+            self.assertEqual(self.run_v([f]), [], f)
+        for f in (f"{APO}/scripts/episodes/apo-chemu-002.json", f"{APO}/scripts/other.py",
+                  f"{APO}/assets/release/ep002/x.mp4", f"{APO}/PRODUCTION_PIPELINE.json",
+                  f"{APO}/EPISODE_003_SCREENPLAY.md"):
+            self.assertTrue(self.run_v([*g.ENGINE_EXEMPT, f]), f)
 
     def test_gate_workflow_protected_while_paused(self):
         e = self.run_v([g.GATE_WORKFLOW])
