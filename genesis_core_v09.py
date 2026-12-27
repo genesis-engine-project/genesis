@@ -516,7 +516,7 @@ def execute_genesis(
             intent_id=canonical_intent["intent_id"], journal_path=journal_path,
             decree_status=decree_result["status"], authority_status=authority_result["status"],
             reason=f"preflight_denied: decree={decree_result['status']}; authority={authority_result['status']}",
-            authority_refs=authority_refs,
+            authority_refs=authority_refs, run_id=run_id,
         )
         blocked["decree"] = decree_result
         blocked["authority"] = authority_result
