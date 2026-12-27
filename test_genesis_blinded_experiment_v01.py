@@ -67,7 +67,7 @@ class BlindedExperimentTests(unittest.TestCase):
         with self.assertRaisesRegex(ExperimentError, "timestamp authority is required"):
             run_blinded_experiment(experiment_id="no-tsa", task={"q": "Q"},
                 protocol_sha256=H, case_sha256="b" * 64, executor_a=self.a,
-                executor_b=self.b, reviewer=self.r)
+                executor_b=self.b, reviewer=self.r, timestamp_authority=self.tsa)
 
     def test_invalid_timestamp_receipt_blocks_reveal(self):
         bad_tsa = TimestampAuthority(lambda digest: {"forged": True},
@@ -95,7 +95,7 @@ class BlindedExperimentTests(unittest.TestCase):
             executor_b=self.b, reviewer=self.r, timestamp_authority=self.tsa)
         shared["nested"]["claim"] = "mutated after return"
         self.assertEqual(p["executors"]["A"]["result"]["nested"]["claim"], "original")
-        self.assertTrue(verify_experiment(p))
+        self.assertTrue(verify_experiment(p, self.tsa))
 
     def test_subprocess_adapter_runs_worker_in_separate_process(self):
         worker = subprocess_executor(
@@ -163,48 +163,48 @@ class BlindedExperimentTests(unittest.TestCase):
         p = self.run_case()
         p["executors"]["A"]["result"]["claim"] = "tampered"
         with self.assertRaisesRegex(ExperimentError, "event hash|package hash|commitment"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
     def test_task_edit_rejected_even_after_public_hash_chain_is_resealed(self):
         p = deepcopy(self.run_case())
         p["task"]["question"] = "silently replaced"
         reseal(p)
         with self.assertRaisesRegex(ExperimentError, "task content"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
     def test_final_assessment_edit_rejected_even_after_resealing(self):
         p = deepcopy(self.run_case())
         p["reviewer"]["final_assessment"]["decision"] = "ACCEPTED"
         reseal(p)
         with self.assertRaisesRegex(ExperimentError, "final reviewer assessment"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
     def test_reveal_event_must_bind_both_committed_outputs(self):
         p = deepcopy(self.run_case())
         p["events"][4]["payload"]["A"] = "0" * 64
         reseal(p)
         with self.assertRaisesRegex(ExperimentError, "reveal event"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
     def test_tampered_event_rejected(self):
         p = self.run_case()
         p["events"][0]["payload"]["task_sha256"] = "0" * 64
         with self.assertRaisesRegex(ExperimentError, "event hash|package hash"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
     def test_non_monotonic_event_timestamps_rejected_even_after_resealing(self):
         p = deepcopy(self.run_case())
         p["events"][4]["recorded_at"] = "2020-01-01T00:00:00Z"
         reseal(p)
         with self.assertRaisesRegex(ExperimentError, "timestamps must be monotonic"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
     def test_naive_event_timestamp_rejected_even_after_resealing(self):
         p = deepcopy(self.run_case())
         p["events"][2]["recorded_at"] = "2026-12-27T12:00:00"
         reseal(p)
         with self.assertRaisesRegex(ExperimentError, "must include timezone"):
-            verify_experiment(p)
+            verify_experiment(p, self.tsa)
 
 if __name__ == "__main__":
     unittest.main()
