@@ -103,6 +103,8 @@ def validate_exercise(record: Mapping[str, Any]) -> dict:
         _required_text(handoff, key, "handoff.")
     if handoff["from_id"] == handoff["to_id"]:
         raise ValueError("successor must differ from predecessor")
+    if handoff["from_id"] != distinction["author_id"]:
+        raise ValueError("handoff from_id must match the distinction author")
     if handoff["to_id"] in ids or handoff["to_id"] == distinction["author_id"]:
         raise ValueError("successor must be outside the proposing group")
     if handoff["decision"] not in {"ACCEPT", "REJECT", "REVISE"}:
