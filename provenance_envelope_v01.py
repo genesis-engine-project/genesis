@@ -126,6 +126,20 @@ def validate_envelope(
         i = envelope.get("intent")
         if not isinstance(d, Mapping) or not isinstance(i, Mapping):
             raise ValueError("discovery and intent sections are required")
+        if _required(report, "discovery_id") != _required(request, "discovery_id"):
+            raise ValueError("request/report discovery_id mismatch")
+        selected_id = _required(selected_hypothesis, "hypothesis_id")
+        if not isinstance(report.get("selection"), Mapping) or report["selection"].get("hypothesis_id") != selected_id:
+            raise ValueError("selected hypothesis is not the report selection")
+        candidates = report.get("candidates")
+        if not isinstance(candidates, list) or not any(
+            isinstance(item, Mapping)
+            and item.get("hypothesis_id") == selected_id
+            and domain_hash("GENESIS:DISCOVERY:HYPOTHESIS:v1", item)
+                == domain_hash("GENESIS:DISCOVERY:HYPOTHESIS:v1", selected_hypothesis)
+            for item in candidates
+        ):
+            raise ValueError("selected hypothesis content is absent from report candidates")
         expected = {
             "discovery_id": _required(request, "discovery_id"),
             "request_sha256": domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request),
