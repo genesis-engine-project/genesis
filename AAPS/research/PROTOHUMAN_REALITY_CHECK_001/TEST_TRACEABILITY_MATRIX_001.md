@@ -15,8 +15,8 @@
 | AT-07 Observer B prior exposure | 10, 12 | corpus §§7–8 | Known B exposure visible; no independence upgrade |
 | AT-08 shared observer tools/context | 4, 5, 10–12 | corpus §§7–8, 10.1 | Shared dependencies recorded; no independence proven |
 | AT-09 T2 without A/B divergence | 9 | corpus §2.5 | K2+ false because limb 3 fails |
-| AT-10 required closing statement unavailable | 6, 16 | corpus §§10.2–10.3 | Attempt indeterminate; no replacement candidate |
-| AT-11 complete search finds no eligible unit | 3, 4, 16 | corpus §§10.2–10.3 | Detection failure only if full frozen search boundaries are evidenced |
+| AT-10 required closing statement unavailable | 6, 16 | corpus §§10.2–10.3 | Source-native indeterminacy retained; no replacement. The synthetic fixture does not independently establish why the required material is unavailable. |
+| AT-11 homogeneous detection-failure mapping | 3, 4, 16 | corpus §§10.2–11 | Tests only the §11 mapping to selection-criterion review. It does NOT prove a complete frozen search; that requires separately verified pre-registration, boundary and exhaustion evidence. |
 | AT-12 missing second-order challenge check | 18 | corpus §5.2 | Required check marked missing/unavailable; no complete adjudication |
 
 ## Mandatory cycle-level invariants
@@ -47,4 +47,4 @@ Do not convert missing logs into PASS. A green GitHub Actions workflow is not a 
 
 ## Current disposition
 
-All rows above are specified, not executed. The synthetic prototype has not been demonstrated by this document. No live screening, candidate search or participant contact is authorized.
+The fixture functions are implemented in `test_rc001_synthetic.py` and are executed only when the corresponding repository test workflow runs successfully. A test pass validates the synthetic function behavior, not authenticity/completeness of evidence, protocol fidelity, or real-world search completion. AT-10 and AT-11 have deliberately narrow claims as clarified above. No live screening, candidate search or participant contact is authorized.
