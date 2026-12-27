@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 import importlib.util
 
 ROOT = Path(__file__).resolve().parent
-SPEC = ROOT / "GENESIS/production/apo-chemu/scripts/hero_similarity.py"
+SPEC = ROOT / "tools/hero_similarity.py"
 _spec = importlib.util.spec_from_file_location("hero_similarity", SPEC)
 hs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hs)

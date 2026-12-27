@@ -22,7 +22,12 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "GENESIS/production/apo-chemu/sc
 sys.path.insert(0, str(SCRIPTS))
 import real_video_engine as engine  # noqa: E402
 import scenario_to_contract as s2c  # noqa: E402
-import hero_similarity as hero_sim  # noqa: E402
+# hero_similarity лежит в tools/
+import importlib.util as _ilu
+_hs = _ilu.spec_from_file_location(
+    "hero_similarity", Path(__file__).resolve().parent / "hero_similarity.py")
+hero_sim = _ilu.module_from_spec(_hs)
+_hs.loader.exec_module(hero_sim)
 
 
 class ProductionError(RuntimeError):
