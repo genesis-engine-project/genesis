@@ -32,6 +32,7 @@ class K2IntakeTests(unittest.TestCase):
     def test_valid_a_fixed_screened_unit_is_accepted(self):
         result = self.validate(intake())
         self.assertEqual(result["intake_status"], "SCREENED-PASS")
+        self.assertEqual(result["observer_b_id"], "observer-B")
         self.assertTrue(result["authority"]["selection_fixed_by_observer_a"])
 
     def test_only_observer_a_may_select(self):
