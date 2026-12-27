@@ -1,0 +1,42 @@
+{
+  "id": "2026-12-28-model-sheets-in-contract",
+  "date": "2026-12-28",
+  "agent": "grok",
+  "summary": "Эталонные модельные листы в контракте эпизода и кэше ART",
+  "scope": [
+    "GENESIS/production/apo-chemu/scripts/real_video_engine.py",
+    "GENESIS/production/apo-chemu/scripts/scenario_to_contract.py",
+    "test_scenario_to_contract.py"
+  ],
+  "not_touched": [
+    "сценарии серий EP001/EP002/EP003",
+    "мастера",
+    "реестр",
+    "PRODUCTION_PIPELINE.json pause"
+  ],
+  "criteria_for_merge": [
+    "полный pytest зелёный",
+    "все check-runs на точном SHA успешны",
+    "agent-pr-gate: production-контент не затронут",
+    "РШ-027 на выпуск действует"
+  ],
+  "handoff": {
+    "done": [
+      "MODEL_SHEETS словарь в engine",
+      "validate_contract подставляет и проверяет model_sheets",
+      "stage_art пишет model_sheet_sha256 в кэш",
+      "scenario_to_contract инжектит model_sheets",
+      "тест test_model_sheets_injected"
+    ],
+    "next": [
+      "прогнать pytest + gate",
+      "merge по критериям",
+      "при наличии генератора: передавать эталон как image-ref, не только текст",
+      "пересборка фрагмента EP002 с жёстким браком по эталону"
+    ],
+    "blocked_by": [
+      "РШ-027 на выпуск (не снимать)",
+      "генератор z-ai отсутствует в среде"
+    ]
+  }
+}

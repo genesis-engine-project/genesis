@@ -78,3 +78,11 @@ def test_detect_silences_on_real_file(tmp_path):
         w.writeframes(b"\xff\x3f\x01\xc0" * 4000 + b"\0\0" * 48000)
     found = s2c.engine.detect_silences(path, 7.0, 5.0)
     assert len(found) == 1 and found[0][0] == pytest.approx(1.0, abs=0.1)
+
+
+def test_model_sheets_injected(tmp_path):
+    cfg, missing = s2c.build(HEAD + "КАДР: двор | герои: Тим, Мира\nТИМ: привет\n", tmp_path)
+    sheets = cfg["art"][0]["spec"]["model_sheets"]
+    assert sheets["tim"].endswith("MS_TIM_v1.png")
+    assert sheets["mira"].endswith("MS_MIRA_v1.png")
+    assert set(sheets) == {"tim", "mira"}

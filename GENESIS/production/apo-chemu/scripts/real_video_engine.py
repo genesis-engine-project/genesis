@@ -81,6 +81,16 @@ CHAR_PROMPTS = {
     "adult": "взрослый помощник в нейтральной серой рабочей одежде",
 }
 
+# Эталонные модельные листы (CHARACTER_MODEL_SHEETS_SPEC).
+# Путь относительно APO. Отсутствие файла = FAIL при check_inputs.
+MODEL_SHEETS = {
+    "tim": "assets/model-sheets/MS_TIM_v1.png",
+    "mira": "assets/model-sheets/MS_MIRA_v1.png",
+    "beep": "assets/model-sheets/MS_BEEP_v1.png",
+    "pixel": "assets/model-sheets/MS_PIXEL_v1.png",
+    "bublik": "assets/model-sheets/MS_BUBLIK_v1.png",
+}
+
 # W3/W1: фиксированные параметры монтажа (детерминизм)
 FPS = 25
 XF = 0.5                       # длительность кроссфейда
@@ -183,6 +193,25 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
         cast = spec.get("cast", [])
         if not isinstance(cast, list) or any(person not in CHAR_PROMPTS for person in cast):
             raise ValueError(f"art[{index}].spec.cast contains an unknown character")
+        refs = spec.get("model_sheets")
+        if refs is None:
+            refs = {person: MODEL_SHEETS[person] for person in cast if person in MODEL_SHEETS}
+            spec["model_sheets"] = refs
+        if not isinstance(refs, dict):
+            raise ValueError(f"art[{index}].spec.model_sheets must be an object")
+        for person in cast:
+            if person == "adult":
+                continue
+            rel = refs.get(person)
+            if not rel:
+                raise ValueError(f"art[{index}].spec.model_sheets missing entry for '{person}'")
+            if person in MODEL_SHEETS and rel != MODEL_SHEETS[person]:
+                raise ValueError(
+                    f"art[{index}].spec.model_sheets['{person}'] must be {MODEL_SHEETS[person]!r}")
+            if check_inputs:
+                path = APO / rel
+                if not path.is_file() or path.stat().st_size <= 0:
+                    raise ValueError(f"model sheet missing or empty for '{person}': {rel}")
 
     chips = cfg.get("chips", [])
     if not isinstance(chips, list):
@@ -439,12 +468,17 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
         out = art_dir / f"{name}.png"
         cast = " ".join(CHAR_PROMPTS[c] for c in spec.get("cast", []))
         prompt = f"{STYLE_PREFIX} {spec['composition']} {cast}.{SAFETY_SUFFIX}"
+        sheet_hashes = {}
+        for person, rel in (spec.get("model_sheets") or {}).items():
+            sp = APO / rel
+            sheet_hashes[person] = sha256(sp) if sp.is_file() else None
         previous = have.get(out.name, {})
         image_hash = sha256(out) if out.is_file() else None
         cache_valid = (
             not force and out.is_file()
             and previous.get("prompt") == prompt
             and previous.get("sha256") == image_hash
+            and previous.get("model_sheet_sha256") == sheet_hashes
         )
         if cache_valid:
             status = "cache"
@@ -465,7 +499,9 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
             big_hash = sha256(big) if big.is_file() else None
         manifest["images"].append({"file": out.name, "prompt": prompt, "status": status,
                                    "sha256": image_hash, "upscaled": big.name,
-                                   "upscaled_sha256": big_hash})
+                                   "upscaled_sha256": big_hash,
+                                   "model_sheets": dict(spec.get("model_sheets") or {}),
+                                   "model_sheet_sha256": sheet_hashes})
         print(f"[art] {name}: {status} ({out.stat().st_size // 1024} KiB)")
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[art] манифест: {manifest_path}")

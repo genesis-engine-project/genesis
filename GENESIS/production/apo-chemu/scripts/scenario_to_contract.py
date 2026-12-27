@@ -140,8 +140,10 @@ def build(text: str, root: Path | None = None) -> tuple[dict, list[str]]:
             if shot["chip"]:
                 entry["chip"] = f"chip_{art_id}"
                 chips.append({"id": entry["chip"], "text": f"МОДЕЛЬ · {shot['chip']}"})
+            sheets = {c: engine.MODEL_SHEETS[c] for c in shot["cast"] if c in getattr(engine, "MODEL_SHEETS", {})}
             art.append({"file": art_id,
-                        "spec": {"composition": shot["composition"], "cast": shot["cast"]}})
+                        "spec": {"composition": shot["composition"], "cast": shot["cast"],
+                                 "model_sheets": sheets}})
             shots.append(entry)
             if shot["quiet"]:
                 quiet.append([t, end])
