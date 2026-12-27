@@ -1,0 +1,62 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-genesis-organism-map-ge001-integration",
+    "granted_by": "rtynbirf",
+    "scope": "Исследовать существующие компоненты GENESIS ENGINE, зафиксировать карту организма и интеграционные разрывы, исправить обнаруженную потерю hypothesis_id в Creative Discovery IntentSpec и добавить синтетические интеграционные тесты Creative Discovery -> Intent Runtime и Creative Discovery -> GENESIS CORE v0.9. Не изменять main, не запускать production workers и не обходить active project freeze.",
+    "paths": [
+      "creative_discovery_v10.py",
+      "docs/assurance/**",
+      "test_creative_discovery_core_integration.py",
+      "test_creative_discovery_runtime_integration.py",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main остаётся без изменений.",
+    "GENESIS organism map и integration gap register отражают проверенные реализации и недоказанные связи.",
+    "Creative Discovery сохраняет выбранный hypothesis_id в IntentSpec.preferences.",
+    "Сквозные интеграционные испытания используют только синтетические workers и временное хранилище.",
+    "GENESIS CORE Decree, Authority, Runtime, Witness и Evidence Bundle проверяются без запуска production media workers.",
+    "Active project freeze не обходится и не снимается."
+  ],
+  "evidence": [
+    "PR #208: https://github.com/genesis-engine-project/genesis/pull/208",
+    "Commit head проверяемой версии: fa1f08be850e7d260662bf6c7a0c571df9fe0787d35df1dfb8fdc28c3f114884.",
+    "GitHub Actions: full test suite — success; GENESIS integrity contracts — success; agent PR gate — success.",
+    "GitHub Actions accountability run 52125648494: checker использовал authorities.json из base, не обнаружил нового accountability record и отклонил все пять изменённых файлов как outside every mandate.",
+    "Изменения ограничены пятью файлами PR; сравнение с main показало ahead_by=5, behind_by=0."
+  ],
+  "artifacts": [
+    {
+      "path": "creative_discovery_v10.py",
+      "status": "hypothesis_id propagation fix; present in PR branch"
+    },
+    {
+      "path": "test_creative_discovery_runtime_integration.py",
+      "status": "synthetic runtime integration test; present in PR branch"
+    },
+    {
+      "path": "test_creative_discovery_core_integration.py",
+      "status": "synthetic Core integration test; present in PR branch"
+    },
+    {
+      "path": "docs/assurance/GENESIS_ENGINE_ORGANISM_MAP_2026-12-27.md",
+      "status": "organism map; present in PR branch"
+    },
+    {
+      "path": "docs/assurance/INTEGRATION_GAP_REGISTER_2026-12-27.md",
+      "status": "gap register; present in PR branch"
+    }
+  ]
+}
