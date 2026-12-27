@@ -22,6 +22,12 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "GENESIS/production/apo-chemu/sc
 sys.path.insert(0, str(SCRIPTS))
 import real_video_engine as engine  # noqa: E402
 import scenario_to_contract as s2c  # noqa: E402
+# hero_similarity лежит в tools/
+import importlib.util as _ilu
+_hs = _ilu.spec_from_file_location(
+    "hero_similarity", Path(__file__).resolve().parent / "hero_similarity.py")
+hero_sim = _ilu.module_from_spec(_hs)
+_hs.loader.exec_module(hero_sim)
 
 
 class ProductionError(RuntimeError):
@@ -113,6 +119,24 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             record["files"].append({"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
                                     "prompt": prompt, "heroes": spec["cast"],
                                     "sha256": engine.sha256(out)})
+            sheet_map = {}
+            for hero in spec.get("cast") or []:
+                rel = (spec.get("model_sheets") or {}).get(hero)
+                if rel and (work / rel).is_file():
+                    sheet_map[hero] = work / rel
+                elif hero in refs:
+                    sheet_map[hero] = refs[hero]
+            if sheet_map:
+                try:
+                    sim = hero_sim.check_art_heroes(out, sheet_map,
+                        min_score=float(providers.get("hero_min_score", 0.22)))
+                except Exception as exc:  # noqa: BLE001
+                    sim = {"ok": False, "error": str(exc), "worst": 0.0,
+                           "min_score": float(providers.get("hero_min_score", 0.22)), "heroes": {}}
+                record["files"][-1]["hero_similarity"] = sim
+                if not sim.get("ok") and providers.get("fail_on_hero_drift"):
+                    raise ProductionError(
+                        f"дрейф героя на {out.name}: worst={sim.get('worst')} < {sim.get('min_score')}")
 
         contract = work / "contract.json"
         contract.write_text(engine.serialize_json_document(cfg), encoding="utf-8")
