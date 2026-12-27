@@ -36,6 +36,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from provenance_envelope_v01 import domain_hash
+
 SCHEMA = "GENESIS-DISCOVERY-1"
 REQUEST_SCHEMA = "genesis.discovery.v1"
 ENGINE = "creative_discovery_v10"
@@ -321,7 +323,7 @@ def run_discovery(request: dict) -> dict:
             "candidates": [],
             "counts": {"generated": 0, "eligible": 0, "rejected": 0,
                        "excluded_rephrase": 0, "shortlisted": 0},
-            "provenance": {"engine": ENGINE, "request_sha256": _sha256(request or {})},
+            "provenance": {"engine": ENGINE, "request_sha256": domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request or {})},
         }
 
     intent = request["intent"]
@@ -446,7 +448,7 @@ def run_discovery(request: dict) -> dict:
         },
         "provenance": {
             "engine": ENGINE,
-            "request_sha256": _sha256(request),
+            "request_sha256": domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request),
             "criteria": [
                 {"id": crit["id"], "kind": crit["kind"], "weight": crit["weight"]}
                 for crit in criteria
@@ -552,14 +554,18 @@ def to_intent_spec_payload(selected: dict, report: dict) -> dict:
     Совместимо с planner_v06.IntentSpec.from_mapping: только разрешённые
     поля; discovery-контекст переносится в preferences (свободный словарь).
     """
+    selected_id = selected["hypothesis_id"]
+    selected_digest = domain_hash("GENESIS:DISCOVERY:HYPOTHESIS:v1", selected)
     return {
-        "intent_id": f"{report['discovery_id']}-{selected['hypothesis_id']}",
+        "intent_id": f"{report['discovery_id']}-{selected_id}",
         "objective": selected["pitch"],
         "required_outputs": list(report.get("intent_ref", {}).get("required_outputs", []))
         or ["story_reel_plan"],
         "preferences": {
             "discovery_id": report["discovery_id"],
-            "hypothesis_id": selected["hypothesis_id"],
+            "hypothesis_id": selected_id,
+            "discovery_request_sha256": report["provenance"]["request_sha256"],
+            "hypothesis_sha256": selected_digest,
             "selected_axes": dict(selected["axes"]),
             "discovery_schema": SCHEMA,
             "discovery_score": selected["score"],
