@@ -26,6 +26,7 @@
       "external_commitment_v01.py",
       "test_external_commitment_v01.py",
       "docs/research/external_commitment_threat_model_v01.md",
+      "docs/research/trust_chain_red_team_v01.md",
       "trust_policy_root_v01.py",
       "test_trust_policy_root_v01.py"
     ],
