@@ -58,18 +58,19 @@ def assess_discovery_conditions(
     required = ("domain", "access_channel", "selection_system")
     if any(any(not item.get(key) for key in required) for item in attempts):
         return _result("INCONCLUSIVE", "discovery-condition lineage is incomplete")
-    if any(item.get("lineage_known") is False for item in attempts):
-        return _result("INCONCLUSIVE", "upstream source/index lineage is unknown")
+    if any(item.get("lineage_known") is not True for item in attempts):
+        return _result("INCONCLUSIVE", "upstream source/index lineage is missing or unknown")
     signatures = {
         tuple(item.get(key) for key in required)
         for item in attempts
     }
     # The canonical access_channel must describe the actual backend/channel,
     # not a cosmetic UI, account, prompt or agent label.
-    if len(signatures) == 1:
+    if len(signatures) != 3:
         return _result(
             "FAIL",
-            "the three attempts use the same domain, access channel and selection system",
+            "each pair of attempts must differ on at least one frozen discovery dimension",
+            distinct_signatures=len(signatures),
         )
     return _result(
         "PASS",
