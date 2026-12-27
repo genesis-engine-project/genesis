@@ -17,6 +17,10 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Mapping
 
+from external_commitment_v01 import (
+    ExternalCommitmentError, TimestampAuthority, anchor_commitment, verify_anchor,
+)
+
 SCHEMA = "genesis.blinded-experiment"
 VERSION = "0.1.0"
 
@@ -127,7 +131,8 @@ def subprocess_executor(*, executor_id: str, command: list[str],
 def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
                            protocol_sha256: str, case_sha256: str,
                            executor_a: Executor, executor_b: Executor,
-                           reviewer: Reviewer) -> dict:
+                           reviewer: Reviewer,
+                           timestamp_authority: TimestampAuthority | None = None) -> dict:
     """Run A and B on identical isolated input; reviewer commits before reveal.
 
     The orchestration never passes A's result to B or vice versa. The reviewer's
@@ -192,6 +197,21 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
                            "assessment": blind_review})
     reviewer_blind_committed_at = utc_now()
 
+    # Fail closed: no reveal transition is possible without an externally
+    # validated timestamp receipt binding the exact blind-review commitment.
+    if timestamp_authority is None:
+        raise ExperimentError("external timestamp authority is required before reveal")
+    blind_commitment = {"experiment_id": experiment_id,
+                        "reviewer_id": reviewer.reviewer_id,
+                        "assessment_sha256": blind_commit,
+                        "protocol_sha256": protocol_sha256,
+                        "case_sha256": case_sha256}
+    try:
+        external_anchor = anchor_commitment(blind_commitment, timestamp_authority)
+    except ExternalCommitmentError as exc:
+        raise ExperimentError("external timestamp anchoring failed; reveal blocked") from exc
+    external_anchor_recorded_at = utc_now()
+
     reveal_input = {"experiment_id": experiment_id, "phase": "POST_REVEAL",
                     "task_sha256": task_hash, "executor_commitments": {
                         "A": commit_a, "B": commit_b},
@@ -215,6 +235,8 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         ("EXECUTOR_B_COMMITTED", {"executor_id": executor_b.executor_id, "output_sha256": commit_b}, executors_committed_at),
         ("REVIEWER_BLIND_COMMITTED", {"reviewer_id": reviewer.reviewer_id,
                                       "assessment_sha256": blind_commit}, reviewer_blind_committed_at),
+        ("EXTERNAL_TIMESTAMP_ANCHORED", {"commitment_sha256": external_anchor["commitment_sha256"],
+                                         "receipt": external_anchor["receipt"]}, external_anchor_recorded_at),
         ("OUTPUTS_REVEALED", {"A": commit_a, "B": commit_b}, outputs_revealed_at),
         ("REVIEWER_FINAL", {"assessment": deepcopy(final_review)}, reviewer_final_at),
     ]:
@@ -231,6 +253,8 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         "executors": {"A": output_a, "B": output_b},
         "commitments": {"A": commit_a, "B": commit_b,
                         "reviewer_blind": blind_commit},
+        "external_timestamp_anchor": external_anchor,
+        "external_timestamp_commitment": blind_commitment,
         "reviewer": {"reviewer_id": reviewer.reviewer_id,
                      "blind_assessment": deepcopy(blind_review),
                      "final_assessment": deepcopy(final_review)},
@@ -248,14 +272,16 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     return package
 
 
-def verify_experiment(package: Mapping[str, Any]) -> bool:
+def verify_experiment(package: Mapping[str, Any],
+                      timestamp_authority: TimestampAuthority | None = None) -> bool:
     if not isinstance(package, Mapping) or package.get("schema") != SCHEMA:
         raise ExperimentError("unsupported experiment package")
     events = package.get("events")
     if not isinstance(events, list) or not events:
         raise ExperimentError("events must be a non-empty list")
     expected_kinds = ["TASK_FROZEN", "EXECUTOR_A_COMMITTED", "EXECUTOR_B_COMMITTED",
-                      "REVIEWER_BLIND_COMMITTED", "OUTPUTS_REVEALED", "REVIEWER_FINAL"]
+                      "REVIEWER_BLIND_COMMITTED", "EXTERNAL_TIMESTAMP_ANCHORED",
+                      "OUTPUTS_REVEALED", "REVIEWER_FINAL"]
     if [event.get("kind") for event in events] != expected_kinds:
         raise ExperimentError("event order does not match the blinded protocol")
     previous = "0" * 64
@@ -324,9 +350,18 @@ def verify_experiment(package: Mapping[str, Any]) -> bool:
         raise ExperimentError("executor B identity does not match event")
     if events[3]["payload"].get("reviewer_id") != reviewer_id:
         raise ExperimentError("reviewer identity does not match event")
-    if events[4]["payload"] != {"A": package["commitments"]["A"],
+    if timestamp_authority is None:
+        raise ExperimentError("timestamp authority is required to verify external anchor")
+    try:
+        verify_anchor(package.get("external_timestamp_anchor"),
+                      package.get("external_timestamp_commitment"), timestamp_authority)
+    except ExternalCommitmentError as exc:
+        raise ExperimentError("external timestamp anchor verification failed") from exc
+    if events[4]["payload"].get("commitment_sha256") != package["external_timestamp_anchor"].get("commitment_sha256"):
+        raise ExperimentError("external timestamp event does not match anchor")
+    if events[5]["payload"] != {"A": package["commitments"]["A"],
                                 "B": package["commitments"]["B"]}:
         raise ExperimentError("reveal event does not match committed outputs")
-    if events[5]["payload"].get("assessment") != package["reviewer"].get("final_assessment"):
+    if events[6]["payload"].get("assessment") != package["reviewer"].get("final_assessment"):
         raise ExperimentError("final reviewer assessment does not match event")
     return True
