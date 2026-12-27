@@ -69,6 +69,11 @@ class ExerciseContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "preserve"):
             validate_exercise({**BASE, "handoff": handoff})
 
+    def test_handoff_predecessor_must_be_distinction_author(self):
+        handoff = {**BASE["handoff"], "from_id": "unrelated-actor"}
+        with self.assertRaisesRegex(ValueError, "from_id must match"):
+            validate_exercise({**BASE, "handoff": handoff})
+
     def test_successor_must_be_outside_proposing_group(self):
         handoff = {**BASE["handoff"], "to_id": "model-B"}
         with self.assertRaisesRegex(ValueError, "outside the proposing group"):
