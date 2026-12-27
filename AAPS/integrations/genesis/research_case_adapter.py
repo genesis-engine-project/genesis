@@ -70,10 +70,11 @@ def build_research_observation(
         "review": {
             "analyst_id": validated["analyst_id"],
             "reviewer_id": validated.get("reviewer_id"),
-            "independent_reviewed": (
+            "reviewer_distinct_from_analyst": (
                 validated.get("reviewer_id") is not None
                 and validated.get("reviewer_id") != validated["analyst_id"]
             ),
+            "independence_status": "NOT_ESTABLISHED_BY_ID_DIFFERENCE",
         },
         "authority": {
             "genesis_owns_protocol_and_case_verdicts": True,
