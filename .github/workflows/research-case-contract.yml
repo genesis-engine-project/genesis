@@ -3,7 +3,9 @@ name: Research Case Contract
 on:
   pull_request:
     paths:
-      - "protohuman_distributed_exercise_v01.py"\n      - "test_protohuman_distributed_exercise_v01.py"\n      - "research_case_v01.py"
+      - "protohuman_distributed_exercise_v01.py"
+      - "test_protohuman_distributed_exercise_v01.py"
+      - "research_case_v01.py"
       - "test_research_case_v01.py"
       - ".github/workflows/research-case-contract.yml"
       - "AAPS/integrations/genesis/**"
@@ -14,7 +16,9 @@ on:
       - main
       - research/protohuman-genesis-workload-v0.1
     paths:
-      - "protohuman_distributed_exercise_v01.py"\n      - "test_protohuman_distributed_exercise_v01.py"\n      - "research_case_v01.py"
+      - "protohuman_distributed_exercise_v01.py"
+      - "test_protohuman_distributed_exercise_v01.py"
+      - "research_case_v01.py"
       - "test_research_case_v01.py"
       - ".github/workflows/research-case-contract.yml"
       - "AAPS/integrations/genesis/**"
