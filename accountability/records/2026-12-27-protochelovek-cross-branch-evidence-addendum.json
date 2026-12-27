@@ -1,0 +1,38 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-cross-branch-evidence-addendum",
+    "granted_by": "rtynbirf",
+    "scope": "Correct the sequence audit after discovering canonical and partial analytical evidence for X.2.1/X.2.9/X.2.10 and X.3.3/X.3.4 on other repository branches.",
+    "paths": [
+      "corpus/Проточеловек/АУДИТ_ПОСЛЕДОВАТЕЛЬНОСТИ_И_ПРОПУСКОВ_v0.1.md",
+      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/SHA256SUMS.txt"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Do not classify X.3.3 or X.3.4 as wholly absent when canonical formula/source passages exist.",
+    "Distinguish concise canonical summaries from full genealogical text and from analytical reconstructions.",
+    "Record the status of PR #183 and #184 as open and analytical passes as PARTIAL.",
+    "Do not copy or merge another branch's work without checking provenance and review status.",
+    "Keep raw source files unchanged."
+  ],
+  "evidence": [
+    "Branch analysis/protohuman-x3-2-3-3 contains PROTOHUMAN_X3_3_OPEN_ATTRIBUTION.md (blob 9391ba05885b82b09931d1a08ef6e5bc101dba4b7a760affca947187fcf65ae4) and PROTOHUMAN_X3_4_FOREIGN_IRREDUCIBILITY.md (blob a38314bfc5f158854b1962cdf6f84f95425ede8712bd9f2ae8b5d1167691d50d).",
+    "Canonical Theory v1.2 contains concise X.3.1–X.3.7 ability statements, including X.3.3 and X.3.4.",
+    "Canonical Theory file contains IV.6 attribution source and IV.8 epistemic reversibility source.",
+    "Canonical Theory file section IV.9 contains short summaries of all ten X.2 genealogies, including X.2.1, X.2.9 and X.2.10; this does not restore missing full passages in the 28,030-line transcript.",
+    "PR #183 (X.3.1) and PR #184 (X.3.2–X.3.3) remain open; analysis passes are PARTIAL.",
+    "Audit v0.1 updated to distinguish source-file absence from absence in the broader canonical corpus; updated SHA-256 and manifest."
+  ]
+}
