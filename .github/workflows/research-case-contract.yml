@@ -36,7 +36,7 @@ jobs:
             const fs = require('fs');
             const path = require('path');
             const ref = context.payload.pull_request?.head?.sha || context.sha;
-            const files = ['research_case_v01.py', 'test_research_case_v01.py', 'AAPS/integrations/genesis/research_case_adapter.py', 'AAPS/integrations/genesis/test_research_case_adapter.py', 'AAPS/integrations/genesis/k2_preregistration.py', 'AAPS/integrations/genesis/test_k2_preregistration.py', 'AAPS/integrations/genesis/k2_intake.py', 'AAPS/integrations/genesis/test_k2_intake.py', 'AAPS/integrations/genesis/k2_reconstruction.py', 'AAPS/integrations/genesis/test_k2_reconstruction.py'];
+            const files = ['research_case_v01.py', 'test_research_case_v01.py', 'AAPS/integrations/genesis/research_case_adapter.py', 'AAPS/integrations/genesis/test_research_case_adapter.py', 'AAPS/integrations/genesis/k2_preregistration.py', 'AAPS/integrations/genesis/test_k2_preregistration.py', 'AAPS/integrations/genesis/k2_intake.py', 'AAPS/integrations/genesis/test_k2_intake.py', 'AAPS/integrations/genesis/k2_reconstruction.py', 'AAPS/integrations/genesis/test_k2_reconstruction.py', 'AAPS/integrations/genesis/source_provenance.py', 'AAPS/integrations/genesis/test_source_provenance.py'];
             for (const file of files) {
               const response = await github.rest.repos.getContent({
                 owner: context.repo.owner,
@@ -57,4 +57,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Research Case adversarial tests
-        run: python -m unittest -v test_research_case_v01 AAPS.integrations.genesis.test_research_case_adapter AAPS.integrations.genesis.test_k2_preregistration AAPS.integrations.genesis.test_k2_intake AAPS.integrations.genesis.test_k2_reconstruction
+        run: python -m unittest -v test_research_case_v01 AAPS.integrations.genesis.test_research_case_adapter AAPS.integrations.genesis.test_k2_preregistration AAPS.integrations.genesis.test_k2_intake AAPS.integrations.genesis.test_k2_reconstruction AAPS.integrations.genesis.test_source_provenance
