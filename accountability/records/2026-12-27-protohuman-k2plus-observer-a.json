@@ -1,0 +1,37 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-k2plus-observer-a",
+    "granted_by": "rtynbirf",
+    "scope": "Act as the external-style Observer A for the frozen K2+ protocol: preregister search boundaries before each attempt, screen candidate units without argument-level reading, preserve failed screens, analyze only a qualifying unit after screening, record observer provenance/contamination and the bounded verdict. Do not change corpus v1.2, frozen criteria, criterion 2.0, production code, CI, or configuration.",
+    "paths": [
+      "research/protohuman/k2plus/**",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Frozen K2+ protocol sections 1-12 and 17 are applied without changing criteria or expanding a preregistered search boundary after results.",
+    "Each attempt records its discovery conditions before searching; screening outcome is recorded before argument-level analysis.",
+    "Non-qualifying units are not promoted to analysis and failed attempts are not replaced with convenient candidates.",
+    "Observer identity, prior exposure, search tooling, archive completeness, and contamination are explicitly recorded; no independent two-observer status is claimed.",
+    "Corpus/Проточеловек/**, corpus v1.2, criterion 2.0, production code, CI, and configuration remain unchanged."
+  ],
+  "evidence": [
+    "Frozen protocol read from corpus/Проточеловек/Пакет документов испытательного цикла.md on main; relevant clauses: §§1-12, 17.",
+    "Three attempt records and screening/analysis reports are committed on branch research/k2plus-observer-a-prereg-2026-12-27.",
+    "Attempt 1 W3C Timed Text is explicitly classified preliminary single-observer evidence; screening/analysis separation and observer independence are not claimed.",
+    "Attempt 2 IETF and attempt 3 OpenStreetMap were screened but no qualifying unit was established; neither was promoted to full analysis.",
+    "PR #205 exact head at initial CI observation: e411354932c8265427c366d799e9e8e61b1923d5dce65fd785f3094e368cec12. integrity-contracts, full test suite, agent PR gate and PR workflow succeeded; accountability failed because this required record was absent.",
+    "No files under corpus/Проточеловек/** were modified."
+  ]
+}
