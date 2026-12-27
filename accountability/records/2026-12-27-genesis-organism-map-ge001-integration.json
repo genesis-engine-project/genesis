@@ -42,7 +42,8 @@
     "Commit head проверяемой версии: fa1f08be850e7d260662bf6c7a0c571df9fe0787d35df1dfb8fdc28c3f114884.",
     "GitHub Actions: full test suite — success; GENESIS integrity contracts — success; agent PR gate — success.",
     "GitHub Actions accountability run 52125648494: checker использовал authorities.json из base, не обнаружил нового accountability record и отклонил все пять изменённых файлов как outside every mandate.",
-    "Изменения ограничены пятью файлами PR; сравнение с main показало ahead_by=5, behind_by=0."
+    "Изменения ограничены пятью файлами PR; сравнение с main показало ahead_by=5, behind_by=0.",
+    "GE-001d.2 implementation commits: 9103607 (contract module), 0f9550e (synthetic tests), ceba920 (Discovery digest propagation), 7ab0a0c (report-membership validation and expected-failure test reconciliation). Full test suite run 52138480909 was queued/in progress at record update; verdict pending."
   ],
   "artifacts": [
     {
@@ -76,6 +77,14 @@
     {
       "path": "docs/assurance/PROVENANCE_ENVELOPE_V1_DESIGN.md",
       "status": "GE-001d.1 design record; conceptual v1 envelope, hash construction, Core validation boundary, threat matrix and unresolved trust decisions"
+    },
+    {
+      "path": "provenance_envelope_v01.py",
+      "status": "GE-001d.2 synthetic executable envelope builder/validator; domain-separated hashing reuses canonical_json; external signer/verifier injected; no Core production boundary change"
+    },
+    {
+      "path": "test_provenance_envelope_v01.py",
+      "status": "Seven synthetic tests covering domain separation, valid signature callback, request/hypothesis/Intent mutations, replay and signature tampering"
     }
   ]
 }
