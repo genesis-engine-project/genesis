@@ -7,6 +7,8 @@ on:
       - "test_protohuman_distributed_exercise_v01.py"
       - "genesis_blinded_experiment_v01.py"
       - "test_genesis_blinded_experiment_v01.py"
+      - "external_commitment_v01.py"
+      - "test_external_commitment_v01.py"
       - "research_case_v01.py"
       - "test_research_case_v01.py"
       - ".github/workflows/research-case-contract.yml"
@@ -44,7 +46,7 @@ jobs:
             const fs = require('fs');
             const path = require('path');
             const ref = context.payload.pull_request?.head?.sha || context.sha;
-            const files = ['protohuman_distributed_exercise_v01.py', 'test_protohuman_distributed_exercise_v01.py', 'genesis_blinded_experiment_v01.py', 'test_genesis_blinded_experiment_v01.py', 'research_case_v01.py', 'test_research_case_v01.py', 'AAPS/integrations/genesis/research_case_adapter.py', 'AAPS/integrations/genesis/test_research_case_adapter.py', 'AAPS/integrations/genesis/k2_preregistration.py', 'AAPS/integrations/genesis/test_k2_preregistration.py', 'AAPS/integrations/genesis/k2_intake.py', 'AAPS/integrations/genesis/test_k2_intake.py'];
+            const files = ['protohuman_distributed_exercise_v01.py', 'test_protohuman_distributed_exercise_v01.py', 'genesis_blinded_experiment_v01.py', 'test_genesis_blinded_experiment_v01.py', 'external_commitment_v01.py', 'test_external_commitment_v01.py', 'research_case_v01.py', 'test_research_case_v01.py', 'AAPS/integrations/genesis/research_case_adapter.py', 'AAPS/integrations/genesis/test_research_case_adapter.py', 'AAPS/integrations/genesis/k2_preregistration.py', 'AAPS/integrations/genesis/test_k2_preregistration.py', 'AAPS/integrations/genesis/k2_intake.py', 'AAPS/integrations/genesis/test_k2_intake.py'];
             for (const file of files) {
               const response = await github.rest.repos.getContent({
                 owner: context.repo.owner,
@@ -65,4 +67,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Research Case adversarial tests
-        run: python -m unittest -v test_protohuman_distributed_exercise_v01 test_genesis_blinded_experiment_v01 test_research_case_v01 AAPS.integrations.genesis.test_research_case_adapter AAPS.integrations.genesis.test_k2_preregistration AAPS.integrations.genesis.test_k2_intake
+        run: python -m unittest -v test_protohuman_distributed_exercise_v01 test_genesis_blinded_experiment_v01 test_external_commitment_v01 test_research_case_v01 AAPS.integrations.genesis.test_research_case_adapter AAPS.integrations.genesis.test_k2_preregistration AAPS.integrations.genesis.test_k2_intake
