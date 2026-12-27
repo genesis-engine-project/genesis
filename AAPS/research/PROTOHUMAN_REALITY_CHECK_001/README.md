@@ -21,7 +21,7 @@ Repository evidence changes the appropriate next step:
 - RI-011 is explicitly **PROPOSED**, not an approved cycle specification.
 - `AAPS/architecture/research_to_runtime_readiness.v0.1.0.json` explicitly says a research dossier is not implementation evidence, source owners retain verdict authority, reuse precedes building, and no autonomous production action is authorized by the map.
 - PR #195 is an open Draft against `main`; it is not an accepted runtime integration.
-- The frozen Protohuman v1.2 K2+ materials exist, but the documented previous nine-cell set did not achieve empirical verification and the new empirical cycle has not been run.
+- The frozen Protohuman v1.2 K2+ materials remain controlling. The latest Observer-A preliminary assessment is recorded in closed, unmerged PR #205: attempt 1 (W3C) is exploratory because search preceded a valid boundary record and screening was contaminated; attempts 2–3 (IETF and OSMF) do not establish prospective preregistration or complete search exhaustion. The joint result is preliminary/inconclusive under frozen §11.1; no protocol-level K2+ pass or fail is claimed. This package is a readiness/prototype track, not a fourth attempt or replacement for any of those attempts.
 - A prior role-boundary breach involving premature external search is recorded in accountability material. The new design must make role contamination visible and must not relabel self-audit as independent review.
 
 Therefore the correct artifact is a **research plan + prototype requirements + staged roadmap**, with no runtime write authority.
