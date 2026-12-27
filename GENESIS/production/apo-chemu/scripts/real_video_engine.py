@@ -47,6 +47,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -276,6 +277,17 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
         raise ValueError("shorts windows must be positive and start non-negative")
     if shorts["hook_s"] > duration or shorts["discovery_from_s"] + shorts["discovery_s"] > duration + 0.02:
         raise ValueError("shorts windows exceed episode duration")
+
+    silence = cfg.get("silence_check")
+    if silence is not None:
+        max_s = silence.get("max_s") if isinstance(silence, dict) else None
+        if (isinstance(max_s, bool) or not isinstance(max_s, (int, float))
+                or not math.isfinite(max_s) or max_s <= 0):
+            raise ValueError("silence_check.max_s must be finite and positive")
+        for window in silence.get("planned", []):
+            if (not isinstance(window, list) or len(window) != 2
+                    or not 0 <= window[0] < window[1] <= duration + 0.02):
+                raise ValueError("silence_check.planned windows must be [from_s, to_s] inside episode")
 
     missing = []
     if check_inputs:
@@ -932,6 +944,33 @@ def stage_package(cfg: dict) -> dict:
 
 # ================================================================ СТАДИЯ VERIFY (только реальные проверки)
 
+def unplanned_silence(silences: list, planned: list, max_s: float) -> list:
+    """Куски тишины длиннее max_s, не покрытые паузами из контракта."""
+    found = []
+    for start, end in silences:
+        cursor = start
+        for p_start, p_end in sorted(planned):
+            if p_end <= cursor or p_start >= end:
+                continue
+            if p_start - cursor > max_s:
+                found.append([round(cursor, 2), round(p_start, 2)])
+            cursor = max(cursor, p_end)
+        if end - cursor > max_s:
+            found.append([round(cursor, 2), round(end, 2)])
+    return found
+
+
+def detect_silences(video: Path, duration_s: float, min_s: float) -> list:
+    """Интервалы тише -45 дБ не короче min_s (ffmpeg silencedetect)."""
+    p = sh(["ffmpeg", "-nostdin", "-i", str(video), "-vn", "-af",
+            f"silencedetect=n=-45dB:d={min_s}", "-f", "null", "-"], timeout=900)
+    run_ok(p, "silencedetect")
+    starts = [float(x) for x in re.findall(r"silence_start: (-?[0-9.]+)", p.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: (-?[0-9.]+)", p.stderr)]
+    ends += [duration_s] * (len(starts) - len(ends))
+    return [[max(0.0, a), b] for a, b in zip(starts, ends)]
+
+
 def stage_verify(cfg: dict, mode: str) -> dict:
     qc_dir = APO / "assets/release" / cfg["episode_dir"] / "qc"
     qc_dir.mkdir(parents=True, exist_ok=True)
@@ -1015,6 +1054,14 @@ def stage_verify(cfg: dict, mode: str) -> dict:
             "status": "UNKNOWN", "error": f"{type(exc).__name__}: {exc}",
         }
 
+    # 6) незапланированная тишина - только если контракт задаёт порог
+    silence_cfg = cfg.get("silence_check")
+    if silence_cfg is not None:
+        max_s = float(silence_cfg["max_s"])
+        bad = unplanned_silence(detect_silences(vid, dur, max_s),
+                                silence_cfg.get("planned", []), max_s)
+        report["checks"]["silence"] = {"max_s": max_s, "unplanned": bad, "ok": not bad}
+
     # Bind the verdict to exact bytes and reject a file changed during QC.
     final_master_sha256 = sha256(vid)
     report["master_sha256"] = final_master_sha256
@@ -1031,6 +1078,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
         and report["checks"].get("audio_duration", {}).get("ok") is True
         and report["checks"].get("artifact_stability", {}).get("ok") is True
         and report["checks"].get("loudness", {}).get("ok") is True
+        and report["checks"].get("silence", {"ok": True}).get("ok") is True
     )
     report["status"] = "PASS" if required_checks else "FAIL"
     qc_out = qc_dir / f"{vid.stem}_verify.json"

@@ -1,0 +1,26 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Claude (Anthropic)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Claude (Anthropic)"],
+  "mandate": {
+    "id": "2026-12-28-scenario-to-contract",
+    "granted_by": "rtynbirf",
+    "scope": "Переводчик текста сценария в контракт эпизода и проверка незапланированной тишины; без выпуска эпизодов и без снятия РШ-027; слияние не входит",
+    "paths": [
+      "GENESIS/production/apo-chemu/scripts/scenario_to_contract.py",
+      "GENESIS/production/apo-chemu/scripts/examples/tech_30s.txt",
+      "GENESIS/production/apo-chemu/scripts/real_video_engine.py",
+      "test_scenario_to_contract.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "технический сценарий проходит проверку контракта движка",
+    "неизвестный герой, говорящий или директива отклоняются",
+    "тишина длиннее 5 с вне запланированных пауз даёт FAIL",
+    "контракт без silence_check проверяется как раньше",
+    "полный pytest зелёный"
+  ],
+  "evidence": ["test_scenario_to_contract.py", "CI этого PR"]
+}
