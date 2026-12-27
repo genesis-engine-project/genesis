@@ -103,6 +103,31 @@ class ProvenanceEnvelopeContractTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "BLOCKED")
 
+    def test_recomputed_unkeyed_hashes_do_not_forge_trust(self):
+        changed_request = copy.deepcopy(self.request)
+        changed_request["intent"]["objective"] += " rewritten"
+        changed_report = copy.deepcopy(self.report)
+        request_digest = domain_hash("GENESIS:DISCOVERY:REQUEST:v1", changed_request)
+        changed_report["provenance"]["request_sha256"] = request_digest
+        changed_envelope = copy.deepcopy(self.envelope)
+        changed_envelope["discovery"]["request_sha256"] = request_digest
+        changed_envelope["discovery"]["report_sha256"] = domain_hash(
+            "GENESIS:DISCOVERY:REPORT:v1", changed_report
+        )
+        body = {k: v for k, v in changed_envelope.items()
+                if k not in {"envelope_sha256", "signature"}}
+        changed_envelope["envelope_sha256"] = domain_hash(
+            "GENESIS:PROVENANCE:ENVELOPE:v1", body
+        )
+        # The attacker can recompute every public digest, but cannot create
+        # a valid signature for the changed envelope with the test trust key.
+        result = validate_envelope(
+            changed_envelope, changed_request, changed_report, self.selected, self.intent,
+            expected_run_id="run-fixture-001", signature_verifier=_verify,
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("trust anchor verification failed", result["reason"])
+
     def test_signature_tampering_is_rejected(self):
         changed = copy.deepcopy(self.envelope)
         changed["signature"]["value"] = "0" * 64
