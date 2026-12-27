@@ -611,5 +611,27 @@ class TestRuntimeV06(unittest.TestCase):
                          run["tasks"]["render"]["outputs"]["master_video"])
 
 
+    def test_core_supplied_run_id_is_preserved(self):
+        expected_run_id = "core-run-identity-001"
+        run = ExecutionEngine(self.catalog, self.workers).execute(
+            self.plan, run_id=expected_run_id
+        )
+        self.assertEqual(run["run_id"], expected_run_id)
+
+    def test_empty_supplied_run_id_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "run_id must be a non-empty string"):
+            ExecutionEngine(self.catalog, self.workers).execute(
+                self.plan, run_id=""
+            )
+
+    def test_legacy_execute_without_run_id_still_generates_identity(self):
+        first = ExecutionEngine(self.catalog, self.workers).execute(self.plan)
+        second = ExecutionEngine(self.catalog, self.workers).execute(self.plan)
+        self.assertTrue(first["run_id"])
+        self.assertTrue(second["run_id"])
+        self.assertNotEqual(first["run_id"], second["run_id"])
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
