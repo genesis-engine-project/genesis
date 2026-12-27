@@ -19,6 +19,7 @@ def registration():
         "protocol_ref": "corpus/Проточеловек/Пакет документов испытательного цикла.md",
         "protocol_sha256": hashlib.sha256(PROTOCOL_TEXT.encode("utf-8")).hexdigest(),
         "frozen": True,
+        "frozen_at": "2026-12-27T09:00:00Z",
         "observer_a_id": "observer-A",
         "observer_b_id": "observer-B",
         "selection_criteria_ref": "K2+ frozen protocol §4",
@@ -69,6 +70,12 @@ class K2PreregistrationTests(unittest.TestCase):
         data = registration()
         data["frozen"] = False
         with self.assertRaisesRegex(PreregistrationError, "frozen"):
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
+
+    def test_freeze_timestamp_is_mandatory(self):
+        data = registration()
+        data.pop("frozen_at")
+        with self.assertRaisesRegex(PreregistrationError, "frozen_at"):
             validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
 
     def test_observer_b_must_not_search_before_a_registration(self):
