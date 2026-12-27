@@ -1,0 +1,26 @@
+{
+  "protocol": "K2+ frozen test package §§1-12, 17",
+  "attempt": 3,
+  "preregistered_at": "2026-12-27",
+  "observer": "OpenAI ChatGPT GPT-6 acting as single external-style observer at user's explicit direction",
+  "role_integrity": "Single observer; same known prior exposure and limitations as attempts 1 and 2. Not a second independent observer and not clean-room blind.",
+  "search_boundary": {
+    "domain": "OpenStreetMap community governance and public dispute-resolution records",
+    "spaces": [
+      "wiki.openstreetmap.org proposal/RFC pages and talk archives",
+      "community.openstreetmap.org public governance/dispute discussions",
+      "official OSMF board/working-group decision records where linked from the above"
+    ],
+    "tools": [
+      "Public web search",
+      "Official OpenStreetMap wiki and community forum"
+    ],
+    "time_window": "2018-01-01 through 2025-12-31 decision/closure dates",
+    "rule": "Apply frozen K2+ §4 criteria verbatim; select earliest-by-closure-date qualifying unit within the fixed window. No convenience replacement.",
+    "screening_only": "Before argument-level reading, inspect only issue/rule, published closing decision, participant positions, and existence of a formal review/appeal channel.",
+    "exhaustion": "Search official OSM community governance/RFC/dispute indexes and public archives in the fixed window; record exact queries and inspected official indexes. Do not expand dates, domain, or criteria after results.",
+    "excluded": "W3C attempt-1, IETF attempt-2, and Wikipedia candidate pool."
+  },
+  "fixed_criteria": "Frozen package §4 items 1-5, unchanged",
+  "result_before_search": "Not yet searched; no candidate selected; no empirical result"
+}
