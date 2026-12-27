@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Adversarial tests for the two-model / successor-handoff exercise contract."""
 import unittest
-from protohuman_distributed_exercise_v01 import validate_exercise, digest
+from protohuman_distributed_exercise_v01 import validate_exercise, digest, handoff_source_payload
 
 BASE = {
     "schema": "genesis.protohuman-distributed-exercise", "schema_version": "0.1.0",
@@ -32,7 +32,7 @@ BASE = {
                 "decided_at": "2026-12-27T12:05:00Z", "rejection_preserves_source": True},
 }
 
-BASE["handoff"]["source_exercise_sha256"] = digest({k: v for k, v in BASE.items() if k != "handoff"})
+BASE["handoff"]["source_exercise_sha256"] = digest(handoff_source_payload(BASE))
 
 class ExerciseContractTests(unittest.TestCase):
     def test_valid_synthetic_exercise(self):
