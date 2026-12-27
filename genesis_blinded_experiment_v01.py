@@ -78,6 +78,7 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
 
     frozen_task = json.loads(canonical_bytes(dict(task)).decode("utf-8"))
     task_hash = sha256(frozen_task)
+    task_frozen_at = utc_now()
     common = {"experiment_id": experiment_id, "task": frozen_task,
               "task_sha256": task_hash, "protocol_sha256": protocol_sha256,
               "case_sha256": case_sha256}
@@ -97,6 +98,7 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     output_a = {"executor_id": executor_a.executor_id, "result": result_a}
     output_b = {"executor_id": executor_b.executor_id, "result": result_b}
     commit_a, commit_b = sha256(output_a), sha256(output_b)
+    executors_committed_at = utc_now()
 
     # Blind pre-commit: no A/B identity, output, or commitment is disclosed.
     blind_input = {"experiment_id": experiment_id, "task": frozen_task,
@@ -107,6 +109,7 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         raise ExperimentError("reviewer blind assessment must be non-empty")
     blind_commit = sha256({"reviewer_id": reviewer.reviewer_id,
                            "assessment": blind_review})
+    reviewer_blind_committed_at = utc_now()
 
     reveal_input = {"experiment_id": experiment_id, "phase": "POST_REVEAL",
                     "task_sha256": task_hash, "executor_commitments": {
@@ -114,23 +117,25 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
                     "outputs": {"A": output_a, "B": output_b},
                     "reviewer_precommit_sha256": blind_commit,
                     "blind_assessment": blind_review}
+    outputs_revealed_at = utc_now()
     final_review = dict(reviewer.assess(reveal_input))
     if not final_review:
         raise ExperimentError("reviewer final assessment must be non-empty")
+    reviewer_final_at = utc_now()
 
     events = []
     previous = "0" * 64
-    for kind, payload in [
+    for kind, payload, recorded_at in [
         ("TASK_FROZEN", {"task_sha256": task_hash, "protocol_sha256": protocol_sha256,
-                         "case_sha256": case_sha256}),
-        ("EXECUTOR_A_COMMITTED", {"executor_id": executor_a.executor_id, "output_sha256": commit_a}),
-        ("EXECUTOR_B_COMMITTED", {"executor_id": executor_b.executor_id, "output_sha256": commit_b}),
+                         "case_sha256": case_sha256}, task_frozen_at),
+        ("EXECUTOR_A_COMMITTED", {"executor_id": executor_a.executor_id, "output_sha256": commit_a}, executors_committed_at),
+        ("EXECUTOR_B_COMMITTED", {"executor_id": executor_b.executor_id, "output_sha256": commit_b}, executors_committed_at),
         ("REVIEWER_BLIND_COMMITTED", {"reviewer_id": reviewer.reviewer_id,
-                                      "assessment_sha256": blind_commit}),
-        ("OUTPUTS_REVEALED", {"A": commit_a, "B": commit_b}),
-        ("REVIEWER_FINAL", {"assessment": final_review}),
+                                      "assessment_sha256": blind_commit}, reviewer_blind_committed_at),
+        ("OUTPUTS_REVEALED", {"A": commit_a, "B": commit_b}, outputs_revealed_at),
+        ("REVIEWER_FINAL", {"assessment": final_review}, reviewer_final_at),
     ]:
-        event = {"sequence": len(events), "kind": kind, "recorded_at": utc_now(),
+        event = {"sequence": len(events), "kind": kind, "recorded_at": recorded_at,
                  "previous_sha256": previous, "payload": payload}
         event["event_sha256"] = sha256(event)
         previous = event["event_sha256"]
@@ -169,9 +174,19 @@ def verify_experiment(package: Mapping[str, Any]) -> bool:
     if [event.get("kind") for event in events] != expected_kinds:
         raise ExperimentError("event order does not match the blinded protocol")
     previous = "0" * 64
+    previous_time = None
     for index, event in enumerate(events):
         if event.get("sequence") != index or event.get("previous_sha256") != previous:
             raise ExperimentError("event sequence or previous hash mismatch")
+        try:
+            event_time = datetime.fromisoformat(event.get("recorded_at", "").replace("Z", "+00:00"))
+        except (TypeError, ValueError) as exc:
+            raise ExperimentError("event recorded_at must be ISO-8601") from exc
+        if event_time.tzinfo is None or event_time.utcoffset() is None:
+            raise ExperimentError("event recorded_at must include timezone")
+        if previous_time is not None and event_time < previous_time:
+            raise ExperimentError("event timestamps must be monotonic")
+        previous_time = event_time
         supplied = event.get("event_sha256")
         body = {k: v for k, v in event.items() if k != "event_sha256"}
         if supplied != sha256(body):
