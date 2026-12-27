@@ -99,6 +99,12 @@ def build_distributed_exercise_observation(
     from protohuman_distributed_exercise_v01 import validate_exercise
 
     base = build_research_observation(protocol, case, source_ref=source_ref)
+    # Check external bindings first, so replay against another case/protocol
+    # is reported as a binding failure rather than a stale source digest.
+    if exercise.get("protocol_sha256") != base["source"]["protocol_sha256"]:
+        raise ResearchAdapterError("exercise protocol_sha256 does not match the frozen Research Protocol")
+    if exercise.get("case_sha256") != base["source"]["case_sha256"]:
+        raise ResearchAdapterError("exercise case_sha256 does not match the validated Research Case")
     try:
         validated_exercise = validate_exercise(exercise)
     except (TypeError, ValueError) as exc:
