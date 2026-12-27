@@ -94,6 +94,29 @@ class CreativeDiscoveryCoreIntegrationTests(unittest.TestCase):
             self.assertEqual(result["manifest"]["intent_id"], intent_id)
             self.assertEqual(result["release"]["decision"], "RELEASE")
             self.assertEqual(len(result["evidence"]), 1)
+
+            # GE-001c: prove semantic identity and exact artifact/evidence binding.
+            started = result["events"][0]
+            self.assertEqual(started["kind"], "RUN_STARTED")
+            self.assertEqual(started["payload"]["intent_id"], intent_id)
+            self.assertEqual(started["payload"]["intent_sha256"], sha256_value(intent))
+            self.assertEqual(
+                started["payload"]["required_outputs"], intent["required_outputs"]
+            )
+            artifact_ref = result["manifest"]["artifact_refs"][0]
+            evidence = result["evidence"][0]
+            self.assertEqual(evidence["artifact_id"], artifact_ref["artifact_id"])
+            self.assertEqual(evidence["subject_sha256"], artifact_ref["sha256"])
+            self.assertEqual(
+                evidence["claim_id"],
+                "artifact-integrity:" + artifact_ref["artifact_id"],
+            )
+            self.assertEqual(evidence["status"], "PASS")
+            self.assertNotEqual(evidence["producer_id"], evidence["verifier_id"])
+            self.assertEqual(
+                result["events"][0]["payload"]["intent_sha256"],
+                sha256_value(intent),
+            )
             bundle = Path(result["evidence_bundle_path"])
             self.assertTrue((bundle / "run_manifest.json").is_file())
             self.assertTrue((bundle / "witness.json").is_file())
@@ -105,6 +128,64 @@ class CreativeDiscoveryCoreIntegrationTests(unittest.TestCase):
         self.assertEqual(
             result["events"][0]["payload"]["intent_id"], discovered["intent_id"]
         )
+
+    def test_invalid_authority_blocks_before_worker_side_effect(self):
+        report = cd.run_discovery(_base_request())
+        discovered = report["intent_spec"]
+        intent_id = discovered["intent_id"]
+        intent = {
+            "schema": "genesis.intent",
+            "schema_version": "0.1.0",
+            "intent_id": intent_id,
+            "objective": discovered["objective"],
+            "required_outputs": list(discovered["required_outputs"]),
+            "constraints": {},
+            "acceptance_criteria": {},
+            "preferences": dict(discovered["preferences"]),
+        }
+        decree = dict(DECREE)
+        decree.update({
+            "decree_id": "decree-" + intent_id,
+            "intent_id": intent_id,
+            "scope": ["intent:" + intent_id, "action:execute", "action:release",
+                      "artifact:story_reel_plan"],
+        })
+        authority = dict(AUTHORITY)
+        authority.update({
+            "decision_id": "authority-" + intent_id,
+            "intent_id": intent_id,
+            "scope": ["execute", "release", "intent:" + intent_id],
+        })
+        authority["signature"] = dict(authority["signature"])
+        authority["signature"]["value"] = "invalid"
+        catalog = ProcessCatalog()
+        catalog.upsert(
+            ProcessSpec("compile-story-plan", (), ("story_reel_plan",), "guarded-worker"),
+            reason="negative authority integration fixture",
+        )
+        worker_calls = []
+        workers = WorkerRegistry()
+        workers.register(
+            "guarded-worker",
+            lambda _: worker_calls.append("executed") or {"story_reel_plan": {"ok": True}},
+            version="guarded-worker-1",
+        )
+        writer, verifier = checkpoint_adapter_fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            result = execute_genesis(
+                intent, catalog, workers,
+                decree=decree, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=authority, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                journal_path=Path(tmp) / "blocked-events.jsonl",
+                artifact_store_path=Path(tmp) / "blocked-artifacts",
+                checkpoint_writer=writer, checkpoint_verifier=verifier, now=NOW,
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["authority"]["status"], "FAIL")
+        self.assertEqual(worker_calls, [])
+        self.assertEqual(result["release"]["decision"], "HOLD")
 
     def test_blocked_discovery_cannot_enter_core(self):
         report = cd.run_discovery({})
