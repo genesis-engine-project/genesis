@@ -30,6 +30,17 @@ def _required_text(obj: Mapping[str, Any], key: str, prefix: str = "") -> str:
     return value
 
 
+def handoff_source_payload(record: Mapping[str, Any]) -> dict:
+    """Canonical immutable package transferred to a successor.
+
+    Validation outcomes and the handoff decision are append-only events, not
+    part of the source package whose digest the handoff references.
+    """
+    fields = ("schema", "schema_version", "exercise_id", "task", "created_at",
+              "protocol_sha256", "case_sha256", "agents", "conflict", "distinction")
+    return {key: record[key] for key in fields}
+
+
 def validate_exercise(record: Mapping[str, Any]) -> dict:
     """Validate a recorded adversarial exercise; never issues a truth verdict."""
     if not isinstance(record, Mapping):
@@ -118,9 +129,7 @@ def validate_exercise(record: Mapping[str, Any]) -> dict:
     if decided_at < created_at:
         raise ValueError("handoff decision cannot precede exercise creation")
     source_hash = handoff["source_exercise_sha256"]
-    source_payload = {k: v for k, v in record.items()
-                      if k not in {"handoff", "exercise_sha256"}}
-    expected_source_hash = digest(source_payload)
+    expected_source_hash = digest(handoff_source_payload(record))
     if source_hash.lower() != expected_source_hash:
         raise ValueError("handoff source_exercise_sha256 does not match the pre-handoff exercise content")
     if len(source_hash) != 64:
