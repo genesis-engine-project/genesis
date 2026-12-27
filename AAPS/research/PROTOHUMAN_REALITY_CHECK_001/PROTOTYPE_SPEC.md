@@ -5,7 +5,7 @@
 
 ## 1. Product definition
 
-A small research-case demonstrator that exercises the minimum evidence lifecycle for one frozen K2+ case. It is an orchestration and auditability aid, not an autonomous scientist, not an identity-verification system, and not an authority to alter the frozen protocol or production state.
+A small research-cycle demonstrator that exercises the minimum evidence lifecycle for one frozen K2+ cycle comprising exactly three independently selected attempts. It is an orchestration and auditability aid, not an autonomous scientist, not an identity-verification system, and not an authority to alter the frozen protocol or production state.
 
 The prototype must model exactly three pre-registered attempt slots (A1–A3), each with its own discovery-condition record, candidate/search log, source-native outcome and closure state, plus a separate joint aggregation record. A failed or indeterminate attempt is never replaced inside its slot. The prototype must first run entirely on synthetic fixtures. A successful synthetic run establishes only that the software handles the modeled records as specified.
 
@@ -106,9 +106,9 @@ Each state has a definition, required evidence, and permitted downstream transit
 |---|---|
 | ResearchCase | case_id, protocol_ref, protocol_hash, version, status, cycle_id, pre_registration_ref |
 | SourceRecord | source_id, origin_ref, acquired_at, content_hash, custody |
-| Candidate | candidate_id, source_id, eligibility, rationale, selection_event |
+| Attempt | attempt_id, cycle_id, ordinal (A1–A3), domain, access_channel, selection_system, shared_dependencies, condition_evidence_ref, status, source_native_outcome |\n| Candidate | candidate_id, attempt_id, source_id, eligibility, rationale, selection_event |
 | RoleAssignment | role, declared_actor_id, assigned_by, assigned_at, exposure_declaration |
-| Event | event_id, type, actor_declaration, timestamp, payload_ref, prev_hash, hash |
+| Event | event_id, attempt_id (nullable for cycle events), type, actor_declaration, timestamp, payload_ref, prev_hash, hash |\n| CycleDisposition | cycle_id, attempt_ids (A1–A3), source_native_outcomes, frozen_aggregation_rule_ref, joint_disposition, evidence_ref |
 | EvidenceItem | evidence_id, claim_id, source_ref, polarity, directness, limitations |
 | Claim | claim_id, statement, type, status, alternatives |
 | Deviation | deviation_id, stage, severity, impact, disposition, human_approval |
@@ -126,21 +126,30 @@ Transitions require explicit predicates and evidence. The exact K2+ protocol con
 
 ## 7. Acceptance tests (synthetic only)
 
-1. Mutating frozen protocol bytes invalidates the case binding.\n2. A cycle cannot leave PRE_REGISTERED unless exactly A1, A2 and A3 exist.\n3. A1–A3 preserve distinct pre-registered discovery conditions and source-native outcomes.\n4. A failed/indeterminate attempt cannot be replaced or overwritten.\n5. The joint disposition exactly follows corpus §11, including mixed outcomes remaining unresolved.
-6. Missing protocol hash blocks freeze.
-7. A candidate without provenance cannot enter a selected set.
-4. Incompatible role assignments are rejected or blocked.
-5. An empty self-report from Observer B does not produce an "independence proven" claim.
-6. Analysis before screening release is blocked and journaled.
-7. Broken event hash chain is detected.
-8. Out-of-order timestamps are flagged; timestamp claims are not treated as proof of real-world order without trusted capture.
-9. FAIL, INCONCLUSIVE, SKIPPED, UNAVAILABLE and NOT_RUN remain distinct through export/replay.
-10. A deviation requiring human disposition blocks the next stage.
-11. Contradictory evidence is retained in the claim ledger.
-12. A clean-checkout replay produces a deterministic normalized bundle.
-13. No synthetic test can mark a real pilot as executed or independently reviewed.
-14. No code path grants production write authority or contacts participants.
+1. Mutating frozen protocol bytes invalidates the case binding.
+2. Missing protocol hash blocks freeze.
+3. A cycle cannot leave PRE_REGISTERED unless exactly A1, A2 and A3 exist.
+4. A1–A3 preserve distinct pre-registered discovery conditions and source-native outcomes.
+5. Different UI front ends backed by the same index/cache/dump do not count as distinct discovery conditions.
+6. A failed or indeterminate attempt cannot be replaced or overwritten.
+7. The joint disposition exactly follows corpus §11, including mixed outcomes remaining unresolved.
+8. A candidate without provenance cannot enter a selected set.
+9. C′ authority is not inferred from closing authorship; pre-discussion authority evidence is required.
+10. Known Observer B exposure and the corpus §8.2 pre-A restrictions remain visible and cannot be self-cleared by an empty declaration.
+11. Incompatible role assignments are rejected or blocked.
+12. An empty self-report from Observer B does not produce an "independence proven" claim.
+13. Analysis before screening release is blocked and journaled.
+14. Broken event hash chain is detected.
+15. Out-of-order timestamps are flagged; timestamp claims are not treated as proof of real-world order without trusted capture.
+16. FAIL, INCONCLUSIVE, SKIPPED, UNAVAILABLE and NOT_RUN remain distinct through export/replay.
+17. A deviation requiring human disposition blocks the next stage.
+18. Contradictory evidence is retained in the claim ledger.
+19. A clean-checkout replay produces a deterministic normalized bundle.
+20. No synthetic test can mark a real pilot as executed or independently reviewed.
+21. No code path grants production write authority or contacts participants.
 
+The twelve adversarial fixtures in `SYNTHETIC_TEST_MATRIX_001.md` must be mapped to these acceptance tests and executed by a deterministic runner. Until then, both suites are specifications only and remain NOT_RUN.
+ 
 ## 8. Out of scope
 
 - Automated recruitment or participant messaging.
