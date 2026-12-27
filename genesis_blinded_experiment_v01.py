@@ -164,6 +164,10 @@ def verify_experiment(package: Mapping[str, Any]) -> bool:
     events = package.get("events")
     if not isinstance(events, list) or not events:
         raise ExperimentError("events must be a non-empty list")
+    expected_kinds = ["TASK_FROZEN", "EXECUTOR_A_COMMITTED", "EXECUTOR_B_COMMITTED",
+                      "REVIEWER_BLIND_COMMITTED", "OUTPUTS_REVEALED", "REVIEWER_FINAL"]
+    if [event.get("kind") for event in events] != expected_kinds:
+        raise ExperimentError("event order does not match the blinded protocol")
     previous = "0" * 64
     for index, event in enumerate(events):
         if event.get("sequence") != index or event.get("previous_sha256") != previous:
@@ -176,6 +180,14 @@ def verify_experiment(package: Mapping[str, Any]) -> bool:
     body = {k: v for k, v in package.items() if k != "package_sha256"}
     if package.get("package_sha256") != sha256(body):
         raise ExperimentError("package hash mismatch")
+    if events[0]["payload"].get("task_sha256") != package.get("task_sha256"):
+        raise ExperimentError("frozen task event does not match package")
+    if events[1]["payload"].get("output_sha256") != package["commitments"]["A"]:
+        raise ExperimentError("executor A event does not match commitment")
+    if events[2]["payload"].get("output_sha256") != package["commitments"]["B"]:
+        raise ExperimentError("executor B event does not match commitment")
+    if events[3]["payload"].get("assessment_sha256") != package["commitments"]["reviewer_blind"]:
+        raise ExperimentError("reviewer event does not match blind commitment")
     if package["commitments"]["A"] != sha256(package["executors"]["A"]):
         raise ExperimentError("executor A commitment mismatch")
     if package["commitments"]["B"] != sha256(package["executors"]["B"]):
