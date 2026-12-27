@@ -43,3 +43,35 @@ def test_scenario_to_master_with_provenance(tmp_path):
     assert Path(record["master"]).is_relative_to(tmp_path)
     assert len(record["files"]) == 7 and set(record["references"]) == {"tim", "mira", "beep"}
     assert pe.engine.APO == before
+
+def test_singular_providers_builds_test_master_with_verified_image_refs(tmp_path):
+    """Real local image-ref + local TTS path on the non-release tech fixture only."""
+    if not shutil.which("espeak-ng"):
+        pytest.skip("espeak-ng not installed")
+    if not (ROOT / "GENESIS/production/apo-chemu/assets/model-sheets/MS_TIM_v1.png").is_file():
+        pytest.skip("canonical model sheets missing")
+
+    source = ROOT / "tools/examples/providers_singular.json"
+    providers = json.loads(source.read_text(encoding="utf-8"))
+    providers["test_only"] = True
+    providers["heroes"] = {
+        hero: str((source.parent / path).resolve())
+        for hero, path in providers["heroes"].items()
+    }
+    config = tmp_path / "providers_singular_test.json"
+    config.write_text(json.dumps(providers), encoding="utf-8")
+
+    record = pe.produce(SCENARIO, config, tmp_path / "singular-work")
+    assert record["status"] == "TEST_ONLY", record.get("checks")
+    assert Path(record["master"]).is_file()
+    assert record["master_sha256"]
+    provenance = json.loads((tmp_path / "singular-work/provenance.json").read_text(encoding="utf-8"))
+    image_records = [x for x in provenance["files"] if x.get("image_ref")]
+    assert image_records, "no image output carries verified image-ref provenance"
+    sidecars = [x for x in provenance["files"] if x.get("kind") == "image_ref_provenance"]
+    assert len(sidecars) == len(image_records)
+    for item in image_records:
+        assert item["image_ref"]["kind"] == "singular.image_ref.v1"
+        assert item["image_ref"]["sha256"]
+        assert item["image_ref"]["references"]
+
