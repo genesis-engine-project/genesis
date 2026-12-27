@@ -8,7 +8,7 @@
 
 ## Executive decision
 
-Run one bounded, evidence-first readiness and pilot-design initiative before adding further research infrastructure. Its purpose is to determine whether the existing GENESIS/AAPS mechanisms can support one faithful, independently reviewable execution of the already-frozen Protohuman v1.2 K2+ protocol.
+Run one bounded, evidence-first readiness and three-attempt cycle-design initiative before adding further research infrastructure. Its purpose is to determine whether the existing GENESIS/AAPS mechanisms can support one faithful, independently reviewable three-attempt cycle under the already-frozen Protohuman v1.2 K2+ protocol.
 
 This initiative does **not** attempt to prove Protohuman, validate its theory, or certify the current software as production-ready. It tests the chain of custody, procedural feasibility, evidence handling, role separation, and ability to preserve inconclusive or negative outcomes.
 
@@ -28,7 +28,7 @@ Therefore the correct artifact is a **research plan + prototype requirements + s
 
 ## Objective
 
-Produce a defensible go/no-go decision for one first K2+ pilot, and, only if all gates pass, a complete, traceable pilot evidence package.
+Produce a defensible go/no-go decision for one first three-attempt K2+ cycle, and, only if all gates pass, a complete, traceable pilot evidence package.
 
 ### Success means
 
