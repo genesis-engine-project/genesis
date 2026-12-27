@@ -10,6 +10,7 @@ from __future__ import annotations
 from copy import deepcopy
 import hashlib
 import json
+from datetime import datetime
 from typing import Any, Mapping
 
 SCHEMA = "genesis.protohuman-distributed-exercise"
@@ -37,6 +38,12 @@ def validate_exercise(record: Mapping[str, Any]) -> dict:
         raise ValueError("unsupported exercise schema/version")
     for key in ("exercise_id", "task", "created_at", "protocol_sha256", "case_sha256"):
         _required_text(record, key)
+    try:
+        created_at = datetime.fromisoformat(record["created_at"].replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("created_at must be ISO-8601") from exc
+    if created_at.tzinfo is None or created_at.utcoffset() is None:
+        raise ValueError("created_at must include timezone")
     for key in ("protocol_sha256", "case_sha256"):
         value = record[key]
         if len(value) != 64:
@@ -100,7 +107,20 @@ def validate_exercise(record: Mapping[str, Any]) -> dict:
         raise ValueError("successor must be outside the proposing group")
     if handoff["decision"] not in {"ACCEPT", "REJECT", "REVISE"}:
         raise ValueError("handoff decision must be ACCEPT, REJECT or REVISE")
+    try:
+        decided_at = datetime.fromisoformat(handoff["decided_at"].replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("handoff.decided_at must be ISO-8601") from exc
+    if decided_at.tzinfo is None or decided_at.utcoffset() is None:
+        raise ValueError("handoff.decided_at must include timezone")
+    if decided_at < created_at:
+        raise ValueError("handoff decision cannot precede exercise creation")
     source_hash = handoff["source_exercise_sha256"]
+    source_payload = {k: v for k, v in record.items()
+                      if k not in {"handoff", "exercise_sha256"}}
+    expected_source_hash = digest(source_payload)
+    if source_hash.lower() != expected_source_hash:
+        raise ValueError("handoff source_exercise_sha256 does not match the pre-handoff exercise content")
     if len(source_hash) != 64:
         raise ValueError("handoff source hash must be SHA-256")
     try:
