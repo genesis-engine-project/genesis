@@ -4,7 +4,7 @@ import unittest
 import sys
 from copy import deepcopy
 from genesis_blinded_experiment_v01 import sha256
-from external_commitment_v01 import TimestampAuthority
+from external_commitment_v01 import TimestampAuthority, TrustPolicy
 from genesis_blinded_experiment_v01 import (
     Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment,
     subprocess_executor
@@ -32,7 +32,7 @@ class BlindedExperimentTests(unittest.TestCase):
             return {"token": "unit-test-receipt", "message_imprint": digest}
         def verify(digest, receipt):
             return receipt.get("token") == "unit-test-receipt" and receipt.get("message_imprint") == digest
-        self.tsa = TimestampAuthority(submit, verify)
+        self.tsa = TimestampAuthority(submit, verify, TrustPolicy("test-tsa", "1", ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",)))
         self.a = Executor("executor-A", lambda x: (self.seen_a.append(x) or {"claim": "left"}))
         self.b = Executor("executor-B", lambda x: (self.seen_b.append(x) or {"claim": "right"}))
         def assess(x):
@@ -71,7 +71,8 @@ class BlindedExperimentTests(unittest.TestCase):
 
     def test_invalid_timestamp_receipt_blocks_reveal(self):
         bad_tsa = TimestampAuthority(lambda digest: {"forged": True},
-                                     lambda digest, receipt: False)
+                                     lambda digest, receipt: False,
+                                     self.tsa.trust_policy)
         with self.assertRaisesRegex(ExperimentError, "reveal blocked"):
             run_blinded_experiment(experiment_id="bad-tsa", task={"q": "Q"},
                 protocol_sha256=H, case_sha256="b" * 64, executor_a=self.a,
