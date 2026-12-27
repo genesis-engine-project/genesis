@@ -1,0 +1,53 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-image-ref-provenance-bridge",
+    "granted_by": "rtynbirf",
+    "scope": "Интеграция собственного offline image-ref генератора в produce_episode: обязательная проверка sidecar provenance и сквозной test-only прогон tech_30s через providers_singular. Только код и тестовый временный master; production content и выпуск не затрагивать. Без сети, ключей и внешних вендоров.",
+    "paths": [
+      "tools/produce_episode.py",
+      "tools/examples/providers_singular.json",
+      "test_produce_episode.py",
+      "accountability/records/2026-12-28-image-ref-provenance-bridge.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "каждый кадр из providers_singular несёт sidecar singular.image_ref.v1",
+    "produce_episode сверяет SHA-256 каждого точного эталона и выходного PNG с sidecar",
+    "несовпадающий, отсутствующий или повреждённый sidecar останавливает конвейер fail-closed",
+    "sidecar и его digest попадают в provenance.json",
+    "tech_30s прогон использует собственные offline image renderer и local_tts в tmp_path",
+    "master помечен TEST_ONLY и не публикуется",
+    "production-контент не изменён",
+    "pytest и все check-runs успешны на точном SHA"
+  ],
+  "evidence": [
+    "test_produce_episode.py",
+    "GitHub Actions check-runs точного PR head SHA"
+  ],
+  "handoff": {
+    "repo": "genesis-engine-project/genesis",
+    "done": [
+      "produce_episode валидирует image-ref sidecar и sha256",
+      "providers_singular требует image-ref provenance",
+      "сквозной test-only fixture-прогон использует tech_30s и локальные providers"
+    ],
+    "next": [
+      "layout zones из composition (REVO-принцип)",
+      "усилить локальный голосовой слой после аудита voice-atlas"
+    ],
+    "blocked_by": [
+      "РШ-027: никакого выпуска/производственных изменений"
+    ]
+  }
+}
