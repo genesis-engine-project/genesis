@@ -422,11 +422,11 @@ def _blocked_run(
     journal.append("RELEASE_DECIDED", {"decision": "HOLD", "reason": reason}, "release-gate")
     manifest = _manifest(
         run_id=run_id, intent_id=intent_id, plan_id=plan_id, status="BLOCKED",
-        event_head=journal.head_sha256, artifacts=[], evidence=[], authority_refs=authority_refs, run_id=run_id,
+        event_head=journal.head_sha256, artifacts=[], evidence=[], authority_refs=authority_refs,
     )
     release = _release(
         run_id=run_id, intent_id=intent_id, decision="HOLD", status="BLOCKED",
-        manifest=manifest, artifacts=[], evidence=[], authority_refs=authority_refs, run_id=run_id,
+        manifest=manifest, artifacts=[], evidence=[], authority_refs=authority_refs,
     )
     state = reconstruct_state(journal.events)
     witness = {"status": "BLOCKED", "reason": reason}
@@ -516,7 +516,7 @@ def execute_genesis(
             intent_id=canonical_intent["intent_id"], journal_path=journal_path,
             decree_status=decree_result["status"], authority_status=authority_result["status"],
             reason=f"preflight_denied: decree={decree_result['status']}; authority={authority_result['status']}",
-            authority_refs=authority_refs, run_id=run_id,
+            authority_refs=authority_refs,
         )
         blocked["decree"] = decree_result
         blocked["authority"] = authority_result
@@ -753,7 +753,7 @@ def execute_genesis(
         run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
         plan_id=plan_id, status=manifest_status,
         event_head=journal.head_sha256, artifacts=artifact_refs,
-        evidence=evidence_refs, authority_refs=authority_refs, run_id=run_id,
+        evidence=evidence_refs, authority_refs=authority_refs,
     )
 
     checkpoint_receipt = None
@@ -788,7 +788,7 @@ def execute_genesis(
                 run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
                 plan_id=plan_id, status=manifest_status,
                 event_head=journal.head_sha256, artifacts=artifact_refs,
-                evidence=evidence_refs, authority_refs=authority_refs, run_id=run_id,
+                evidence=evidence_refs, authority_refs=authority_refs,
             )
             decision = "HOLD"
             checkpoint_receipt = None
@@ -810,7 +810,7 @@ def execute_genesis(
                 run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
                 plan_id=plan_id, status="BLOCKED",
                 event_head=journal.head_sha256, artifacts=artifact_refs,
-                evidence=evidence_refs, authority_refs=authority_refs, run_id=run_id,
+                evidence=evidence_refs, authority_refs=authority_refs,
             )
             state = reconstruct_state(journal.events)
 
@@ -819,7 +819,7 @@ def execute_genesis(
             run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
             decision="RELEASE", status="PASS", manifest=manifest,
             artifacts=artifact_refs, evidence=evidence_refs,
-            authority_refs=authority_refs, run_id=run_id,
+            authority_refs=authority_refs,
         )
         witness = verify_final_release(
             journal.events, snapshot, release_evidence, manifest, release,
@@ -838,13 +838,13 @@ def execute_genesis(
                 run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
                 plan_id=plan_id, status="BLOCKED",
                 event_head=journal.head_sha256, artifacts=artifact_refs,
-                evidence=evidence_refs, authority_refs=authority_refs, run_id=run_id,
+                evidence=evidence_refs, authority_refs=authority_refs,
             )
             release = _release(
                 run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
                 decision="HOLD", status="BLOCKED", manifest=manifest,
                 artifacts=artifact_refs, evidence=evidence_refs,
-                authority_refs=authority_refs, run_id=run_id,
+                authority_refs=authority_refs,
             )
             state = reconstruct_state(journal.events)
             decision = "HOLD"
@@ -854,7 +854,7 @@ def execute_genesis(
             run_id=run["run_id"], intent_id=canonical_intent["intent_id"],
             decision="HOLD", status=status, manifest=manifest,
             artifacts=artifact_refs, evidence=evidence_refs,
-            authority_refs=authority_refs, run_id=run_id,
+            authority_refs=authority_refs,
         )
         witness = {
             "status": "BLOCKED" if semantic_required and not semantic_pass else preliminary.get("status", "UNKNOWN"),
