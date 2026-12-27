@@ -559,6 +559,7 @@ def to_intent_spec_payload(selected: dict, report: dict) -> dict:
         or ["story_reel_plan"],
         "preferences": {
             "discovery_id": report["discovery_id"],
+            "hypothesis_id": selected["hypothesis_id"],
             "selected_axes": dict(selected["axes"]),
             "discovery_schema": SCHEMA,
             "discovery_score": selected["score"],
