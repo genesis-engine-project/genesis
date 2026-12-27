@@ -3,9 +3,9 @@ import unittest
 
 from AAPS.integrations.genesis.research_case_adapter import (
     ResearchAdapterError,
-    build_research_observation,
+    build_research_observation,\n    build_distributed_exercise_observation,
 )
-from test_research_case_v01 import CASE, FROZEN, PROTOCOL
+from test_research_case_v01 import CASE, FROZEN, PROTOCOL\nfrom test_protohuman_distributed_exercise_v01 import BASE as EXERCISE
 
 
 class ResearchCaseAdapterTests(unittest.TestCase):
