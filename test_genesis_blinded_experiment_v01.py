@@ -73,15 +73,21 @@ class BlindedExperimentTests(unittest.TestCase):
     def test_two_subprocess_executors_run_in_distinct_processes(self):
         command = [sys.executable, "-c",
                    "import json,os,sys; x=json.load(sys.stdin); "
-                   "print(json.dumps({'pid': os.getpid(), 'task_sha256': x['task_sha256']}))"]
+                   "print(json.dumps({'pid': 7, 'task_sha256': x['task_sha256']}))"]
         a = subprocess_executor(executor_id="process-A", command=command)
         b = subprocess_executor(executor_id="process-B", command=command)
         package = run_blinded_experiment(
             experiment_id="two-processes", task={"question": "Q"},
             protocol_sha256=H, case_sha256="b" * 64,
             executor_a=a, executor_b=b, reviewer=self.r)
-        pid_a = package["executors"]["A"]["result"]["pid"]
-        pid_b = package["executors"]["B"]["result"]["pid"]
+        # Worker-reported PIDs are deliberately spoofed; trust only the
+        # parent-observed PIDs captured from subprocess.run's CompletedProcess.
+        self.assertEqual(package["executors"]["A"]["result"]["pid"], 7)
+        self.assertEqual(package["executors"]["B"]["result"]["pid"], 7)
+        pid_a = package["executors"]["A"]["execution_metadata"]["process_pid"]
+        pid_b = package["executors"]["B"]["execution_metadata"]["process_pid"]
+        self.assertGreater(pid_a, 0)
+        self.assertGreater(pid_b, 0)
         self.assertNotEqual(pid_a, pid_b)
         self.assertEqual(package["executors"]["A"]["execution_boundary"], "subprocess")
         self.assertEqual(package["executors"]["B"]["execution_boundary"], "subprocess")
