@@ -42,7 +42,8 @@
     "K2+ pre-registration is frozen before search, fixes search boundaries and the three non-replaceable attempts, records observer B prior exposure, and prevents B from searching or suggesting candidates before observer A freezes selection.",
     "Synthetic distributed-exercise contract validates two distinct initial model records, explicit incompatibility, a separately authored falsifiable distinction, scoped validation status and a successor's explicit ACCEPT/REJECT/REVISE decision; rejection preserves inherited source.",
     "Blinded experiment harness runs two injected executors on byte-identical frozen task/protocol/case inputs without cross-output disclosure, commits outputs before reviewer reveal, records a blind reviewer assessment before reveal, and verifies hash-chain plus semantic bindings on replay.",
-    "External commitment receipt validation fails closed on missing, mismatched, replayed, or untrusted receipts; synthetic receipt tests are not represented as a real RFC 3161 TSA integration."
+    "External commitment receipt validation fails closed on missing, mismatched, replayed, or untrusted receipts; synthetic receipt tests are not represented as a real RFC 3161 TSA integration.",
+    "External commitment anchors bind a canonical, immutable TrustPolicy identifier/version and SHA-256; verification rejects policy substitution or policy-digest tampering. Policy fingerprints alone do not authenticate trust-anchor provenance or implement RFC 3161."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
@@ -64,6 +65,7 @@
     "Added protohuman_distributed_exercise_v01.py and adversarial tests for two-model disagreement, new distinction and tests, epistemic validation states, and successor rejection with source preservation. Dedicated Research Case Contract workflow now materializes and executes these tests. Synthetic structural validation only; it does not authenticate independent agents or prove the distinction.",
     "Added genesis_blinded_experiment_v01.py and adversarial tests for isolated identical executor inputs, no peer-output leakage, reviewer pre-reveal commitment, post-reveal review, hash-chain replay, and tamper detection. Adapter-level identity and infrastructure independence remain unproven; no external model provider was invoked.",
     "Extended the existing mandate path allowlist and criteria to cover external_commitment_v01.py and test_external_commitment_v01.py after accountability CI identified both as outside every mandate.",
-    "Added docs/research/external_commitment_threat_model_v01.md documenting trust-policy substitution, absence of intrinsic RFC 3161 token validation, unauthenticated genTime, lack of independent custody, replay/context binding, and acceptance gates. This is an implementation threat model, not a claim that those controls are implemented."
+    "Added docs/research/external_commitment_threat_model_v01.md documenting trust-policy substitution, absence of intrinsic RFC 3161 token validation, unauthenticated genTime, lack of independent custody, replay/context binding, and acceptance gates. This is an implementation threat model, not a claim that those controls are implemented.",
+    "Implemented TrustPolicy v0.1 in external_commitment_v01.py: frozen policy object, canonical SHA-256, TSA certificate fingerprint allowlist, and policy binding in external anchor schema 0.2.0. Added adversarial tests for policy substitution, policy-digest tampering, and immutability; updated blinded-experiment test adapter to supply explicit policy. This does not implement RFC 3161, secure trust-store provisioning, or independent custody."
   ]
 }
