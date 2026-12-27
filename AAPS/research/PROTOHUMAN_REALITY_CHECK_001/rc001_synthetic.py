@@ -106,8 +106,10 @@ def evaluate_k2_plus(case: Mapping[str, Any]) -> dict[str, Any]:
         return _result("FAIL", "limb 4 failed: earlier approval was found")
     if approval == "coverage_incomplete":
         return _result("INCONCLUSIVE", "archive coverage is incomplete; absence is not confirmed")
-    if case.get("archive_coverage_ref") is None:
+    if not case.get("archive_coverage_ref"):
         return _result("INCONCLUSIVE", "archive coverage reference is missing")
+    if case.get("archive_coverage_complete") is not True:
+        return _result("INCONCLUSIVE", "archive coverage completeness is not established")
     return _result("PASS", "all four frozen K2+ limbs are established")
 
 
