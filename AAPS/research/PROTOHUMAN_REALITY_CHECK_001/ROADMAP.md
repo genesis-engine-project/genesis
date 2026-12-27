@@ -105,7 +105,7 @@ Phases 1 and 2 can overlap after G0. Prototype design can be drafted while the m
 
 ## Resource and scope controls
 
-- One pilot case only.
+- One frozen cycle only, comprising exactly three independently selected attempts under corpus §§10–11.
 - One frozen protocol version.
 - Synthetic data for development.
 - No new general-purpose agent framework.
