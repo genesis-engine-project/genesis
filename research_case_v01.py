@@ -57,6 +57,17 @@ def _strings(value: Any, field: str, *, minimum: int = 0) -> list[str]:
     return list(value)
 
 
+def _sha256(value: Any, field: str) -> str:
+    raw = _text(value, field)
+    if len(raw) != 64:
+        raise ValueError(f"{field} must be a 64-character SHA-256 digest")
+    try:
+        int(raw, 16)
+    except ValueError as exc:
+        raise ValueError(f"{field} must be hexadecimal SHA-256") from exc
+    return raw.lower()
+
+
 def _timestamp(value: Any, field: str) -> str:
     raw = _text(value, field)
     try:
@@ -233,7 +244,7 @@ def append_decision(journal: list[Mapping[str, Any]], *, decision_id: str,
     _text(decision_id, "decision_id")
     _text(actor_id, "actor_id")
     _text(action, "action")
-    _text(subject_sha256, "subject_sha256")
+    subject_sha256 = _sha256(subject_sha256, "subject_sha256")
     _text(rationale, "rationale")
     _timestamp(occurred_at, "occurred_at")
     if any(item.get("decision_id") == decision_id for item in journal):
@@ -257,6 +268,14 @@ def verify_decision_journal(journal: list[Mapping[str, Any]]) -> dict:
         for index, item in enumerate(journal):
             if not isinstance(item, Mapping) or item.get("schema") != JOURNAL_SCHEMA:
                 raise ValueError(f"entry {index} schema invalid")
+            if item.get("schema_version") != SCHEMA_VERSION:
+                raise ValueError(f"entry {index} schema version invalid")
+            _text(item.get("decision_id"), f"entry {index} decision_id")
+            _text(item.get("actor_id"), f"entry {index} actor_id")
+            _text(item.get("action"), f"entry {index} action")
+            _sha256(item.get("subject_sha256"), f"entry {index} subject_sha256")
+            _text(item.get("rationale"), f"entry {index} rationale")
+            _timestamp(item.get("occurred_at"), f"entry {index} occurred_at")
             if item.get("sequence") != index or item.get("previous_sha256") != previous:
                 raise ValueError(f"entry {index} chain position invalid")
             body = {key: value for key, value in item.items() if key != "entry_sha256"}
