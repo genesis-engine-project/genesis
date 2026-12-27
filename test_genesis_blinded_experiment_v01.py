@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
+import sys
 from copy import deepcopy
 from genesis_blinded_experiment_v01 import sha256
 from genesis_blinded_experiment_v01 import (
-    Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment
+    Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment,
+    subprocess_executor
 )
 
 H = "a" * 64
@@ -54,6 +56,25 @@ class BlindedExperimentTests(unittest.TestCase):
         shared["nested"]["claim"] = "mutated after return"
         self.assertEqual(p["executors"]["A"]["result"]["nested"]["claim"], "original")
         self.assertTrue(verify_experiment(p))
+
+    def test_subprocess_adapter_runs_worker_in_separate_process(self):
+        worker = subprocess_executor(
+            executor_id="worker-process",
+            command=[sys.executable, "-c",
+                     "import json,sys; x=json.load(sys.stdin); "
+                     "print(json.dumps({'pid': __import__('os').getpid(), "
+                     "'task_sha256': x['task_sha256']}))"],
+        )
+        output = worker.execute({"task_sha256": "c" * 64})
+        self.assertGreater(output["pid"], 0)
+        self.assertEqual(output["task_sha256"], "c" * 64)
+        self.assertEqual(worker.execution_boundary, "subprocess")
+
+    def test_subprocess_adapter_rejects_nonzero_exit(self):
+        worker = subprocess_executor(executor_id="bad-worker",
+                                      command=[sys.executable, "-c", "raise SystemExit(7)"])
+        with self.assertRaisesRegex(ExperimentError, "status 7"):
+            worker.execute({"q": "x"})
 
     def test_non_json_executor_output_fails_closed(self):
         a = Executor("executor-A", lambda x: {"bad": object()})
