@@ -1,7 +1,7 @@
 {
   "protocol": "K2+ frozen test package, §§1-12, 17",
   "attempt": 1,
-  "preregistered_at": "2026-12-27",
+  "preregistered_at": null,
   "observer": "OpenAI ChatGPT GPT-6 acting as a single external-style observer at the user's explicit direction",
   "role_integrity": {
     "status": "single-observer preliminary; not a two-observer configuration",
@@ -36,5 +36,9 @@
     "excluded": "Wikipedia candidate material; no post-hoc expansion into another domain."
   },
   "fixed_criteria": "Frozen package §4 items 1-5, without modification",
-  "result_before_search": "Not yet searched; no candidate selected; no empirical result"
+  "result_before_search": "Not yet searched; no candidate selected; no empirical result",
+  "registration_status": "RETROSPECTIVE_AFTER_SEARCH — invalid as preregistration under §§7.2, 9, 17",
+  "registered_after_search_began": true,
+  "search_started_before_recorded_at": "2026-12-27 (exact wall-clock time not retained in tool transcript)",
+  "reason": "Searches and argument-level snippets appeared before this boundary record was created. The record is retained for auditability but cannot be treated as prospective registration."
 }
