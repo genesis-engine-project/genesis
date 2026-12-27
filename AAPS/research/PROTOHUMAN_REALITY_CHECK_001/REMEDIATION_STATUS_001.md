@@ -43,7 +43,7 @@ No canonical corpus, frozen protocol, production runtime or participant record w
 
 The v0.2.0 methodology correction exposed a second-order defect: the original README, prototype specification and roadmap still described a one-case/one-pilot lifecycle. That framing contradicted corpus §10.1 and the corrected METHODOLOGY.md.
 
-**Correction committed in this follow-up:** README, PROTOTYPE_SPEC and ROADMAP now describe one three-attempt cycle, preserve A1–A3 as distinct attempt records, prohibit replacement, and require a separate joint disposition. This is a document alignment, not evidence that a prototype implements it.
+**Correction committed in this follow-up:** README, PROTOTYPE_SPEC and ROADMAP now describe one three-attempt cycle, preserve A1–A3 as distinct attempt records, prohibit replacement, and require a separate joint disposition. PROTOTYPE_SPEC now defines Attempt and CycleDisposition records and 21 synthetic acceptance requirements. TEST_TRACEABILITY_MATRIX_001 maps the 12 adversarial fixtures to those requirements. This is a document alignment, not evidence that a prototype implements it.
 
 **Additional blocker retained:** corpus §8.1–8.2 records B's prior exposure and explicitly states that B must not search, suggest domains or identify candidate discussions before A freezes selection. The upper assurance row involving B is unavailable. The prototype must preserve this known limitation and must not claim independent discovery or complete isnad from B. Human source-owner review remains required.
 
