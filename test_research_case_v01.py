@@ -30,6 +30,21 @@ CASE = {
     "scope": "bounded case study", "conflict": "competing claims over action",
     "selection": "INCLUDED", "selection_rule": "public primary record exists",
     "selection_reason": "record and date verified",
+    "selection_proposed_by": "selector-A", "screened_by": "screening-agent",
+    "screened_at": "2026-12-27T10:01:30Z",
+    "actors": [
+        {"actor_id": "party-a", "role": "decision proposer", "affected_subjects": ["participants"]},
+        {"actor_id": "party-b", "role": "challenger", "affected_subjects": ["participants"]},
+    ],
+    "reversibility": {
+        "consequences": "decision may be revised", "assessment": "partially reversible",
+        "uncertainty": "long-term effects not fully observable",
+    },
+    "cost_bearer": "participants affected by the decision",
+    "provenance": {
+        "theory_version": "1.2", "protocol_version": "1.0",
+        "analyst_id": "analyst-1", "created_at": "2026-12-27T10:02:00Z",
+    },
     "source_refs": [SOURCE],
     "hypotheses": [
         {"hypothesis_id": "h1", "statement": "Explanation A", "proponent": "analyst-a",
@@ -74,6 +89,21 @@ class ResearchCaseTests(unittest.TestCase):
         changed = validate_protocol(dict(PROTOCOL, version="1.1"))
         with self.assertRaisesRegex(ValueError, "exact frozen protocol"):
             self.validate(protocol=changed)
+
+    def test_missing_actors_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "actors"):
+            self.validate(dict(CASE, actors=[]))
+
+    def test_missing_reversibility_is_rejected(self):
+        case = dict(CASE)
+        case.pop("reversibility")
+        with self.assertRaisesRegex(ValueError, "reversibility"):
+            self.validate(case)
+
+    def test_provenance_must_match_case_analyst(self):
+        case = dict(CASE, provenance=dict(CASE["provenance"], analyst_id="other"))
+        with self.assertRaisesRegex(ValueError, "must match"):
+            self.validate(case)
 
     def test_single_hypothesis_is_rejected(self):
         case = dict(CASE, hypotheses=CASE["hypotheses"][:1])
