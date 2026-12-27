@@ -9,6 +9,7 @@ from AAPS.integrations.genesis.research_case_adapter import (
 from test_research_case_v01 import CASE, FROZEN, PROTOCOL
 from research_case_v01 import validate_research_case
 from test_protohuman_distributed_exercise_v01 import BASE as EXERCISE
+from protohuman_distributed_exercise_v01 import digest, handoff_source_payload
 
 
 class ResearchCaseAdapterTests(unittest.TestCase):
@@ -86,6 +87,9 @@ class ResearchCaseAdapterTests(unittest.TestCase):
         validated_case = validate_research_case(CASE, FROZEN)
         exercise["protocol_sha256"] = FROZEN["protocol_sha256"]
         exercise["case_sha256"] = validated_case["case_sha256"]
+        # The source package hash covers protocol/case bindings too; recompute
+        # it after binding this fixture to the validated Research Case.
+        exercise["handoff"]["source_exercise_sha256"] = digest(handoff_source_payload(exercise))
         result = build_distributed_exercise_observation(
             PROTOCOL, CASE, exercise, source_ref="git:abc123"
         )
