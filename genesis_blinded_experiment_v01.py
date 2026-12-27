@@ -196,4 +196,37 @@ def verify_experiment(package: Mapping[str, Any]) -> bool:
                              "assessment": package["reviewer"]["blind_assessment"]})
     if package["commitments"]["reviewer_blind"] != expected_blind:
         raise ExperimentError("reviewer blind commitment mismatch")
+
+    # Verify semantic bindings, not merely self-consistent hashes. An attacker
+    # who edits a field and recomputes the entire public hash chain must still
+    # fail if the edited field no longer matches its committed source.
+    if package.get("schema_version") != VERSION:
+        raise ExperimentError("unsupported experiment schema version")
+    if package.get("task_sha256") != sha256(package.get("task")):
+        raise ExperimentError("task content does not match frozen task hash")
+    if events[0]["payload"].get("protocol_sha256") != package.get("protocol_sha256"):
+        raise ExperimentError("frozen protocol reference mismatch")
+    if events[0]["payload"].get("case_sha256") != package.get("case_sha256"):
+        raise ExperimentError("frozen case reference mismatch")
+    if events[0]["payload"].get("task_sha256") != sha256(package.get("task")):
+        raise ExperimentError("frozen task content mismatch")
+
+    executors = package.get("executors", {})
+    if executors.get("A", {}).get("executor_id") == executors.get("B", {}).get("executor_id"):
+        raise ExperimentError("executor identities must differ")
+    reviewer_id = package.get("reviewer", {}).get("reviewer_id")
+    if reviewer_id in {executors.get("A", {}).get("executor_id"),
+                       executors.get("B", {}).get("executor_id")}:
+        raise ExperimentError("reviewer identity must be distinct")
+    if events[1]["payload"].get("executor_id") != executors["A"]["executor_id"]:
+        raise ExperimentError("executor A identity does not match event")
+    if events[2]["payload"].get("executor_id") != executors["B"]["executor_id"]:
+        raise ExperimentError("executor B identity does not match event")
+    if events[3]["payload"].get("reviewer_id") != reviewer_id:
+        raise ExperimentError("reviewer identity does not match event")
+    if events[4]["payload"] != {"A": package["commitments"]["A"],
+                                "B": package["commitments"]["B"]}:
+        raise ExperimentError("reveal event does not match committed outputs")
+    if events[5]["payload"].get("assessment") != package["reviewer"].get("final_assessment"):
+        raise ExperimentError("final reviewer assessment does not match event")
     return True
