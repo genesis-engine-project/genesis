@@ -22,6 +22,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "GENESIS/production/apo-chemu/sc
 sys.path.insert(0, str(SCRIPTS))
 import real_video_engine as engine  # noqa: E402
 import scenario_to_contract as s2c  # noqa: E402
+import hero_similarity as hero_sim  # noqa: E402
 
 
 class ProductionError(RuntimeError):
@@ -113,6 +114,20 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             record["files"].append({"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
                                     "prompt": prompt, "heroes": spec["cast"],
                                     "sha256": engine.sha256(out)})
+            sheet_map = {}
+            for hero in spec.get("cast") or []:
+                rel = (spec.get("model_sheets") or {}).get(hero)
+                if rel and (work / rel).is_file():
+                    sheet_map[hero] = work / rel
+                elif hero in refs:
+                    sheet_map[hero] = refs[hero]
+            if sheet_map:
+                sim = hero_sim.check_art_heroes(out, sheet_map,
+                    min_score=float(providers.get("hero_min_score", 0.22)))
+                record["files"][-1]["hero_similarity"] = sim
+                if not sim["ok"] and providers.get("fail_on_hero_drift"):
+                    raise ProductionError(
+                        f"дрейф героя на {out.name}: worst={sim['worst']} < {sim['min_score']}")
 
         contract = work / "contract.json"
         contract.write_text(engine.serialize_json_document(cfg), encoding="utf-8")
