@@ -208,6 +208,15 @@ class GenesisCoreV09Tests(unittest.TestCase):
         self.assertEqual(result["state"]["status"], "PASS")
         self.assertEqual(result["witness"]["status"], "PASS")
         self.assertEqual(len(result["evidence"]), 1)
+
+        # GE-001d.3a: Core, Runtime, journal, manifest and release must share
+        # one execution identity. Runtime must not mint a replacement ID.
+        run_id = result["run_id"]
+        self.assertTrue(run_id)
+        self.assertEqual(result["run"]["run_id"], run_id)
+        self.assertEqual(result["manifest"]["run_id"], run_id)
+        self.assertEqual(result["release"]["run_id"], run_id)
+        self.assertTrue(all(event["run_id"] == run_id for event in result["events"]))
         self.assertEqual(
             result["evidence"][0]["subject_sha256"],
             result["manifest"]["artifact_refs"][0]["sha256"],
