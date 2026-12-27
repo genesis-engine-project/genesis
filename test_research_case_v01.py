@@ -4,7 +4,7 @@
 import unittest
 
 from research_case_v01 import (
-    append_decision, validate_protocol, validate_research_case,
+    append_decision, sha256_value, validate_protocol, validate_research_case,
     verify_decision_journal,
 )
 
@@ -197,6 +197,22 @@ class DecisionJournalTests(unittest.TestCase):
             action="CHALLENGE", subject_sha256="b" * 64, rationale="source lineage uncertain",
             occurred_at="2026-12-27T10:01:00Z")
         self.assertEqual(verify_decision_journal([first, second])["status"], "PASS")
+
+    def test_subject_reference_must_be_sha256_on_append(self):
+        with self.assertRaisesRegex(ValueError, "64-character SHA-256"):
+            append_decision([], decision_id="d1", actor_id="selector",
+                action="INCLUDE", subject_sha256="not-a-digest", rationale="rule satisfied",
+                occurred_at="2026-12-27T10:00:00Z")
+
+    def test_rehashed_entry_with_invalid_subject_digest_is_rejected(self):
+        first = append_decision([], decision_id="d1", actor_id="selector",
+            action="INCLUDE", subject_sha256="a" * 64, rationale="rule satisfied",
+            occurred_at="2026-12-27T10:00:00Z")
+        malformed = dict(first, subject_sha256="not-a-digest")
+        malformed["entry_sha256"] = sha256_value({
+            key: value for key, value in malformed.items() if key != "entry_sha256"
+        })
+        self.assertEqual(verify_decision_journal([malformed])["status"], "FAIL")
 
     def test_modified_entry_is_detected(self):
         first = append_decision([], decision_id="d1", actor_id="selector",
