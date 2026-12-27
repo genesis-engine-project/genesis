@@ -94,22 +94,27 @@ def subprocess_executor(*, executor_id: str, command: list[str],
         child_env.update(env)
 
     def invoke(payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        process = subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, shell=False, close_fds=True, cwd=cwd,
+            env=child_env,
+        )
+        # Popen exposes the OS-assigned PID; CompletedProcess from subprocess.run does not.
+        executor_metadata["process_pid"] = process.pid
         try:
-            completed = subprocess.run(
-                command, input=canonical_bytes(payload), stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE, timeout=timeout_seconds, check=False,
-                shell=False, close_fds=True, cwd=cwd, env=child_env,
+            stdout, stderr = process.communicate(
+                input=canonical_bytes(payload), timeout=timeout_seconds
             )
         except subprocess.TimeoutExpired as exc:
+            process.kill()
+            process.communicate()
             raise ExperimentError(f"executor {executor_id} timed out") from exc
-        if completed.returncode != 0:
+        if process.returncode != 0:
             raise ExperimentError(
-                f"executor {executor_id} exited with status {completed.returncode}"
+                f"executor {executor_id} exited with status {process.returncode}"
             )
-        # Capture the OS-assigned child PID in the parent; do not trust worker JSON.
-        executor_metadata["process_pid"] = completed.pid
         try:
-            output = json.loads(completed.stdout.decode("utf-8"))
+            output = json.loads(stdout.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ExperimentError(f"executor {executor_id} returned invalid JSON") from exc
         if not isinstance(output, dict) or not output:
