@@ -69,6 +69,8 @@ class BlindedExperimentTests(unittest.TestCase):
         self.assertGreater(output["pid"], 0)
         self.assertEqual(output["task_sha256"], "c" * 64)
         self.assertEqual(worker.execution_boundary, "subprocess")
+        self.assertGreater(worker.execution_metadata["process_pid"], 0)
+        self.assertNotEqual(worker.execution_metadata["process_pid"], __import__("os").getpid())
 
     def test_two_subprocess_executors_run_in_distinct_processes(self):
         command = [sys.executable, "-c",
@@ -81,7 +83,7 @@ class BlindedExperimentTests(unittest.TestCase):
             protocol_sha256=H, case_sha256="b" * 64,
             executor_a=a, executor_b=b, reviewer=self.r)
         # Worker-reported PIDs are deliberately spoofed; trust only the
-        # parent-observed PIDs captured from subprocess.run's CompletedProcess.
+        # parent-observed PIDs captured from the Popen process handle.
         self.assertEqual(package["executors"]["A"]["result"]["pid"], 7)
         self.assertEqual(package["executors"]["B"]["result"]["pid"], 7)
         pid_a = package["executors"]["A"]["execution_metadata"]["process_pid"]
