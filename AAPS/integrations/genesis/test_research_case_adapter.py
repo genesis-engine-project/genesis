@@ -78,5 +78,43 @@ class ResearchCaseAdapterTests(unittest.TestCase):
             build_research_observation(PROTOCOL, case, source_ref="git:abc123")
 
 
+    def test_projects_distributed_exercise_bound_to_exact_case_and_protocol(self):
+        exercise = copy.deepcopy(EXERCISE)
+        validated_case = validate_research_case(CASE, FROZEN)
+        exercise["protocol_sha256"] = FROZEN["protocol_sha256"]
+        exercise["case_sha256"] = validated_case["case_sha256"]
+        result = build_distributed_exercise_observation(
+            PROTOCOL, CASE, exercise, source_ref="git:abc123"
+        )
+        self.assertEqual(result["mode"], "read_only")
+        self.assertEqual(result["distributed_exercise"]["exercise_id"], EXERCISE["exercise_id"])
+        self.assertEqual(
+            result["distributed_exercise"]["authority"],
+            "SUPPLEMENTAL_EVIDENCE_ONLY_NO_STATUS_PROMOTION",
+        )
+        self.assertEqual(result["epistemic_status"], CASE["epistemic_status"])
+
+    def test_distributed_exercise_cannot_be_replayed_against_another_case(self):
+        exercise = copy.deepcopy(EXERCISE)
+        validated_case = validate_research_case(CASE, FROZEN)
+        exercise["protocol_sha256"] = FROZEN["protocol_sha256"]
+        exercise["case_sha256"] = validated_case["case_sha256"]
+        exercise["case_sha256"] = "d" * 64
+        with self.assertRaisesRegex(ResearchAdapterError, "case_sha256"):
+            build_distributed_exercise_observation(
+                PROTOCOL, CASE, exercise, source_ref="git:abc123"
+            )
+
+    def test_distributed_exercise_cannot_be_replayed_against_another_protocol(self):
+        exercise = copy.deepcopy(EXERCISE)
+        validated_case = validate_research_case(CASE, FROZEN)
+        exercise["protocol_sha256"] = "e" * 64
+        exercise["case_sha256"] = validated_case["case_sha256"]
+        with self.assertRaisesRegex(ResearchAdapterError, "protocol_sha256"):
+            build_distributed_exercise_observation(
+                PROTOCOL, CASE, exercise, source_ref="git:abc123"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
