@@ -396,6 +396,19 @@ class GenesisCoreV09Tests(unittest.TestCase):
                 journal_path=Path(tmp) / "events.jsonl",
                 now=NOW,
             )
+            # GE-001d.3a: preflight denial must retain the Core-allocated
+            # identity across the BLOCKED result, journal, manifest and release.
+            run_id = result["run_id"]
+            self.assertTrue(run_id)
+            self.assertEqual(result["manifest"]["run_id"], run_id)
+            self.assertEqual(result["release"]["run_id"], run_id)
+            self.assertTrue(all(event["run_id"] == run_id for event in result["events"]))
+            bundle = Path(result["evidence_bundle_path"])
+            self.assertTrue((bundle / "run_manifest.json").is_file())
+            persisted_manifest = json.loads(
+                (bundle / "run_manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(persisted_manifest["run_id"], run_id)
         self.assertEqual(result["status"], "BLOCKED")
         self.assertEqual(result["authority"]["status"], "FAIL")
         self.assertIsNone(result["run"])
