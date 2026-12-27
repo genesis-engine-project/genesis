@@ -89,6 +89,14 @@ class SyntheticAdversarialTests(unittest.TestCase):
         self.assertEqual(result["status"], "INCONCLUSIVE")
         self.assertIn("no review initiated", result["reason"])
 
+    def test_cycle_aggregation_fails_closed_when_discovery_conditions_repeat(self):
+        rows = attempts()
+        rows[1].update(domain=rows[0]["domain"], access_channel=rows[0]["access_channel"],
+                       selection_system=rows[0]["selection_system"])
+        result = aggregate_attempts(rows)
+        self.assertEqual(result["status"], "INCONCLUSIVE")
+        self.assertIn("distinct discovery conditions", result["reason"])
+
     def test_at07_observer_b_empty_declaration_does_not_prove_independence(self):
         result = assess_observer_b([])
         self.assertEqual(result["status"], "PRELIMINARY_WITH_KNOWN_EXPOSURE")
