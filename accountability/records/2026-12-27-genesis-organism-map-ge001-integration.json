@@ -44,7 +44,10 @@
     "GitHub Actions accountability run 52125648494: checker использовал authorities.json из base, не обнаружил нового accountability record и отклонил все пять изменённых файлов как outside every mandate.",
     "Изменения ограничены пятью файлами PR; сравнение с main показало ahead_by=5, behind_by=0.",
     "GE-001d.2 implementation commits: 9103607 (contract module), 0f9550e (synthetic tests), ceba920 (Discovery digest propagation), 7ab0a0c (report-membership validation and expected-failure test reconciliation). Full test suite run 52138480909 was queued/in progress at record update; verdict pending.",
-    "GE-001d.2 hardening commits: 36b9cf3 enforces Request digest consistency across Request/Report/Intent; 2144626 adds report-digest substitution regression test. Latest Full Test Suite for the preceding contract snapshot was still running when recorded; no PASS claim for final head."
+    "GE-001d.2 hardening commits: 36b9cf3 enforces Request digest consistency across Request/Report/Intent; 2144626 adds report-digest substitution regression test. Latest Full Test Suite for the preceding contract snapshot was still running when recorded; no PASS claim for final head.",
+    "GE-001d.2 review: inspected provenance_envelope_v01.py, its synthetic tests, Creative Discovery digest propagation and current PR head. Full Test Suite run 52138683294 failed one stale assertion because test_ge001d_provenance_mutation.py compared the new domain-separated shared canonical digest with legacy creative_discovery_v10._sha256 (different byte contract); implementation was not the source of that mismatch.",
+    "Commit 853abfe5c6cb40f51198c0699c3df59d0704a1580958e4026cfc584231998580 updates the adversarial assertion to use domain_hash('GENESIS:DISCOVERY:HYPOTHESIS:v1', candidate), matching the shared canonical contract.",
+    "Commit d1fa6c87fc8185cdb6649f56657aa2985a3f911f1685d4eefd46dc6bea79e324 adds a synthetic adversarial probe that rewrites Request/Report and recomputes all public unkeyed digests while retaining the original signature; expected outcome is BLOCKED at trust-anchor verification. CI for this head is queued/in progress; no PASS claim."
   ],
   "artifacts": [
     {
@@ -69,7 +72,7 @@
     },
     {
       "path": "test_ge001d_provenance_mutation.py",
-      "status": "three expected-failure red-team probes for missing request/candidate digest binding and forged provenance IDs"
+      "status": "three expected-failure red-team probes for missing request/candidate digest binding and forged provenance IDs; stale digest assertion corrected to use the shared domain-separated hash contract"
     },
     {
       "path": "docs/assurance/GE-001D_PROVENANCE_MUTATION_CHALLENGE.md",
@@ -85,7 +88,7 @@
     },
     {
       "path": "test_provenance_envelope_v01.py",
-      "status": "Eight synthetic tests covering domain separation, valid explicit test verifier, Request/Report/Hypothesis/Intent mutation, run replay and signature tampering."
+      "status": "synthetic envelope tests including mutation, replay, signature tampering, and full public-digest recomputation without a valid replacement signature"
     }
   ]
 }
