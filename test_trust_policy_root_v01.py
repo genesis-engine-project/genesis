@@ -9,6 +9,10 @@ class RootTests(unittest.TestCase):
  def test_rfc8032_vector(self):
   self.assertTrue(ed25519_verify(bytes.fromhex(PK),b"",bytes.fromhex(SIG_EMPTY)))
   self.assertFalse(ed25519_verify(bytes.fromhex(PK),b"x",bytes.fromhex(SIG_EMPTY)))
+ def test_noncanonical_identity_encoding_cannot_forge_signature(self):
+  bad_identity=bytes.fromhex("01"+"00"*30+"80")
+  forged_signature=bad_identity+bytes(32)
+  self.assertFalse(ed25519_verify(bad_identity,b"forged policy",forged_signature))
  def test_policy_signature_and_external_pin(self):
   pin=hashlib.sha256(bytes.fromhex(PK)).hexdigest()
   self.assertEqual(verify_signed_trust_policy({},SIG_POLICY,PK,pin),hashlib.sha256(b"{}").hexdigest())
