@@ -37,3 +37,14 @@ GitHub Actions are separate repository checks; a green workflow does not by itse
 **DOCUMENT VERSION 0.2.0: READY FOR FURTHER RED-TEAM REVIEW, NOT READY FOR LIVE EXECUTION.**
 
 No canonical corpus, frozen protocol, production runtime or participant record was modified.
+
+
+## Cross-artifact consistency audit (follow-up)
+
+The v0.2.0 methodology correction exposed a second-order defect: the original README, prototype specification and roadmap still described a one-case/one-pilot lifecycle. That framing contradicted corpus §10.1 and the corrected METHODOLOGY.md.
+
+**Correction committed in this follow-up:** README, PROTOTYPE_SPEC and ROADMAP now describe one three-attempt cycle, preserve A1–A3 as distinct attempt records, prohibit replacement, and require a separate joint disposition. This is a document alignment, not evidence that a prototype implements it.
+
+**Additional blocker retained:** corpus §8.1–8.2 records B's prior exposure and explicitly states that B must not search, suggest domains or identify candidate discussions before A freezes selection. The upper assurance row involving B is unavailable. The prototype must preserve this known limitation and must not claim independent discovery or complete isnad from B. Human source-owner review remains required.
+
+**Test mapping gap:** the 12 adversarial fixtures and the 14 original prototype acceptance tests are not yet a unified executable suite. A requirement-to-fixture traceability matrix and an actual deterministic runner are still absent. Synthetic tests remain NOT_RUN.
