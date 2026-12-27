@@ -12,13 +12,15 @@
   "mandate": {
     "id": "2026-12-27-protohuman-research-contract",
     "granted_by": "rtynbirf",
-    "scope": "Implement a bounded, fail-closed Research Protocol and Research Case contract in GENESIS; add adversarial tests and focused CI; implement the explicitly described read-only AAPS integration and K2+ preregistration validator; document the integration with the existing Protohuman corpus and AAPS research lifecycle. Do not alter primary corpus files, canonical theory statements, or merge the PR.",
+    "scope": "Implement a bounded, fail-closed Research Protocol and Research Case contract in GENESIS; add adversarial tests and focused CI; implement the explicitly described read-only AAPS integration and K2+ preregistration validator; document the integration with the existing Protohuman corpus and AAPS research lifecycle. Do not alter primary corpus files, canonical theory statements, or merge the PR. Add a bounded synthetic distributed-exercise contract covering two distinct models, explicit conflict, falsifiable new distinction, recorded validation limits, and successor handoff including rejection without source mutation.",
     "paths": [
       "docs/research/protohuman/**",
       "research_case_v01.py",
       "test_research_case_v01.py",
       ".github/workflows/research-case-contract.yml",
-      "AAPS/integrations/genesis/**"
+      "AAPS/integrations/genesis/**",
+      "protohuman_distributed_exercise_v01.py",
+      "test_protohuman_distributed_exercise_v01.py"
     ],
     "expires": "2027-01-10"
   },
@@ -32,7 +34,8 @@
     "Primary Protohuman corpus and canonical theory files remain unchanged; no empirical outcome is claimed.",
     "EMPIRICALLY-TESTED is blocked while source_independence remains UNKNOWN; assessment must be explicit.",
     "AAPS consumes validated Research Cases only through a read-only projection; source owner, hashes, uncertainty, dissent, and epistemic status are preserved without promotion.",
-    "K2+ pre-registration is frozen before search, fixes search boundaries and the three non-replaceable attempts, records observer B prior exposure, and prevents B from searching or suggesting candidates before observer A freezes selection."
+    "K2+ pre-registration is frozen before search, fixes search boundaries and the three non-replaceable attempts, records observer B prior exposure, and prevents B from searching or suggesting candidates before observer A freezes selection.",
+    "Synthetic distributed-exercise contract validates two distinct initial model records, explicit incompatibility, a separately authored falsifiable distinction, scoped validation status and a successor's explicit ACCEPT/REJECT/REVISE decision; rejection preserves inherited source."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
@@ -50,6 +53,7 @@
     "Compared Research Case validation fields with Protohuman trial packet §6. The original contract omitted mandatory actors, affected subjects, reversibility, cost bearer, selection proposer/screener timestamps, and explicit provenance linkage. Added fail-closed validation, adversarial tests, and lossless AAPS projection for these fields; synthetic fixtures only.",
     "Implemented K2+ intake gate after reading frozen protocol §§5, 7–10: accepts only Observer-A-fixed units after frozen preregistration, records PASS/FAIL/INDETERMINATE screening before analysis, binds screening snapshot SHA-256 to exact UTF-8 bytes, and blocks non-PASS material from analysis. Added adversarial tests and included module/tests in exact-head CI materialization and execution. No Observer-B candidate search or empirical case selection performed.",
     "Adversarial review found the preregistration lacked a timestamp proving it was frozen before A fixed a unit. Added mandatory timezone-aware frozen_at, enforced selected_at >= frozen_at in intake, and tests for missing freeze timestamp and pre-freeze selection.",
-    "Protocol deviation disclosure: in a later continuation the assistant incorrectly assumed Observer A authority and searched W3C/IETF/OSMF. This violated the B pre-selection prohibition. The resulting exploratory records were quarantined in PR #205, which was closed unmerged with an explicit audit comment; none are admissible K2+ attempts or empirical evidence. No corpus files were changed. Subsequent work returned to B-permitted implementation audit only."
+    "Protocol deviation disclosure: in a later continuation the assistant incorrectly assumed Observer A authority and searched W3C/IETF/OSMF. This violated the B pre-selection prohibition. The resulting exploratory records were quarantined in PR #205, which was closed unmerged with an explicit audit comment; none are admissible K2+ attempts or empirical evidence. No corpus files were changed. Subsequent work returned to B-permitted implementation audit only.",
+    "Added protohuman_distributed_exercise_v01.py and adversarial tests for two-model disagreement, new distinction and tests, epistemic validation states, and successor rejection with source preservation. Dedicated Research Case Contract workflow now materializes and executes these tests. Synthetic structural validation only; it does not authenticate independent agents or prove the distinction."
   ]
 }
