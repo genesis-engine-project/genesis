@@ -230,6 +230,13 @@ class DecisionJournalTests(unittest.TestCase):
             occurred_at="2026-12-27T10:01:00Z")
         self.assertEqual(verify_decision_journal([second])["status"], "FAIL")
 
+    def test_append_refuses_existing_invalid_journal(self):
+        malformed = [{"schema": "wrong", "sequence": 0}]
+        with self.assertRaisesRegex(ValueError, "cannot append to invalid journal"):
+            append_decision(malformed, decision_id="d2", actor_id="selector",
+                action="EXCLUDE", subject_sha256="b" * 64, rationale="second",
+                occurred_at="2026-12-27T10:01:00Z")
+
     def test_verifier_rejects_duplicate_ids_even_when_chain_is_rehashed(self):
         first = append_decision([], decision_id="d1", actor_id="selector",
             action="INCLUDE", subject_sha256="a" * 64, rationale="first",
