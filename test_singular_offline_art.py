@@ -1,4 +1,4 @@
-"""Сингулярный offline-кадр из эталонов — без сети и вендоров."""
+"""Сингулярный image-ref кадр из эталонов — без сети и вендоров."""
 from pathlib import Path
 
 import pytest
@@ -22,6 +22,11 @@ def test_compose_writes_rgb_frame(tmp_path):
     im = Image.open(out)
     assert im.size == (1344, 768)
     assert im.mode == "RGB"
+    side = out.with_suffix(".image_ref.json")
+    assert side.is_file()
+    text = side.read_text(encoding="utf-8")
+    assert "singular.image_ref.v1" in text
+    assert "sha256" in text
 
 
 def test_compose_deterministic(tmp_path):
@@ -30,9 +35,19 @@ def test_compose_deterministic(tmp_path):
         pytest.skip("model sheet missing")
     a, b = tmp_path / "a.png", tmp_path / "b.png"
     prompt = "один герой у забора"
-    soa.compose(prompt, [tim], a)
-    soa.compose(prompt, [tim], b)
+    soa.compose(prompt, [tim], a, ref_strength=0.85)
+    soa.compose(prompt, [tim], b, ref_strength=0.85)
     assert a.read_bytes() == b.read_bytes()
+
+
+def test_ref_strength_changes_pixels(tmp_path):
+    tim = SHEETS / "MS_TIM_v1.png"
+    if not tim.is_file():
+        pytest.skip("model sheet missing")
+    hi, lo = tmp_path / "hi.png", tmp_path / "lo.png"
+    soa.compose("герой", [tim], hi, ref_strength=1.0)
+    soa.compose("герой", [tim], lo, ref_strength=0.4)
+    assert hi.read_bytes() != lo.read_bytes()
 
 
 def test_missing_ref_fails(tmp_path):
