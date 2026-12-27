@@ -11,6 +11,7 @@ import unittest
 
 import creative_discovery_v10 as cd
 from genesis_contracts_v01 import validate_intent
+from provenance_envelope_v01 import domain_hash
 from test_creative_discovery_v10 import _base_request
 
 
@@ -46,7 +47,7 @@ class DiscoveryProvenanceMutationTests(unittest.TestCase):
         )
         self.assertEqual(
             self.intent["preferences"].get("hypothesis_sha256"),
-            cd._sha256(candidate),
+            domain_hash("GENESIS:DISCOVERY:HYPOTHESIS:v1", candidate),
         )
 
     @unittest.expectedFailure
