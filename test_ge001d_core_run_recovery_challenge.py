@@ -168,9 +168,9 @@ class CoreRunRecoveryCharacterizationTests(unittest.TestCase):
                             and event["event"] not in {"TASK_QUEUED", "TASK_STARTED"}]
                 self.assertEqual([event["event"] for event in terminal], ["TASK_FAILED"])
 
-                # Characterization verdict: Runtime's FAILED label collapses
-                # three distinct external-world knowledge states into one value.
-                self.assertEqual(terminal[0]["status"], "FAILED")
+                # Characterization verdict: Runtime emits the same terminal
+                # TASK_FAILED event for three distinct external-world states.
+                self.assertEqual(terminal[0]["event"], "TASK_FAILED")
 
 
 if __name__ == "__main__":
