@@ -109,20 +109,26 @@ class ProvenanceEnvelopeContractTests(unittest.TestCase):
         changed_report = copy.deepcopy(self.report)
         request_digest = domain_hash("GENESIS:DISCOVERY:REQUEST:v1", changed_request)
         changed_report["provenance"]["request_sha256"] = request_digest
+        changed_intent = copy.deepcopy(self.intent)
+        changed_intent["preferences"]["discovery_request_sha256"] = request_digest
         changed_envelope = copy.deepcopy(self.envelope)
         changed_envelope["discovery"]["request_sha256"] = request_digest
         changed_envelope["discovery"]["report_sha256"] = domain_hash(
             "GENESIS:DISCOVERY:REPORT:v1", changed_report
+        )
+        changed_envelope["intent"]["intent_sha256"] = domain_hash(
+            "GENESIS:INTENT:v1", changed_intent
         )
         body = {k: v for k, v in changed_envelope.items()
                 if k not in {"envelope_sha256", "signature"}}
         changed_envelope["envelope_sha256"] = domain_hash(
             "GENESIS:PROVENANCE:ENVELOPE:v1", body
         )
-        # The attacker can recompute every public digest, but cannot create
-        # a valid signature for the changed envelope with the test trust key.
+        # The attacker recomputes every public digest and keeps all object
+        # relationships internally consistent, but cannot forge the old
+        # trust-anchor signature over the rewritten envelope.
         result = validate_envelope(
-            changed_envelope, changed_request, changed_report, self.selected, self.intent,
+            changed_envelope, changed_request, changed_report, self.selected, changed_intent,
             expected_run_id="run-fixture-001", signature_verifier=_verify,
         )
         self.assertEqual(result["status"], "BLOCKED")
