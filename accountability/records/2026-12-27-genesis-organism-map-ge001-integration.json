@@ -12,14 +12,15 @@
   "mandate": {
     "id": "2026-12-27-genesis-organism-map-ge001-integration",
     "granted_by": "rtynbirf",
-    "scope": "Исследовать существующие компоненты GENESIS ENGINE, зафиксировать карту организма и интеграционные разрывы, исправить обнаруженную потерю hypothesis_id в Creative Discovery IntentSpec и добавить синтетические интеграционные тесты Creative Discovery -> Intent Runtime и Creative Discovery -> GENESIS CORE v0.9. Не изменять main, не запускать production workers и не обходить active project freeze. Провести GE-001d adversarial provenance challenge, зафиксировать подтверждённые разрывы происхождения и добавить синтетические ожидаемо-неуспешные probes без изменения production-кода и без снятия freeze.",
+    "scope": "Исследовать существующие компоненты GENESIS ENGINE, зафиксировать карту организма и интеграционные разрывы, исправить обнаруженную потерю hypothesis_id в Creative Discovery IntentSpec и добавить синтетические интеграционные тесты Creative Discovery -> Intent Runtime и Creative Discovery -> GENESIS CORE v0.9. Не изменять main, не запускать production workers и не обходить active project freeze. Провести GE-001d adversarial provenance challenge, зафиксировать подтверждённые разрывы происхождения и добавить синтетические ожидаемо-неуспешные probes без изменения production-кода и без снятия freeze. Зафиксировать проектную модель версионируемого Provenance Envelope v1 для GE-001d.1; только спецификация/дизайн, без изменения production-кода, без выбора неподтверждённого trust root и без снятия freeze.",
     "paths": [
       "creative_discovery_v10.py",
       "docs/assurance/**",
       "test_creative_discovery_core_integration.py",
       "test_creative_discovery_runtime_integration.py",
       "accountability/records/**",
-      "test_ge001d_provenance_mutation.py"
+      "test_ge001d_provenance_mutation.py",
+      "docs/assurance/PROVENANCE_ENVELOPE_V1_DESIGN.md"
     ],
     "expires": "2027-01-09"
   },
@@ -30,7 +31,8 @@
     "Сквозные интеграционные испытания используют только синтетические workers и временное хранилище.",
     "GENESIS CORE Decree, Authority, Runtime, Witness и Evidence Bundle проверяются без запуска production media workers.",
     "Active project freeze не обходится и не снимается.",
-    "GE-001d probes маркируют неподдержанные гарантии как expectedFailure и не объявляют их исправленными."
+    "GE-001d probes маркируют неподдержанные гарантии как expectedFailure и не объявляют их исправленными.",
+    "Provenance Envelope design separates content integrity from authenticity/trust anchoring, defines canonical hash domains and Core-boundary fail-closed validation; design does not claim implementation or production trust."
   ],
   "evidence": [
     "PR #208: https://github.com/genesis-engine-project/genesis/pull/208",
@@ -67,6 +69,10 @@
     {
       "path": "docs/assurance/GE-001D_PROVENANCE_MUTATION_CHALLENGE.md",
       "status": "source-grounded findings, scope, closure criteria and OPEN verdict"
+    },
+    {
+      "path": "docs/assurance/PROVENANCE_ENVELOPE_V1_DESIGN.md",
+      "status": "GE-001d.1 design record; conceptual v1 envelope, hash construction, Core validation boundary, threat matrix and unresolved trust decisions"
     }
   ]
 }
