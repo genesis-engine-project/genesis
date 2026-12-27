@@ -3,7 +3,7 @@
 import unittest
 
 from external_commitment_v01 import (
-    ExternalCommitmentError, TimestampAuthority, anchor_commitment,
+    ExternalCommitmentError, TimestampAuthority, TrustPolicy, anchor_commitment,
     canonical_commitment_digest, verify_anchor,
 )
 
@@ -24,7 +24,8 @@ class ExternalCommitmentTests(unittest.TestCase):
                     and receipt.get("message_imprint") == digest
                     and receipt.get("gen_time") == "2026-12-27T18:00:00Z")
 
-        self.authority = TimestampAuthority(submit, verify)
+        self.policy = TrustPolicy("test-tsa", "1", ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",))
+        self.authority = TimestampAuthority(submit, verify, self.policy)
 
     def test_anchor_binds_exact_commitment(self):
         anchor = anchor_commitment(self.commitment, self.authority)
@@ -40,7 +41,7 @@ class ExternalCommitmentTests(unittest.TestCase):
 
     def test_missing_receipt_fails_closed(self):
         authority = TimestampAuthority(lambda digest: {},
-                                       lambda digest, receipt: True)
+                                       lambda digest, receipt: True, self.policy)
         with self.assertRaisesRegex(ExternalCommitmentError, "no receipt"):
             anchor_commitment(self.commitment, authority)
 
@@ -48,6 +49,7 @@ class ExternalCommitmentTests(unittest.TestCase):
         authority = TimestampAuthority(
             lambda digest: {"token": "forged"},
             lambda digest, receipt: False,
+            self.policy,
         )
         with self.assertRaisesRegex(ExternalCommitmentError, "invalid"):
             anchor_commitment(self.commitment, authority)
@@ -59,10 +61,30 @@ class ExternalCommitmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ExternalCommitmentError, "does not bind"):
             verify_anchor(replayed, self.commitment, self.authority)
 
+    def test_policy_substitution_is_rejected(self):
+        anchor = anchor_commitment(self.commitment, self.authority)
+        substituted = TimestampAuthority(
+            self.authority.submit_digest, self.authority.verify_receipt,
+            TrustPolicy("attacker-policy", "1", ("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",))
+        )
+        with self.assertRaisesRegex(ExternalCommitmentError, "trust policy"):
+            verify_anchor(anchor, self.commitment, substituted)
+
+    def test_policy_digest_tampering_is_rejected(self):
+        anchor = anchor_commitment(self.commitment, self.authority)
+        anchor["trust_policy_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ExternalCommitmentError, "policy digest"):
+            verify_anchor(anchor, self.commitment, self.authority)
+
+    def test_policy_is_immutable(self):
+        with self.assertRaises(Exception):
+            self.policy.version = "2"
+
     def test_verifier_exception_fails_closed(self):
         authority = TimestampAuthority(
             lambda digest: {"token": "opaque"},
             lambda digest, receipt: (_ for _ in ()).throw(RuntimeError("bad trust store")),
+            self.policy,
         )
         with self.assertRaisesRegex(ExternalCommitmentError, "verification failed"):
             anchor_commitment(self.commitment, authority)
