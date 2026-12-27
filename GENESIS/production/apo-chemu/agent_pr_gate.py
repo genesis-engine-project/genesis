@@ -44,6 +44,7 @@ MACHINERY_EXEMPT = frozenset((
 ENGINE_EXEMPT = frozenset((
     f"{APO}/scripts/real_video_engine.py",
     f"{APO}/scripts/scenario_to_contract.py",
+    f"{APO}/scripts/hero_similarity.py",
     f"{APO}/scripts/examples/tech_30s.txt",
 ))
 WORK_BRANCH = re.compile(r"^agent/([a-z][a-z_]+)/([a-z0-9][a-z0-9-]*)/(G[0-7])$")
