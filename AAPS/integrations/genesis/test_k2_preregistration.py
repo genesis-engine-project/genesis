@@ -61,6 +61,12 @@ class K2PreregistrationTests(unittest.TestCase):
         self.assertEqual(len(result["attempts"]), 3)
         self.assertTrue(result["authority"]["no_post_hoc_boundary_changes"])
 
+    def test_observer_a_and_b_must_be_distinct(self):
+        data = registration()
+        data["observer_b_id"] = data["observer_a_id"]
+        with self.assertRaisesRegex(PreregistrationError, "must be distinct roles"):
+            validate_k2_preregistration(data, protocol_text=PROTOCOL_TEXT)
+
     def test_protocol_hash_must_match_exact_frozen_text(self):
         data = registration()
         with self.assertRaisesRegex(PreregistrationError, "does not match"):
