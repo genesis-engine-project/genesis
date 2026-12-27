@@ -35,8 +35,16 @@ def validate_exercise(record: Mapping[str, Any]) -> dict:
         raise ValueError("exercise must be an object")
     if record.get("schema") != SCHEMA or record.get("schema_version") != VERSION:
         raise ValueError("unsupported exercise schema/version")
-    for key in ("exercise_id", "task", "created_at"):
+    for key in ("exercise_id", "task", "created_at", "protocol_sha256", "case_sha256"):
         _required_text(record, key)
+    for key in ("protocol_sha256", "case_sha256"):
+        value = record[key]
+        if len(value) != 64:
+            raise ValueError(f"{key} must be a SHA-256 digest")
+        try:
+            int(value, 16)
+        except ValueError as exc:
+            raise ValueError(f"{key} must be hexadecimal SHA-256") from exc
     agents = record.get("agents")
     if not isinstance(agents, list) or len(agents) != 2:
         raise ValueError("exactly two model records are required")
