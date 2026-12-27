@@ -12,6 +12,8 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Mapping
 
@@ -50,6 +52,7 @@ def _text(value: Any, field: str) -> str:
 class Executor:
     executor_id: str
     execute: Callable[[Mapping[str, Any]], Mapping[str, Any]]
+    execution_boundary: str = "injected-callable"
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,56 @@ class Reviewer:
 
 class ExperimentError(ValueError):
     pass
+
+
+def subprocess_executor(*, executor_id: str, command: list[str],
+                        timeout_seconds: float = 120.0,
+                        env: Mapping[str, str] | None = None,
+                        cwd: str | None = None) -> Executor:
+    """Create an executor that invokes a separate OS process using JSON stdin/stdout.
+
+    This provides process separation, not an OS security sandbox. The caller
+    remains responsible for command trust, filesystem/network restrictions,
+    resource limits, credentials, and external identity/custody evidence.
+    """
+    _text(executor_id, "executor_id")
+    if not isinstance(command, list) or not command or not all(
+        isinstance(part, str) and part for part in command
+    ):
+        raise ExperimentError("command must be a non-empty list of strings")
+    if not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
+        raise ExperimentError("timeout_seconds must be positive")
+    child_env = {"PATH": os.environ.get("PATH", ""),
+                 "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+    if env is not None:
+        if not isinstance(env, Mapping) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in env.items()
+        ):
+            raise ExperimentError("env must map strings to strings")
+        child_env.update(env)
+
+    def invoke(payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        try:
+            completed = subprocess.run(
+                command, input=canonical_bytes(payload), stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, timeout=timeout_seconds, check=False,
+                shell=False, close_fds=True, cwd=cwd, env=child_env,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise ExperimentError(f"executor {executor_id} timed out") from exc
+        if completed.returncode != 0:
+            raise ExperimentError(
+                f"executor {executor_id} exited with status {completed.returncode}"
+            )
+        try:
+            output = json.loads(completed.stdout.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ExperimentError(f"executor {executor_id} returned invalid JSON") from exc
+        if not isinstance(output, dict) or not output:
+            raise ExperimentError(f"executor {executor_id} must return a non-empty JSON object")
+        return output
+
+    return Executor(executor_id, invoke, "subprocess")
 
 
 def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
@@ -106,8 +159,10 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         raise ExperimentError("executor outputs must be JSON objects")
     if not result_a or not result_b:
         raise ExperimentError("executor outputs must be non-empty objects")
-    output_a = {"executor_id": executor_a.executor_id, "result": result_a}
-    output_b = {"executor_id": executor_b.executor_id, "result": result_b}
+    output_a = {"executor_id": executor_a.executor_id,
+                "execution_boundary": executor_a.execution_boundary, "result": result_a}
+    output_b = {"executor_id": executor_b.executor_id,
+                "execution_boundary": executor_b.execution_boundary, "result": result_b}
     commit_a, commit_b = sha256(output_a), sha256(output_b)
     executors_committed_at = utc_now()
 
@@ -170,7 +225,8 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         "assurance_limitations": [
             "Distinct IDs do not prove independent model weights, operators, infrastructure, or absence of collusion.",
             "The harness does not authenticate executor or reviewer identities.",
-            "The caller must supply genuinely isolated provider/process adapters and preserve external custody evidence.",
+            "The subprocess adapter creates separate OS processes but is not a security sandbox.",
+            "The caller must enforce OS/container isolation, resource limits, network/filesystem policy, and preserve external custody evidence.",
             "Hash chaining is tamper-evident only when the final root is anchored outside this package.",
             "The reviewer blind phase is committed before output disclosure; the final phase necessarily sees both outputs."
         ]
