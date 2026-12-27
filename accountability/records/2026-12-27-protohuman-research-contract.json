@@ -25,7 +25,9 @@
       "test_genesis_blinded_experiment_v01.py",
       "external_commitment_v01.py",
       "test_external_commitment_v01.py",
-      "docs/research/external_commitment_threat_model_v01.md"
+      "docs/research/external_commitment_threat_model_v01.md",
+      "trust_policy_root_v01.py",
+      "test_trust_policy_root_v01.py"
     ],
     "expires": "2027-01-10"
   },
@@ -43,7 +45,8 @@
     "Synthetic distributed-exercise contract validates two distinct initial model records, explicit incompatibility, a separately authored falsifiable distinction, scoped validation status and a successor's explicit ACCEPT/REJECT/REVISE decision; rejection preserves inherited source.",
     "Blinded experiment harness runs two injected executors on byte-identical frozen task/protocol/case inputs without cross-output disclosure, commits outputs before reviewer reveal, records a blind reviewer assessment before reveal, and verifies hash-chain plus semantic bindings on replay.",
     "External commitment receipt validation fails closed on missing, mismatched, replayed, or untrusted receipts; synthetic receipt tests are not represented as a real RFC 3161 TSA integration.",
-    "External commitment anchors bind a canonical, immutable TrustPolicy identifier/version and SHA-256; verification rejects policy substitution or policy-digest tampering. Policy fingerprints alone do not authenticate trust-anchor provenance or implement RFC 3161."
+    "External commitment anchors bind a canonical, immutable TrustPolicy identifier/version and SHA-256; verification rejects policy substitution or policy-digest tampering. Policy fingerprints alone do not authenticate trust-anchor provenance or implement RFC 3161.",
+    "Signed TrustPolicy manifests are verified with Ed25519 against a separately provisioned root-public-key SHA-256 pin; tampered policy, invalid signature, malformed key/signature and root-pin substitution fail closed. This does not authenticate the provisioning channel for the root pin."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
@@ -66,6 +69,7 @@
     "Added genesis_blinded_experiment_v01.py and adversarial tests for isolated identical executor inputs, no peer-output leakage, reviewer pre-reveal commitment, post-reveal review, hash-chain replay, and tamper detection. Adapter-level identity and infrastructure independence remain unproven; no external model provider was invoked.",
     "Extended the existing mandate path allowlist and criteria to cover external_commitment_v01.py and test_external_commitment_v01.py after accountability CI identified both as outside every mandate.",
     "Added docs/research/external_commitment_threat_model_v01.md documenting trust-policy substitution, absence of intrinsic RFC 3161 token validation, unauthenticated genTime, lack of independent custody, replay/context binding, and acceptance gates. This is an implementation threat model, not a claim that those controls are implemented.",
-    "Implemented TrustPolicy v0.1 in external_commitment_v01.py: frozen policy object, canonical SHA-256, TSA certificate fingerprint allowlist, and policy binding in external anchor schema 0.2.0. Added adversarial tests for policy substitution, policy-digest tampering, and immutability; updated blinded-experiment test adapter to supply explicit policy. This does not implement RFC 3161, secure trust-store provisioning, or independent custody."
+    "Implemented TrustPolicy v0.1 in external_commitment_v01.py: frozen policy object, canonical SHA-256, TSA certificate fingerprint allowlist, and policy binding in external anchor schema 0.2.0. Added adversarial tests for policy substitution, policy-digest tampering, and immutability; updated blinded-experiment test adapter to supply explicit policy. This does not implement RFC 3161, secure trust-store provisioning, or independent custody.",
+    "Added stdlib-only RFC 8032 Ed25519 signature verification for canonical TrustPolicy manifests, requiring an independently provisioned SHA-256 pin for the root public key. Added RFC 8032 known-answer vector plus policy-tampering and root-pin substitution tests; added both files to the dedicated Research Case Contract workflow materialization, execution and path triggers. This verifies signature mathematics and pin matching, but does not implement root-key provisioning, rotation governance, RFC 3161, or independent custody."
   ]
 }
