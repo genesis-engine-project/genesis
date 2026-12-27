@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Blinded multi-executor experiment harness (stdlib only).
+
+This is an orchestration boundary, not a model provider. Executor adapters are
+injected by the caller. Distinct adapter IDs and commitments do NOT prove
+independent model weights, operators, infrastructure, or absence of collusion.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+from typing import Any, Callable, Mapping
+
+SCHEMA = "genesis.blinded-experiment"
+VERSION = "0.1.0"
+
+
+def canonical_bytes(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def sha256(value: Any) -> str:
+    return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _text(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a non-empty string")
+    return value
+
+
+@dataclass(frozen=True)
+class Executor:
+    executor_id: str
+    execute: Callable[[Mapping[str, Any]], Mapping[str, Any]]
+
+
+@dataclass(frozen=True)
+class Reviewer:
+    reviewer_id: str
+    assess: Callable[[Mapping[str, Any]], Mapping[str, Any]]
+
+
+class ExperimentError(ValueError):
+    pass
+
+
+def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
+                           protocol_sha256: str, case_sha256: str,
+                           executor_a: Executor, executor_b: Executor,
+                           reviewer: Reviewer) -> dict:
+    """Run A and B on identical isolated input; reviewer commits before reveal.
+
+    The orchestration never passes A's result to B or vice versa. The reviewer's
+    first call sees only the task and frozen protocol/case references. Its
+    second call sees both committed outputs and its own pre-reveal commitment.
+    """
+    _text(experiment_id, "experiment_id")
+    for field, value in (("protocol_sha256", protocol_sha256), ("case_sha256", case_sha256)):
+        if not isinstance(value, str) or len(value) != 64:
+            raise ExperimentError(f"{field} must be a SHA-256 digest")
+        try:
+            int(value, 16)
+        except ValueError as exc:
+            raise ExperimentError(f"{field} must be hexadecimal") from exc
+    if executor_a.executor_id == executor_b.executor_id:
+        raise ExperimentError("executor IDs must differ")
+    if reviewer.reviewer_id in {executor_a.executor_id, executor_b.executor_id}:
+        raise ExperimentError("reviewer must be distinct from both executors")
+
+    frozen_task = json.loads(canonical_bytes(dict(task)).decode("utf-8"))
+    task_hash = sha256(frozen_task)
+    common = {"experiment_id": experiment_id, "task": frozen_task,
+              "task_sha256": task_hash, "protocol_sha256": protocol_sha256,
+              "case_sha256": case_sha256}
+
+    # Neither executor receives the other's result, identity, or commitment.
+    a_input = json.loads(canonical_bytes(common).decode("utf-8"))
+    b_input = json.loads(canonical_bytes(common).decode("utf-8"))
+    result_a = dict(executor_a.execute(a_input))
+    result_b = dict(executor_b.execute(b_input))
+    if not result_a or not result_b:
+        raise ExperimentError("executor outputs must be non-empty objects")
+    output_a = {"executor_id": executor_a.executor_id, "result": result_a}
+    output_b = {"executor_id": executor_b.executor_id, "result": result_b}
+    commit_a, commit_b = sha256(output_a), sha256(output_b)
+
+    # Blind pre-commit: no A/B identity, output, or commitment is disclosed.
+    blind_input = {"experiment_id": experiment_id, "task": frozen_task,
+                   "task_sha256": task_hash, "protocol_sha256": protocol_sha256,
+                   "case_sha256": case_sha256, "phase": "BLIND_PRECOMMIT"}
+    blind_review = dict(reviewer.assess(blind_input))
+    if not blind_review:
+        raise ExperimentError("reviewer blind assessment must be non-empty")
+    blind_commit = sha256({"reviewer_id": reviewer.reviewer_id,
+                           "assessment": blind_review})
+
+    reveal_input = {"experiment_id": experiment_id, "phase": "POST_REVEAL",
+                    "task_sha256": task_hash, "executor_commitments": {
+                        "A": commit_a, "B": commit_b},
+                    "outputs": {"A": output_a, "B": output_b},
+                    "reviewer_precommit_sha256": blind_commit,
+                    "blind_assessment": blind_review}
+    final_review = dict(reviewer.assess(reveal_input))
+    if not final_review:
+        raise ExperimentError("reviewer final assessment must be non-empty")
+
+    events = []
+    previous = "0" * 64
+    for kind, payload in [
+        ("TASK_FROZEN", {"task_sha256": task_hash, "protocol_sha256": protocol_sha256,
+                         "case_sha256": case_sha256}),
+        ("EXECUTOR_A_COMMITTED", {"executor_id": executor_a.executor_id, "output_sha256": commit_a}),
+        ("EXECUTOR_B_COMMITTED", {"executor_id": executor_b.executor_id, "output_sha256": commit_b}),
+        ("REVIEWER_BLIND_COMMITTED", {"reviewer_id": reviewer.reviewer_id,
+                                      "assessment_sha256": blind_commit}),
+        ("OUTPUTS_REVEALED", {"A": commit_a, "B": commit_b}),
+        ("REVIEWER_FINAL", {"assessment": final_review}),
+    ]:
+        event = {"sequence": len(events), "kind": kind, "recorded_at": utc_now(),
+                 "previous_sha256": previous, "payload": payload}
+        event["event_sha256"] = sha256(event)
+        previous = event["event_sha256"]
+        events.append(event)
+
+    package = {
+        "schema": SCHEMA, "schema_version": VERSION, "experiment_id": experiment_id,
+        "task": frozen_task, "task_sha256": task_hash,
+        "protocol_sha256": protocol_sha256, "case_sha256": case_sha256,
+        "executors": {"A": output_a, "B": output_b},
+        "commitments": {"A": commit_a, "B": commit_b,
+                        "reviewer_blind": blind_commit},
+        "reviewer": {"reviewer_id": reviewer.reviewer_id,
+                     "blind_assessment": blind_review, "final_assessment": final_review},
+        "events": events,
+        "assurance_limitations": [
+            "Distinct IDs do not prove independent model weights, operators, infrastructure, or absence of collusion.",
+            "The harness does not authenticate executor or reviewer identities.",
+            "The caller must supply genuinely isolated provider/process adapters and preserve external custody evidence.",
+            "Hash chaining is tamper-evident only when the final root is anchored outside this package.",
+            "The reviewer blind phase is committed before output disclosure; the final phase necessarily sees both outputs."
+        ]
+    }
+    package["package_sha256"] = sha256(package)
+    return package
+
+
+def verify_experiment(package: Mapping[str, Any]) -> bool:
+    if not isinstance(package, Mapping) or package.get("schema") != SCHEMA:
+        raise ExperimentError("unsupported experiment package")
+    events = package.get("events")
+    if not isinstance(events, list) or not events:
+        raise ExperimentError("events must be a non-empty list")
+    previous = "0" * 64
+    for index, event in enumerate(events):
+        if event.get("sequence") != index or event.get("previous_sha256") != previous:
+            raise ExperimentError("event sequence or previous hash mismatch")
+        supplied = event.get("event_sha256")
+        body = {k: v for k, v in event.items() if k != "event_sha256"}
+        if supplied != sha256(body):
+            raise ExperimentError("event hash mismatch")
+        previous = supplied
+    body = {k: v for k, v in package.items() if k != "package_sha256"}
+    if package.get("package_sha256") != sha256(body):
+        raise ExperimentError("package hash mismatch")
+    if package["commitments"]["A"] != sha256(package["executors"]["A"]):
+        raise ExperimentError("executor A commitment mismatch")
+    if package["commitments"]["B"] != sha256(package["executors"]["B"]):
+        raise ExperimentError("executor B commitment mismatch")
+    expected_blind = sha256({"reviewer_id": package["reviewer"]["reviewer_id"],
+                             "assessment": package["reviewer"]["blind_assessment"]})
+    if package["commitments"]["reviewer_blind"] != expected_blind:
+        raise ExperimentError("reviewer blind commitment mismatch")
+    return True
