@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Сценарий -> мастер одной командой, вне репозитория, с записью происхождения.
+
+    python tools/produce_episode.py scenario.txt --config providers.json --work DIR
+
+providers.json:
+    {"test_only": false,
+     "heroes": {"tim": "refs/tim.png"},
+     "image_cmd": ["gen-image", "--prompt", "{prompt}", "--refs", "{refs}", "--out", "{out}"],
+     "voice_cmd": ["tts", "--speaker", "{speaker}", "--text", "{text}", "--out", "{out}"]}
+Пути эталонов считаются от папки providers.json. voice_cmd пишет моно WAV PCM16 24 кГц.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "GENESIS/production/apo-chemu/scripts"
+sys.path.insert(0, str(SCRIPTS))
+import real_video_engine as engine  # noqa: E402
+import scenario_to_contract as s2c  # noqa: E402
+
+
+class ProductionError(RuntimeError):
+    pass
+
+
+def _run(template: list[str], values: dict[str, str], out: Path) -> None:
+    cmd = []
+    for arg in template:
+        for key, value in values.items():
+            if arg == "{%s}" % key:
+                arg = value
+        cmd.append(arg)
+    out.unlink(missing_ok=True)
+    done = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if done.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
+        raise ProductionError(f"генератор не создал {out.name}: {done.stderr[-400:]}")
+
+
+def _references(cfg: dict, providers: dict, base: Path) -> dict[str, Path]:
+    """Каждый герой в кадре обязан иметь эталон - проверяется до генерации."""
+    needed = sorted({c for item in cfg["art"] for c in item["spec"]["cast"]})
+    refs, missing = {}, []
+    for hero in needed:
+        path = (providers.get("heroes") or {}).get(hero)
+        if path and (base / path).is_file():
+            refs[hero] = (base / path).resolve()
+        else:
+            missing.append(hero)
+    if missing:
+        raise ProductionError("нет эталона героя: " + ", ".join(missing))
+    return refs
+
+
+def produce(scenario: Path, config: Path, work: Path) -> dict:
+    providers = json.loads(config.read_text(encoding="utf-8"))
+    for key in ("image_cmd", "voice_cmd"):
+        if not providers.get(key):
+            raise ProductionError(f"в настройке нет {key}")
+    text = scenario.read_text(encoding="utf-8-sig")
+    work = work.resolve()
+    if work.exists() and any(work.iterdir()):
+        raise ProductionError("рабочая папка должна быть пустой")
+    work.mkdir(parents=True, exist_ok=True)
+
+    previous_root, engine.APO = engine.APO, work
+    try:
+        cfg, missing = s2c.build(text)
+        refs = _references(cfg, providers, config.resolve().parent)
+        record = {"scenario_sha256": engine.sha256(scenario),
+                  "test_only": providers.get("test_only") is not False,
+                  "references": {h: engine.sha256(p) for h, p in refs.items()},
+                  "files": []}
+
+        for dub, rel in zip(cfg["dubs"], missing):
+            out = work / rel
+            out.parent.mkdir(parents=True, exist_ok=True)
+            _run(providers["voice_cmd"],
+                 {"text": dub["text"], "speaker": dub["speaker"], "out": str(out)}, out)
+            record["files"].append({"file": rel, "cmd": providers["voice_cmd"],
+                                    "text": dub["text"], "speaker": dub["speaker"],
+                                    "sha256": engine.sha256(out)})
+        cfg, _ = s2c.build(text)  # тайминг по настоящей длине реплик
+
+        art_dir = work / "assets/video" / cfg["episode_dir"] / "art"
+        art_dir.mkdir(parents=True, exist_ok=True)
+        for item in cfg["art"]:
+            spec, out = item["spec"], art_dir / f"{item['file']}.png"
+            prompt = " ".join([engine.STYLE_PREFIX, spec["composition"]]
+                              + [engine.CHAR_PROMPTS[c] for c in spec["cast"]]) + engine.SAFETY_SUFFIX
+            used = [str(refs[c]) for c in spec["cast"]]
+            _run(providers["image_cmd"],
+                 {"prompt": prompt, "refs": ",".join(used), "out": str(out)}, out)
+            engine.run_ok(engine.ff("-i", str(out), "-vf",
+                                    "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160",
+                                    str(art_dir / f"{item['file']}_3840.png")), "upscale")
+            record["files"].append({"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
+                                    "prompt": prompt, "heroes": spec["cast"],
+                                    "sha256": engine.sha256(out)})
+
+        contract = work / "contract.json"
+        contract.write_text(engine.serialize_json_document(cfg), encoding="utf-8")
+        engine.validate_contract(cfg, check_inputs=True)
+        engine.stage_assemble(cfg, "master")
+        report = engine.stage_verify(cfg, "master")
+        record.update(contract_sha256=engine.sha256(contract), master=report["video"],
+                      master_sha256=report["master_sha256"], checks=report["checks"])
+        if report["status"] != "PASS":
+            record["status"] = "REJECTED"
+        else:
+            record["status"] = "TEST_ONLY" if record["test_only"] else "AWAITING_INDEPENDENT_QA"
+        (work / "provenance.json").write_text(
+            json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        return record
+    finally:
+        engine.APO = previous_root
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Сценарий -> мастер")
+    ap.add_argument("scenario", type=Path)
+    ap.add_argument("--config", type=Path, required=True)
+    ap.add_argument("--work", type=Path, required=True)
+    a = ap.parse_args()
+    try:
+        record = produce(a.scenario, a.config, a.work)
+    except (ProductionError, ValueError) as exc:
+        sys.exit(f"[produce] FAIL: {exc}")
+    print(f"[produce] {record['status']}: {record['master']}")
+    sys.exit(1 if record["status"] == "REJECTED" else 0)
+
+
+if __name__ == "__main__":
+    main()
