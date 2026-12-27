@@ -99,11 +99,29 @@ def validate_k2_intake(
     result["intake_status"] = "SCREENED-PASS" if outcome == "PASS" else (
         "SCREENED-FAIL" if outcome == "FAIL" else "SCREENED-INDETERMINATE"
     )
-    result["authority"] = {
-        "selection_fixed_by_observer_a": True,
-        "observer_b_search_before_selection": False,
-        "screening_precedes_analysis": True,
-        "non_pass_excluded_from_analysis": outcome != "PASS",
-        "no_candidate_replacement": True,
+    # These are validations of submitted declarations and timestamp/order
+    # constraints, not cryptographic proof of a human's identity or conduct.
+    result["validated_constraints"] = {
+        "selected_by_matches_registered_observer_a_id": True,
+        "screened_by_matches_registered_observer_a_id": True,
+        "observer_b_preselection_actions_declared_empty": frozen["observer_b_preselection_actions"] == [],
+        "screening_snapshot_matches_exact_bytes": True,
+        "screening_precedes_analysis": (
+            intake.get("analysis_started_at") is None
+            or _timestamp(intake["analysis_started_at"], "analysis_started_at") >= screened_at
+        ),
+        "non_pass_has_no_analysis_handoff": (
+            outcome == "PASS"
+            or (
+                intake.get("analysis_started_at") is None
+                and intake.get("analysis_material_refs") in (None, [])
+            )
+        ),
     }
+    result["assurance_limitations"] = [
+        "Submitted actor IDs are not authenticated identities.",
+        "The intake cannot prove that Observer B performed no unrecorded preselection search.",
+        "The intake cannot prove that Observer A did not replace or suppress candidates outside this record.",
+        "A matching screening snapshot hash proves byte consistency, not truthful or complete capture.",
+    ]
     return result
