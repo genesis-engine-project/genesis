@@ -101,8 +101,39 @@ def validate_research_case(record: Mapping[str, Any], protocol: Mapping[str, Any
         raise ValueError("research case must be an object")
     if record.get("schema") != CASE_SCHEMA or record.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("unsupported research case schema/version")
-    for field in ("case_id", "scope", "conflict", "selection_rule", "selection_reason"):
+    for field in ("case_id", "scope", "conflict", "selection_rule", "selection_reason",
+                  "selection_proposed_by", "screened_by", "cost_bearer"):
         _text(record.get(field), field)
+    _timestamp(record.get("screened_at"), "screened_at")
+    actors = record.get("actors")
+    if not isinstance(actors, list) or not actors:
+        raise ValueError("actors must be a non-empty list")
+    actor_ids = []
+    for index, actor in enumerate(actors):
+        if not isinstance(actor, Mapping):
+            raise ValueError(f"actors[{index}] must be an object")
+        for field in ("actor_id", "role", "affected_subjects"):
+            if field == "affected_subjects":
+                _strings(actor.get(field), f"actors[{index}].{field}", minimum=1)
+            else:
+                _text(actor.get(field), f"actors[{index}].{field}")
+        actor_ids.append(actor["actor_id"])
+    if len(set(actor_ids)) != len(actor_ids):
+        raise ValueError("actor_id values must be unique")
+    reversibility = record.get("reversibility")
+    if not isinstance(reversibility, Mapping):
+        raise ValueError("reversibility must be an explicit object")
+    for field in ("consequences", "assessment", "uncertainty"):
+        _text(reversibility.get(field), f"reversibility.{field}")
+    provenance = record.get("provenance")
+    if not isinstance(provenance, Mapping):
+        raise ValueError("provenance must be an explicit object")
+    for field in ("theory_version", "protocol_version", "analyst_id", "created_at"):
+        _text(provenance.get(field), f"provenance.{field}")
+    if provenance["analyst_id"] != record.get("analyst_id"):
+        raise ValueError("provenance analyst_id must match case analyst_id")
+    if _timestamp(provenance["created_at"], "provenance.created_at") != _timestamp(record.get("created_at"), "created_at"):
+        raise ValueError("provenance created_at must match case created_at")
     if record.get("protocol_id") != frozen["protocol_id"]:
         raise ValueError("case protocol_id does not match frozen protocol")
     if record.get("protocol_sha256") != frozen["protocol_sha256"]:
