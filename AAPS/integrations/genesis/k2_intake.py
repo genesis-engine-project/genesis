@@ -36,12 +36,15 @@ def validate_k2_intake(
     intake: Mapping[str, Any],
     *,
     protocol_text: str,
+    screening_snapshot_text: str,
 ) -> dict[str, Any]:
     """Validate an A-selected unit and pre-analysis screen against frozen K2+."""
     try:
         frozen = validate_k2_preregistration(registration, protocol_text=protocol_text)
     except (TypeError, ValueError) as exc:
         raise IntakeError(f"preregistration invalid: {exc}") from exc
+    if not isinstance(screening_snapshot_text, str):
+        raise IntakeError("screening_snapshot_text must be the exact UTF-8 screening-only snapshot")
     if not isinstance(intake, Mapping):
         raise IntakeError("intake must be an object")
     if intake.get("schema") != "protohuman.k2-intake" or intake.get("schema_version") != "0.1.0":
@@ -72,6 +75,9 @@ def validate_k2_intake(
         int(digest, 16)
     except ValueError as exc:
         raise IntakeError("screening_snapshot_sha256 must be hexadecimal") from exc
+    actual_snapshot_digest = hashlib.sha256(screening_snapshot_text.encode("utf-8")).hexdigest()
+    if digest.lower() != actual_snapshot_digest:
+        raise IntakeError("screening_snapshot_sha256 does not match exact screening snapshot bytes")
     outcome = intake.get("screening_outcome")
     if outcome not in {"PASS", "FAIL", "INDETERMINATE"}:
         raise IntakeError("screening_outcome must be PASS, FAIL or INDETERMINATE")
