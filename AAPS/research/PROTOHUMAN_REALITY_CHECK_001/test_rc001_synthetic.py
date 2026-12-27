@@ -1,4 +1,5 @@
 """Deterministic synthetic acceptance tests for rc001_synthetic.py."""
+import json
 import unittest
 
 from rc001_synthetic import (
@@ -132,18 +133,37 @@ class SyntheticAdversarialTests(unittest.TestCase):
         ))
         self.assertEqual(result["status"], "FAIL")
 
-    def test_at10_missing_required_material_is_indeterminate_and_not_replaced(self):
+    def test_at10_indeterminate_attempt_is_retained_and_never_replaced(self):
         rows = attempts(["detection_failure", "indeterminacy", "detection_failure"])
         rows[1]["candidate_id"] = None
-        self.assertEqual(aggregate_attempts(rows)["status"], "INCONCLUSIVE")
+        # The source-native outcome, not candidate_id presence, carries the
+        # frozen classification. Mixed outcomes remain unresolved.
+        result = aggregate_attempts(rows)
+        self.assertEqual(result["status"], "INCONCLUSIVE")
+        self.assertEqual(result["source_native_outcomes"][1], "indeterminacy")
         rows[1]["replacement_of"] = "old-candidate"
         self.assertEqual(validate_attempt_slots(rows)["status"], "FAIL")
 
-    def test_at11_complete_search_without_candidate_is_detection_failure(self):
+    def test_at11_homogeneous_detection_failure_maps_to_selection_review(self):
+        # This fixture tests the §11 mapping only. It does NOT prove that a
+        # complete frozen search occurred; that requires an evidence bundle.
         rows = attempts(["detection_failure"] * 3)
         result = aggregate_attempts(rows)
         self.assertEqual(result["status"], "REVIEW_INDICATED")
         self.assertEqual(result["review_target"], "selection_criterion")
+
+    def test_end_to_end_synthetic_cycle_round_trip_is_deterministic(self):
+        bundle = {
+            "attempts": attempts(),
+            "cycle_id": "synthetic-cycle-001",
+            "observer_b_preselection_actions": [],
+        }
+        encoded = json.dumps(bundle, sort_keys=True, separators=(",", ":"))
+        restored = json.loads(encoded)
+        first = aggregate_attempts(bundle["attempts"])
+        second = aggregate_attempts(restored["attempts"])
+        self.assertEqual(first, second)
+        self.assertEqual(encoded, json.dumps(restored, sort_keys=True, separators=(",", ":")))
 
     def test_at12_missing_second_order_check_blocks_complete_adjudication(self):
         result = assess_mandatory_checks({
