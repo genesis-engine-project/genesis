@@ -230,6 +230,21 @@ class DecisionJournalTests(unittest.TestCase):
             occurred_at="2026-12-27T10:01:00Z")
         self.assertEqual(verify_decision_journal([second])["status"], "FAIL")
 
+    def test_verifier_rejects_duplicate_ids_even_when_chain_is_rehashed(self):
+        first = append_decision([], decision_id="d1", actor_id="selector",
+            action="INCLUDE", subject_sha256="a" * 64, rationale="first",
+            occurred_at="2026-12-27T10:00:00Z")
+        second = append_decision([first], decision_id="d2", actor_id="selector",
+            action="EXCLUDE", subject_sha256="b" * 64, rationale="second",
+            occurred_at="2026-12-27T10:01:00Z")
+        duplicate = dict(second, decision_id="d1")
+        body = {key: value for key, value in duplicate.items() if key != "entry_sha256"}
+        duplicate["entry_sha256"] = sha256_value(body)
+        self.assertEqual(
+            verify_decision_journal([first, duplicate])["status"],
+            "FAIL",
+        )
+
     def test_duplicate_decision_id_is_rejected(self):
         first = append_decision([], decision_id="d1", actor_id="selector",
             action="INCLUDE", subject_sha256="a" * 64, rationale="rule satisfied",
