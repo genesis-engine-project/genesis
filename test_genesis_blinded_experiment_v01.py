@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import unittest
+from copy import deepcopy
+from genesis_blinded_experiment_v01 import (
+    Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment
+)
+
+H = "a" * 64
+class BlindedExperimentTests(unittest.TestCase):
+    def setUp(self):
+        self.seen_a, self.seen_b, self.seen_reviewer = [], [], []
+        self.a = Executor("executor-A", lambda x: (self.seen_a.append(x) or {"claim": "left"}))
+        self.b = Executor("executor-B", lambda x: (self.seen_b.append(x) or {"claim": "right"}))
+        def assess(x):
+            self.seen_reviewer.append(x)
+            return {"phase": x["phase"], "decision": "INCONCLUSIVE"}
+        self.r = Reviewer("reviewer-C", assess)
+
+    def run_case(self):
+        return run_blinded_experiment(experiment_id="exp-001", task={"question": "Q"},
+                                      protocol_sha256=H, case_sha256="b" * 64,
+                                      executor_a=self.a, executor_b=self.b, reviewer=self.r)
+
+    def test_blind_inputs_are_identical_and_do_not_leak_peer_outputs(self):
+        p = self.run_case()
+        self.assertEqual(self.seen_a[0], self.seen_b[0])
+        self.assertNotIn("outputs", self.seen_a[0])
+        self.assertNotIn("outputs", self.seen_b[0])
+        self.assertEqual(self.seen_reviewer[0]["phase"], "BLIND_PRECOMMIT")
+        self.assertNotIn("outputs", self.seen_reviewer[0])
+        self.assertIn("outputs", self.seen_reviewer[1])
+        self.assertTrue(verify_experiment(p))
+
+    def test_duplicate_executor_identity_rejected(self):
+        with self.assertRaisesRegex(ExperimentError, "IDs must differ"):
+            run_blinded_experiment(experiment_id="x", task={"q": 1},
+                protocol_sha256=H, case_sha256=H, executor_a=self.a,
+                executor_b=Executor("executor-A", lambda x: {"x": 1}), reviewer=self.r)
+
+    def test_reviewer_must_be_distinct(self):
+        with self.assertRaisesRegex(ExperimentError, "reviewer must be distinct"):
+            run_blinded_experiment(experiment_id="x", task={"q": 1},
+                protocol_sha256=H, case_sha256=H, executor_a=self.a, executor_b=self.b,
+                reviewer=Reviewer("executor-A", lambda x: {"ok": True}))
+
+    def test_tampered_output_rejected(self):
+        p = self.run_case()
+        p["executors"]["A"]["result"]["claim"] = "tampered"
+        with self.assertRaisesRegex(ExperimentError, "event hash|package hash|commitment"):
+            verify_experiment(p)
+
+    def test_tampered_event_rejected(self):
+        p = self.run_case()
+        p["events"][0]["payload"]["task_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ExperimentError, "event hash|package hash"):
+            verify_experiment(p)
+
+if __name__ == "__main__":
+    unittest.main()
