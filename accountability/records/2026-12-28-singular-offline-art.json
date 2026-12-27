@@ -1,0 +1,50 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-singular-offline-art",
+    "granted_by": "rtynbirf",
+    "scope": "Сингулярный offline-композитор кадров из эталонов героев (метод REVO layout→render). Без внешних вендоров и сети. Механизм исполнения, без выпуска эпизодов. РШ-027 на выпуск действует.",
+    "paths": [
+      "tools/singular_offline_art.py",
+      "tools/examples/providers_singular.json",
+      "test_singular_offline_art.py",
+      "accountability/records/2026-12-28-singular-offline-art.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "кадр собирается только из модельных листов + детерминированного фона",
+    "нет сетевых вызовов и ключей API",
+    "совместим с image_cmd produce_episode ({prompt},{refs},{out})",
+    "production-контент не затронут",
+    "полный pytest и все check-runs на точном SHA успешны"
+  ],
+  "evidence": [
+    "test_singular_offline_art.py",
+    "check-runs этого PR"
+  ],
+  "handoff": {
+    "done": [
+      "singular_offline_art.py",
+      "providers_singular.json (offline art + local_tts)",
+      "unit-тесты детерминизма и формата"
+    ],
+    "next": [
+      "прогнать produce_episode tech_30s на singular providers",
+      "уточнить раскладку героев по composition из сценария",
+      "порог hero_similarity на реальных offline-кадрах"
+    ],
+    "blocked_by": [
+      "РШ-027 на выпуск"
+    ]
+  }
+}
