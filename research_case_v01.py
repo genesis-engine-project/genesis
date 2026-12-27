@@ -265,12 +265,16 @@ def verify_decision_journal(journal: list[Mapping[str, Any]]) -> dict:
         if not isinstance(journal, list):
             raise ValueError("journal must be a list")
         previous = "0" * 64
+        decision_ids = set()
         for index, item in enumerate(journal):
             if not isinstance(item, Mapping) or item.get("schema") != JOURNAL_SCHEMA:
                 raise ValueError(f"entry {index} schema invalid")
             if item.get("schema_version") != SCHEMA_VERSION:
                 raise ValueError(f"entry {index} schema version invalid")
-            _text(item.get("decision_id"), f"entry {index} decision_id")
+            decision_id = _text(item.get("decision_id"), f"entry {index} decision_id")
+            if decision_id in decision_ids:
+                raise ValueError(f"entry {index} duplicates decision_id")
+            decision_ids.add(decision_id)
             _text(item.get("actor_id"), f"entry {index} actor_id")
             _text(item.get("action"), f"entry {index} action")
             _sha256(item.get("subject_sha256"), f"entry {index} subject_sha256")
