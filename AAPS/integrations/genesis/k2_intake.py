@@ -96,6 +96,7 @@ def validate_k2_intake(
             raise IntakeError("non-PASS screening outcomes must remain outside substantive analysis")
     result = deepcopy(dict(intake))
     result["protocol_sha256"] = frozen["protocol_sha256"]
+    result["observer_b_id"] = frozen["observer_b_id"]
     result["intake_status"] = "SCREENED-PASS" if outcome == "PASS" else (
         "SCREENED-FAIL" if outcome == "FAIL" else "SCREENED-INDETERMINATE"
     )
