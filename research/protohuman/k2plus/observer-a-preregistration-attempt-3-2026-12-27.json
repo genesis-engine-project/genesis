@@ -1,7 +1,7 @@
 {
   "protocol": "K2+ frozen test package §§1-12, 17",
   "attempt": 3,
-  "preregistered_at": "2026-12-27",
+  "preregistered_at": "2026-12-27 (date only; exact time/order unverified)",
   "observer": "OpenAI ChatGPT GPT-6 acting as single external-style observer at user's explicit direction",
   "role_integrity": "Single observer; same known prior exposure and limitations as attempts 1 and 2. Not a second independent observer and not clean-room blind.",
   "search_boundary": {
@@ -22,5 +22,7 @@
     "excluded": "W3C attempt-1, IETF attempt-2, and Wikipedia candidate pool."
   },
   "fixed_criteria": "Frozen package §4 items 1-5, unchanged",
-  "result_before_search": "Not yet searched; no candidate selected; no empirical result"
+  "result_before_search": "Not yet searched; no candidate selected; no empirical result",
+  "registration_status": "DATE_ONLY — temporal precedence over first search is not independently verifiable from retained records",
+  "audit_note": "Do not claim prospective preregistration as an established fact. The written boundary exists, but the retained record does not prove it preceded the first search query. This attempt cannot be counted as a clean prospective preregistration."
 }
