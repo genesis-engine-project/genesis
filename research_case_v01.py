@@ -232,6 +232,9 @@ def append_decision(journal: list[Mapping[str, Any]], *, decision_id: str,
     """Append one hash-linked decision; caller must persist append-only snapshots."""
     if not isinstance(journal, list):
         raise ValueError("journal must be a list")
+    verification = verify_decision_journal(journal)
+    if verification["status"] != "PASS":
+        raise ValueError(f"cannot append to invalid journal: {verification['reason']}")
     for index, item in enumerate(journal):
         if not isinstance(item, Mapping) or item.get("sequence") != index:
             raise ValueError("journal sequence is invalid")
