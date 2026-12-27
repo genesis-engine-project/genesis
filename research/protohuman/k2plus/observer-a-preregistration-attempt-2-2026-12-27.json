@@ -1,0 +1,26 @@
+{
+  "protocol": "K2+ frozen test package §§1-12, 17",
+  "attempt": 2,
+  "preregistered_at": "2026-12-27",
+  "observer": "OpenAI ChatGPT GPT-6 acting as single external-style observer at user's explicit direction",
+  "role_integrity": "Single observer only; same known prior exposure and limitations as attempt 1. No claim of independent second observer or clean-room blindness.",
+  "search_boundary": {
+    "domain": "IETF public standards decision and appeal records",
+    "spaces": [
+      "datatracker.ietf.org IESG ballots and appeals",
+      "ietf.org/ietf-ftp mailing list archives and official IETF meeting/appeal records",
+      "RFC Editor only for final document status"
+    ],
+    "tools": [
+      "Public web search",
+      "Official IETF Datatracker and IETF mailing list archive pages"
+    ],
+    "time_window": "2018-01-01 through 2025-12-31 decision/closure dates",
+    "rule": "Apply frozen K2+ §4 criteria verbatim; select earliest-by-closure-date qualifying unit within the fixed window. No convenience replacement.",
+    "screening_only": "Before argument-level reading, inspect only issue/working group question, published decision/closure statement, listed participant positions, and existence of a formal appeal/review path.",
+    "exhaustion": "Search official IETF IESG/appeal records and public Datatracker indexes within the fixed window; log exact queries and inspected official indexes. Do not expand dates, domain, or criteria after results.",
+    "excluded": "W3C attempt-1 material and Wikipedia case pool."
+  },
+  "fixed_criteria": "Frozen package §4 items 1-5, unchanged",
+  "result_before_search": "Not yet searched; no candidate selected; no empirical result"
+}
