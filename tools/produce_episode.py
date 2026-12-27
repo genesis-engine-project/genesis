@@ -62,6 +62,43 @@ def _references(cfg: dict, providers: dict, base: Path) -> dict[str, Path]:
     return refs
 
 
+def _validate_image_ref_sidecar(out: Path, refs: list[Path]) -> dict:
+    """Fail closed: every singular frame must prove which exact refs produced it."""
+    sidecar = out.with_suffix(".image_ref.json")
+    if not sidecar.is_file():
+        raise ProductionError(f"нет image-ref provenance sidecar: {sidecar.name}")
+    try:
+        data = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProductionError(f"повреждён image-ref sidecar {sidecar.name}: {exc}") from exc
+
+    if data.get("kind") != "singular.image_ref.v1":
+        raise ProductionError(f"неизвестная схема image-ref sidecar: {data.get('kind')!r}")
+    if not isinstance(data.get("ref_strength"), (int, float)) or not 0.35 <= data["ref_strength"] <= 1.0:
+        raise ProductionError("image-ref sidecar: ref_strength вне диапазона 0.35..1.0")
+    if data.get("out_sha256") != engine.sha256(out):
+        raise ProductionError(f"image-ref sidecar не соответствует байтам кадра: {out.name}")
+
+    expected = {str(p): engine.sha256(p) for p in refs}
+    actual_rows = data.get("refs")
+    if not isinstance(actual_rows, list):
+        raise ProductionError("image-ref sidecar: refs должен быть списком")
+    actual = {row.get("path"): row.get("sha256") for row in actual_rows if isinstance(row, dict)}
+    if actual != expected:
+        raise ProductionError(f"image-ref sidecar: набор эталонов или SHA не совпадает для {out.name}")
+
+    placements = data.get("placements")
+    if not isinstance(placements, list) or len(placements) != len(expected):
+        raise ProductionError(f"image-ref sidecar: число размещений не совпадает с числом эталонов для {out.name}")
+    return {
+        "file": str(sidecar),
+        "kind": data["kind"],
+        "ref_strength": float(data["ref_strength"]),
+        "references": expected,
+        "sha256": engine.sha256(sidecar),
+    }
+
+
 def produce(scenario: Path, config: Path, work: Path) -> dict:
     providers = json.loads(config.read_text(encoding="utf-8"))
     for key in ("image_cmd", "voice_cmd"):
@@ -116,9 +153,14 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             engine.run_ok(engine.ff("-i", str(out), "-vf",
                                     "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160",
                                     str(art_dir / f"{item['file']}_3840.png")), "upscale")
-            record["files"].append({"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
-                                    "prompt": prompt, "heroes": spec["cast"],
-                                    "sha256": engine.sha256(out)})
+            image_record = {"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
+                            "prompt": prompt, "heroes": spec["cast"],
+                            "sha256": engine.sha256(out)}
+            if providers.get("require_image_ref_provenance", False):
+                image_ref_record = _validate_image_ref_sidecar(out, [refs[c] for c in spec["cast"]])
+                image_record["image_ref"] = image_ref_record
+                record["files"].append({**image_ref_record, "kind": "image_ref_provenance"})
+            record["files"].append(image_record)
             sheet_map = {}
             for hero in spec.get("cast") or []:
                 rel = (spec.get("model_sheets") or {}).get(hero)
