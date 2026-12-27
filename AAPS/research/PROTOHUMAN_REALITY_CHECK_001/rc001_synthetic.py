@@ -119,6 +119,13 @@ def aggregate_attempts(attempts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     slots = validate_attempt_slots(attempts)
     if slots["status"] != "PASS":
         return _result("INCONCLUSIVE", "cycle cannot be aggregated", validation=slots)
+    conditions = assess_discovery_conditions(attempts)
+    if conditions["status"] != "PASS":
+        return _result(
+            "INCONCLUSIVE",
+            "cycle cannot be aggregated because three distinct discovery conditions are not established",
+            discovery_conditions=conditions,
+        )
     outcomes = [item["source_native_outcome"] for item in attempts]
     if len(set(outcomes)) != 1:
         return _result(
