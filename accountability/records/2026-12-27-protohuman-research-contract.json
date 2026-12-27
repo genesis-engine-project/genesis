@@ -46,6 +46,7 @@
     "Dedicated Research Case Contract workflow now runs both the core contract suite and AAPS adapter tests; latest run is queued at recorded HEAD.",
     "Added AAPS/integrations/genesis/k2_preregistration.py and adversarial tests for frozen K2+ preregistration, exact unit of analysis, timezone-bounded search window, observer B prior exposure and pre-selection prohibition, three distinct non-replaceable attempts, and screening-before-analysis.",
     "K2+ protocol explicitly prohibits observer B (assistant) from searching or suggesting candidate cases before observer A fixes selection; no candidate search or empirical claim was made.",
-    "Expanded the recorded mandate path allowlist to include AAPS/integrations/genesis/** because the original mandate explicitly included documenting and implementing the AAPS research-lifecycle integration; the base-branch accountability checker had correctly rejected these four files as outside the initially enumerated paths."
+    "Expanded the recorded mandate path allowlist to include AAPS/integrations/genesis/** because the original mandate explicitly included documenting and implementing the AAPS research-lifecycle integration; the base-branch accountability checker had correctly rejected these four files as outside the initially enumerated paths.",
+    "Compared Research Case validation fields with Protohuman trial packet §6. The original contract omitted mandatory actors, affected subjects, reversibility, cost bearer, selection proposer/screener timestamps, and explicit provenance linkage. Added fail-closed validation, adversarial tests, and lossless AAPS projection for these fields; synthetic fixtures only."
   ]
 }
