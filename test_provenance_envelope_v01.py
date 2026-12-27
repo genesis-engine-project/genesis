@@ -69,6 +69,15 @@ class ProvenanceEnvelopeContractTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "BLOCKED")
 
+    def test_report_request_digest_mismatch_is_rejected(self):
+        changed = copy.deepcopy(self.report)
+        changed["provenance"]["request_sha256"] = "0" * 64
+        result = validate_envelope(
+            self.envelope, self.request, changed, self.selected, self.intent,
+            expected_run_id="run-fixture-001", signature_verifier=_verify,
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+
     def test_hypothesis_substitution_is_rejected(self):
         changed = copy.deepcopy(self.selected)
         changed["pitch"] += " substituted"
