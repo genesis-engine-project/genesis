@@ -1,0 +1,40 @@
+{
+  "protocol": "K2+ frozen test package, §§1-12, 17",
+  "attempt": 1,
+  "preregistered_at": "2026-12-27",
+  "observer": "OpenAI ChatGPT GPT-6 acting as a single external-style observer at the user's explicit direction",
+  "role_integrity": {
+    "status": "single-observer preliminary; not a two-observer configuration",
+    "reason": "The same assistant previously held the B/analyst role and has read the frozen protocol and prior Wikipedia candidate materials. The user explicitly authorizes this assistant to perform the outside-observer/arbitrator function, but this does not create an independent second person or restore blinding.",
+    "known_prior_exposure": [
+      "Frozen K2+ criteria and protocol §§1-18",
+      "Wikipedia candidate pool PC2012/RfC 1, Pending changes/RfC 2013, and partial RfC/U 2014 materials as documented in §8.1",
+      "GENESIS repository and previous assistant-produced readiness audits"
+    ],
+    "domain_content_exposure_before_this_attempt": "No known prior reading of the W3C Process/Advisory Committee public decision archive selected below; not a claim of complete absence from model training.",
+    "limitations": [
+      "Cannot claim clean-room independence from B",
+      "No hidden-training-corpus provenance is available",
+      "This attempt can be preliminary only under §7.3"
+    ]
+  },
+  "search_boundary": {
+    "domain": "W3C public standards-governance decision records",
+    "spaces": [
+      "W3C Process Document public materials",
+      "W3C Advisory Committee and Working Group public decision records",
+      "W3C public issue/discussion archives only where linked from official W3C records"
+    ],
+    "tools": [
+      "Public web search",
+      "Official W3C pages and archives reached from search results"
+    ],
+    "time_window": "2018-01-01 through 2025-12-31 closing dates",
+    "rule": "Apply the frozen §4 criteria verbatim; select the earliest-by-closing-date qualifying unit within the fixed window. No convenience replacement.",
+    "screening_only": "Before any argument-level reading, inspect only issue/question, published closing/decision statement, listed participants and their stated positions, and existence of a formal review/appeal channel.",
+    "exhaustion": "Search official W3C governance/process archives and indexed official W3C records for the fixed window; record exact queries and inspected official indexes. If no qualifying unit is identified within these boundaries, classify only according to §10.3; do not broaden domain, dates, or criteria.",
+    "excluded": "Wikipedia candidate material; no post-hoc expansion into another domain."
+  },
+  "fixed_criteria": "Frozen package §4 items 1-5, without modification",
+  "result_before_search": "Not yet searched; no candidate selected; no empirical result"
+}
