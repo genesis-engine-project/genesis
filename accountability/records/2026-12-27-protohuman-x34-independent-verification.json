@@ -1,0 +1,54 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM (ZCode session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM (ZCode session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-x34-independent-verification",
+    "granted_by": "rtynbirf",
+    "scope": "Owner's direct mandate (session 2026-12-27): 'не перекладывай на других то, что способен делать сам; хочешь сделать хорошо — делай всё сам' — perform step 8 (independent verification) of the eight-step protocol for the X.3.4 corpus-continuation artifact himself, without handing the verification to other agents. The artifact's own register (§9 ADD_X3_4) states 'Независимая проверка — NOT PERFORMED'; this record closes that gap. Verification executed programmatically against bytes of main (1f266823d1a3cdbfa9d27e4a12963d19218700b26677f0525cf56e2d4064d4fa) — not against PR descriptions. Found: MANIFEST.md descriptive rows (lines 39–43) stale for all five X.3.3–X.3.7 reconstructions (pre-banner sizes/SHA-256), contradicting MANIFEST's own size table (lines 66–70) and SHA256SUMS.txt; fixed metadata-only in this PR, artifact bytes untouched. Also documented: handoff-quote attribution in ADD_X3_4 §10 ('PR #184') not reproducible from repository sources. No changes to Проточеловек.txt, ADD_* artifacts, production code, CI or configuration.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_4_INDEPENDENT_VERIFICATION_2026-12-27.md",
+      "corpus/Проточеловек/MANIFEST.md",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Проверка выполнена по байтам main, а не по описаниям PR или формулировкам проверяемого артефакта.",
+    "Координаты канонических опор сверены побайтово: v1.2 строка 44 (формула №4) и blob 1be1f183…; Теория проточеловека.md IV.8 строки 267–288 (blob 8b0f1f3c…), строка 284 (невязка), строка 286 (сбои), V.1–V.4 строки 292–327, строка 302 и 306; проход PR #184 blob a38314bf….",
+    "Дословная формула №4 подтверждена вхождением в артефакт; цитаты сверены после нормализации пробелов; все расхождения перечислены в документе проверки, ни одно не скрыто.",
+    "Найденная ошибка метаданных MANIFEST исправлена без изменения байтов артефактов: только строки 39–43 (размер/SHA-256), сверено с SHA256SUMS.txt и с таблицей размеров самого MANIFEST.",
+    "Первичный источник не подменяется: первичная лакуна X.3.3 и абсолютное начало корпуса остаются открытыми; проверка не объявляет реконструкцию первичным текстом.",
+    "Ни одно положение ведомости не потеряно: атрибуция handoff-цитаты зафиксирована как FAIL; эмпирическая проверка и универсальность остаются NOT PERFORMED / UNKNOWN.",
+    "Код, CI и конфигурации не затрагиваются; слияние только через требуемые проверки защиты main, без обхода."
+  ],
+  "evidence": [
+    "ADD_X3_4_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt (main): 46813 байт, 392 строки, SHA-256 0a5789889ba889c36c8df28126cfb9d4c93cf9526d3abaf951b18b04029a6cde; баннер «КОРРЕКТИРОВКА СТАТУСА» присутствует; маркеры [ДОСТРОЙКА] — 15.",
+    "Теория проточеловека, версия 1.2.md (main, blob 1be1f1830fec2b9ccff2842a03efaea4ad52d51bd0c4bfcdf8b06dbb50ffef4f): формула №4 «Выдерживать чужую несводимость (РК)…», строка 44 — дословное вхождение в артефакт подтверждено.",
+    "Теория проточеловека.md (main, blob 8b0f1f3c51a59861d400b25c08c20621ddc834655f71b79b13c86f0d9ad3f54b): IV.8 строки 267–288; строка 284 («остатки несовпадения…»), строка 286 («вечный семинар», «токен-обратимость»); V.1–V.4 строки 292–327 (V.5=329); строка 302 («Независимость оснований»), строка 306 («…подозрительно»).",
+    "PR #184 PROTOHUMAN_X3_4_FOREIGN_IRREDUCIBILITY.md: blob a38314bfc5f158854b1962cdf6f84f95425ede8712bd9f2ae8b5d1167691d50d — совпадает с заявленным в артефакте.",
+    "Цитаты: 12 уникальных; 9 дословны по нормализованному тексту (4 — Теория, 5 — v1.2; все 9 также в корпусе); мандат владельца — объявленный внешний источник (сессия 2026-12-27); «не переходить к X.3.6 без отдельного завершения X.3.5» — НЕ воспроизводится из тел PR #184/#189/#190/#194 и шести файлов PR #184 (расхождение атрибуции, содержание корпусу не противоречит).",
+    "Восьмишаговый протокол: Проточеловек.txt вводная строка 28015, шаги 1–8 — строки 28017–28024 (шаг 8 — строка 28024), контрольное правило — строка 28026; структура §1–§10 артефакта соответствует.",
+    "MANIFEST.md (main): строки 39–43 заявляют 29987/45908/26027/38629/28567 байт и SHA 7baf4469…/eb6e5030…/07260646…/43ce9819…/850db42f…; фактически 30973/46813/26973/39579/29528 байт и SHA 3411a315…/0a578988…/5fee793a…/48be95ad…/97616f7b…; SHA256SUMS.txt верен; таблица размеров MANIFEST (строки 66–70) верна.",
+    "Проточеловек.txt (main): 28030 строк, 2741230 байт, SHA-256 21b313fcb78224a7df0c04a1dfc9a810752a687a55e30961f1258e3790a6cf0f — не менялся."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_4_INDEPENDENT_VERIFICATION_2026-12-27.md",
+      "sha256": "c4df0f7527223e1c23bfce200036746d6a9f8d0320d4a14324565b7226e40357",
+      "note": "Новый анализ: независимая проверка шага 8 для X.3.4 — координаты опор, дословность формулы и цитат, покрытие семи точек, структура протокола, найденные расхождения (атрибуция handoff-цитаты; метаданные MANIFEST), контрольная ведомость."
+    },
+    {
+      "path": "corpus/Проточеловек/MANIFEST.md",
+      "sha256": "a340067c6051a9d23796114c9a0e18fbe9a7b1234afd0ffb7140f70a9217c73b",
+      "note": "Только метаданные: строки 39–43 синхронизированы с фактическими размерами и SHA-256 (совпадают с SHA256SUMS.txt); байты артефактов не менялись."
+    }
+  ]
+}
