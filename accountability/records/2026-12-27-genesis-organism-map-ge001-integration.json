@@ -43,7 +43,8 @@
     "GitHub Actions: full test suite — success; GENESIS integrity contracts — success; agent PR gate — success.",
     "GitHub Actions accountability run 52125648494: checker использовал authorities.json из base, не обнаружил нового accountability record и отклонил все пять изменённых файлов как outside every mandate.",
     "Изменения ограничены пятью файлами PR; сравнение с main показало ahead_by=5, behind_by=0.",
-    "GE-001d.2 implementation commits: 9103607 (contract module), 0f9550e (synthetic tests), ceba920 (Discovery digest propagation), 7ab0a0c (report-membership validation and expected-failure test reconciliation). Full test suite run 52138480909 was queued/in progress at record update; verdict pending."
+    "GE-001d.2 implementation commits: 9103607 (contract module), 0f9550e (synthetic tests), ceba920 (Discovery digest propagation), 7ab0a0c (report-membership validation and expected-failure test reconciliation). Full test suite run 52138480909 was queued/in progress at record update; verdict pending.",
+    "GE-001d.2 hardening commits: 36b9cf3 enforces Request digest consistency across Request/Report/Intent; 2144626 adds report-digest substitution regression test. Latest Full Test Suite for the preceding contract snapshot was still running when recorded; no PASS claim for final head."
   ],
   "artifacts": [
     {
@@ -84,7 +85,7 @@
     },
     {
       "path": "test_provenance_envelope_v01.py",
-      "status": "Seven synthetic tests covering domain separation, valid signature callback, request/hypothesis/Intent mutations, replay and signature tampering"
+      "status": "Eight synthetic tests covering domain separation, valid explicit test verifier, Request/Report/Hypothesis/Intent mutation, run replay and signature tampering."
     }
   ]
 }
