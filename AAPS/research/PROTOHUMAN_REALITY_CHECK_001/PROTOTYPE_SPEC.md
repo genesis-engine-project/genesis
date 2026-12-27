@@ -7,7 +7,7 @@
 
 A small research-case demonstrator that exercises the minimum evidence lifecycle for one frozen K2+ case. It is an orchestration and auditability aid, not an autonomous scientist, not an identity-verification system, and not an authority to alter the frozen protocol or production state.
 
-The prototype must first run entirely on synthetic fixtures. A successful synthetic run establishes only that the software handles the modeled records as specified.
+The prototype must model exactly three pre-registered attempt slots (A1–A3), each with its own discovery-condition record, candidate/search log, source-native outcome and closure state, plus a separate joint aggregation record. A failed or indeterminate attempt is never replaced inside its slot. The prototype must first run entirely on synthetic fixtures. A successful synthetic run establishes only that the software handles the modeled records as specified.
 
 ## 2. Users and responsibilities
 
@@ -104,7 +104,7 @@ Each state has a definition, required evidence, and permitted downstream transit
 
 | Entity | Minimum fields |
 |---|---|
-| ResearchCase | case_id, protocol_ref, protocol_hash, version, status |
+| ResearchCase | case_id, protocol_ref, protocol_hash, version, status, cycle_id, pre_registration_ref |
 | SourceRecord | source_id, origin_ref, acquired_at, content_hash, custody |
 | Candidate | candidate_id, source_id, eligibility, rationale, selection_event |
 | RoleAssignment | role, declared_actor_id, assigned_by, assigned_at, exposure_declaration |
@@ -118,7 +118,7 @@ This is a conceptual model, not an approved database schema. Existing source-own
 
 ## 6. State model
 
-`DRAFT → FROZEN → SCREENING_READY → SCREENED → ANALYSIS_RELEASED → ANALYZED → REVIEW_READY → CLOSED`
+`DRAFT → FROZEN → PRE_REGISTERED → ATTEMPT_1..3 → AGGREGATED → REVIEW_READY → CLOSED` (each attempt has its own screening/analysis substates; no attempt can be silently replaced)
 
 Terminal or blocking states: `HOLD`, `REWORK`, `NOT_RUN`, `INCONCLUSIVE`, `STOPPED`.
 
@@ -126,9 +126,9 @@ Transitions require explicit predicates and evidence. The exact K2+ protocol con
 
 ## 7. Acceptance tests (synthetic only)
 
-1. Mutating frozen protocol bytes invalidates the case binding.
-2. Missing protocol hash blocks freeze.
-3. A candidate without provenance cannot enter a selected set.
+1. Mutating frozen protocol bytes invalidates the case binding.\n2. A cycle cannot leave PRE_REGISTERED unless exactly A1, A2 and A3 exist.\n3. A1–A3 preserve distinct pre-registered discovery conditions and source-native outcomes.\n4. A failed/indeterminate attempt cannot be replaced or overwritten.\n5. The joint disposition exactly follows corpus §11, including mixed outcomes remaining unresolved.
+6. Missing protocol hash blocks freeze.
+7. A candidate without provenance cannot enter a selected set.
 4. Incompatible role assignments are rejected or blocked.
 5. An empty self-report from Observer B does not produce an "independence proven" claim.
 6. Analysis before screening release is blocked and journaled.
