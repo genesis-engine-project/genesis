@@ -60,6 +60,7 @@ def validate_k2_preregistration(
         raise PreregistrationError("protocol_sha256 must be hexadecimal") from exc
     if record.get("frozen") is not True:
         raise PreregistrationError("registration must be frozen before search")
+    frozen_at = _date(record.get("frozen_at"), "frozen_at")
     if record.get("selection_criteria_ref") != "K2+ frozen protocol §4":
         raise PreregistrationError("selection criteria must point to frozen K2+ §4")
     if record.get("unit_of_analysis") != "one closed RfC discussion":
@@ -126,6 +127,7 @@ def validate_k2_preregistration(
         "protocol_ref": record["protocol_ref"],
         "protocol_sha256": digest.lower(),
         "frozen": True,
+        "frozen_at": frozen_at.isoformat(),
         "observer_a_id": record["observer_a_id"],
         "observer_b_id": record["observer_b_id"],
         "selection_criteria_ref": record["selection_criteria_ref"],
