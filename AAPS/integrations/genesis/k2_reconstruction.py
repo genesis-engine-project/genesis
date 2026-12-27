@@ -67,6 +67,9 @@ def validate_k2_reconstruction(intake: Mapping[str, Any], reconstruction: Mappin
         raise ReconstructionError("screening snapshot digest must carry through unchanged")
 
     actors = _records(reconstruction.get("actors"), "actors", ("role", "authority_category"))
+    for actor_id, actor in actors.items():
+        if actor["authority_category"] not in {"A", "B", "C′", "NONE", "UNDETERMINED"}:
+            raise ReconstructionError(f"actor {actor_id} has invalid authority_category")
     objections = _records(reconstruction.get("objections"), "objections", ("content", "author_id", "disposition"))
     decisions = _records(reconstruction.get("decisions"), "decisions", ("decision", "decision_maker_id", "position_before"))
     for actor_id in ({x["author_id"] for x in objections.values()} | {x["decision_maker_id"] for x in decisions.values()}):
@@ -107,7 +110,10 @@ def validate_k2_reconstruction(intake: Mapping[str, Any], reconstruction: Mappin
         refs = _list(item.get("evidence_refs"), f"influence_assessments.{aid}.evidence_refs")
         if item["level"] in {"T1", "T2"} and (not refs or any(not isinstance(x, str) or not x.strip() for x in refs)):
             raise ReconstructionError("T1/T2 requires explicit evidence references")
-        if item["level"] in {"T1", "T2"} and item["prior_approval"] == "NO" and item["outcome_diverges"] == "YES":
+        objector_category = actors[objections[item["objection_id"]]["author_id"]]["authority_category"]
+        if (item["level"] in {"T1", "T2"} and item["prior_approval"] == "NO"
+                and item["outcome_diverges"] == "YES"
+                and objector_category == "NONE"):
             positive.append(aid)
 
     checks = reconstruction.get("checks")
@@ -126,8 +132,11 @@ def validate_k2_reconstruction(intake: Mapping[str, Any], reconstruction: Mappin
     if causal == "ESTABLISHED" and not reconstruction.get("causal_evidence_refs"):
         raise ReconstructionError("ESTABLISHED causal attribution requires separate evidence references")
 
-    if positive:
+    checks_complete = all(checks[key]["status"] == "PRESENT" for key in ("influential_position", "second_order_review", "negative_trace"))
+    if positive and checks_complete:
         status = "POSITIVE_WITNESS"
+    elif positive and not checks_complete:
+        status = "INDETERMINATE"
     elif any(x["level"] == "T3" for x in assessments.values()):
         status = "INFLUENCE_NOT_ESTABLISHED"
     elif any(x["level"] == "UNDETERMINED" or x["prior_approval"] == "UNKNOWN" or x["outcome_diverges"] == "UNKNOWN" for x in assessments.values()):
