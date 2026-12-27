@@ -45,6 +45,23 @@ class BlindedExperimentTests(unittest.TestCase):
         self.assertIn("outputs", self.seen_reviewer[1])
         self.assertTrue(verify_experiment(p))
 
+    def test_executor_output_is_detached_from_adapter_owned_mutable_object(self):
+        shared = {"nested": {"claim": "original"}}
+        a = Executor("executor-A", lambda x: shared)
+        p = run_blinded_experiment(experiment_id="detach", task={"q": "Q"},
+            protocol_sha256=H, case_sha256="b" * 64, executor_a=a,
+            executor_b=self.b, reviewer=self.r)
+        shared["nested"]["claim"] = "mutated after return"
+        self.assertEqual(p["executors"]["A"]["result"]["nested"]["claim"], "original")
+        self.assertTrue(verify_experiment(p))
+
+    def test_non_json_executor_output_fails_closed(self):
+        a = Executor("executor-A", lambda x: {"bad": object()})
+        with self.assertRaisesRegex(ExperimentError, "JSON-serializable"):
+            run_blinded_experiment(experiment_id="bad-output", task={"q": "Q"},
+                protocol_sha256=H, case_sha256="b" * 64, executor_a=a,
+                executor_b=self.b, reviewer=self.r)
+
     def test_duplicate_executor_identity_rejected(self):
         with self.assertRaisesRegex(ExperimentError, "IDs must differ"):
             run_blinded_experiment(experiment_id="x", task={"q": 1},
