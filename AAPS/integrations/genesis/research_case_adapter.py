@@ -86,3 +86,39 @@ def build_research_observation(
         },
     }
     return projection
+
+
+def build_distributed_exercise_observation(
+    protocol: Mapping[str, Any],
+    case: Mapping[str, Any],
+    exercise: Mapping[str, Any],
+    *,
+    source_ref: str,
+) -> dict[str, Any]:
+    """Bind a distributed exercise to one validated Research Case, then project read-only."""
+    from protohuman_distributed_exercise_v01 import validate_exercise
+
+    base = build_research_observation(protocol, case, source_ref=source_ref)
+    try:
+        validated_exercise = validate_exercise(exercise)
+    except (TypeError, ValueError) as exc:
+        raise ResearchAdapterError(str(exc)) from exc
+    if validated_exercise["protocol_sha256"] != base["source"]["protocol_sha256"]:
+        raise ResearchAdapterError("exercise protocol_sha256 does not match the frozen Research Protocol")
+    if validated_exercise["case_sha256"] != base["source"]["case_sha256"]:
+        raise ResearchAdapterError("exercise case_sha256 does not match the validated Research Case")
+
+    # The exercise is attached as evidence, never as a replacement case or verdict.
+    base["distributed_exercise"] = {
+        "schema": validated_exercise["schema"],
+        "schema_version": validated_exercise["schema_version"],
+        "exercise_id": validated_exercise["exercise_id"],
+        "exercise_sha256": validated_exercise["exercise_sha256"],
+        "agents": deepcopy(validated_exercise["agents"]),
+        "conflict": deepcopy(validated_exercise["conflict"]),
+        "distinction": deepcopy(validated_exercise["distinction"]),
+        "validation_result": deepcopy(validated_exercise["validation_result"]),
+        "handoff": deepcopy(validated_exercise["handoff"]),
+        "authority": "SUPPLEMENTAL_EVIDENCE_ONLY_NO_STATUS_PROMOTION",
+    }
+    return base
