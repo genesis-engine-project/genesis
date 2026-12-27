@@ -352,6 +352,13 @@ def verify_experiment(package: Mapping[str, Any],
         raise ExperimentError("reviewer identity does not match event")
     if timestamp_authority is None:
         raise ExperimentError("timestamp authority is required to verify external anchor")
+    expected_external_commitment = {"experiment_id": package["experiment_id"],
+                                    "reviewer_id": reviewer_id,
+                                    "assessment_sha256": package["commitments"]["reviewer_blind"],
+                                    "protocol_sha256": package["protocol_sha256"],
+                                    "case_sha256": package["case_sha256"]}
+    if package.get("external_timestamp_commitment") != expected_external_commitment:
+        raise ExperimentError("external timestamp commitment does not bind blind review")
     try:
         verify_anchor(package.get("external_timestamp_anchor"),
                       package.get("external_timestamp_commitment"), timestamp_authority)
