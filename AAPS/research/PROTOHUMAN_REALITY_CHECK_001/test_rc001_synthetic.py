@@ -36,6 +36,7 @@ def positive_case(**overrides):
         "diverges_from_documented_A_or_B": True,
         "approval_state": "none_found_within_coverage",
         "archive_coverage_ref": "synthetic://archive-coverage",
+        "archive_coverage_complete": True,
     }
     data.update(overrides)
     return data
@@ -139,6 +140,7 @@ class SyntheticAdversarialTests(unittest.TestCase):
     def test_k2plus_requires_all_four_limbs(self):
         self.assertEqual(evaluate_k2_plus(positive_case())["status"], "PASS")
         self.assertEqual(evaluate_k2_plus(positive_case(approval_state="coverage_incomplete"))["status"], "INCONCLUSIVE")
+        self.assertEqual(evaluate_k2_plus(positive_case(archive_coverage_complete=False))["status"], "INCONCLUSIVE")
         self.assertEqual(evaluate_k2_plus(positive_case(approval_state="approval_found"))["status"], "FAIL")
 
     def test_observer_b_prohibited_preselection_search_is_flagged(self):
