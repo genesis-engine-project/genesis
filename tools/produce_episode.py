@@ -158,6 +158,7 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
                             "sha256": engine.sha256(out)}
             if providers.get("require_image_ref_provenance", False):
                 image_ref_record = _validate_image_ref_sidecar(out, [refs[c] for c in spec["cast"]])
+                image_ref_record["file"] = str(out.with_suffix(".image_ref.json").relative_to(work))
                 image_record["image_ref"] = image_ref_record
                 record["files"].append({**image_ref_record, "kind": "image_ref_provenance"})
             record["files"].append(image_record)
