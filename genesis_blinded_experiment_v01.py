@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Mapping
 
 SCHEMA = "genesis.blinded-experiment"
@@ -84,8 +85,13 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     # Neither executor receives the other's result, identity, or commitment.
     a_input = json.loads(canonical_bytes(common).decode("utf-8"))
     b_input = json.loads(canonical_bytes(common).decode("utf-8"))
-    result_a = dict(executor_a.execute(a_input))
-    result_b = dict(executor_b.execute(b_input))
+    # Separate worker threads avoid sharing a mutable call frame. Stronger
+    # isolation still belongs to the injected process/provider adapters.
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="genesis-blind") as pool:
+        future_a = pool.submit(executor_a.execute, a_input)
+        future_b = pool.submit(executor_b.execute, b_input)
+        result_a = dict(future_a.result())
+        result_b = dict(future_b.result())
     if not result_a or not result_b:
         raise ExperimentError("executor outputs must be non-empty objects")
     output_a = {"executor_id": executor_a.executor_id, "result": result_a}
