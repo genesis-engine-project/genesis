@@ -1,0 +1,37 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 session"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 session"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-seven-capability-system-architecture",
+    "granted_by": "rtynbirf",
+    "scope": "Continue autonomous source-grounded research in the GENESIS repository and the Protohuman corpus; analyse the seven capacities as a system rather than defer the work.",
+    "expires": "2027-01-09"
+  },
+  "paths": [
+    "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_SEVEN_CAPABILITY_SYSTEM_ARCHITECTURE_v0.1.md"
+  ],
+  "criteria": [
+    "Seven capabilities are transcribed from Theory of Protohuman v1.2 X.3 with explicit limits preserved.",
+    "The distributed/relational qualification in X.2 is retained; no linear maturity scale is inferred.",
+    "Edges are labelled functional support/constraint, not proven causation or mandatory chronology.",
+    "Failure cascades are separated from canonical pathology labels.",
+    "Test hypotheses include observable signals and possible falsifiers.",
+    "Proposed test protocol includes negative results, preregistration, participant rights and no person-ranking.",
+    "Analytical reconstruction and empirical evidence are explicitly distinguished."
+  ],
+  "evidence": [
+    "Primary reference: corpus/Проточеловек/Теория проточеловека, версия 1.2.md, X.0-X.8.",
+    "Cross-reference: corpus/Проточеловек/Теория проточеловека.md, Parts II-VIII.",
+    "The source explicitly says the portrait describes a relation type and some capacities require another subject, successor, or resource base (v1.2 X.2).",
+    "No empirical test was run; H1-H6 are proposed hypotheses only."
+  ],
+  "status": "ANALYTICAL_RECONSTRUCTION_NOT_EMPIRICALLY_VALIDATED"
+}
