@@ -1,7 +1,7 @@
 # Protohuman × GENESIS — Reality Check 001: Methodology
 
 **Document ID:** RC001-METH-001  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Date:** 2026-12-27  
 **Status:** PROPOSED — methodology for readiness assessment and a possible bounded pilot; not a replacement for the frozen K2+ protocol and not authorization to execute it.  
 **Parent package:** [README](README.md) · [Prototype requirements](PROTOTYPE_SPEC.md) · [Roadmap](ROADMAP.md)  
@@ -82,7 +82,7 @@ K2 concerns the absence of admission authority in the objection author. A formal
 
 A positive result may state no more than that a documented instance was found, within the selected unit and available record, where:
 - the objection author was outside the protocol-defined authority set;
-- the outcome diverged from a previously recorded position of at least one relevant authority holder;
+- the outcome diverged from the documented position of at least one A/B authority holder (not C′ alone);
 - the required influence evidence reached T1 or T2;
 - no earlier approval by an admission-authority holder was found in the accessible archive, with archive blind spots explicitly stated.
 
@@ -93,7 +93,7 @@ This is evidence of a mechanism in a bounded case, not its frequency or universa
 - A negative result applies only to the tested unit and protocol conditions.
 - T3-only traces do not establish influence under the frozen rule.
 - Missing archives, inaccessible records, unresolved authority status or uncertain chronology yield **INDETERMINATE / INCONCLUSIVE**, not “no influence.”
-- Three unsuccessful attempts may motivate redesign within the tested conditions; they do not prove the procedure impossible.
+- The frozen minimum cycle comprises three independently selected attempts under discovery conditions that differ as specified in corpus §§10–11. The three attempt outcomes must be retained separately and jointly assessed using the frozen aggregation table. Three unsuccessful attempts may motivate redesign within the tested conditions; they do not prove the procedure impossible.
 
 ## 5. Frozen conceptual rules to preserve
 
@@ -105,6 +105,8 @@ The protocol's authority set is A, B and C′:
 - **A:** administrator with formal powers.
 - **B:** participant with documented authority to close or review.
 - **C′:** author(s) of the closing decision whose authority existed before discussion; where closure is collective, all named closers are considered.
+
+Do not infer C′ status from authorship/signature of the closing statement alone. Require a source predating the discussion that documents the person's authority, its scope and effective date. Record the source locator and its timestamp. If pre-discussion authority cannot be independently established, classify C′ status as unresolved and the relevant K2+ limb as indeterminate; do not circularly infer authority from the closing act.
 
 The number of edits is not a proxy for procedural influence. Reputation, number of edits and losing an argument do not establish authority or influence. Informal substantive influence without formal authority is outside this test's measurement.
 
@@ -118,11 +120,24 @@ Only T1 or T2 count as K2+ influence. T3 alone means influence is not establishe
 
 ### 5.3 K2+ condition
 
-K2+ requires T1 or T2 for an objection by a participant outside A/B ∪ C′, an outcome diverging from the documented position of at least one authority holder, and no earlier approval of that objection by an admission-authority holder. Earlier approval is assessed against the accessible archive. An inaccessible archive is a blind spot, not confirmation.
+K2+ is the conjunction of all four frozen limbs: (1) T1 or T2 is established; (2) the objection author is outside A/B ∪ C′; (3) the outcome diverges from the documented position of at least one A/B participant (C′ alone cannot satisfy this limb); and (4) no earlier approval of the objection by an admission-authority holder is found within the accessible archive. An inaccessible archive is a blind spot, not confirmation. The archive-coverage boundary and gaps must be stated; “not found within declared coverage” is not proof that approval never occurred.
+
+For implementation and review, preserve this predicate without broadening its sets:
+
+```text
+K2_PLUS = T1_OR_T2
+          AND objection_author NOT_IN (A ∪ B ∪ C′)
+          AND outcome_diverges_from_at_least_one_documented_A_or_B_position
+          AND no_earlier_admission_authority_approval_found_within_declared_archive_coverage
+```
+
+A case where only C′ changes position, with no divergence from any documented A/B position, must fail limb (3).
 
 ### 5.4 Unit and selection rule
 
 The unit is one closed Request for Comments (RfC), from opening through closing statement, including closure review if available.
+
+Each attempt uses one RfC as its unit. The cycle comprises three independently selected units/attempts; this is not permission to replace a failed or indeterminate unit within an attempt. The three attempt slots and their discovery-condition differences must be pre-registered.
 
 The frozen inclusion rule requires **all** of:
 1. One-rule discussion with a published closing statement.
@@ -266,51 +281,99 @@ Before screening or selection:
 - obtain any applicable ethics, privacy, consent or institutional determination;
 - record named human authorization.
 
-The pre-registration must be timestamped and immutable before the first screening action. A later change creates a new version and requires explicit disposition; it cannot overwrite the original.
+The pre-registration must be timestamped and immutable before the first screening action. It must include all three attempt slots, the discovery-condition matrix and the joint-outcome mapping from frozen corpus §11. A later change creates a new version and requires explicit disposition; it cannot overwrite the original.
 
 **Output:** Pre-registration bundle and authorization decision.
 
 **Gate:** Explicit human authorization. CI, a PR approval, an agent or this methodology cannot satisfy it.
 
-### M6 — Execute the bounded K2+ case (only after M5)
+### M6 — Execute the frozen three-attempt K2+ cycle (only after M5)
 
-**Step 1: candidate frame**
-- Construct the complete candidate universe within the frozen window using only the pre-registered discovery procedure.
+The unit-level screening rule and the cycle-level three-attempt rule operate at different levels. A non-pass ends that unit's path and it is never replaced. It still receives its source-native attempt outcome. Continue only with the next attempt already specified by the frozen three-attempt pre-registration; do not search for a replacement candidate within a failed attempt.
+
+**Step 0: attempt register and discovery-condition matrix**
+
+Before any attempt begins, register exactly three attempt slots (A1–A3), their discovery domains, access channels, selection systems, source/index lineage, known shared dependencies, prior exposure and planned search boundaries. The difference between conditions must be observable before outcome knowledge. Cosmetic interface differences do not establish distinct channels. If two interfaces query the same index or shared dump, record the shared channel; do not count them as independent merely because the interface differs.
+
+For each attempt, preserve:
+- domain and namespace;
+- access channel and tool;
+- selection/index system and known upstream sources;
+- cache, mirror, export, corpus or search-index dependencies;
+- known overlap with other attempts;
+- observer prior exposure;
+- pre-result evidence supporting the claimed condition difference.
+
+If source lineage is unknown, record “difference not established”; do not upgrade uncertainty to independence. The three attempts must satisfy the frozen requirement to differ by at least one of domain, access channel or selection system. Any ambiguity about what qualifies must be referred to the protocol source owner before execution.
+
+**Step 1: candidate frame — separately for each attempt**
+
+- Construct the complete candidate universe within the frozen window using only that attempt's pre-registered discovery procedure.
 - Preserve search queries, endpoints, dates, result pages, exclusions and missing records.
 - Do not inspect substantive arguments to choose a candidate.
 - Apply the frozen eligibility criteria and earliest-closing-date tie-break mechanically.
-- If the universe or required record cannot be reconstructed, stop as indeterminate; do not substitute a more convenient unit.
+- If the universe or required record cannot be reconstructed, record the source-native indeterminate outcome for that attempt; do not substitute a more convenient unit.
+- If no candidate is found after the complete pre-registered search, record “detection failure” for that attempt, not “no influence.”
 
-**Step 2: screening**
+**Step 2: screening — separately for each selected unit**
+
 - Observer(s) consult only the permitted screening materials.
 - Record each field and source reference.
 - Decide SCREEN_PASS / SCREEN_FAIL / SCREEN_INDETERMINATE.
 - Freeze the result and its supporting snapshot before any analysis.
-- A non-pass result ends this unit's protocol path; no replacement unit is selected.
+- A non-pass result ends this unit's protocol path; no replacement unit is selected. Preserve the precise source-native outcome and its reason.
 
 **Step 3: release to analysis**
+
 - Release the immutable screened unit only if SCREEN_PASS.
 - Log the release event and actor.
 - Preserve evidence of any attempted early access to substantive materials as a deviation.
 
 **Step 4: analysis**
+
 - Build an episode register for each distinct objection and each relevant decision.
-- Record author and authority status as supported by contemporaneous records.
+- Record author and authority status as supported by contemporaneous records; C′ requires pre-discussion authority evidence.
 - Reconstruct the documented prior position, the objection, consideration, closing outcome and any closure review.
 - Code evidence T1, T2 or T3 with verbatim source locations and concise rationale.
 - Record alternative explanations, independent causes, contradictory evidence and missing archive segments.
 - Preserve many-to-many relations: one objection may relate to multiple decisions and one decision may address multiple objections.
 - Do not force a single author or a one-to-one causal link where the record is distributed.
 
-**Step 5: interpretation**
-- Apply the frozen K2+ rule exactly.
+**Step 5: mandatory anti-false-positive checks**
+
+For each attempt, separately report evidence and limitations for all three frozen checks:
+1. influential position;
+2. second-order challenge to the closure rules;
+3. negative trace.
+
+A missing or inaccessible check remains missing/indeterminate; it cannot be inferred from another check.
+
+**Step 6: interpretation and attempt-level outcome**
+
+- Apply the exact four-limb K2+ predicate in §5.3.
+- The divergence limb must be against at least one documented A/B position; C′ alone is insufficient.
 - Separate traceability, influence and causal attribution.
-- Report whether the outcome diverges from a documented authority-holder position.
-- Report whether prior approval was absent in the accessible archive or whether the archive is incomplete.
+- Report whether prior approval was absent within declared archive coverage, or whether the archive is incomplete.
+- Preserve the frozen source-native outcome: detection failure, reproducibility failure, indeterminacy, or the applicable case-level result. RC001 operational labels are supplemental and must never replace these categories.
 - Bound every statement to the selected unit and evidence level.
 
-**Step 6: closeout**
-- Freeze the raw evidence package, codebook, event journal, deviations and analyst report.
+**Step 7: three-attempt aggregation**
+
+After A1, A2 and A3 are closed, apply the frozen corpus §11 aggregation table without modification:
+
+| Combined attempt outcomes | Required disposition |
+|---|---|
+| Three detection failures | Review the selection criterion (§5); do not infer that the construct is absent |
+| Three indeterminacies | Review access/observability; do not infer a construct or protocol failure |
+| Reproducibility failure | Review protocol construction or discovery-condition differences |
+| Mixed outcomes | Forecast remains unresolved; no review is initiated under the frozen rule |
+
+Retain the complete three-row attempt record and the joint disposition. Do not collapse mixed outcomes into one generic inconclusive label. Do not mechanically add attempt outcomes or select a post-hoc diagnosis. Any ambiguity in the source aggregation table is a HOLD for source-owner disposition.
+
+**Step 8: closeout**
+
+- Freeze the raw evidence package, codebook, event journal, deviations and analyst report for each attempt.
+- Freeze the joint three-attempt report separately.
 - Do not amend raw records to make the narrative coherent.
 - Corrections are appended as new events with reason, author and timestamp.
 
