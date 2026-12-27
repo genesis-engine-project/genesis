@@ -20,6 +20,10 @@ class ResearchCaseAdapterTests(unittest.TestCase):
         self.assertEqual(result["source"]["case_id"], CASE["case_id"])
         self.assertEqual(len(result["hypotheses"]), 2)
         self.assertEqual(result["source_independence"]["assessment"], "UNKNOWN")
+        self.assertEqual(result["actors"], CASE["actors"])
+        self.assertEqual(result["reversibility"], CASE["reversibility"])
+        self.assertEqual(result["cost_bearer"], CASE["cost_bearer"])
+        self.assertEqual(result["provenance"], CASE["provenance"])
         self.assertTrue(result["authority"]["no_epistemic_status_promotion"])
         self.assertTrue(result["authority"]["no_source_mutation"])
 
