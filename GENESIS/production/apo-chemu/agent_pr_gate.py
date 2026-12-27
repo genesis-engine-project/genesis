@@ -39,6 +39,13 @@ MACHINERY_EXEMPT = frozenset((
     f"{APO}/tests/test_agent_pr_gate.py",
     f"{APO}/tests/test_validate_agent_docs.py",
 ))
+# Решение владельца 2026-12-28: во время паузы РШ-027 разрешена доработка только
+# механизма исполнения. Сценарии, мастера, реестр и выпуск остаются заблокированы.
+ENGINE_EXEMPT = frozenset((
+    f"{APO}/scripts/real_video_engine.py",
+    f"{APO}/scripts/scenario_to_contract.py",
+    f"{APO}/scripts/examples/tech_30s.txt",
+))
 WORK_BRANCH = re.compile(r"^agent/([a-z][a-z_]+)/([a-z0-9][a-z0-9-]*)/(G[0-7])$")
 REVIEW_BRANCH = re.compile(r"^review/([a-z][a-z_]+)/([a-z0-9][a-z0-9-]*)/(G[0-7])$")
 REVIEW_FILE = re.compile(r"^([a-z0-9][a-z0-9-]*)__(G[0-7])\.r(\d+)\.json$")
@@ -207,6 +214,7 @@ def out_of_series_verdict(changed: list[str], paused: bool) -> list[str]:
         f for f in changed
         if (f == GATE_WORKFLOW or glob_match(f"{APO}/**", f))
         and f not in MACHINERY_EXEMPT
+        and f not in ENGINE_EXEMPT
     ]
     if not protected:
         return []

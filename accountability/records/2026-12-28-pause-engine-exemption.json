@@ -1,0 +1,23 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Claude (Anthropic)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Claude (Anthropic)"],
+  "mandate": {
+    "id": "2026-12-28-pause-engine-exemption",
+    "granted_by": "rtynbirf",
+    "scope": "Узкое исключение из РШ-027 для механизма исполнения; выпуск, сценарии, мастера и реестр остаются заблокированы. Решение 2026-12-28: слияние по выполнении критериев, без отдельного подтверждения",
+    "paths": [
+      "GENESIS/production/apo-chemu/agent_pr_gate.py",
+      "GENESIS/production/apo-chemu/tests/test_agent_pr_gate.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "три файла механизма разрешены при паузе",
+    "эпизодные контракты, мастера, реестр и сценарии по-прежнему блокируются",
+    "все check-runs на точном SHA успешны",
+    "нет конфликтов с main"
+  ],
+  "evidence": ["test_agent_pr_gate.py::OutOfSeries", "check-runs этого PR"]
+}
