@@ -12,13 +12,14 @@
   "mandate": {
     "id": "2026-12-27-genesis-organism-map-ge001-integration",
     "granted_by": "rtynbirf",
-    "scope": "Исследовать существующие компоненты GENESIS ENGINE, зафиксировать карту организма и интеграционные разрывы, исправить обнаруженную потерю hypothesis_id в Creative Discovery IntentSpec и добавить синтетические интеграционные тесты Creative Discovery -> Intent Runtime и Creative Discovery -> GENESIS CORE v0.9. Не изменять main, не запускать production workers и не обходить active project freeze.",
+    "scope": "Исследовать существующие компоненты GENESIS ENGINE, зафиксировать карту организма и интеграционные разрывы, исправить обнаруженную потерю hypothesis_id в Creative Discovery IntentSpec и добавить синтетические интеграционные тесты Creative Discovery -> Intent Runtime и Creative Discovery -> GENESIS CORE v0.9. Не изменять main, не запускать production workers и не обходить active project freeze. Провести GE-001d adversarial provenance challenge, зафиксировать подтверждённые разрывы происхождения и добавить синтетические ожидаемо-неуспешные probes без изменения production-кода и без снятия freeze.",
     "paths": [
       "creative_discovery_v10.py",
       "docs/assurance/**",
       "test_creative_discovery_core_integration.py",
       "test_creative_discovery_runtime_integration.py",
-      "accountability/records/**"
+      "accountability/records/**",
+      "test_ge001d_provenance_mutation.py"
     ],
     "expires": "2027-01-09"
   },
@@ -28,7 +29,8 @@
     "Creative Discovery сохраняет выбранный hypothesis_id в IntentSpec.preferences.",
     "Сквозные интеграционные испытания используют только синтетические workers и временное хранилище.",
     "GENESIS CORE Decree, Authority, Runtime, Witness и Evidence Bundle проверяются без запуска production media workers.",
-    "Active project freeze не обходится и не снимается."
+    "Active project freeze не обходится и не снимается.",
+    "GE-001d probes маркируют неподдержанные гарантии как expectedFailure и не объявляют их исправленными."
   ],
   "evidence": [
     "PR #208: https://github.com/genesis-engine-project/genesis/pull/208",
@@ -57,6 +59,14 @@
     {
       "path": "docs/assurance/INTEGRATION_GAP_REGISTER_2026-12-27.md",
       "status": "gap register; present in PR branch"
+    },
+    {
+      "path": "test_ge001d_provenance_mutation.py",
+      "status": "three expected-failure red-team probes for missing request/candidate digest binding and forged provenance IDs"
+    },
+    {
+      "path": "docs/assurance/GE-001D_PROVENANCE_MUTATION_CHALLENGE.md",
+      "status": "source-grounded findings, scope, closure criteria and OPEN verdict"
     }
   ]
 }
