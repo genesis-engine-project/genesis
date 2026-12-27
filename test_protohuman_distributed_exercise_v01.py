@@ -7,7 +7,7 @@ from protohuman_distributed_exercise_v01 import validate_exercise
 BASE = {
     "schema": "genesis.protohuman-distributed-exercise", "schema_version": "0.1.0",
     "exercise_id": "synthetic-001", "task": "classify a disputed reversible decision",
-    "created_at": "2026-12-27T12:00:00Z",
+    "created_at": "2026-12-27T12:00:00Z",\n    "protocol_sha256": "b" * 64, "case_sha256": "c" * 64,
     "agents": [
         {"agent_id": "model-A", "model_statement": "Rule A applies", "prediction": "outcome X",
          "evidence_basis": "record set A"},
