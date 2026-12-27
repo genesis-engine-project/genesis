@@ -127,12 +127,16 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
                 elif hero in refs:
                     sheet_map[hero] = refs[hero]
             if sheet_map:
-                sim = hero_sim.check_art_heroes(out, sheet_map,
-                    min_score=float(providers.get("hero_min_score", 0.22)))
+                try:
+                    sim = hero_sim.check_art_heroes(out, sheet_map,
+                        min_score=float(providers.get("hero_min_score", 0.22)))
+                except Exception as exc:  # noqa: BLE001
+                    sim = {"ok": False, "error": str(exc), "worst": 0.0,
+                           "min_score": float(providers.get("hero_min_score", 0.22)), "heroes": {}}
                 record["files"][-1]["hero_similarity"] = sim
-                if not sim["ok"] and providers.get("fail_on_hero_drift"):
+                if not sim.get("ok") and providers.get("fail_on_hero_drift"):
                     raise ProductionError(
-                        f"дрейф героя на {out.name}: worst={sim['worst']} < {sim['min_score']}")
+                        f"дрейф героя на {out.name}: worst={sim.get('worst')} < {sim.get('min_score')}")
 
         contract = work / "contract.json"
         contract.write_text(engine.serialize_json_document(cfg), encoding="utf-8")

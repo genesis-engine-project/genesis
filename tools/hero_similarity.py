@@ -13,7 +13,10 @@ from PIL import Image, ImageFilter, ImageOps
 
 
 def _load_rgb(path: Path, size: int = 128) -> np.ndarray:
-    img = Image.open(path).convert("RGB")
+    try:
+        img = Image.open(path).convert("RGB")
+    except Exception as exc:  # noqa: BLE001 — любой сбой чтения = нет сравнения
+        raise ValueError(f"cannot read image {path}: {exc}") from exc
     img = ImageOps.contain(img, (size, size), Image.Resampling.LANCZOS)
     canvas = Image.new("RGB", (size, size), (240, 236, 228))
     canvas.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
@@ -61,7 +64,10 @@ def compare_to_sheet(art: Path, sheet: Path) -> dict:
     """Сравнить один кадр с одним модельным листом."""
     if not art.is_file() or not sheet.is_file():
         return {"score": 0.0, "hist": 0.0, "edge": 0.0, "hash": 0.0, "error": "missing file"}
-    a, b = _load_rgb(art), _load_rgb(sheet)
+    try:
+        a, b = _load_rgb(art), _load_rgb(sheet)
+    except ValueError as exc:
+        return {"score": 0.0, "hist": 0.0, "edge": 0.0, "hash": 0.0, "error": str(exc)}
     hist = _hist_score(a, b)
     edge = _edge_score(a, b)
     hh = _hash_score(art, sheet)
