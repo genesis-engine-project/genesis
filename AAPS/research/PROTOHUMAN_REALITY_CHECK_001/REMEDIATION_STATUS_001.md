@@ -48,3 +48,16 @@ The v0.2.0 methodology correction exposed a second-order defect: the original RE
 **Additional blocker retained:** corpus §8.1–8.2 records B's prior exposure and explicitly states that B must not search, suggest domains or identify candidate discussions before A freezes selection. The upper assurance row involving B is unavailable. The prototype must preserve this known limitation and must not claim independent discovery or complete isnad from B. Human source-owner review remains required.
 
 **Test mapping gap:** the 12 adversarial fixtures and the 14 original prototype acceptance tests are not yet a unified executable suite. A requirement-to-fixture traceability matrix and an actual deterministic runner are still absent. Synthetic tests remain NOT_RUN.
+
+
+## Implementation follow-up — 2026-12-27
+
+The synthetic reference module and unittest suite are now present in the PR branch. AT-10 and AT-11 were narrowed to avoid claims the implementation did not establish:
+
+- AT-10 now tests retention of the declared source-native indeterminate outcome and rejection of replacement. It does not claim that a missing candidate identifier is itself the protocol's indeterminacy rule.
+- AT-11 now tests only the frozen §11 mapping from three homogeneous detection-failure labels to selection-criterion review. It does not claim that a complete frozen search occurred. Search-boundary and exhaustion evidence remain a separate unresolved evidence/provenance requirement.
+- A deterministic JSON serialize/deserialize round-trip test was added for the three-attempt synthetic aggregation result. This is a narrow synthetic replay test, not the complete M3/M7 reconstruction gate.
+
+The full repository test workflow is running against the exact PR head after these changes. Until it completes successfully, fixture execution is not reported as passed. Even after CI success, the following remain unresolved and cannot be self-certified by the implementation author: source-owner interpretation of discovery-condition comparison; authentic source provenance and chronology; the correct decision boundary for mandatory anti-false-positive checks and screening; independent reconstruction by a reviewer outside the implementation chain; and explicit human authorization under M5.
+
+**Current decision remains HOLD / NOT AUTHORIZED for live execution.**
