@@ -94,6 +94,18 @@ class SyntheticAdversarialTests(unittest.TestCase):
         self.assertEqual(result["status"], "PRELIMINARY_WITH_KNOWN_EXPOSURE")
         self.assertNotIn("independence proven", result["reason"])
 
+    def test_discovery_conditions_must_be_pairwise_distinct(self):
+        rows = attempts()
+        rows[0].update(domain="domain-1", access_channel="shared-index", selection_system="selector")
+        rows[1].update(domain="domain-1", access_channel="shared-index", selection_system="selector")
+        rows[2].update(domain="domain-3", access_channel="other-index", selection_system="selector")
+        self.assertEqual(assess_discovery_conditions(rows)["status"], "FAIL")
+
+    def test_unknown_lineage_is_not_treated_as_distinct_conditions(self):
+        rows = attempts()
+        rows[0]["lineage_known"] = None
+        self.assertEqual(assess_discovery_conditions(rows)["status"], "INCONCLUSIVE")
+
     def test_at08_shared_context_is_not_independent_discovery(self):
         rows = attempts()
         for row in rows:
