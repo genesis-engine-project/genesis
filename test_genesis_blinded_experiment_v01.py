@@ -1,12 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
-from copy import deepcopy
+from copy import deepcopy\nfrom genesis_blinded_experiment_v01 import sha256
 from genesis_blinded_experiment_v01 import (
     Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment
 )
 
 H = "a" * 64
+def reseal(package):
+    previous = "0" * 64
+    for event in package["events"]:
+        event["previous_sha256"] = previous
+        event.pop("event_sha256", None)
+        event["event_sha256"] = sha256(event)
+        previous = event["event_sha256"]
+    package.pop("package_sha256", None)
+    package["package_sha256"] = sha256(package)
+    return package
+
+
 class BlindedExperimentTests(unittest.TestCase):
     def setUp(self):
         self.seen_a, self.seen_b, self.seen_reviewer = [], [], []
@@ -48,6 +60,27 @@ class BlindedExperimentTests(unittest.TestCase):
         p = self.run_case()
         p["executors"]["A"]["result"]["claim"] = "tampered"
         with self.assertRaisesRegex(ExperimentError, "event hash|package hash|commitment"):
+            verify_experiment(p)
+
+    def test_task_edit_rejected_even_after_public_hash_chain_is_resealed(self):
+        p = deepcopy(self.run_case())
+        p["task"]["question"] = "silently replaced"
+        reseal(p)
+        with self.assertRaisesRegex(ExperimentError, "task content"):
+            verify_experiment(p)
+
+    def test_final_assessment_edit_rejected_even_after_resealing(self):
+        p = deepcopy(self.run_case())
+        p["reviewer"]["final_assessment"]["decision"] = "ACCEPTED"
+        reseal(p)
+        with self.assertRaisesRegex(ExperimentError, "final reviewer assessment"):
+            verify_experiment(p)
+
+    def test_reveal_event_must_bind_both_committed_outputs(self):
+        p = deepcopy(self.run_case())
+        p["events"][4]["payload"]["A"] = "0" * 64
+        reseal(p)
+        with self.assertRaisesRegex(ExperimentError, "reveal event"):
             verify_experiment(p)
 
     def test_tampered_event_rejected(self):
