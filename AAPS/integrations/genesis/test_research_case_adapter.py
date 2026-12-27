@@ -27,6 +27,17 @@ class ResearchCaseAdapterTests(unittest.TestCase):
         self.assertTrue(result["authority"]["no_epistemic_status_promotion"])
         self.assertTrue(result["authority"]["no_source_mutation"])
 
+    def test_distinct_reviewer_id_does_not_claim_independence(self):
+        case = copy.deepcopy(CASE)
+        case["reviewer_id"] = "reviewer-B"
+        result = build_research_observation(PROTOCOL, case, source_ref="git:abc123")
+        self.assertTrue(result["review"]["reviewer_distinct_from_analyst"])
+        self.assertEqual(
+            result["review"]["independence_status"],
+            "NOT_ESTABLISHED_BY_ID_DIFFERENCE",
+        )
+        self.assertNotIn("independent_reviewed", result["review"])
+
     def test_inputs_are_not_mutated(self):
         protocol = copy.deepcopy(PROTOCOL)
         case = copy.deepcopy(CASE)
