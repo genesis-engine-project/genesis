@@ -26,13 +26,16 @@
       "validate_contract подставляет и проверяет model_sheets",
       "stage_art пишет model_sheet_sha256 в кэш",
       "scenario_to_contract инжектит model_sheets",
-      "тест test_model_sheets_injected"
+      "тест test_model_sheets_injected",
+      "CI fix: require_repo_model_sheets flag for file check",
+      "CI fix: model_sheets paths allowed under assets/model-sheets/",
+      "CI fix: art cache backward-compatible without model_sheet_sha256",
+      "produce_episode copies provider refs into work model-sheets and writes into contract"
     ],
     "next": [
-      "прогнать pytest + gate",
-      "merge по критериям",
-      "при наличии генератора: передавать эталон как image-ref, не только текст",
-      "пересборка фрагмента EP002 с жёстким браком по эталону"
+      "green CI on #212 then merge by criteria",
+      "optional: visual similarity check hero vs sheet (not only path)",
+      "local offline TTS for real voice without external service"
     ],
     "blocked_by": [
       "РШ-027 на выпуск (не снимать)",

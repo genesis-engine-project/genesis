@@ -71,6 +71,18 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
     try:
         cfg, missing = s2c.build(text)
         refs = _references(cfg, providers, config.resolve().parent)
+        sheet_dir = work / "assets" / "model-sheets"
+        sheet_dir.mkdir(parents=True, exist_ok=True)
+        for hero, src in refs.items():
+            dest = sheet_dir / f"MS_{hero.upper()}_USED.png"
+            dest.write_bytes(src.read_bytes())
+            rel = str(dest.relative_to(work)).replace("\\", "/")
+            for item in cfg["art"]:
+                cast = item["spec"].get("cast") or []
+                if hero in cast:
+                    sheets = dict(item["spec"].get("model_sheets") or {})
+                    sheets[hero] = rel
+                    item["spec"]["model_sheets"] = sheets
         record = {"scenario_sha256": engine.sha256(scenario),
                   "test_only": providers.get("test_only") is not False,
                   "references": {h: engine.sha256(p) for h, p in refs.items()},

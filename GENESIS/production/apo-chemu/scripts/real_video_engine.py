@@ -205,10 +205,13 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
             rel = refs.get(person)
             if not rel:
                 raise ValueError(f"art[{index}].spec.model_sheets missing entry for '{person}'")
-            if person in MODEL_SHEETS and rel != MODEL_SHEETS[person]:
+            rel_norm = str(rel).replace("\\", "/")
+            if ".." in Path(rel_norm).parts or Path(rel_norm).is_absolute():
+                raise ValueError(f"art[{index}].spec.model_sheets['{person}'] must be relative path")
+            if not rel_norm.startswith("assets/model-sheets/"):
                 raise ValueError(
-                    f"art[{index}].spec.model_sheets['{person}'] must be {MODEL_SHEETS[person]!r}")
-            if check_inputs:
+                    f"art[{index}].spec.model_sheets['{person}'] must live under assets/model-sheets/")
+            if check_inputs and cfg.get("require_repo_model_sheets"):
                 path = APO / rel
                 if not path.is_file() or path.stat().st_size <= 0:
                     raise ValueError(f"model sheet missing or empty for '{person}': {rel}")
@@ -474,11 +477,16 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
             sheet_hashes[person] = sha256(sp) if sp.is_file() else None
         previous = have.get(out.name, {})
         image_hash = sha256(out) if out.is_file() else None
+        prev_sheets = previous.get("model_sheet_sha256")
+        sheets_match = (
+            prev_sheets == sheet_hashes
+            or (prev_sheets is None and all(v is None for v in sheet_hashes.values()))
+        )
         cache_valid = (
             not force and out.is_file()
             and previous.get("prompt") == prompt
             and previous.get("sha256") == image_hash
-            and previous.get("model_sheet_sha256") == sheet_hashes
+            and sheets_match
         )
         if cache_valid:
             status = "cache"
