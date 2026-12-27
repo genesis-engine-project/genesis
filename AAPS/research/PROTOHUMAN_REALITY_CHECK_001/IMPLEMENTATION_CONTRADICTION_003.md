@@ -2,13 +2,14 @@
 
 **Date:** 2026-12-27  
 **Target PR:** #206  
-**Target HEAD:** `4d42ca0f04b4eb35ebb557ead7105b879cee24c50e5d15646f8015369f666a8d`  
+**Implementation/tested HEAD:** `4d42ca0f04b4eb35ebb557ead7105b879cee24c50e5d15646f8015369f666a8d`  
+**Documentation commit (PR HEAD after this report was added):** `9fe8e05161e818a62cd6125f418a521097ac2b21db3a54b75097e251bc8a2bc4`  
 **Status:** CI PASS; static semantic blockers remain; no live protocol execution  
 **Supersedes:** the stale target-SHA/CI snapshot in IMPLEMENTATION_CONTRADICTION_002.md. The six substantive findings in that report remain open unless explicitly resolved below.
 
 ## 1. Current repository evidence
 
-At the target HEAD, GitHub Actions reports all four PR workflows completed successfully:
+At the implementation/tested HEAD, GitHub Actions reports all four PR workflows completed successfully. The report itself was then added in a documentation-only commit; no code or test files changed in that commit:
 
 | Workflow | Run ID | Result |
 |---|---:|---|
