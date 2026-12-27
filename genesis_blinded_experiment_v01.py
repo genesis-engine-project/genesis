@@ -8,6 +8,7 @@ independent model weights, operators, infrastructure, or absence of collusion.
 """
 from __future__ import annotations
 from dataclasses import dataclass
+from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -133,7 +134,7 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         ("REVIEWER_BLIND_COMMITTED", {"reviewer_id": reviewer.reviewer_id,
                                       "assessment_sha256": blind_commit}, reviewer_blind_committed_at),
         ("OUTPUTS_REVEALED", {"A": commit_a, "B": commit_b}, outputs_revealed_at),
-        ("REVIEWER_FINAL", {"assessment": final_review}, reviewer_final_at),
+        ("REVIEWER_FINAL", {"assessment": deepcopy(final_review)}, reviewer_final_at),
     ]:
         event = {"sequence": len(events), "kind": kind, "recorded_at": recorded_at,
                  "previous_sha256": previous, "payload": payload}
@@ -149,7 +150,8 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
         "commitments": {"A": commit_a, "B": commit_b,
                         "reviewer_blind": blind_commit},
         "reviewer": {"reviewer_id": reviewer.reviewer_id,
-                     "blind_assessment": blind_review, "final_assessment": final_review},
+                     "blind_assessment": deepcopy(blind_review),
+                     "final_assessment": deepcopy(final_review)},
         "events": events,
         "assurance_limitations": [
             "Distinct IDs do not prove independent model weights, operators, infrastructure, or absence of collusion.",
