@@ -30,7 +30,6 @@ class DiscoveryProvenanceMutationTests(unittest.TestCase):
             "preferences": dict(self.report["intent_spec"]["preferences"]),
         }
 
-    @unittest.expectedFailure
     def test_request_digest_is_bound_into_intent_spec(self):
         """Discovery's request digest must survive the adapter into Intent."""
         self.assertEqual(
@@ -38,7 +37,6 @@ class DiscoveryProvenanceMutationTests(unittest.TestCase):
             self.report["provenance"]["request_sha256"],
         )
 
-    @unittest.expectedFailure
     def test_selected_hypothesis_digest_is_bound_into_intent_spec(self):
         """The selected candidate content must be addressable, not ID-only."""
         selected_id = self.report["selection"]["hypothesis_id"]
