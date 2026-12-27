@@ -90,5 +90,19 @@ class BlindedExperimentTests(unittest.TestCase):
         with self.assertRaisesRegex(ExperimentError, "event hash|package hash"):
             verify_experiment(p)
 
+    def test_non_monotonic_event_timestamps_rejected_even_after_resealing(self):
+        p = deepcopy(self.run_case())
+        p["events"][4]["recorded_at"] = "2020-01-01T00:00:00Z"
+        reseal(p)
+        with self.assertRaisesRegex(ExperimentError, "timestamps must be monotonic"):
+            verify_experiment(p)
+
+    def test_naive_event_timestamp_rejected_even_after_resealing(self):
+        p = deepcopy(self.run_case())
+        p["events"][2]["recorded_at"] = "2026-12-27T12:00:00"
+        reseal(p)
+        with self.assertRaisesRegex(ExperimentError, "must include timezone"):
+            verify_experiment(p)
+
 if __name__ == "__main__":
     unittest.main()
