@@ -68,3 +68,21 @@ Similarly, the synthetic harness is restricted by its accountability mandate to 
 **Live execution: NOT AUTHORIZED.**
 
 No canonical corpus, production runtime, real participant record or live case was changed or processed.
+
+
+## 6. Follow-up after the current static review
+
+At PR HEAD `c12f4be57ef2ea08dd089cb64de041611c21dc63dce8b1a01863960f2fae1275`:
+
+- AT-10 was corrected to test preservation of an explicitly declared indeterminate source-native outcome and rejection of replacement. The earlier implication that a missing `candidate_id` itself establishes indeterminacy was removed.
+- AT-11 was narrowed to test only the §11 mapping from homogeneous detection-failure labels to selection-criterion review. It does not claim that a complete frozen search occurred.
+- A deterministic JSON round-trip test was added for the synthetic three-attempt aggregation bundle. This is not a complete M3/M7 reconstruction test and does not apply all protocol gates.
+- The traceability matrix and remediation status now state these narrower claims.
+
+The full repository workflow has been triggered by the latest documentation update. Its result must be read from the exact latest HEAD before calling the branch green. No live search, screening, participant processing, or production mutation was performed.
+
+## 7. Closure boundary
+
+The implementation work that can be performed without making protocol-owner decisions has been advanced. The following are not engineering tasks that an implementation author may decide unilaterally: (a) whether the frozen phrase “differ by at least one” requires three pairwise-distinct signatures or another comparison; (b) the source-authorized decision boundary for mandatory anti-false-positive checks and screening clearance; (c) validation of real source authenticity, chronology and completeness; (d) independent reconstruction by a reviewer outside the implementation chain; and (e) named human authorization under M5.
+
+Accordingly, PR #206 remains open and unmerged. **CI status is pending for the latest HEAD at the time of this update. Live protocol execution remains HOLD / NOT AUTHORIZED.**
