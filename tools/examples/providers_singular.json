@@ -1,0 +1,14 @@
+{
+  "test_only": false,
+  "heroes": {
+    "tim": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_TIM_v1.png",
+    "mira": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_MIRA_v1.png",
+    "beep": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_BEEP_v1.png",
+    "pixel": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_PIXEL_v1.png",
+    "bublik": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_BUBLIK_v1.png"
+  },
+  "image_cmd": ["python", "tools/singular_offline_art.py", "--prompt", "{prompt}", "--refs", "{refs}", "--out", "{out}"],
+  "voice_cmd": ["python", "tools/local_tts.py", "--speaker", "{speaker}", "--text", "{text}", "--out", "{out}"],
+  "fail_on_hero_drift": false,
+  "hero_min_score": 0.18
+}
