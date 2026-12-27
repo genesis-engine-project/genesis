@@ -1,0 +1,44 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-ge001d-3a-r-recovery-characterization",
+    "granted_by": "rtynbirf",
+    "scope": "Продолжить GE-001d.3a-R только как неразрушающую характеристику существующего поведения: исследовать сохранённый Core Journal, проверить реконструкцию прежнего run_id из persisted events и зафиксировать текущий отказ повторного открытия журнала. Разрешено добавлять синтетические characterization tests в test_ge001d_core_run_recovery_challenge.py. Не реализовывать resume engine, не запускать повторно Worker, не повторять внешние побочные эффекты, не менять production Core/Runtime и не заявлять безопасное продолжение исполнения.",
+    "paths": [
+      "test_ge001d_core_run_recovery_challenge.py",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main не изменяется.",
+    "Испытания используют только временное локальное хранилище и синтетические события.",
+    "Replay событий и восстановление run_id не трактуются как доказательство подлинности истории без независимого checkpoint.",
+    "Отказ повторного открытия существующего журнала фиксируется как характеристика текущего поведения, а не как доказательство невозможности восстановления вообще.",
+    "Неопределённый внешний побочный эффект не преобразуется в NOT_STARTED, FAILED или разрешение на автоматический retry.",
+    "Не реализуются Recovery Engine, worker resume, side-effect replay или production trust infrastructure.",
+    "CI оценивается только для точного HEAD после добавления записи."
+  ],
+  "evidence": [
+    "Владелец проекта прямо поручил ассистенту самостоятельно формулировать и выполнять следующие технические шаги исходя из вновь открывшихся обстоятельств, не перекладывая доступные инженерные решения обратно на него.",
+    "На HEAD 3ad9eb0154dc93cfed11fd399bb18d9b01ff9c99066ea8c2eae1aef95b1abe21 в PR #208 добавлен characterization test test_ge001d_core_run_recovery_challenge.py.",
+    "Тест CR-01a читает сохранённые JSONL events и восстанавливает прежний run_id через reconstruct_state; external_checkpoint остаётся ABSENT.",
+    "Тест CR-01b подтверждает, что текущий HashChainedJournal использует exclusive-create и отказывается повторно открывать существующий путь.",
+    "Проверка PR #208 показала, что accountability checker использует BASE-branch authorities и требует явного покрытия каждого изменённого пути валидным append-only mandate; новый recovery test не входил в paths предыдущих записей."
+  ],
+  "artifacts": [
+    {
+      "path": "test_ge001d_core_run_recovery_challenge.py",
+      "status": "только синтетические characterization probes CR-01a/CR-01b; без реализации восстановления"
+    }
+  ]
+}
