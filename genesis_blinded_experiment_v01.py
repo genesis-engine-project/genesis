@@ -7,7 +7,7 @@ injected by the caller. Distinct adapter IDs and commitments do NOT prove
 independent model weights, operators, infrastructure, or absence of collusion.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -53,6 +53,7 @@ class Executor:
     executor_id: str
     execute: Callable[[Mapping[str, Any]], Mapping[str, Any]]
     execution_boundary: str = "injected-callable"
+    execution_metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ def subprocess_executor(*, executor_id: str, command: list[str],
         raise ExperimentError("timeout_seconds must be positive")
     child_env = {"PATH": os.environ.get("PATH", ""),
                  "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+    executor_metadata: dict[str, Any] = {}
     if env is not None:
         if not isinstance(env, Mapping) or not all(
             isinstance(k, str) and isinstance(v, str) for k, v in env.items()
@@ -104,6 +106,8 @@ def subprocess_executor(*, executor_id: str, command: list[str],
             raise ExperimentError(
                 f"executor {executor_id} exited with status {completed.returncode}"
             )
+        # Capture the OS-assigned child PID in the parent; do not trust worker JSON.
+        executor_metadata["process_pid"] = completed.pid
         try:
             output = json.loads(completed.stdout.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -112,7 +116,7 @@ def subprocess_executor(*, executor_id: str, command: list[str],
             raise ExperimentError(f"executor {executor_id} must return a non-empty JSON object")
         return output
 
-    return Executor(executor_id, invoke, "subprocess")
+    return Executor(executor_id, invoke, "subprocess", executor_metadata)
 
 
 def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
@@ -160,9 +164,13 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     if not result_a or not result_b:
         raise ExperimentError("executor outputs must be non-empty objects")
     output_a = {"executor_id": executor_a.executor_id,
-                "execution_boundary": executor_a.execution_boundary, "result": result_a}
+                "execution_boundary": executor_a.execution_boundary,
+                "execution_metadata": freeze_json(executor_a.execution_metadata, "executor A metadata"),
+                "result": result_a}
     output_b = {"executor_id": executor_b.executor_id,
-                "execution_boundary": executor_b.execution_boundary, "result": result_b}
+                "execution_boundary": executor_b.execution_boundary,
+                "execution_metadata": freeze_json(executor_b.execution_metadata, "executor B metadata"),
+                "result": result_b}
     commit_a, commit_b = sha256(output_a), sha256(output_b)
     executors_committed_at = utc_now()
 
