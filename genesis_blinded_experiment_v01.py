@@ -28,6 +28,14 @@ def sha256(value: Any) -> str:
     return hashlib.sha256(canonical_bytes(value)).hexdigest()
 
 
+def freeze_json(value: Any, field: str) -> Any:
+    """Detach caller-owned mutable objects and enforce canonical JSON data."""
+    try:
+        return json.loads(canonical_bytes(value).decode("utf-8"))
+    except (TypeError, ValueError) as exc:
+        raise ExperimentError(f"{field} must contain finite, JSON-serializable data") from exc
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -77,7 +85,7 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     if reviewer.reviewer_id in {executor_a.executor_id, executor_b.executor_id}:
         raise ExperimentError("reviewer must be distinct from both executors")
 
-    frozen_task = json.loads(canonical_bytes(dict(task)).decode("utf-8"))
+    frozen_task = freeze_json(dict(task), "task")
     task_hash = sha256(frozen_task)
     task_frozen_at = utc_now()
     common = {"experiment_id": experiment_id, "task": frozen_task,
@@ -92,8 +100,10 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     with ThreadPoolExecutor(max_workers=2, thread_name_prefix="genesis-blind") as pool:
         future_a = pool.submit(executor_a.execute, a_input)
         future_b = pool.submit(executor_b.execute, b_input)
-        result_a = dict(future_a.result())
-        result_b = dict(future_b.result())
+        result_a = freeze_json(future_a.result(), "executor A output")
+        result_b = freeze_json(future_b.result(), "executor B output")
+    if not isinstance(result_a, dict) or not isinstance(result_b, dict):
+        raise ExperimentError("executor outputs must be JSON objects")
     if not result_a or not result_b:
         raise ExperimentError("executor outputs must be non-empty objects")
     output_a = {"executor_id": executor_a.executor_id, "result": result_a}
@@ -105,7 +115,9 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
     blind_input = {"experiment_id": experiment_id, "task": frozen_task,
                    "task_sha256": task_hash, "protocol_sha256": protocol_sha256,
                    "case_sha256": case_sha256, "phase": "BLIND_PRECOMMIT"}
-    blind_review = dict(reviewer.assess(blind_input))
+    blind_review = freeze_json(reviewer.assess(blind_input), "reviewer blind assessment")
+    if not isinstance(blind_review, dict):
+        raise ExperimentError("reviewer blind assessment must be a JSON object")
     if not blind_review:
         raise ExperimentError("reviewer blind assessment must be non-empty")
     blind_commit = sha256({"reviewer_id": reviewer.reviewer_id,
@@ -119,7 +131,9 @@ def run_blinded_experiment(*, experiment_id: str, task: Mapping[str, Any],
                     "reviewer_precommit_sha256": blind_commit,
                     "blind_assessment": blind_review}
     outputs_revealed_at = utc_now()
-    final_review = dict(reviewer.assess(reveal_input))
+    final_review = freeze_json(reviewer.assess(reveal_input), "reviewer final assessment")
+    if not isinstance(final_review, dict):
+        raise ExperimentError("reviewer final assessment must be a JSON object")
     if not final_review:
         raise ExperimentError("reviewer final assessment must be non-empty")
     reviewer_final_at = utc_now()
