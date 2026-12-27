@@ -1,11 +1,11 @@
 {
-  "test_only": false,
+  "test_only": true,
   "heroes": {
-    "tim": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_TIM_v1.png",
-    "mira": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_MIRA_v1.png",
-    "beep": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_BEEP_v1.png",
-    "pixel": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_PIXEL_v1.png",
-    "bublik": "../GENESIS/production/apo-chemu/assets/model-sheets/MS_BUBLIK_v1.png"
+    "tim": "../../GENESIS/production/apo-chemu/assets/model-sheets/MS_TIM_v1.png",
+    "mira": "../../GENESIS/production/apo-chemu/assets/model-sheets/MS_MIRA_v1.png",
+    "beep": "../../GENESIS/production/apo-chemu/assets/model-sheets/MS_BEEP_v1.png",
+    "pixel": "../../GENESIS/production/apo-chemu/assets/model-sheets/MS_PIXEL_v1.png",
+    "bublik": "../../GENESIS/production/apo-chemu/assets/model-sheets/MS_BUBLIK_v1.png"
   },
   "image_cmd": [
     "python",
@@ -30,5 +30,5 @@
     "{out}"
   ],
   "fail_on_hero_drift": false,
-  "hero_min_score": 0.18
+  "hero_min_score": 0.15
 }

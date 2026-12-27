@@ -18,6 +18,15 @@ import tempfile
 from pathlib import Path
 
 # espeak-ng: -v ru, pitch 0..99, speed wpm
+SPEAKER_ALIASES = {
+    "тим": "tim", "tim": "tim",
+    "мира": "mira", "mira": "mira",
+    "бип": "beep", "beep": "beep",
+    "пиксель": "pixel", "pixel": "pixel",
+    "бублик": "bublik", "bublik": "bublik",
+    "adult": "adult",
+}
+
 VOICES = {
     "tim": {"voice": "ru", "pitch": 55, "speed": 150},
     "mira": {"voice": "ru+f2", "pitch": 70, "speed": 145},
@@ -29,15 +38,17 @@ VOICES = {
 
 
 def synthesize(text: str, speaker: str, out: Path) -> None:
-    if not shutil.which("espeak-ng"):
-        raise SystemExit("espeak-ng не найден; установите пакет espeak-ng")
-    cfg = VOICES.get(speaker.lower()) or VOICES["adult"]
+    bin = shutil.which("espeak-ng") or shutil.which("espeak")
+    if not bin:
+        raise SystemExit("espeak-ng/espeak не найден")
+    key = SPEAKER_ALIASES.get(speaker.lower().strip(), "adult")
+    cfg = VOICES.get(key) or VOICES["adult"]
     out = out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         raw = Path(tmp) / "raw.wav"
         cmd = [
-            "espeak-ng",
+            bin,
             "-v", cfg["voice"],
             "-p", str(cfg["pitch"]),
             "-s", str(cfg["speed"]),
