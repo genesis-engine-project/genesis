@@ -65,8 +65,15 @@ def build_envelope(
                for item in report.get("candidates", [])):
         raise ValueError("selected hypothesis content is absent from report candidates")
     prefs = canonical_intent["preferences"]
-    if prefs.get("discovery_id") != discovery_id or prefs.get("hypothesis_id") != selected_id:
-        raise ValueError("Intent discovery/hypothesis identity mismatch")
+    request_digest = domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request)
+    hypothesis_digest = domain_hash("GENESIS:DISCOVERY:HYPOTHESIS:v1", selected_hypothesis)
+    report_provenance = report.get("provenance")
+    if not isinstance(report_provenance, Mapping) or report_provenance.get("request_sha256") != request_digest:
+        raise ValueError("report is not bound to the supplied Discovery Request")
+    if (prefs.get("discovery_id") != discovery_id or prefs.get("hypothesis_id") != selected_id
+            or prefs.get("discovery_request_sha256") != request_digest
+            or prefs.get("hypothesis_sha256") != hypothesis_digest):
+        raise ValueError("Intent discovery/hypothesis provenance mismatch")
     body = {
         "schema": SCHEMA,
         "schema_version": SCHEMA_VERSION,
@@ -74,7 +81,7 @@ def build_envelope(
         "run_id": _required({"run_id": run_id}, "run_id"),
         "discovery": {
             "discovery_id": discovery_id,
-            "request_sha256": domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request),
+            "request_sha256": request_digest,
             "report_sha256": domain_hash("GENESIS:DISCOVERY:REPORT:v1", report),
             "selected_hypothesis_id": selected_id,
             "selected_hypothesis_sha256": domain_hash(
@@ -140,9 +147,14 @@ def validate_envelope(
             for item in candidates
         ):
             raise ValueError("selected hypothesis content is absent from report candidates")
+        request_digest = domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request)
+        hypothesis_digest = domain_hash("GENESIS:DISCOVERY:HYPOTHESIS:v1", selected_hypothesis)
+        report_provenance = report.get("provenance")
+        if not isinstance(report_provenance, Mapping) or report_provenance.get("request_sha256") != request_digest:
+            raise ValueError("report is not bound to the supplied Discovery Request")
         expected = {
             "discovery_id": _required(request, "discovery_id"),
-            "request_sha256": domain_hash("GENESIS:DISCOVERY:REQUEST:v1", request),
+            "request_sha256": request_digest,
             "report_sha256": domain_hash("GENESIS:DISCOVERY:REPORT:v1", report),
             "selected_hypothesis_id": _required(selected_hypothesis, "hypothesis_id"),
             "selected_hypothesis_sha256": domain_hash(
@@ -153,10 +165,12 @@ def validate_envelope(
             raise ValueError("discovery provenance mismatch")
         if i.get("intent_id") != canonical_intent["intent_id"] or i.get("intent_sha256") != intent_digest:
             raise ValueError("intent provenance mismatch")
-        if canonical_intent["preferences"].get("discovery_id") != expected["discovery_id"]:
-            raise ValueError("Intent discovery_id mismatch")
-        if canonical_intent["preferences"].get("hypothesis_id") != expected["selected_hypothesis_id"]:
-            raise ValueError("Intent hypothesis_id mismatch")
+        prefs = canonical_intent["preferences"]
+        if (prefs.get("discovery_id") != expected["discovery_id"]
+                or prefs.get("hypothesis_id") != expected["selected_hypothesis_id"]
+                or prefs.get("discovery_request_sha256") != request_digest
+                or prefs.get("hypothesis_sha256") != hypothesis_digest):
+            raise ValueError("Intent Discovery provenance mismatch")
         if not callable(signature_verifier):
             raise ValueError("signature verifier unavailable")
         signature = envelope.get("signature")
