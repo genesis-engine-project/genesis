@@ -51,6 +51,9 @@ def validate_k2_preregistration(
                   "observer_a_id", "observer_b_id", "selection_criteria_ref",
                   "exhaustion_rule", "search_tooling_description"):
         _text(record.get(field), field)
+    if record["observer_a_id"].strip() == record["observer_b_id"].strip():
+        raise PreregistrationError("Observer A and Observer B must be distinct roles; self-observation is not independent")
+
     digest = record["protocol_sha256"]
     if len(digest) != 64:
         raise PreregistrationError("protocol_sha256 must be 64 hexadecimal characters")
