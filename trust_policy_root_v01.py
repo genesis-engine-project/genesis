@@ -13,6 +13,7 @@ def _x(y,s):
     x=pow(xx,(_Q+3)//8,_Q)
     if (x*x-xx)%_Q: x=x*_I%_Q
     if (x*x-xx)%_Q: raise TrustRootError("invalid point")
+    if x==0 and s: raise TrustRootError("non-canonical point sign")
     return (_Q-x if (x&1)!=s else x)
 def _decode(raw):
     if len(raw)!=32: raise TrustRootError("invalid point length")
@@ -35,7 +36,7 @@ def ed25519_verify(public_key,message,signature):
     if len(public_key)!=32 or len(signature)!=64:return False
     try:
         a=_decode(public_key); r=_decode(signature[:32]); s=int.from_bytes(signature[32:],"little")
-        if s>=_L or a==(0,1) or _mul(a,_L)!=(0,1) or _mul(r,_L)!=(0,1):return False
+        if s>=_L or a==(0,1) or r==(0,1) or _mul(a,_L)!=(0,1) or _mul(r,_L)!=(0,1):return False
         h=int.from_bytes(hashlib.sha512(signature[:32]+public_key+message).digest(),"little")%_L
         return _mul(_B,s)==_add(r,_mul(a,h))
     except (TrustRootError,ZeroDivisionError):return False
