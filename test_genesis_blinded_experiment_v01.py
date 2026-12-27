@@ -42,9 +42,16 @@ class BlindedExperimentTests(unittest.TestCase):
         self.assertEqual(self.seen_a[0], self.seen_b[0])
         self.assertNotIn("outputs", self.seen_a[0])
         self.assertNotIn("outputs", self.seen_b[0])
-        self.assertEqual(self.seen_reviewer[0]["phase"], "BLIND_PRECOMMIT")
-        self.assertNotIn("outputs", self.seen_reviewer[0])
+        blind_input = self.seen_reviewer[0]
+        self.assertEqual(blind_input["phase"], "BLIND_PRECOMMIT")
+        # The blind reviewer must not receive executor identity, result,
+        # output commitment, or any result-derived marker before precommit.
+        for forbidden in ("outputs", "executor_commitments", "executors",
+                          "executor-A", "executor-B", "left", "right"):
+            self.assertNotIn(forbidden, blind_input)
+        self.assertNotIn("commitment", blind_input)
         self.assertIn("outputs", self.seen_reviewer[1])
+        self.assertIn("executor_commitments", self.seen_reviewer[1])
         self.assertTrue(verify_experiment(p))
 
     def test_executor_output_is_detached_from_adapter_owned_mutable_object(self):
