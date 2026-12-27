@@ -4,6 +4,7 @@ import unittest
 import sys
 from copy import deepcopy
 from genesis_blinded_experiment_v01 import sha256
+from external_commitment_v01 import TimestampAuthority
 from genesis_blinded_experiment_v01 import (
     Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment,
     subprocess_executor
@@ -25,6 +26,13 @@ def reseal(package):
 class BlindedExperimentTests(unittest.TestCase):
     def setUp(self):
         self.seen_a, self.seen_b, self.seen_reviewer = [], [], []
+        self.timestamp_submissions = []
+        def submit(digest):
+            self.timestamp_submissions.append(digest)
+            return {"token": "unit-test-receipt", "message_imprint": digest}
+        def verify(digest, receipt):
+            return receipt.get("token") == "unit-test-receipt" and receipt.get("message_imprint") == digest
+        self.tsa = TimestampAuthority(submit, verify)
         self.a = Executor("executor-A", lambda x: (self.seen_a.append(x) or {"claim": "left"}))
         self.b = Executor("executor-B", lambda x: (self.seen_b.append(x) or {"claim": "right"}))
         def assess(x):
@@ -35,7 +43,7 @@ class BlindedExperimentTests(unittest.TestCase):
     def run_case(self):
         return run_blinded_experiment(experiment_id="exp-001", task={"question": "Q"},
                                       protocol_sha256=H, case_sha256="b" * 64,
-                                      executor_a=self.a, executor_b=self.b, reviewer=self.r)
+                                      executor_a=self.a, executor_b=self.b, reviewer=self.r, timestamp_authority=self.tsa)
 
     def test_blind_inputs_are_identical_and_do_not_leak_peer_outputs(self):
         p = self.run_case()
@@ -52,14 +60,39 @@ class BlindedExperimentTests(unittest.TestCase):
         self.assertNotIn("commitment", blind_input)
         self.assertIn("outputs", self.seen_reviewer[1])
         self.assertIn("executor_commitments", self.seen_reviewer[1])
-        self.assertTrue(verify_experiment(p))
+        self.assertTrue(verify_experiment(p, self.tsa))
+
+
+    def test_reveal_is_blocked_without_timestamp_authority(self):
+        with self.assertRaisesRegex(ExperimentError, "timestamp authority is required"):
+            run_blinded_experiment(experiment_id="no-tsa", task={"q": "Q"},
+                protocol_sha256=H, case_sha256="b" * 64, executor_a=self.a,
+                executor_b=self.b, reviewer=self.r)
+
+    def test_invalid_timestamp_receipt_blocks_reveal(self):
+        bad_tsa = TimestampAuthority(lambda digest: {"forged": True},
+                                     lambda digest, receipt: False)
+        with self.assertRaisesRegex(ExperimentError, "reveal blocked"):
+            run_blinded_experiment(experiment_id="bad-tsa", task={"q": "Q"},
+                protocol_sha256=H, case_sha256="b" * 64, executor_a=self.a,
+                executor_b=self.b, reviewer=self.r, timestamp_authority=bad_tsa)
+        self.assertEqual(len(self.seen_reviewer), 1)
+        self.assertEqual(self.seen_reviewer[0]["phase"], "BLIND_PRECOMMIT")
+
+    def test_external_anchor_event_precedes_reveal(self):
+        package = self.run_case()
+        kinds = [event["kind"] for event in package["events"]]
+        self.assertLess(kinds.index("EXTERNAL_TIMESTAMP_ANCHORED"),
+                        kinds.index("OUTPUTS_REVEALED"))
+        self.assertEqual(len(self.timestamp_submissions), 1)
+        self.assertTrue(verify_experiment(package, self.tsa))
 
     def test_executor_output_is_detached_from_adapter_owned_mutable_object(self):
         shared = {"nested": {"claim": "original"}}
         a = Executor("executor-A", lambda x: shared)
         p = run_blinded_experiment(experiment_id="detach", task={"q": "Q"},
             protocol_sha256=H, case_sha256="b" * 64, executor_a=a,
-            executor_b=self.b, reviewer=self.r)
+            executor_b=self.b, reviewer=self.r, timestamp_authority=self.tsa)
         shared["nested"]["claim"] = "mutated after return"
         self.assertEqual(p["executors"]["A"]["result"]["nested"]["claim"], "original")
         self.assertTrue(verify_experiment(p))
@@ -88,7 +121,7 @@ class BlindedExperimentTests(unittest.TestCase):
         package = run_blinded_experiment(
             experiment_id="two-processes", task={"question": "Q"},
             protocol_sha256=H, case_sha256="b" * 64,
-            executor_a=a, executor_b=b, reviewer=self.r)
+            executor_a=a, executor_b=b, reviewer=self.r, timestamp_authority=self.tsa)
         # Worker-reported PIDs are deliberately spoofed; trust only the
         # parent-observed PIDs captured from the Popen process handle.
         self.assertEqual(package["executors"]["A"]["result"]["pid"], 7)
@@ -100,7 +133,7 @@ class BlindedExperimentTests(unittest.TestCase):
         self.assertNotEqual(pid_a, pid_b)
         self.assertEqual(package["executors"]["A"]["execution_boundary"], "subprocess")
         self.assertEqual(package["executors"]["B"]["execution_boundary"], "subprocess")
-        self.assertTrue(verify_experiment(package))
+        self.assertTrue(verify_experiment(package, self.tsa))
     def test_subprocess_adapter_rejects_nonzero_exit(self):
         worker = subprocess_executor(executor_id="bad-worker",
                                       command=[sys.executable, "-c", "raise SystemExit(7)"])
