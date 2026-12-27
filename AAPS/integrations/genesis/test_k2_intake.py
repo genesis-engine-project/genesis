@@ -40,6 +40,14 @@ class K2IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(IntakeError, "only Observer A"):
             self.validate(data)
 
+    def test_selection_cannot_precede_frozen_registration(self):
+        data = intake()
+        data["selected_at"] = "2026-12-27T08:59:00Z"
+        data["screened_at"] = "2026-12-27T09:05:00Z"
+        data["analysis_started_at"] = "2026-12-27T09:06:00Z"
+        with self.assertRaisesRegex(IntakeError, "before the preregistration is frozen"):
+            self.validate(data)
+
     def test_screening_must_follow_selection(self):
         data = intake()
         data["screened_at"] = "2026-12-27T09:59:00Z"
