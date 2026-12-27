@@ -106,9 +106,11 @@ Each state has a definition, required evidence, and permitted downstream transit
 |---|---|
 | ResearchCase | case_id, protocol_ref, protocol_hash, version, status, cycle_id, pre_registration_ref |
 | SourceRecord | source_id, origin_ref, acquired_at, content_hash, custody |
-| Attempt | attempt_id, cycle_id, ordinal (A1–A3), domain, access_channel, selection_system, shared_dependencies, condition_evidence_ref, status, source_native_outcome |\n| Candidate | candidate_id, attempt_id, source_id, eligibility, rationale, selection_event |
+| Attempt | attempt_id, cycle_id, ordinal (A1–A3), domain, access_channel, selection_system, shared_dependencies, condition_evidence_ref, status, source_native_outcome |
+| Candidate | candidate_id, attempt_id, source_id, eligibility, rationale, selection_event |
 | RoleAssignment | role, declared_actor_id, assigned_by, assigned_at, exposure_declaration |
-| Event | event_id, attempt_id (nullable for cycle events), type, actor_declaration, timestamp, payload_ref, prev_hash, hash |\n| CycleDisposition | cycle_id, attempt_ids (A1–A3), source_native_outcomes, frozen_aggregation_rule_ref, joint_disposition, evidence_ref |
+| Event | event_id, attempt_id (nullable for cycle events), type, actor_declaration, timestamp, payload_ref, prev_hash, hash |
+| CycleDisposition | cycle_id, attempt_ids (A1–A3), source_native_outcomes, frozen_aggregation_rule_ref, joint_disposition, evidence_ref |
 | EvidenceItem | evidence_id, claim_id, source_ref, polarity, directness, limitations |
 | Claim | claim_id, statement, type, status, alternatives |
 | Deviation | deviation_id, stage, severity, impact, disposition, human_approval |
