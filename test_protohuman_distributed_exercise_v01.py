@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Adversarial tests for the two-model / successor-handoff exercise contract."""
 import unittest
-from protohuman_distributed_exercise_v01 import validate_exercise
+from protohuman_distributed_exercise_v01 import validate_exercise, digest
 
 BASE = {
     "schema": "genesis.protohuman-distributed-exercise", "schema_version": "0.1.0",
@@ -31,6 +31,8 @@ BASE = {
                 "rationale": "successor disputes scope and retains right to re-evaluate",
                 "decided_at": "2026-12-27T12:05:00Z", "rejection_preserves_source": True},
 }
+
+BASE["handoff"]["source_exercise_sha256"] = digest({k: v for k, v in BASE.items() if k != "handoff"})
 
 class ExerciseContractTests(unittest.TestCase):
     def test_valid_synthetic_exercise(self):
@@ -76,6 +78,16 @@ class ExerciseContractTests(unittest.TestCase):
         result = {**BASE["validation_result"], "status": "NOT_RUN"}
         validated = validate_exercise({**BASE, "validation_result": result})
         self.assertEqual(validated["validation_result"]["status"], "NOT_RUN")
+
+    def test_handoff_source_hash_must_match_exact_pre_handoff_payload(self):
+        handoff = {**BASE["handoff"], "source_exercise_sha256": "f" * 64}
+        with self.assertRaisesRegex(ValueError, "does not match the pre-handoff"):
+            validate_exercise({**BASE, "handoff": handoff})
+
+    def test_handoff_timestamp_must_be_after_creation(self):
+        handoff = {**BASE["handoff"], "decided_at": "2026-12-26T12:05:00Z"}
+        with self.assertRaisesRegex(ValueError, "cannot precede"):
+            validate_exercise({**BASE, "handoff": handoff})
 
     def test_tampering_with_declared_hash_is_rejected(self):
         record = {**BASE, "exercise_sha256": "0" * 64}
