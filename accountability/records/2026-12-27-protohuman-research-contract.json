@@ -12,7 +12,7 @@
   "mandate": {
     "id": "2026-12-27-protohuman-research-contract",
     "granted_by": "rtynbirf",
-    "scope": "Implement a bounded, fail-closed Research Protocol and Research Case contract in GENESIS; add adversarial tests and focused CI; implement the explicitly described read-only AAPS integration and K2+ preregistration validator; document the integration with the existing Protohuman corpus and AAPS research lifecycle. Do not alter primary corpus files, canonical theory statements, or merge the PR. Add a bounded synthetic distributed-exercise contract covering two distinct models, explicit conflict, falsifiable new distinction, recorded validation limits, and successor handoff including rejection without source mutation. Add a bounded blinded multi-executor experiment harness with injected executor/reviewer adapters, isolated identical task inputs, pre-reveal commitments, append-only hash-chained event package, semantic replay verification, adversarial tests, and explicit assurance limitations. Do not claim provider-level independence or run external model calls without approved adapters.",
+    "scope": "Implement a bounded, fail-closed Research Protocol and Research Case contract in GENESIS; add adversarial tests and focused CI; implement the explicitly described read-only AAPS integration and K2+ preregistration validator; document the integration with the existing Protohuman corpus and AAPS research lifecycle. Do not alter primary corpus files, canonical theory statements, or merge the PR. Add a bounded synthetic distributed-exercise contract covering two distinct models, explicit conflict, falsifiable new distinction, recorded validation limits, and successor handoff including rejection without source mutation. Add a bounded blinded multi-executor experiment harness with injected executor/reviewer adapters, isolated identical task inputs, pre-reveal commitments, append-only hash-chained event package, semantic replay verification, adversarial tests, and explicit assurance limitations. Do not claim provider-level independence or run external model calls without approved adapters. Add a fail-closed external timestamp-authority adapter and adversarial receipt-validation tests for blind-review commitments; integrate into the execution/reveal boundary only after verifying the existing harness and trust-policy constraints.",
     "paths": [
       "docs/research/protohuman/**",
       "research_case_v01.py",
@@ -22,7 +22,9 @@
       "protohuman_distributed_exercise_v01.py",
       "test_protohuman_distributed_exercise_v01.py",
       "genesis_blinded_experiment_v01.py",
-      "test_genesis_blinded_experiment_v01.py"
+      "test_genesis_blinded_experiment_v01.py",
+      "external_commitment_v01.py",
+      "test_external_commitment_v01.py"
     ],
     "expires": "2027-01-10"
   },
@@ -38,7 +40,8 @@
     "AAPS consumes validated Research Cases only through a read-only projection; source owner, hashes, uncertainty, dissent, and epistemic status are preserved without promotion.",
     "K2+ pre-registration is frozen before search, fixes search boundaries and the three non-replaceable attempts, records observer B prior exposure, and prevents B from searching or suggesting candidates before observer A freezes selection.",
     "Synthetic distributed-exercise contract validates two distinct initial model records, explicit incompatibility, a separately authored falsifiable distinction, scoped validation status and a successor's explicit ACCEPT/REJECT/REVISE decision; rejection preserves inherited source.",
-    "Blinded experiment harness runs two injected executors on byte-identical frozen task/protocol/case inputs without cross-output disclosure, commits outputs before reviewer reveal, records a blind reviewer assessment before reveal, and verifies hash-chain plus semantic bindings on replay."
+    "Blinded experiment harness runs two injected executors on byte-identical frozen task/protocol/case inputs without cross-output disclosure, commits outputs before reviewer reveal, records a blind reviewer assessment before reveal, and verifies hash-chain plus semantic bindings on replay.",
+    "External commitment receipt validation fails closed on missing, mismatched, replayed, or untrusted receipts; synthetic receipt tests are not represented as a real RFC 3161 TSA integration."
   ],
   "evidence": [
     "PR #195 branch research/protohuman-genesis-workload-v0.1 contains the Research Case contract, unit tests, workflow, and architecture crosswalk.",
@@ -58,6 +61,7 @@
     "Adversarial review found the preregistration lacked a timestamp proving it was frozen before A fixed a unit. Added mandatory timezone-aware frozen_at, enforced selected_at >= frozen_at in intake, and tests for missing freeze timestamp and pre-freeze selection.",
     "Protocol deviation disclosure: in a later continuation the assistant incorrectly assumed Observer A authority and searched W3C/IETF/OSMF. This violated the B pre-selection prohibition. The resulting exploratory records were quarantined in PR #205, which was closed unmerged with an explicit audit comment; none are admissible K2+ attempts or empirical evidence. No corpus files were changed. Subsequent work returned to B-permitted implementation audit only.",
     "Added protohuman_distributed_exercise_v01.py and adversarial tests for two-model disagreement, new distinction and tests, epistemic validation states, and successor rejection with source preservation. Dedicated Research Case Contract workflow now materializes and executes these tests. Synthetic structural validation only; it does not authenticate independent agents or prove the distinction.",
-    "Added genesis_blinded_experiment_v01.py and adversarial tests for isolated identical executor inputs, no peer-output leakage, reviewer pre-reveal commitment, post-reveal review, hash-chain replay, and tamper detection. Adapter-level identity and infrastructure independence remain unproven; no external model provider was invoked."
+    "Added genesis_blinded_experiment_v01.py and adversarial tests for isolated identical executor inputs, no peer-output leakage, reviewer pre-reveal commitment, post-reveal review, hash-chain replay, and tamper detection. Adapter-level identity and infrastructure independence remain unproven; no external model provider was invoked.",
+    "Extended the existing mandate path allowlist and criteria to cover external_commitment_v01.py and test_external_commitment_v01.py after accountability CI identified both as outside every mandate."
   ]
 }
