@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
-from copy import deepcopy\nfrom genesis_blinded_experiment_v01 import sha256
+from copy import deepcopy
+from genesis_blinded_experiment_v01 import sha256
 from genesis_blinded_experiment_v01 import (
     Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment
 )
