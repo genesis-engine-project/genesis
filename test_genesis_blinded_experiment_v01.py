@@ -67,7 +67,7 @@ class BlindedExperimentTests(unittest.TestCase):
         with self.assertRaisesRegex(ExperimentError, "timestamp authority is required"):
             run_blinded_experiment(experiment_id="no-tsa", task={"q": "Q"},
                 protocol_sha256=H, case_sha256="b" * 64, executor_a=self.a,
-                executor_b=self.b, reviewer=self.r, timestamp_authority=self.tsa)
+                executor_b=self.b, reviewer=self.r)
 
     def test_invalid_timestamp_receipt_blocks_reveal(self):
         bad_tsa = TimestampAuthority(lambda digest: {"forged": True},
@@ -181,7 +181,7 @@ class BlindedExperimentTests(unittest.TestCase):
 
     def test_reveal_event_must_bind_both_committed_outputs(self):
         p = deepcopy(self.run_case())
-        p["events"][4]["payload"]["A"] = "0" * 64
+        p["events"][5]["payload"]["A"] = "0" * 64
         reseal(p)
         with self.assertRaisesRegex(ExperimentError, "reveal event"):
             verify_experiment(p, self.tsa)
