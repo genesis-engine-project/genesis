@@ -42,7 +42,7 @@
     {
       "id": "runtime_v06.py",
       "uri": "repo-file:runtime_v06.py@865f39b58495cdbb856671b66bbeb16cf4c080426b1fccd5b2dd5d7ae15f323a",
-      "sha256": "b9269379ae5ef1e073bc37e9e7d1c3985789912b39d09b2b7de7193c423c24f5"
+      "sha256": "0fe01f646bce3f8a5f62ee33936961030f08b3710d41a14c65836cfed29943c4"
     },
     {
       "id": "test_sandbox_worker_adapter_v01.py",
@@ -107,7 +107,7 @@
     {
       "id": "test_genesis_core_v09.py",
       "uri": "repo-file:test_genesis_core_v09.py@89392a490ae97bf4997959215b2e5f47c701bccbc0a0a596ec0aa942b952a5e8",
-      "sha256": "b6510c002cdaec2a82906a67292dcd17ec3597b173f12356d34e5de5662cd404"
+      "sha256": "3e343168b93dea4b0e95a97dd3b1f5b0813792f435939190af9d88a2b5ddc324"
     },
     {
       "id": "GENESIS/production/full-cycle-1585/SOURCE_ITEMS_001_1585.md",
@@ -137,7 +137,7 @@
     {
       "id": "genesis_core_v09.py",
       "uri": "repo-file:genesis_core_v09.py@686475f32e555f891702d2355ecf918793af09cee7361c9ba40522d1bce0b673",
-      "sha256": "06ebe0f44d0b02bb5ea4faa144bd220ae0d4809c53f19f5d96bde041c733c5ee"
+      "sha256": "08dab75c6c8349303252a6666b4b45ad4e44eb849e8b5a8b74539dd91ae3f3cb"
     },
     {
       "id": "visual_qa_v09.py",

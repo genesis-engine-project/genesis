@@ -1,0 +1,65 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-ge001d-3a-run-identity-verification",
+    "granted_by": "rtynbirf",
+    "scope": "По прямому поручению в текущем разговоре самостоятельно продолжить GE-001d.3a: исследовать существующую Run Identity реализацию; не дублировать уже работающий механизм; добавить минимальные синтетические интеграционные испытания SUCCESS/BLOCKED и восстановления после перезапуска; исправлять только подтверждённые дефекты в границах GE-001d.3a; штатно восстановить REVIEW_PACKAGE.json только для подтверждённых изменённых digest; проверить CI на точном HEAD. Это делегирование технической работы в изолированной ветке, а не утверждение production trust root или разрешение production execution.",
+    "paths": [
+      "genesis_core_v09.py",
+      "runtime_v06.py",
+      "test_genesis_core_v09.py",
+      "test_runtime_v06.py",
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main не изменяется.",
+    "Существующая передача run_id Core -> Runtime сохраняется без повторной реализации.",
+    "Implementation, Consistency и Recovery оцениваются раздельно.",
+    "SUCCESS и BLOCKED используют один run_id на всех доступных артефактах и событиях.",
+    "Recovery после перезапуска подтверждается только фактическим тестом сохранённых данных; если механизм отсутствует, фиксируется GAP, а не имитация PASS.",
+    "Только синтетические workers и временное хранилище; production workers не запускаются.",
+    "Review Package digest обновляется только штатным инструментом и только после установления точного источника и состава изменений.",
+    "Все изменения остаются в текущей ветке и PR #208; PR не объединяется."
+  ],
+  "evidence": [
+    "Пользователь прямо поручил ассистенту самостоятельно формулировать и выполнять технические задачи, исходя из вновь открывшихся обстоятельств, не перекладывая доступные решения обратно на пользователя.",
+    "Фактический PR #208 на момент оформления: head dac16e15158f4bc32ea720de42df37189c7211ae6977b7dcb28aef04261d01c5; open, draft, base main.",
+    "Проверка исходников на указанном HEAD: runtime_v06.py принимает run_id; genesis_core_v09.py создаёт run_id до проверок полномочий и передаёт его в Runtime и _blocked_run.",
+    "Текущий accountability record ограничивал область GE-001d.2 и явно не включал Core/Runtime boundary; этот новый append-only record оформляет отдельное ограниченное делегирование.",
+    "Текущие GitHub Actions для HEAD dac16e15158f4bc32ea720de42df37189c7211ae6977b7dcb28aef04261d01c5: Agent PR Gate PASS; GENESIS Integrity Contracts PASS; Full Test Suite FAIL; Accountability FAIL; GENESIS v0.5 Watch FAIL."
+  ],
+  "artifacts": [
+    {
+      "path": "genesis_core_v09.py",
+      "status": "исследование/ограниченные изменения GE-001d.3a"
+    },
+    {
+      "path": "runtime_v06.py",
+      "status": "исследование/ограниченные изменения GE-001d.3a"
+    },
+    {
+      "path": "test_genesis_core_v09.py",
+      "status": "синтетические проверки Run Identity"
+    },
+    {
+      "path": "test_runtime_v06.py",
+      "status": "синтетические проверки совместимости и восстановления"
+    },
+    {
+      "path": "docs/assurance/REVIEW_PACKAGE.json",
+      "status": "только штатное обновление подтверждённых digest"
+    }
+  ]
+}

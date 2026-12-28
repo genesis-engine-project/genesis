@@ -1,0 +1,94 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-genesis-organism-map-ge001-integration",
+    "granted_by": "rtynbirf",
+    "scope": "Исследовать существующие компоненты GENESIS ENGINE, зафиксировать карту организма и интеграционные разрывы, исправить обнаруженную потерю hypothesis_id в Creative Discovery IntentSpec и добавить синтетические интеграционные тесты Creative Discovery -> Intent Runtime и Creative Discovery -> GENESIS CORE v0.9. Не изменять main, не запускать production workers и не обходить active project freeze. Провести GE-001d adversarial provenance challenge, зафиксировать подтверждённые разрывы происхождения и добавить синтетические ожидаемо-неуспешные probes без изменения production-кода и без снятия freeze. Зафиксировать проектную модель версионируемого Provenance Envelope v1 для GE-001d.1; только спецификация/дизайн, без изменения production-кода, без выбора неподтверждённого trust root и без снятия freeze. Реализовать GE-001d.2 как синтетический executable provenance contract: общий domain-separated hash helper на базе genesis_contracts_v01.canonical_json; построение и fail-closed структурная/связевая проверка Provenance Envelope; передача request и selected-hypothesis digests из Creative Discovery в IntentSpec. Не внедрять production trust root, не менять execute_genesis boundary и не запускать production workers; только synthetic fixtures.",
+    "paths": [
+      "creative_discovery_v10.py",
+      "docs/assurance/**",
+      "test_creative_discovery_core_integration.py",
+      "test_creative_discovery_runtime_integration.py",
+      "accountability/records/**",
+      "test_ge001d_provenance_mutation.py",
+      "docs/assurance/PROVENANCE_ENVELOPE_V1_DESIGN.md",
+      "provenance_envelope_v01.py",
+      "test_provenance_envelope_v01.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main остаётся без изменений.",
+    "GENESIS organism map и integration gap register отражают проверенные реализации и недоказанные связи.",
+    "Creative Discovery сохраняет выбранный hypothesis_id в IntentSpec.preferences.",
+    "Сквозные интеграционные испытания используют только синтетические workers и временное хранилище.",
+    "GENESIS CORE Decree, Authority, Runtime, Witness и Evidence Bundle проверяются без запуска production media workers.",
+    "Active project freeze не обходится и не снимается.",
+    "GE-001d probes маркируют неподдержанные гарантии как expectedFailure и не объявляют их исправленными.",
+    "Provenance Envelope design separates content integrity from authenticity/trust anchoring, defines canonical hash domains and Core-boundary fail-closed validation; design does not claim implementation or production trust.",
+    "Executable envelope reuses canonical_json, applies explicit domain separation, binds Request/Report/Hypothesis/Intent/Run IDs and digests, rejects tampering and malformed envelopes; trust callback remains injected and synthetic-only; Core production boundary is not yet changed."
+  ],
+  "evidence": [
+    "PR #208: https://github.com/genesis-engine-project/genesis/pull/208",
+    "Commit head проверяемой версии: fa1f08be850e7d260662bf6c7a0c571df9fe0787d35df1dfb8fdc28c3f114884.",
+    "GitHub Actions: full test suite — success; GENESIS integrity contracts — success; agent PR gate — success.",
+    "GitHub Actions accountability run 52125648494: checker использовал authorities.json из base, не обнаружил нового accountability record и отклонил все пять изменённых файлов как outside every mandate.",
+    "Изменения ограничены пятью файлами PR; сравнение с main показало ahead_by=5, behind_by=0.",
+    "GE-001d.2 implementation commits: 9103607 (contract module), 0f9550e (synthetic tests), ceba920 (Discovery digest propagation), 7ab0a0c (report-membership validation and expected-failure test reconciliation). Full test suite run 52138480909 was queued/in progress at record update; verdict pending.",
+    "GE-001d.2 hardening commits: 36b9cf3 enforces Request digest consistency across Request/Report/Intent; 2144626 adds report-digest substitution regression test. Latest Full Test Suite for the preceding contract snapshot was still running when recorded; no PASS claim for final head.",
+    "GE-001d.2 review: inspected provenance_envelope_v01.py, its synthetic tests, Creative Discovery digest propagation and current PR head. Full Test Suite run 52138683294 failed one stale assertion because test_ge001d_provenance_mutation.py compared the new domain-separated shared canonical digest with legacy creative_discovery_v10._sha256 (different byte contract); implementation was not the source of that mismatch.",
+    "Commit 853abfe5c6cb40f51198c0699c3df59d0704a1580958e4026cfc584231998580 updates the adversarial assertion to use domain_hash('GENESIS:DISCOVERY:HYPOTHESIS:v1', candidate), matching the shared canonical contract.",
+    "Commit d1fa6c87fc8185cdb6649f56657aa2985a3f911f1685d4eefd46dc6bea79e324 adds a synthetic adversarial probe that rewrites Request/Report and recomputes all public unkeyed digests while retaining the original signature; expected outcome is BLOCKED at trust-anchor verification. CI for this head is queued/in progress; no PASS claim."
+  ],
+  "artifacts": [
+    {
+      "path": "creative_discovery_v10.py",
+      "status": "hypothesis_id propagation fix; present in PR branch"
+    },
+    {
+      "path": "test_creative_discovery_runtime_integration.py",
+      "status": "synthetic runtime integration test; present in PR branch"
+    },
+    {
+      "path": "test_creative_discovery_core_integration.py",
+      "status": "synthetic Core integration test; present in PR branch"
+    },
+    {
+      "path": "docs/assurance/GENESIS_ENGINE_ORGANISM_MAP_2026-12-27.md",
+      "status": "organism map; present in PR branch"
+    },
+    {
+      "path": "docs/assurance/INTEGRATION_GAP_REGISTER_2026-12-27.md",
+      "status": "gap register; present in PR branch"
+    },
+    {
+      "path": "test_ge001d_provenance_mutation.py",
+      "status": "three expected-failure red-team probes for missing request/candidate digest binding and forged provenance IDs; stale digest assertion corrected to use the shared domain-separated hash contract"
+    },
+    {
+      "path": "docs/assurance/GE-001D_PROVENANCE_MUTATION_CHALLENGE.md",
+      "status": "source-grounded findings, scope, closure criteria and OPEN verdict"
+    },
+    {
+      "path": "docs/assurance/PROVENANCE_ENVELOPE_V1_DESIGN.md",
+      "status": "GE-001d.1 design record; conceptual v1 envelope, hash construction, Core validation boundary, threat matrix and unresolved trust decisions"
+    },
+    {
+      "path": "provenance_envelope_v01.py",
+      "status": "GE-001d.2 synthetic executable envelope builder/validator; domain-separated hashing reuses canonical_json; external signer/verifier injected; no Core production boundary change"
+    },
+    {
+      "path": "test_provenance_envelope_v01.py",
+      "status": "synthetic envelope tests including mutation, replay, signature tampering, and full public-digest recomputation without a valid replacement signature"
+    }
+  ]
+}

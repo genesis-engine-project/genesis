@@ -326,7 +326,8 @@ class ExecutionEngine:
 
     def execute(self, plan: dict, initial_artifacts: dict[str, object] | None = None,
                 max_retries: int = 0, cancelled_tasks: set[str] | None = None,
-                approval_evidence: set[str] | None = None) -> dict:
+                approval_evidence: set[str] | None = None,
+                run_id: str | None = None) -> dict:
         if max_retries < 0:
             raise ValueError("max_retries must be non-negative")
         if not isinstance(plan, dict):
@@ -348,7 +349,10 @@ class ExecutionEngine:
                 "missing_approvals": sorted(missing_approvals),
                 "tasks": {},
             }
-        run_id = str(uuid4())
+        if run_id is None:
+            run_id = str(uuid4())
+        elif not isinstance(run_id, str) or not run_id.strip():
+            raise ValueError("run_id must be a non-empty string when supplied")
         self._event(run_id, "RUN_STARTED", goal_id=plan.get("goal_id"))
         if initial_artifacts:
             self.artifacts.seed(initial_artifacts)

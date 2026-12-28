@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from copy import deepcopy
 import os
 import sqlite3
 from contextlib import closing
@@ -178,9 +179,31 @@ class EffectLedger:
             int(evidence, 16)
         except ValueError:
             return {"status": "BLOCKED", "reason": "evidence_sha256_invalid"}
-        if not callable(evidence_verifier) or evidence_verifier(observation) is not True:
+        if not callable(evidence_verifier):
+            return {"status": "BLOCKED", "reason": "independent_evidence_verifier_unavailable"}
+        # Verify a detached snapshot. A callback is untrusted code: it must not
+        # be able to mutate the observation later persisted as independent proof.
+        try:
+            verifier_input = deepcopy(dict(observation))
+            observation_sha = _sha(verifier_input)
+        except Exception as exc:
+            return {
+                "status": "BLOCKED",
+                "reason": f"observation_snapshot_invalid:{type(exc).__name__}",
+            }
+        try:
+            verified = evidence_verifier(verifier_input)
+            unchanged = _sha(verifier_input) == observation_sha
+        except Exception as exc:
+            return {
+                "status": "UNKNOWN",
+                "reason": f"independent_evidence_verification_error:{type(exc).__name__}",
+            }
+        if not unchanged:
+            return {"status": "BLOCKED", "reason": "evidence_verifier_mutated_observation"}
+        if verified is not True:
             return {"status": "BLOCKED", "reason": "independent_evidence_not_verified"}
-        evidence_sha = _sha(dict(observation))
+        evidence_sha = observation_sha
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(

@@ -359,7 +359,11 @@ def recover_genesis_run(
         "release": release,
         "worker_states": replayed_state.get("workers", {}),
         "retry_authorizations": retry_authorizations,
+        "retry_authorized": bool(retry_authorizations),
         "retry_blockers": retry_blockers,
-        "resume_allowed": bool(retry_authorizations),
+        # A retry authorization permits a separately controlled new attempt;
+        # it does not resume or continue the original Core Run.
+        "resume_allowed": False,
+        "continuation_allowed": False,
         "retry_executed": False,
     }

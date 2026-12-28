@@ -1,0 +1,47 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge001d-3a-r-effect-reconciliation-integrity",
+    "granted_by": "rtynbirf",
+    "scope": "Проверить и при необходимости исправить целостность callback-границы EffectLedger.reconcile: независимый verifier не должен иметь возможность незаметно изменить наблюдение, которое затем будет сохранено как доказательство. Сохранить fail-closed поведение, UNKNOWN и запрет автоматического replay.",
+    "paths": [
+      "retry_effect_ledger_v01.py",
+      "test_retry_effect_ledger_v01.py",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main не изменяется.",
+    "Verifier получает detached snapshot, а не исходный объект наблюдения.",
+    "Изменение verifier-ом snapshot обнаруживается и не записывается как reconciliation.",
+    "Исключение verifier-а не даёт разрешения и сохраняет текущее состояние эффекта.",
+    "Хэш сохраняемого доказательства вычисляется по неизменённому snapshot, который был проверен.",
+    "Существующие переходы UNKNOWN -> APPLIED/NOT_APPLIED после независимой проверки сохраняются.",
+    "Полный CI оценивается только для конечного HEAD; PR остаётся Draft/Open; production workers не запускаются."
+  ],
+  "evidence": [
+    "В retry_effect_ledger_v01.py EffectLedger.reconcile передаёт исходный Mapping непосредственно в evidence_verifier, затем хэширует тот же объект после callback.",
+    "Callback может мутировать вложенные данные и тем самым изменить содержимое, которое ledger сохранит как reconciliation evidence.",
+    "execution_supervisor_v01.evaluate_failover уже защищает аналогичную границу deepcopy + digest-before/after; EffectLedger пока не применяет такую защиту."
+  ],
+  "artifacts": [
+    {
+      "path": "retry_effect_ledger_v01.py",
+      "status": "узкая защита verifier boundary"
+    },
+    {
+      "path": "test_retry_effect_ledger_v01.py",
+      "status": "регрессионные тесты mutation и verifier failure"
+    }
+  ]
+}
