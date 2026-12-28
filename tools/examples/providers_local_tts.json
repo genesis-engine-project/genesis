@@ -1,0 +1,6 @@
+{
+  "test_only": true,
+  "heroes": {},
+  "image_cmd": ["python", "tools/stub_providers.py", "image", "{out}"],
+  "voice_cmd": ["python", "tools/local_tts.py", "--speaker", "{speaker}", "--text", "{text}", "--out", "{out}"]
+}

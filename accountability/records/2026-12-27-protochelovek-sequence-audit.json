@@ -1,0 +1,38 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-sequence-audit",
+    "granted_by": "rtynbirf",
+    "scope": "Independently compare the existing 80-link corpus chain and 35-link master chain with the original GitHub source files; document confirmed ordering differences, missing-source pointers, and limits of chronology claims.",
+    "paths": [
+      "corpus/Проточеловек/АУДИТ_ПОСЛЕДОВАТЕЛЬНОСТИ_И_ПРОПУСКОВ_v0.1.md",
+      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/SHA256SUMS.txt"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Original Проточеловек.txt and ADD_Проточеловек.txt remain unchanged.",
+    "Audit distinguishes source-file order, logical genealogy order, and historical chronology.",
+    "Missing X.2.1, X.2.9, X.2.10, X.3.3 and VI.2–IX.4.5 are not reconstructed by conjecture.",
+    "Manifest and SHA-256 inventory include the derivative audit.",
+    "No production code, CI, or configuration is modified."
+  ],
+  "evidence": [
+    "GitHub source blob Проточеловек.txt: d3df13d7574328c2f923f8b4862b8ee508e9475353cd1631393d6049b021ed36; 2,741,230 bytes; 28,030 line positions.",
+    "GitHub source blob ADD_Проточеловек.txt: b217a81b1edee18676d711d37bb7c86f3ab598d31ef0206621abb4031ff4f291; 199,412 bytes; 2,428 line positions plus trailing newline.",
+    "Existing 80-link map reorders original source lines 24,682–27,941 from X.2.8→X.2.2 into X.2.2→X.2.8.",
+    "Source lines around 24,670–25,155 contain forward references to X.2.9/X.2.10, then X.2.8 and subsequent X.2.7 material; complete X.2.9/X.2.10 are not present in the inspected corpus.",
+    "The 35-link master chain is a logical dependency model, not an independently proven historical chronology.",
+    "New audit artifact: 16,498 bytes; SHA-256 f84f3b36434b7a82c0d27cd2e9eb6ef7ce750c4da66b59d4f8046484bc8abd56."
+  ]
+}

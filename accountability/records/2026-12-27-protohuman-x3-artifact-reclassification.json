@@ -1,0 +1,68 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-x3-artifact-reclassification",
+    "granted_by": "rtynbirf",
+    "scope": "Самостоятельно исправить статусные формулировки в производных артефактах X.3.3–X.3.7, сохранив прежнюю атрибуцию и не затрагивая первичные исходники; синхронизировать MANIFEST и SHA256SUMS.",
+    "paths": [
+      "corpus/Проточеловек/ADD_X3_3_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "corpus/Проточеловек/ADD_X3_4_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "corpus/Проточеловек/ADD_X3_5_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "corpus/Проточеловек/ADD_X3_6_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "corpus/Проточеловек/ADD_X3_7_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "accountability/records/**",
+      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/SHA256SUMS.txt",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_FULL_LINEAR_CHAIN_AUDIT_2026-12-27.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Каждый X.3.3–X.3.7 файл содержит заметную статусную поправку.",
+    "Каждая accountability-запись сохраняет прежнего автора и историю, добавляя reclassification.",
+    "MANIFEST и SHA256SUMS пересчитаны по новым байтам.",
+    "Исходные Проточеловек.txt, ADD_Проточеловек.txt и теоретические документы не изменены."
+  ],
+  "evidence": [
+    "PR #185 checkpoint X.3.2.",
+    "PR #187 density map.",
+    "PROTOHUMAN_X3_CORPUS_STATUS_CORRECTION_2026-12-27.md.",
+    "PROTOHUMAN_FULL_LINEAR_CHAIN_AUDIT_2026-12-27.md."
+  ],
+  "artifacts": [
+    {
+      "path": "corpus/Проточеловек/ADD_X3_3_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "sha256": "3411a315626b3f6ff6c3a7756c8633f8a72045c72a229662691aacec7b7a101f",
+      "bytes": 30973
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_4_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "sha256": "0a5789889ba889c36c8df28126cfb9d4c93cf9526d3abaf951b18b04029a6cde",
+      "bytes": 46813
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_5_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "sha256": "5fee793a30d425c09c66a0b5c5f5e0e5daca7c36781bbae055107451b13db837",
+      "bytes": 26973
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_6_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "sha256": "48be95adc579d526cba2d66cee65b164731bf711358c1631d2f977ed88eda627",
+      "bytes": 39579
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_7_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "sha256": "97616f7be7642585a34d74d3097ce3e5d7e708615e352e07a267a84fa9de4136",
+      "bytes": 29528
+    }
+  ]
+}
