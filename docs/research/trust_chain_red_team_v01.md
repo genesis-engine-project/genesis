@@ -62,3 +62,19 @@ The verifier hardening and regression test followed in `55e19c9` and `1027e3d`. 
 9. Obtain passing CI results for the exact current PR head; separately review the cryptographic implementation and deployment trust configuration.
 
 Until these gates pass, the accurate claim is: **partial fail-closed orchestration with an injected receipt validator and a separately tested signed-policy verifier**. It is not a root-authenticated RFC 3161 trust chain.
+
+
+## Implementation delta — root-policy wiring (2026-12-28)
+
+The follow-up implementation now connects the previously standalone signed-policy verifier to the existing `TimestampAuthority` boundary:
+
+- `TimestampAuthority` construction verifies the exact canonical `TrustPolicy` payload with `verify_signed_trust_policy`; an invalid signature or root-pin mismatch prevents authority construction.
+- The root public-key fingerprint and policy-signature digest are carried into the external anchor and checked again by `verify_anchor`.
+- Receipt metadata must identify a TSA certificate fingerprint listed by the root-signed policy before the configured receipt verifier is consulted.
+- Contract tests cover valid policy binding, invalid root-policy signatures, policy substitution, anchor tampering, and an unlisted TSA certificate even when the injected callback returns `True`.
+
+**What this closes:** the signed policy is no longer an unused helper; the timestamp authority and anchor verifier are bound to the policy verified at construction.
+
+**What this does not close:** the root key and its purported out-of-band pin are still supplied by the deployment caller. Secure provisioning and custody of that pin remain external requirements. The receipt callback is still injected; this change does not implement RFC 3161/CMS parsing or independently verify the TSA signature, certificate chain, EKU, policy OID, nonce, authenticated generation time, accuracy, expiry, revocation, or durable replay state. A callback that lies about receipt validation remains a trust boundary. The tests use deterministic synthetic receipts and a test signing key; they are not production timestamp evidence.
+
+Accordingly, the accurate status remains **root-policy-bound orchestration with an injected receipt verifier**, not a complete or independently authenticated RFC 3161 trust chain. Exact-HEAD CI and independent cryptographic review are still required.
