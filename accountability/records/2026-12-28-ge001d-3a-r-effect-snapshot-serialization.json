@@ -1,0 +1,46 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge001d-3a-r-effect-snapshot-serialization",
+    "granted_by": "rtynbirf",
+    "scope": "Устранить необработанное исключение на входной границе EffectLedger.reconcile: неподдерживаемые/несериализуемые данные observation не должны выбрасывать исключение наружу или запускать verifier. Сохранить fail-closed семантику и неизменность состояния ledger.",
+    "paths": [
+      "retry_effect_ledger_v01.py",
+      "test_retry_effect_ledger_v01.py",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main не изменяется.",
+    "Построение detached snapshot и канонического digest защищено от исключений.",
+    "Некорректное/несериализуемое observation отклоняется до вызова evidence_verifier.",
+    "Состояние EffectLedger не меняется при отклонении входного snapshot.",
+    "Существующие правила UNKNOWN и запрет автоматического replay сохраняются.",
+    "Добавлен регрессионный тест; CI оценивается по точному конечному HEAD."
+  ],
+  "evidence": [
+    "EffectLedger.reconcile принимает произвольный Mapping и выполняет deepcopy(dict(observation)) и _sha(...) вне try/except.",
+    "Mapping может содержать значения, не поддерживаемые JSON canonicalization; _canonical вызывает TypeError/ValueError, которые сейчас выходят за пределы API вместо fail-closed ответа.",
+    "execution_supervisor_v01.evaluate_failover уже перехватывает исключения на аналогичной snapshot/verifier границе."
+  ],
+  "artifacts": [
+    {
+      "path": "retry_effect_ledger_v01.py",
+      "status": "будет добавлена fail-closed обработка snapshot/canonicalization"
+    },
+    {
+      "path": "test_retry_effect_ledger_v01.py",
+      "status": "будет добавлен тест несериализуемого observation"
+    }
+  ]
+}
