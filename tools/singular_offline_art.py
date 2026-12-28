@@ -5,7 +5,7 @@
   · composition → зоны layout (кто где)
   · reference = КТО (пиксели героя только с листа)
   · prompt/composition = ГДЕ и ЧТО
-  · детерминизм, без сети
+  · многомасштабность: layout (грубо) → cutout scale → placement (тонко)\n  · детерминизм, без сети
 
     python tools/singular_offline_art.py \\
         --prompt "дети смотрят на длинную тень во дворе" \\
@@ -297,8 +297,28 @@ def compose(
         ImageDraw.Draw(shadow).ellipse([4, 4, hero.width - 4, 20], fill=(0, 0, 0, 70))
         shadow = shadow.filter(ImageFilter.GaussianBlur(6))
         canvas.alpha_composite(shadow, (x, y + hero.height - 14))
+        # multi-scale pass: settle by alpha mass (тонкий слой после грубого layout)
+        mass = 0
+        cy = 0
+        hx, hy = hero.size
+        hp = hero.load()
+        for yy in range(0, hy, 4):
+            for xx in range(0, hx, 4):
+                a = hp[xx, yy][3] if hero.mode == "RGBA" else 255
+                if a > 40:
+                    mass += a
+                    cy += yy * a
+        if mass > 0:
+            cy = cy / mass
+            # лёгкий сдвиг к «опорной» линии layout (ноги ближе к y_base)
+            target = int(hz["y_base"] * H) - int(hy - cy)
+            y = int(0.7 * y + 0.3 * target)
+            y = max(int(H * 0.25), min(H - hy - 10, y))
         canvas.alpha_composite(hero, (x, y))
-        placements.append({"ref": str(ref_paths[i]), "xy": [x, y], "size": [hero.width, hero.height], "zone": hz})
+        placements.append({
+            "ref": str(ref_paths[i]), "xy": [x, y], "size": [hero.width, hero.height],
+            "zone": hz, "multi_scale_pass": True,
+        })
 
     final = canvas.convert("RGB")
     final = ImageEnhance.Color(final).enhance(1.06)
