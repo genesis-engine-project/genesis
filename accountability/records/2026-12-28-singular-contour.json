@@ -1,0 +1,42 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-singular-contour",
+    "granted_by": "rtynbirf",
+    "scope": "Интеграция 7 эмерджентных принципов как РОЛЕЙ контура (не вендорные веса). singular_contour + multi-scale settle + contour в provenance. Репозиторий: genesis. РШ-027.",
+    "paths": [
+      "tools/singular_contour.py",
+      "tools/singular_offline_art.py",
+      "tools/produce_episode.py",
+      "test_singular_contour.py",
+      "accountability/records/2026-12-28-singular-contour.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "контур: encoder/planner/generator/preference/conditioning/feedback/joint",
+    "ABSENT явно фиксирует отсутствие neural VAE/diffusion weights",
+    "produce пишет record.contour",
+    "multi-scale settle в art",
+    "pytest + check-runs",
+    "production-контент не тронут"
+  ],
+  "evidence": ["test_singular_contour.py", "check-runs этого PR"],
+  "handoff": {
+    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
+    "done": [
+      "7 принципов → роли контура в коде",
+      "честный ABSENT neural weights",
+      "contour в provenance",
+      "multi-scale pass art"
+    ],
+    "next": [
+      "если появятся свои веса — слот generator без смены контура",
+      "preference model выше rule-gates (дом, не ImageReward API)"
+    ],
+    "blocked_by": ["РШ-027 на выпуск", "нет своих diffusion/VAE весов в доме"]
+  }
+}

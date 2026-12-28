@@ -149,6 +149,11 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             record["status"] = "REJECTED"
         else:
             record["status"] = "TEST_ONLY" if record["test_only"] else "AWAITING_INDEPENDENT_QA"
+        try:
+            from tools import singular_contour as sc
+            record["contour"] = sc.evaluate_provenance(record)
+        except Exception as exc:  # noqa: BLE001
+            record["contour"] = {"schema": "singular.contour.eval.v1", "error": str(exc)}
         (work / "provenance.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         return record
