@@ -43,19 +43,17 @@ def _config(tmp_path, heroes=("tim", "mira", "beep"), test_only=True):
 
 
 def test_test_only_skips_ffmpeg_upscale_scale(tmp_path):
-    """When test_only, produce must not invoke scale=3840 upscale."""
-    calls = []
+    """When test_only, produce must not invoke scale=3840 upscale via run_ok(..., 'upscale')."""
+    labels = []
     real_run_ok = pe.engine.run_ok
 
-    def tracking_run_ok(cmd, label=""):
-        calls.append((label, list(cmd) if not isinstance(cmd, str) else cmd))
-        return real_run_ok(cmd, label)
+    def tracking_run_ok(p, what=""):
+        labels.append(what)
+        return real_run_ok(p, what)
 
     with mock.patch.object(pe.engine, "run_ok", side_effect=tracking_run_ok):
         record = pe.produce(SCENARIO, _config(tmp_path, test_only=True), tmp_path / "work")
     assert record["status"] == "TEST_ONLY"
-    upscale_calls = [c for c in calls if c[0] == "upscale"]
-    assert upscale_calls == [], f"expected no upscale, got {upscale_calls}"
-    # native copy still present as _3840 name for engine contract
+    assert "upscale" not in labels, f"expected no upscale label, got {labels}"
     pngs = list((tmp_path / "work").rglob("*_3840.png"))
     assert pngs, "engine contract expects _3840 assets even on fast path"
