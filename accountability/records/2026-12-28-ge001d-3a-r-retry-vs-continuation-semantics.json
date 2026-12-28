@@ -1,0 +1,48 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge001d-3a-r-retry-vs-continuation-semantics",
+    "granted_by": "rtynbirf",
+    "scope": "Узкая корректировка контракта отчёта genesis_recovery_v01.recover_genesis_run: отделить разрешение на новый контролируемый retry attempt от права продолжить исходный Core Run. Сохранить существующую проверку hash-chain, checkpoint, artifacts, evidence и независимого NOT_EXECUTED; не запускать Worker и не реализовывать continuation/resume engine.",
+    "paths": [
+      "genesis_recovery_v01.py",
+      "test_genesis_recovery_v01.py",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main не изменяется.",
+    "retry_authorized отражает наличие проверенного RETRY_ALLOWED для нового attempt.",
+    "resume_allowed и continuation_allowed остаются false: recover_genesis_run не продолжает исходный Core Run и не запускает Worker.",
+    "retry_executed остаётся false; фактическое исполнение не происходит.",
+    "Существующие fail-closed проверки и доказательства не ослабляются.",
+    "Добавляется регрессионный тест, доказывающий различие retry authorization и original-run continuation.",
+    "Полный CI оценивается только для конечного HEAD."
+  ],
+  "evidence": [
+    "В PR #208 на HEAD d9a89ad уже существуют CR-02 и CR-03 characterization tests.",
+    "В genesis_recovery_v01.py проверенный NOT_EXECUTED возвращает retry_authorizations, после чего текущий код выставляет resume_allowed=bool(retry_authorizations).",
+    "RetryContinuation и RetryFence выполняют отдельно контролируемую idempotency-aware dispatch, а не продолжают прежний Core Run.",
+    "test_genesis_recovery_v01.py закрепляет resume_allowed=True при RETRY_ALLOWED, смешивая право на новый attempt с правом продолжить исходный Run."
+  ],
+  "artifacts": [
+    {
+      "path": "genesis_recovery_v01.py",
+      "status": "только семантическое разделение retry authorization и continuation; без исполнения Worker"
+    },
+    {
+      "path": "test_genesis_recovery_v01.py",
+      "status": "регрессионная проверка различия retry_authorized и resume_allowed"
+    }
+  ]
+}
