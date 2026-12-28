@@ -115,7 +115,9 @@ class GenesisRecoveryV01Tests(unittest.TestCase):
                 now=NOW,
             )
         self.assertEqual(recovery["status"], "PARTIAL")
-        self.assertTrue(recovery["resume_allowed"])
+        self.assertTrue(recovery["retry_authorized"])
+        self.assertFalse(recovery["resume_allowed"])
+        self.assertFalse(recovery["continuation_allowed"])
         self.assertEqual(recovery["retry_authorizations"][0]["decision"], "RETRY_ALLOWED")
         self.assertEqual(recovery["retry_authorizations"][0]["next_attempt"], 2)
         self.assertFalse(recovery["retry_executed"])
