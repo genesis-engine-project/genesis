@@ -1,0 +1,20 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Claude (Anthropic)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Claude (Anthropic)"],
+  "mandate": {
+    "id": "2026-12-28-single-pose-cutout",
+    "granted_by": "rtynbirf",
+    "scope": "Исправить кадр offline-генератора: вместо всего модельного листа в кадр идёт одна фигура в рост; без выпуска эпизодов и без снятия РШ-027; слияние по выполнении критериев",
+    "paths": ["tools/singular_offline_art.py", "test_singular_offline_art.py", "accountability/LATEST.json"],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "для каждого из пяти героев вырезается одна левая фигура в рост",
+    "сквозной прогон tech_30s проходит, кадры просмотрены",
+    "полный pytest зелёный",
+    "все check-runs на точном SHA успешны"
+  ],
+  "evidence": ["test_singular_offline_art.py", "CI этого PR"]
+}

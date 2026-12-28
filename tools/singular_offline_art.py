@@ -19,10 +19,13 @@ import hashlib
 import json
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 
 W, H = 1344, 768
+BG_TOL = 45      # похоже на цвет углов листа
+EDGE_TOL = 10    # перепад, через который заливка фона не проходит (контур героя)
 
 
 def _seed(text: str) -> int:
@@ -218,31 +221,94 @@ def _sky_ground(layout: dict, accent: tuple[int, int, int] | None) -> Image.Imag
     return img
 
 
-def _cutout(path: Path, max_h: int) -> tuple[Image.Image, list[tuple[int, int, int]]]:
-    raw = Image.open(path).convert("RGBA")
-    pal = _palette(raw)
-    raw = ImageOps.contain(raw, (max_h * 2, max_h), Image.Resampling.LANCZOS)
-    px = raw.load()
-    w, h = raw.size
-    corners = [px[0, 0], px[w - 1, 0], px[0, h - 1], px[w - 1, h - 1]]
-    bg = tuple(sum(c[i] for c in corners) // 4 for i in range(3))
-    out = raw.copy()
-    opx = out.load()
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = opx[x, y]
-            if a < 8:
-                continue
-            if abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2]) < 45:
-                opx[x, y] = (r, g, b, 0)
-    bbox = out.getbbox()
-    if bbox:
-        out = out.crop(bbox)
-    if out.height > max_h:
-        nh = max_h
-        nw = max(1, int(out.width * nh / out.height))
-        out = out.resize((nw, nh), Image.Resampling.LANCZOS)
-    return out, pal
+def _components(mask: np.ndarray) -> list[list[tuple[int, int, int]]]:
+    """4-связные области маски как списки отрезков (y, x0, x1)."""
+    parent: list[int] = []
+    runs: list[tuple[int, int, int]] = []
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    prev: list[int] = []
+    for y, row in enumerate(mask):
+        edges = np.flatnonzero(np.diff(np.concatenate(([0], row.astype(np.int8), [0]))))
+        cur: list[int] = []
+        for x0, x1 in zip(edges[::2].tolist(), edges[1::2].tolist()):
+            i = len(runs)
+            runs.append((y, x0, x1))
+            parent.append(i)
+            cur.append(i)
+            for j in prev:
+                if runs[j][1] < x1 and x0 < runs[j][2]:
+                    parent[find(j)] = find(i)
+        prev = cur
+    groups: dict[int, list[tuple[int, int, int]]] = {}
+    for i, run in enumerate(runs):
+        groups.setdefault(find(i), []).append(run)
+    return list(groups.values())
+
+
+def _paint(shape: tuple[int, int], runs: list[tuple[int, int, int]]) -> np.ndarray:
+    out = np.zeros(shape, dtype=bool)
+    for y, x0, x1 in runs:
+        out[y, x0:x1] = True
+    return out
+
+
+def _box(runs: list[tuple[int, int, int]]) -> tuple[int, int, int, int]:
+    return (min(r[1] for r in runs), runs[0][0],
+            max(r[2] for r in runs), max(r[0] for r in runs) + 1)
+
+
+def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
+    """Вырезать из модельного листа одну фигуру в рост: самую левую из высоких.
+
+    Лист — это несколько ракурсов, головы и палитра; в кадр идёт только одна поза.
+    Фон — то, что похоже на цвет углов И связано с краем (белая одежда не дырявится).
+    """
+    rgba = np.array(sheet.convert("RGBA"))
+    rgb = rgba[:, :, :3].astype(np.int16)
+    corners = rgb[[0, 0, -1, -1], [0, -1, 0, -1]]
+    gray = Image.fromarray(rgba[:, :, :3]).convert("L")
+    edge = (np.array(gray.filter(ImageFilter.MaxFilter(3)), dtype=np.int16)
+            - np.array(gray.filter(ImageFilter.MinFilter(3)), dtype=np.int16))
+    near = ((np.abs(rgb - np.median(corners, axis=0)).sum(axis=2) < BG_TOL)
+            & (edge < EDGE_TOL)) | (rgba[:, :, 3] < 8)
+    h, w = near.shape
+    outside = [r for c in _components(near)
+               if any(y in (0, h - 1) or x0 == 0 or x1 == w for y, x0, x1 in c)
+               for r in c]
+    figure = ~_paint(near.shape, outside)
+    # сужение на 3 px рвёт тонкие касания соседних поз (усы, тени), затем рост обратно
+    core = Image.fromarray(figure.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))
+    parts = _components(np.array(core) > 0)
+    if not parts:
+        raise SystemExit("singular_offline_art: на эталоне не найдена фигура")
+    tallest = max(_box(p)[3] - _box(p)[1] for p in parts)
+    pose = min((p for p in parts if _box(p)[3] - _box(p)[1] >= 0.75 * tallest),
+               key=lambda p: _box(p)[0])
+    grown = Image.fromarray(_paint(near.shape, pose).astype(np.uint8) * 255)
+    keep = (np.array(grown.filter(ImageFilter.MaxFilter(7))) > 0) & figure
+    x0, y0, x1, y1 = _box(pose)
+    tall = y1 - y0
+    if x1 - x0 > 0.9 * tall:  # соседние позы слиплись: режем по самому тонкому столбцу
+        lo, hi = x0 + int(0.35 * tall), x0 + int(0.85 * tall)
+        keep[:, lo + int(keep[:, lo:hi].sum(axis=0).argmin()):] = False
+        keep = _paint(near.shape, max(_components(keep), key=lambda p: sum(r[2] - r[1] for r in p)))
+    rgba[:, :, 3] = np.where(keep, rgba[:, :, 3], 0)
+    out = Image.fromarray(rgba, "RGBA")
+    box = out.getchannel("A").getbbox()
+    return out.crop(box), box
+
+
+def _cutout(path: Path, max_h: int):
+    pose, box = isolate_pose(Image.open(path))
+    pal = _palette(pose)
+    width = max(1, round(pose.width * max_h / pose.height))
+    return pose.resize((width, max_h), Image.Resampling.LANCZOS), pal, box
 
 
 def _apply_ref_strength(hero: Image.Image, strength: float) -> Image.Image:
@@ -275,9 +341,11 @@ def compose(
 
     heroes_img: list[Image.Image] = []
     accents: list[tuple[int, int, int]] = []
+    boxes: list[list[int]] = []
     for i, p in enumerate(ref_paths):
         max_h = int(H * layout["heroes"][i]["scale"])
-        hero, pal = _cutout(p, max_h)
+        hero, pal, box = _cutout(p, max_h)
+        boxes.append(list(box))
         heroes_img.append(_apply_ref_strength(hero, ref_strength))
         accents.append(pal[0])
 
@@ -288,36 +356,17 @@ def compose(
     for i, hero in enumerate(heroes_img):
         hz = layout["heroes"][i]
         cx = int(hz["cx"] * W)
-        y = int(hz["y_base"] * H)
-        x = cx - hero.width // 2
-        y = y - hero.height // 4
-        x = max(10, min(W - hero.width - 10, x))
-        y = max(int(H * 0.25), min(H - hero.height - 10, y))
+        x = max(10, min(W - hero.width - 10, cx - hero.width // 2))
+        feet = H * (0.86 if (zoom or "").lower() in ("out", "wide") else 0.95)
+        y = max(10, int(feet) - hero.height)
         shadow = Image.new("RGBA", (hero.width, 24), (0, 0, 0, 0))
         ImageDraw.Draw(shadow).ellipse([4, 4, hero.width - 4, 20], fill=(0, 0, 0, 70))
         shadow = shadow.filter(ImageFilter.GaussianBlur(6))
         canvas.alpha_composite(shadow, (x, y + hero.height - 14))
-        # multi-scale pass: settle by alpha mass (тонкий слой после грубого layout)
-        mass = 0
-        cy = 0
-        hx, hy = hero.size
-        hp = hero.load()
-        for yy in range(0, hy, 4):
-            for xx in range(0, hx, 4):
-                a = hp[xx, yy][3] if hero.mode == "RGBA" else 255
-                if a > 40:
-                    mass += a
-                    cy += yy * a
-        if mass > 0:
-            cy = cy / mass
-            # лёгкий сдвиг к «опорной» линии layout (ноги ближе к y_base)
-            target = int(hz["y_base"] * H) - int(hy - cy)
-            y = int(0.7 * y + 0.3 * target)
-            y = max(int(H * 0.25), min(H - hy - 10, y))
         canvas.alpha_composite(hero, (x, y))
         placements.append({
             "ref": str(ref_paths[i]), "xy": [x, y], "size": [hero.width, hero.height],
-            "zone": hz, "multi_scale_pass": True,
+            "zone": hz, "source_box": boxes[i],
         })
 
     final = canvas.convert("RGB")

@@ -49,3 +49,16 @@ def test_compose_deterministic(tmp_path):
 def test_missing_ref_fails(tmp_path):
     with pytest.raises(SystemExit):
         soa.compose("x", [tmp_path / "nope.png"], tmp_path / "o.png")
+
+
+@pytest.mark.parametrize("hero", ["TIM", "MIRA", "BEEP", "PIXEL", "BUBLIK"])
+def test_only_one_full_body_pose_enters_the_frame(hero):
+    """Регрессия: в кадр попадал весь лист — ракурсы, головы и палитра."""
+    with Image.open(SHEETS / f"MS_{hero}_v1.png") as sheet:
+        pose, (x0, y0, x1, y1) = soa.isolate_pose(sheet)
+        assert x1 <= sheet.width * 0.4          # левая фигура, не весь лист
+        assert y1 - y0 > sheet.height * 0.75    # в рост
+    assert 0.3 < pose.width / pose.height < 0.8
+    # заливка фона не выгрызла фигуру
+    alpha = pose.getchannel("A").point(lambda v: 255 if v > 0 else 0)
+    assert alpha.histogram()[255] / (pose.width * pose.height) > 0.45
