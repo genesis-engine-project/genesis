@@ -1,0 +1,67 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-x37-independent-verification",
+    "granted_by": "rtynbirf",
+    "scope": "Owner's direct instruction in this conversation: independently select and execute the next highest-priority work. Perform the eight-step independent programmatic verification for X.3.7 without modifying the primary corpus or overstating empirical validity.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_INDEPENDENT_VERIFICATION_2026-12-28.md",
+      "AUDIT.md",
+      "accountability/records/2026-12-28-protohuman-x37-independent-verification.json"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Verify version 1.2 ability #7 and its limit.",
+    "Verify VII.4, VI.3, VIII.6, and X.4 source coordinates and direct claims.",
+    "Map original claims I1-I10 and confirm derived claims D1-D5 remain marked.",
+    "Verify the exact historical PR #187 source blob referenced by the reconstruction.",
+    "Verify the eight-step protocol and its control rule against the primary corpus.",
+    "Recalculate UTF-8 size and SHA-256; compare with SHA256SUMS.",
+    "Record the MANIFEST mismatch without duplicating the already-open correction in PR #201.",
+    "Keep empirical validation, independent scientific review, user validation, and historical genealogy at their honest statuses."
+  ],
+  "evidence": [
+    "ADD_X3_7 main blob d9b33931f7a96238f3deca2b0b9875906b11c5075337aec002622f67a2a065ab; 227 lines; 29528 UTF-8 bytes; independently recalculated SHA-256 97616f7be7642585a34d74d3097ce3e5d7e708615e352e07a267a84fa9de4136.",
+    "Version 1.2 main blob 1be1f1830fec2b9ccff2842a03efaea4ad52d51bd0c4bfcdf8b06dbb50ffef4f, ability #7 line 47.",
+    "Theory main blob 8b0f1f3c51a59861d400b25c08c20621ddc834655f71b79b13c86f0d9ad3f54b, VI.3 lines 385-394; VII.4 lines 441-454; VIII.6 lines 565-577; X.4 lines 669-677.",
+    "PR #187 initial analytical source blob 55ed1f3e31e89826f93d249226fc1395fd3382fac0618f6866484f20a8743fa8, added by commit 8bfa141b55ba79b289bad3a11bb5e0a2db3858ca06e769748076d765bc27ff85.",
+    "Primary corpus control protocol: Проточеловек.txt lines 28015-28024; control rule line 28026.",
+    "MANIFEST.md line 43 remains stale; size table line 79 and SHA256SUMS.txt contain actual size and SHA-256. Correction is in open PR #201, not yet merged.",
+    "The artifact's own 2026-12-27 status correction explicitly denies a proven continuous primary genealogy for X.3.1-X.3.7."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_INDEPENDENT_VERIFICATION_2026-12-28.md",
+      "note": "Independent programmatic verification of X.3.7 source fidelity, provenance, coverage, eight-step structure, metadata, and limits."
+    },
+    {
+      "path": "AUDIT.md",
+      "note": "Append-only section 28 records the verification and its limitations."
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_7_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "note": "Read-only target; not modified."
+    }
+  ],
+  "verification": {
+    "source_integrity": "PASS",
+    "original_claims": "PASS 10/10",
+    "protocol": "PASS 8/8",
+    "metadata": "FAIL_ON_MAIN_PENDING_PR_201",
+    "empirical_validation": "NOT_PERFORMED",
+    "independent_scientific_review": "NOT_PERFORMED",
+    "user_validation": "NOT_PERFORMED",
+    "universality": "UNKNOWN",
+    "continuous_primary_genealogy": "NOT_ESTABLISHED"
+  }
+}
