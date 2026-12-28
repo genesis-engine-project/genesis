@@ -120,8 +120,22 @@ def test_real_video_producer_runs_as_core_worker_without_production_release(tmp_
             }
         },
     )
-    decree = dict(DECREE, intent_id=intent_id)
-    authority = dict(AUTHORITY, intent_id=intent_id)
+    decree = dict(
+        DECREE,
+        intent_id=intent_id,
+        scope=[
+            item for item in DECREE["scope"]
+            if not item.startswith("intent:")
+        ] + [f"intent:{intent_id}"],
+    )
+    authority = dict(
+        AUTHORITY,
+        intent_id=intent_id,
+        scope=[
+            item for item in AUTHORITY["scope"]
+            if not item.startswith("intent:")
+        ] + [f"intent:{intent_id}"],
+    )
 
     catalog = ProcessCatalog()
     catalog.upsert(
