@@ -1,0 +1,44 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge002-core-seeded-artifact-planning",
+    "granted_by": "rtynbirf",
+    "scope": "Correct the discovered GENESIS Core integration defect where execute_genesis() seeds initial artifacts into Runtime but omits their names from the planner's IntentSpec constraints, causing valid worker input dependencies to be rejected during planning. Add a focused regression assertion in the existing sandbox real-video integration test. No production execution or release.",
+    "paths": [
+      "genesis_core_v09.py",
+      "test_genesis_core_real_video_v01.py",
+      "accountability/records/2026-12-28-ge002-core-seeded-artifact-planning.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "execute_genesis planner receives names of the exact initial_artifacts supplied to Runtime",
+    "existing explicit planner initial_artifacts constraints are preserved",
+    "process input dependencies resolve only when their artifacts are actually seeded",
+    "sandbox real-video worker receives its three declared input artifacts through Runtime",
+    "existing producer implementation remains unchanged",
+    "all generated media remains under pytest temporary sandbox",
+    "final MP4 is independently hashed and probed for audio/video streams and positive duration",
+    "canonical release remains HOLD without external checkpoint authority",
+    "full test suite and accountability checks pass on the exact commit"
+  ],
+  "evidence": [
+    "genesis_core_v09.py",
+    "test_genesis_core_real_video_v01.py",
+    "GitHub Actions check-runs on exact HEAD"
+  ],
+  "safety": {
+    "production_workers": "NOT_RUN",
+    "production_release": "HOLD",
+    "main_modified": false
+  }
+}

@@ -480,7 +480,13 @@ def execute_genesis(
     """
     try:
         canonical_intent = validate_intent(intent)
-        spec = IntentSpec.from_mapping(_planner_intent(canonical_intent))
+        planner_intent = _planner_intent(canonical_intent)
+        planner_constraints = dict(planner_intent.get("constraints", {}))
+        declared_initial = set(planner_constraints.get("initial_artifacts", ()))
+        declared_initial.update((initial_artifacts or {}).keys())
+        planner_constraints["initial_artifacts"] = sorted(declared_initial)
+        planner_intent["constraints"] = planner_constraints
+        spec = IntentSpec.from_mapping(planner_intent)
     except (TypeError, ValueError) as exc:
         return {"schema": "genesis.core-run.v0.9", "status": "FAIL",
                 "reason": f"intent_invalid: {exc}", "run": None}
