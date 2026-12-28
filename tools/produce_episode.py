@@ -7,7 +7,8 @@ providers.json:
     {"test_only": false,
      "heroes": {"tim": "refs/tim.png"},
      "image_cmd": ["gen-image", "--prompt", "{prompt}", "--refs", "{refs}", "--out", "{out}"],
-     "voice_cmd": ["tts", "--speaker", "{speaker}", "--text", "{text}", "--out", "{out}"]}
+     "voice_cmd": ["tts", "--speaker", "{speaker}", "--text", "{text}", "--out", "{out}"],
+     "prefer_min_score": 0.35}  # optional: preference.score gate → REJECTED
 Пути эталонов считаются от папки providers.json. voice_cmd пишет моно WAV PCM16 24 кГц.
 """
 from __future__ import annotations
@@ -78,6 +79,52 @@ def _run(template: list[str], values: dict[str, str], out: Path) -> None:
     done = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if done.returncode != 0 or not out.is_file() or out.stat().st_size == 0:
         raise ProductionError(f"генератор не создал {out.name}: {done.stderr[-400:]}")
+
+
+
+def apply_preference_gate(record: dict, providers: dict) -> dict:
+    """Слой вкуса влияет на статус: prefer_min_score в providers.
+
+    Если score известен и ниже порога — REJECTED (даже при PASS проверок движка).
+    Порог не задан → только запись contour, статус не трогаем.
+    """
+    contour = record.get("contour") or {}
+    pref = contour.get("preference") if isinstance(contour, dict) else None
+    raw = providers.get("prefer_min_score")
+    if raw is None or raw == "":
+        return record
+    try:
+        threshold = float(raw)
+    except (TypeError, ValueError):
+        return record
+    score = None
+    if isinstance(pref, dict):
+        score = pref.get("score")
+    if score is None:
+        contour = dict(contour) if isinstance(contour, dict) else {"schema": "singular.contour.eval.v1"}
+        contour["preference_gate"] = {
+            "applied": False,
+            "reason": "no_score",
+            "threshold": threshold,
+        }
+        record["contour"] = contour
+        return record
+    ok = float(score) >= threshold
+    gate = {
+        "applied": True,
+        "threshold": threshold,
+        "score": float(score),
+        "ok": ok,
+    }
+    contour = dict(contour)
+    contour["preference_gate"] = gate
+    record["contour"] = contour
+    if not ok and record.get("status") != "REJECTED":
+        record["status"] = "REJECTED"
+        record["reject_reason"] = (
+            f"preference.score {score:.4f} < prefer_min_score {threshold:.4f}"
+        )
+    return record
 
 
 def _references(cfg: dict, providers: dict, base: Path) -> dict[str, Path]:
@@ -223,6 +270,7 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             record["contour"] = sc.evaluate_provenance(record)
         except Exception as exc:  # noqa: BLE001
             record["contour"] = {"schema": "singular.contour.eval.v1", "error": str(exc)}
+        record = apply_preference_gate(record, providers)
         (work / "provenance.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         return record
