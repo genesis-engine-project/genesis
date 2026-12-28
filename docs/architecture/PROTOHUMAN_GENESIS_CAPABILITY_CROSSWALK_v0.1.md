@@ -1,7 +1,7 @@
 # Проточеловек × GENESIS: функциональный crosswalk семи способностей
 
-**Версия:** 0.1  
-**Дата:** 2026-12-27  
+**Версия:** 0.2  
+**Дата:** 2026-12-28  
 **Статус:** исследовательский архитектурный аудит; не канон и не утверждение о причинности  
 **Основание модели:** `docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_SEVEN_CAPABILITY_SYSTEM_ARCHITECTURE_v0.1.md` из закрытого без слияния PR #203; теория Проточеловека v1.2, X.0–X.8.  
 **Область проверки:** текущий `main` репозитория `genesis-engine-project/genesis`, кодовые файлы, архитектурные контракты и AAPS-интеграции.
@@ -69,8 +69,9 @@
 
 1. **PR #203 — Seven Capability System Architecture:** закрыт без слияния. Его аналитическая модель — основание настоящего crosswalk, но не часть main.
 2. **PR #195 — GENESIS Research Workload:** открыт как draft. Research Case Contract, provenance, competing hypotheses, dissent, blind spots, disconfirmers и read-only AAPS adapter могут стать исследовательским слоем для C2/C3/C5. Это не реализация всех семи способностей.
-3. **AAPS-MI-012 / `AAPS/architecture/ecosystem_capability_reuse_map.v0.1.0.json`:** политика reuse-before-build, one owner per mechanism, read-only adapters by default, unknown is not absence. В частности, COMMONS владеет generic taskgraph; GENESIS — project-specific production gates; POLYMATH OS — отдельные evidence/audit механизмы; SINGULYAR — human communication/consent transport.
-4. **AAPS-MI-016 / `research_to_runtime_readiness.v0.1.0.json`:** narrative/world domains остаются research-only; orchestration — partial reuse; project acceptance имеет source owner; evidence integrity — reuse candidate. Эти статусы нельзя повышать без исходных контрактов и тестов.
+3. **PR #208 — GENESIS organism map / GE-001d audit:** открыт как draft и не слит в main. Он содержит отдельные синтетические интеграционные и provenance/recovery probes; их статусы и результаты относятся только к ветке/точному HEAD PR, а не к mainline или production acceptance.
+4. **AAPS-MI-012 / `AAPS/architecture/ecosystem_capability_reuse_map.v0.1.0.json`:** политика reuse-before-build, one owner per mechanism, read-only adapters by default, unknown is not absence. В частности, COMMONS владеет generic taskgraph; GENESIS — project-specific production gates; POLYMATH OS — отдельные evidence/audit механизмы; SINGULYAR — human communication/consent transport.
+5. **AAPS-MI-016 / `research_to_runtime_readiness.v0.1.0.json`:** narrative/world domains остаются research-only; orchestration — partial reuse; project acceptance имеет source owner; evidence integrity — reuse candidate. Эти статусы нельзя повышать без исходных контрактов и тестов.
 
 ## 5. Главные архитектурные разрывы
 
@@ -97,9 +98,11 @@ PR #195 содержит подходящие поля, но нужно опре
 
 ## 6. Рекомендуемая последовательность основной линии
 
-**Этап A — Закрыть корпусно-аналитические основания**
-- Довести независимую проверку X.3.4 (PR #201) и исправить выявленную атрибуцию handoff-цитаты отдельной корректировкой.
-- Провести независимую проверку X.3.5, X.3.6 и X.3.7 с теми же ограничениями: реконструкция не превращается в первичный диалог.
+**Этап A — Закрепить корпусно-аналитические основания (обновлено 2026-12-28)**
+- Независимая проверка X.3.4 и исправление атрибуции handoff-цитаты завершены и слиты в main через PR #184.
+- Аналитические проходы X.3.5, X.3.6, X.3.7 и карта плотности цепи слиты через PR #187. Это аналитические реконструкции/сопоставления, а не восстановленные первичные диалоги.
+- Артефакты `ADD_X3_3`–`ADD_X3_7`, присутствующие после PR #194, остаются теоретико-основанными реконструкциями; их наличие не закрывает первичную генеалогию. Первичный источник X.3.3 остаётся OPEN.
+- Сверка byte counts и checksum metadata в `corpus/Проточеловек/MANIFEST.md` для `ADD_X3_3`–`ADD_X3_7` завершена PR #232; это не является восстановлением первоисточника.
 - Сохранить первичные лакуны и статус неизвестного; не заполнять их обратной инженерией.
 
 **Этап B — Утвердить семиузловую функциональную модель как аналитический crosswalk**
