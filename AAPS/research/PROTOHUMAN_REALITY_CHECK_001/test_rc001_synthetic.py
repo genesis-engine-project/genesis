@@ -181,7 +181,7 @@ class SyntheticAdversarialTests(unittest.TestCase):
         self.assertEqual(validate_attempt_slots(rows)["status"], "FAIL")
         rows = attempts()
         rows[0]["source_native_outcome"] = []
-        self.assertEqual(validate_attempt_slots(rows)["status"], "FAIL")
+        self.assertEqual(validate_attempt_slots(rows)["status"], "INCONCLUSIVE")
 
     def test_malformed_discovery_dimensions_return_inconclusive(self):
         rows = attempts()
