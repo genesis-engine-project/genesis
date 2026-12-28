@@ -173,6 +173,28 @@ class SyntheticAdversarialTests(unittest.TestCase):
         self.assertEqual(result["status"], "INCONCLUSIVE")
         self.assertIn("second_order_closure_challenge", result["missing"])
 
+    def test_malformed_attempt_records_return_status_not_exception(self):
+        self.assertEqual(validate_attempt_slots(None)["status"], "FAIL")
+        self.assertEqual(validate_attempt_slots([{}, {}, None])["status"], "FAIL")
+        rows = attempts()
+        rows[0]["attempt_id"] = []
+        self.assertEqual(validate_attempt_slots(rows)["status"], "FAIL")
+        rows = attempts()
+        rows[0]["source_native_outcome"] = []
+        self.assertEqual(validate_attempt_slots(rows)["status"], "FAIL")
+
+    def test_malformed_discovery_dimensions_return_inconclusive(self):
+        rows = attempts()
+        rows[0]["domain"] = ["not", "hashable"]
+        self.assertEqual(assess_discovery_conditions(rows)["status"], "INCONCLUSIVE")
+
+    def test_malformed_mapping_inputs_return_inconclusive(self):
+        self.assertEqual(assess_cprime_authority(None)["status"], "INCONCLUSIVE")
+        self.assertEqual(evaluate_k2_plus(None)["status"], "INCONCLUSIVE")
+        self.assertEqual(assess_screening_material(None)["status"], "INCONCLUSIVE")
+        self.assertEqual(assess_archive_coverage(None)["status"], "INCONCLUSIVE")
+        self.assertEqual(assess_mandatory_checks(None)["status"], "INCONCLUSIVE")
+
     def test_cycle_requires_exact_three_slots(self):
         self.assertEqual(validate_attempt_slots(attempts())["status"], "PASS")
         self.assertEqual(validate_attempt_slots(attempts()[:2])["status"], "FAIL")
