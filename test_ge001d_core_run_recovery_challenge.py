@@ -6,7 +6,11 @@ These tests characterize the current boundary; they do not implement recovery.
 A replayed projection is not treated as permission to resume execution.
 """
 import json
+import os
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -171,6 +175,96 @@ class CoreRunRecoveryCharacterizationTests(unittest.TestCase):
                 # Characterization verdict: Runtime emits the same terminal
                 # TASK_FAILED event for three distinct external-world states.
                 self.assertEqual(terminal[0]["event"], "TASK_FAILED")
+
+
+    def test_cr02_real_process_kill_after_durable_start_and_external_effect(self):
+        """An OS-level process kill leaves a durable start and an unconfirmed effect."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            journal_path = root / "runtime.jsonl"
+            external_state = root / "external-effect.json"
+            ready = root / "worker-ready"
+            script = r"""
+import json
+import os
+import time
+from pathlib import Path
+
+from operator_space_v06 import GoalSpec
+from planner_v06 import DAGPlanner, ProcessCatalog, ProcessSpec
+from runtime_v06 import ExecutionEngine, WorkerRegistry
+
+root = Path(os.environ["GENESIS_CRASH_ROOT"])
+catalog = ProcessCatalog()
+catalog.upsert(
+    ProcessSpec("effect", (), ("result",), "external-effect", 1),
+    "OS process-kill recovery characterization",
+)
+plan = DAGPlanner(catalog).plan(
+    GoalSpec("ge001d-cr02-process-kill", ("result",)),
+    available_capabilities={"external-effect"},
+)
+workers = WorkerRegistry()
+
+def worker(_):
+    effect = root / "external-effect.json"
+    with effect.open("w", encoding="utf-8") as stream:
+        json.dump({"effect_id": "effect-os-001", "state": "EXECUTED"}, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    (root / "worker-ready").write_text("effect-durable", encoding="utf-8")
+    while True:
+        time.sleep(1)
+
+workers.register("external-effect", worker)
+ExecutionEngine(
+    catalog, workers, journal_path=root / "runtime.jsonl"
+).execute(plan, max_retries=0, run_id="ge001d-cr02-os-process")
+"""
+            env = dict(os.environ, GENESIS_CRASH_ROOT=str(root))
+            process = subprocess.Popen([sys.executable, "-c", script], env=env)
+            try:
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline and not ready.exists():
+                    if process.poll() is not None:
+                        self.fail("worker process exited before external effect became durable")
+                    time.sleep(0.05)
+                self.assertTrue(ready.is_file(), "worker did not publish its durable effect marker")
+                self.assertTrue(external_state.is_file())
+                process.kill()
+                process.wait(timeout=5)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=5)
+
+            events = [
+                json.loads(line)
+                for line in journal_path.read_text(encoding="utf-8").splitlines()
+            ]
+            names = [event["event"] for event in events]
+            self.assertEqual(
+                names[:3], ["RUN_STARTED", "TASK_QUEUED", "TASK_STARTED"]
+            )
+            self.assertNotIn("TASK_ACCEPTED", names)
+            self.assertNotIn("TASK_FAILED", names)
+            self.assertNotIn("RUN_FINISHED", names)
+            self.assertEqual(
+                json.loads(external_state.read_text(encoding="utf-8"))["state"],
+                "EXECUTED",
+            )
+
+            # A fresh engine construction must not infer that the unfinished
+            # task is safe to replay. No worker is registered in the new process.
+            catalog, fresh_workers, _ = self._single_worker_plan()
+            fresh_engine = ExecutionEngine(
+                catalog, fresh_workers, journal_path=journal_path
+            )
+            self.assertIsNotNone(fresh_engine)
+            self.assertEqual(
+                [json.loads(line)["event"] for line in journal_path.read_text().splitlines()],
+                names,
+            )
 
 
 if __name__ == "__main__":
