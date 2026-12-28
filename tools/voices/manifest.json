@@ -1,0 +1,55 @@
+{
+  "schema": "genesis.voice_registry.v1",
+  "principle": "реестр + пломба sha256 (voice-atlas П56), без вендоров",
+  "sample_rate": 24000,
+  "speakers": {
+    "tim": {
+      "id": "tim",
+      "engine": "espeak",
+      "voice": "ru",
+      "pitch": 55,
+      "speed": 150,
+      "fx": {"gain_db": 0.5, "bright": 0.12, "warm": 0.05, "pause_ms": 120}
+    },
+    "mira": {
+      "id": "mira",
+      "engine": "espeak",
+      "voice": "ru+f2",
+      "pitch": 72,
+      "speed": 142,
+      "fx": {"gain_db": 0.0, "bright": 0.18, "warm": 0.02, "pause_ms": 140}
+    },
+    "beep": {
+      "id": "beep",
+      "engine": "espeak",
+      "voice": "ru",
+      "pitch": 32,
+      "speed": 158,
+      "fx": {"gain_db": 1.0, "bright": 0.05, "warm": 0.15, "pause_ms": 90}
+    },
+    "pixel": {
+      "id": "pixel",
+      "engine": "espeak",
+      "voice": "ru",
+      "pitch": 48,
+      "speed": 152,
+      "fx": {"gain_db": 0.3, "bright": 0.22, "warm": 0.0, "pause_ms": 100}
+    },
+    "bublik": {
+      "id": "bublik",
+      "engine": "espeak",
+      "voice": "ru",
+      "pitch": 58,
+      "speed": 138,
+      "fx": {"gain_db": 0.2, "bright": 0.08, "warm": 0.12, "pause_ms": 160}
+    },
+    "adult": {
+      "id": "adult",
+      "engine": "espeak",
+      "voice": "ru",
+      "pitch": 40,
+      "speed": 135,
+      "fx": {"gain_db": 0.0, "bright": 0.06, "warm": 0.10, "pause_ms": 130}
+    }
+  }
+}
