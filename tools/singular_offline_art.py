@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Сингулярный image-ref кадр: эталон = якорь идентичности, не коллаж.
+"""Сингулярный image-ref кадр: layout → эталоны → пиксели (REVO).
 
 Принципы (ориентир, не вендор):
-  · reference image задаёт КТО на кадре (identity), промпт — ГДЕ и ЧТО
-  · layout раньше пикселей (REVO)
-  · детерминизм: тот же prompt+refs → тот же PNG
-  · без сети, без ключей, без чужих API
+  · composition → зоны layout (кто где)
+  · reference = КТО (пиксели героя только с листа)
+  · prompt/composition = ГДЕ и ЧТО
+  · детерминизм, без сети
 
     python tools/singular_offline_art.py \\
         --prompt "дети смотрят на длинную тень во дворе" \\
         --refs MS_TIM_v1.png,MS_MIRA_v1.png \\
-        --out scene.png \\
-        --ref-strength 0.85
+        --out scene.png --ref-strength 0.85
 """
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 
 W, H = 1344, 768
@@ -31,16 +30,18 @@ def _seed(text: str) -> int:
 
 
 def _sha(path: Path) -> str:
-    h = hashlib.sha256()
-    h.update(path.read_bytes())
-    return h.hexdigest()
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _palette(img: Image.Image, n: int = 5) -> list[tuple[int, int, int]]:
-    """Грубая палитра эталона — якорь цвета героя в сцене."""
     small = img.convert("RGB").resize((32, 32), Image.Resampling.BOX)
-    pixels = list(small.get_flattened_data() if hasattr(small, "get_flattened_data") else small.getdata())
-    # самые частые, отбрасывая почти-белое и почти-чёрное
+    try:
+        pixels = list(small.get_flattened_data())
+        # get_flattened_data returns flat RGB — regroup
+        if pixels and not isinstance(pixels[0], tuple):
+            pixels = [tuple(pixels[i:i+3]) for i in range(0, len(pixels), 3)]
+    except Exception:
+        pixels = [small.getpixel((x, y)) for y in range(32) for x in range(32)]
     from collections import Counter
 
     def bucket(p):
@@ -57,26 +58,107 @@ def _palette(img: Image.Image, n: int = 5) -> list[tuple[int, int, int]]:
     return out or [(120, 140, 160)]
 
 
-def _sky_ground(seed: int, prompt: str, accent: tuple[int, int, int] | None) -> Image.Image:
+def build_layout(prompt: str, n_heroes: int, seed: int, zoom: str | None = None) -> dict:
+    """REVO-стиль: зоны до пикселей. Детерминированно из composition."""
+    p = prompt.lower()
+    zoom = (zoom or "").lower()
+    # horizon
+    horizon = 0.58
+    if any(k in p for k in ("небо", "солнц", "sun", "крыш")):
+        horizon = 0.52
+    if any(k in p for k in ("земля", "дорож", "двор", "yard", "мел")):
+        horizon = 0.55
+    horizon += ((seed % 9) - 4) / 200
+
+    # hero scale by zoom and count
+    if zoom in ("out", "wide"):
+        scale = 0.38 if n_heroes <= 2 else 0.30
+        y_base = 0.62
+    elif zoom in ("in", "close"):
+        scale = 0.72 if n_heroes == 1 else 0.58
+        y_base = 0.48
+    else:
+        scale = 0.55 if n_heroes <= 2 else 0.42
+        y_base = 0.58
+
+    # placement pattern
+    if n_heroes <= 1:
+        xs = [0.50]
+    elif n_heroes == 2:
+        # «смотрят на тень» — оба смотрят в одну сторону: слегка к центру-тени
+        if "тень" in p or "shadow" in p:
+            xs = [0.28, 0.48]
+        else:
+            xs = [0.35, 0.65]
+    else:
+        xs = [0.20 + i * (0.60 / max(n_heroes - 1, 1)) for i in range(n_heroes)]
+
+    # shadow zone on ground if mentioned
+    shadow = None
+    if "тень" in p or "shadow" in p:
+        shadow = {
+            "x0": 0.05, "y0": horizon + 0.05,
+            "x1": 0.55, "y1": 0.95,
+            "kind": "long_shadow",
+        }
+
+    sun = None
+    if any(k in p for k in ("солнц", "sun", "низк")):
+        sun = {"x": 0.88, "y": 0.12, "r": 0.04, "kind": "sun_low" if "низк" in p else "sun"}
+
+    roof = None
+    if "крыш" in p or "roof" in p:
+        roof = {"x0": 0.55, "y0": horizon - 0.18, "x1": 0.98, "y1": horizon, "kind": "roof"}
+
+    chalk = "мел" in p or "обвод" in p
+
+    heroes = []
+    for i, x in enumerate(xs):
+        jitter = ((seed >> (i * 3)) % 7) - 3
+        heroes.append({
+            "i": i,
+            "cx": min(0.92, max(0.08, x + jitter / 100)),
+            "y_base": y_base + ((seed >> (i * 5)) % 5) / 100,
+            "scale": scale,
+        })
+
+    return {
+        "schema": "singular.layout.v1",
+        "canvas": [W, H],
+        "horizon": round(horizon, 4),
+        "heroes": heroes,
+        "shadow": shadow,
+        "sun": sun,
+        "roof": roof,
+        "chalk": chalk,
+        "mood": (
+            "night" if any(k in p for k in ("ночь", "night", "луна")) else
+            "morning" if any(k in p for k in ("утро", "morning", "рассвет")) else
+            "yard" if any(k in p for k in ("двор", "тень", "солнц", "yard", "shadow")) else
+            "neutral"
+        ),
+    }
+
+
+def _sky_ground(layout: dict, accent: tuple[int, int, int] | None) -> Image.Image:
     img = Image.new("RGB", (W, H))
     dr = ImageDraw.Draw(img)
-    p = prompt.lower()
-    if any(k in p for k in ("ночь", "night", "тёмн", "луна")):
+    mood = layout["mood"]
+    if mood == "night":
         top, mid, bot = (18, 22, 48), (40, 48, 90), (28, 32, 40)
-    elif any(k in p for k in ("утро", "morning", "рассвет")):
+    elif mood == "morning":
         top, mid, bot = (180, 210, 245), (255, 220, 170), (120, 160, 90)
-    elif any(k in p for k in ("солнц", "sun", "тень", "shadow", "двор", "yard")):
+    elif mood == "yard":
         top, mid, bot = (135, 190, 255), (255, 230, 160), (90, 150, 70)
     else:
         top, mid, bot = (160, 200, 240), (240, 230, 200), (110, 140, 90)
 
-    # лёгкий tint от палитры эталона (image-ref → среда)
     if accent:
         def mix(a, b, t):
             return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
         top, mid, bot = mix(top, accent, 0.12), mix(mid, accent, 0.08), mix(bot, accent, 0.10)
 
-    horizon = int(H * (0.55 + ((seed % 17) - 8) / 100))
+    horizon = int(H * layout["horizon"])
     for y in range(horizon):
         t = y / max(horizon, 1)
         col = tuple(int(top[i] * (1 - t) + mid[i] * t) for i in range(3))
@@ -86,33 +168,57 @@ def _sky_ground(seed: int, prompt: str, accent: tuple[int, int, int] | None) -> 
         col = tuple(int(mid[i] * (1 - t) + bot[i] * t) for i in range(3))
         dr.line([(0, y), (W, y)], fill=col)
 
-    if any(k in p for k in ("солнц", "sun", "тень", "shadow")):
-        sx = W - 180 - (seed % 80)
-        sy = 60 + (seed % 40)
-        r = 48
+    # roof block
+    if layout.get("roof"):
+        r = layout["roof"]
+        x0, y0 = int(r["x0"] * W), int(r["y0"] * H)
+        x1, y1 = int(r["x1"] * W), int(r["y1"] * H)
+        dr.rectangle([x0, y0, x1, y1], fill=(90, 70, 60))
+        dr.polygon([(x0, y0), ((x0 + x1) // 2, y0 - 40), (x1, y0)], fill=(120, 50, 45))
+
+    # sun
+    if layout.get("sun"):
+        s = layout["sun"]
+        sx, sy = int(s["x"] * W), int(s["y"] * H)
+        rad = int(s["r"] * W)
         for k in range(5, 0, -1):
             glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(glow).ellipse(
-                [sx - r * k // 2, sy - r * k // 2, sx + r * k // 2, sy + r * k // 2],
+                [sx - rad * k, sy - rad * k, sx + rad * k, sy + rad * k],
                 fill=(255, 220, 80, 40 + k * 18),
             )
             img = Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB")
             dr = ImageDraw.Draw(img)
-        dr.ellipse([sx - r // 2, sy - r // 2, sx + r // 2, sy + r // 2], fill=(255, 245, 160))
+        dr.ellipse([sx - rad, sy - rad, sx + rad, sy + rad], fill=(255, 245, 160))
 
-    if "тень" in p or "shadow" in p:
+    # long shadow zone
+    if layout.get("shadow"):
+        sh = layout["shadow"]
         shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(shade).polygon(
-            [(W * 0.25, H - 40), (W * 0.55, H - 40), (W * 0.15, H * 0.62), (W * 0.05, H * 0.62)],
-            fill=(20, 30, 20, 90),
+            [
+                (int(sh["x0"] * W), int(sh["y1"] * H)),
+                (int(sh["x1"] * W), int(sh["y1"] * H)),
+                (int((sh["x0"] + sh["x1"]) / 2 * W * 0.4), int(sh["y0"] * H)),
+                (int(sh["x0"] * W * 0.5), int(sh["y0"] * H)),
+            ],
+            fill=(20, 30, 20, 95),
         )
-        shade = shade.filter(ImageFilter.GaussianBlur(12))
+        shade = shade.filter(ImageFilter.GaussianBlur(14))
         img = Image.alpha_composite(img.convert("RGBA"), shade).convert("RGB")
+
+    # chalk marks
+    if layout.get("chalk"):
+        chalk = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(chalk)
+        base = int(H * 0.88)
+        cd.ellipse([int(W * 0.2), base - 10, int(W * 0.55), base + 30], outline=(240, 240, 230, 180), width=3)
+        img = Image.alpha_composite(img.convert("RGBA"), chalk).convert("RGB")
+
     return img
 
 
 def _cutout(path: Path, max_h: int) -> tuple[Image.Image, list[tuple[int, int, int]]]:
-    """Вырезать фигуру с эталона: эталон = единственный источник пикселей героя."""
     raw = Image.open(path).convert("RGBA")
     pal = _palette(raw)
     raw = ImageOps.contain(raw, (max_h * 2, max_h), Image.Resampling.LANCZOS)
@@ -140,12 +246,10 @@ def _cutout(path: Path, max_h: int) -> tuple[Image.Image, list[tuple[int, int, i
 
 
 def _apply_ref_strength(hero: Image.Image, strength: float) -> Image.Image:
-    """strength→1: эталон как есть; ниже — мягче контраст (сцена «принимает» героя)."""
     strength = max(0.35, min(1.0, strength))
     h = hero.copy()
     if strength >= 0.99:
         return h
-    # при низком strength слегка приглушаем — герой остаётся тем же, но вписывается
     h = ImageEnhance.Contrast(h).enhance(0.85 + 0.15 * strength)
     h = ImageEnhance.Color(h).enhance(0.9 + 0.1 * strength)
     return h
@@ -157,6 +261,7 @@ def compose(
     out: Path,
     *,
     ref_strength: float = 0.85,
+    zoom: str | None = None,
 ) -> Path:
     if not ref_paths:
         raise SystemExit("singular_offline_art: нужны --refs (эталоны героев)")
@@ -164,36 +269,36 @@ def compose(
         if not p.is_file():
             raise SystemExit(f"нет эталона: {p}")
 
-    seed = _seed(prompt + "|" + ",".join(str(p.resolve()) for p in ref_paths) + f"|{ref_strength:.2f}")
+    seed = _seed(prompt + "|" + ",".join(str(p.resolve()) for p in ref_paths) + f"|{ref_strength:.2f}|{zoom or ''}")
     n = len(ref_paths)
-    max_h = int(H * (0.55 if n <= 2 else 0.42))
+    layout = build_layout(prompt, n, seed, zoom=zoom)
 
-    heroes: list[Image.Image] = []
+    heroes_img: list[Image.Image] = []
     accents: list[tuple[int, int, int]] = []
-    for p in ref_paths:
+    for i, p in enumerate(ref_paths):
+        max_h = int(H * layout["heroes"][i]["scale"])
         hero, pal = _cutout(p, max_h)
-        heroes.append(_apply_ref_strength(hero, ref_strength))
+        heroes_img.append(_apply_ref_strength(hero, ref_strength))
         accents.append(pal[0])
 
     accent = tuple(sum(a[i] for a in accents) // len(accents) for i in range(3)) if accents else None
-    canvas = _sky_ground(seed, prompt, accent).convert("RGBA")
+    canvas = _sky_ground(layout, accent).convert("RGBA")
 
-    margin = 80
-    usable = W - 2 * margin
-    slot = usable // max(n, 1)
     placements = []
-    for i, hero in enumerate(heroes):
-        jitter = ((seed >> (i * 3)) % 41) - 20
-        x = margin + i * slot + (slot - hero.width) // 2 + jitter
-        y = H - hero.height - 30 - ((seed >> (i * 5)) % 25)
+    for i, hero in enumerate(heroes_img):
+        hz = layout["heroes"][i]
+        cx = int(hz["cx"] * W)
+        y = int(hz["y_base"] * H)
+        x = cx - hero.width // 2
+        y = y - hero.height // 4
         x = max(10, min(W - hero.width - 10, x))
-        y = max(H // 3, min(H - hero.height - 10, y))
+        y = max(int(H * 0.25), min(H - hero.height - 10, y))
         shadow = Image.new("RGBA", (hero.width, 24), (0, 0, 0, 0))
         ImageDraw.Draw(shadow).ellipse([4, 4, hero.width - 4, 20], fill=(0, 0, 0, 70))
         shadow = shadow.filter(ImageFilter.GaussianBlur(6))
         canvas.alpha_composite(shadow, (x, y + hero.height - 14))
         canvas.alpha_composite(hero, (x, y))
-        placements.append({"ref": str(ref_paths[i]), "xy": [x, y], "size": [hero.width, hero.height]})
+        placements.append({"ref": str(ref_paths[i]), "xy": [x, y], "size": [hero.width, hero.height], "zone": hz})
 
     final = canvas.convert("RGB")
     final = ImageEnhance.Color(final).enhance(1.06)
@@ -202,11 +307,12 @@ def compose(
     out.parent.mkdir(parents=True, exist_ok=True)
     final.save(out, "PNG", optimize=True)
 
-    # sidecar provenance image-ref (рядом с кадром)
     meta = {
         "kind": "singular.image_ref.v1",
         "prompt": prompt,
         "ref_strength": ref_strength,
+        "zoom": zoom,
+        "layout": layout,
         "refs": [{"path": str(p), "sha256": _sha(p)} for p in ref_paths],
         "placements": placements,
         "canvas": [W, H],
@@ -221,14 +327,14 @@ def compose(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--prompt", required=True)
-    ap.add_argument("--refs", required=True, help="пути к эталонам через запятую")
+    ap.add_argument("--refs", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--ref-strength", type=float, default=0.85,
-                    help="сила якоря эталона 0.35..1.0 (принцип cref weight)")
+    ap.add_argument("--ref-strength", type=float, default=0.85)
+    ap.add_argument("--zoom", default=None, help="in|out|wide|close — из контракта кадра")
     a = ap.parse_args()
     refs = [Path(x.strip()) for x in a.refs.split(",") if x.strip()]
-    path = compose(a.prompt, refs, Path(a.out), ref_strength=a.ref_strength)
-    print(f"[singular_offline_art] {path} {path.stat().st_size}b refs={len(refs)} strength={a.ref_strength}")
+    path = compose(a.prompt, refs, Path(a.out), ref_strength=a.ref_strength, zoom=a.zoom)
+    print(f"[singular_offline_art] {path} {path.stat().st_size}b refs={len(refs)} layout=v1")
 
 
 if __name__ == "__main__":
