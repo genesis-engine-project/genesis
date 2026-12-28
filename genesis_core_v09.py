@@ -11,8 +11,10 @@ stdlib only.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 from threading import Lock
 from typing import Any, Callable, Mapping
@@ -1008,13 +1010,13 @@ def execute_genesis_media(
         production_store = BinaryArtifactStore(paths["binary_store"])
         worker_overrides = production_worker_overrides(
             script_path, project_root, config_path, production_store,
-            python=str(production_engine.get("python") or os.sys.executable),
+            python=str(production_engine.get("python") or sys.executable),
             ffprobe=ffprobe,
             timeout_seconds=int(production_engine.get("timeout_seconds", 14400)),
         )
         worker_fingerprint = sha256_value({
-            "engine_sha256": __import__("hashlib").sha256(script_path.read_bytes()).hexdigest(),
-            "episode_config_sha256": __import__("hashlib").sha256(config_path.read_bytes()).hexdigest(),
+            "engine_sha256": hashlib.sha256(script_path.read_bytes()).hexdigest(),
+            "episode_config_sha256": hashlib.sha256(config_path.read_bytes()).hexdigest(),
             "workers": {key: value[1] for key, value in sorted(worker_overrides.items())},
         })[:16]
 
