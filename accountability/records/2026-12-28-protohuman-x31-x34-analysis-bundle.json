@@ -32,7 +32,7 @@
     },
     {
       "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_2_SELF_BLINDNESS_AUDIT.md",
-      "blob_sha": "72d923d2142d4d13ee5074b2afdcd2897239bc1cfb50e5e605d89061eb869109",
+      "blob_sha": "47260038886598ead9aa84acc26212c26c6c3334b60ac30dccb7a0a87f6466a6",
       "status": "PARTIAL",
       "role": "X.3.2 methodological audit; missing referenced attachment remains a provenance gap"
     },
