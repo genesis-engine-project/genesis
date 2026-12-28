@@ -9,7 +9,18 @@
       "voice": "ru",
       "pitch": 55,
       "speed": 150,
-      "fx": {"gain_db": 0.5, "bright": 0.12, "warm": 0.05, "pause_ms": 120}
+      "fx": {
+        "gain_db": 0.5,
+        "bright": 0.12,
+        "warm": 0.05,
+        "pause_ms": 120
+      },
+      "identity_tone": {
+        "file": "audio/tim_identity.wav",
+        "hz": 252,
+        "sha256": "7b4f3e38116a92bae156fe533ecf4ded150b59f0278c26255dffa6bc5c7b7e63",
+        "bytes": 16844
+      }
     },
     "mira": {
       "id": "mira",
@@ -17,7 +28,18 @@
       "voice": "ru+f2",
       "pitch": 72,
       "speed": 142,
-      "fx": {"gain_db": 0.0, "bright": 0.18, "warm": 0.02, "pause_ms": 140}
+      "fx": {
+        "gain_db": 0.0,
+        "bright": 0.18,
+        "warm": 0.02,
+        "pause_ms": 140
+      },
+      "identity_tone": {
+        "file": "audio/mira_identity.wav",
+        "hz": 227,
+        "sha256": "d970df8185ab2651029fab1d913d622f602b8ff204436d2cc64be4d8219802d3",
+        "bytes": 16844
+      }
     },
     "beep": {
       "id": "beep",
@@ -25,7 +47,18 @@
       "voice": "ru",
       "pitch": 32,
       "speed": 158,
-      "fx": {"gain_db": 1.0, "bright": 0.05, "warm": 0.15, "pause_ms": 90}
+      "fx": {
+        "gain_db": 1.0,
+        "bright": 0.05,
+        "warm": 0.15,
+        "pause_ms": 90
+      },
+      "identity_tone": {
+        "file": "audio/beep_identity.wav",
+        "hz": 297,
+        "sha256": "beb47cd2dd1da18691636deec18967051f4ac59716e1c8dde8b01cc2ef7fb608",
+        "bytes": 16844
+      }
     },
     "pixel": {
       "id": "pixel",
@@ -33,7 +66,18 @@
       "voice": "ru",
       "pitch": 48,
       "speed": 152,
-      "fx": {"gain_db": 0.3, "bright": 0.22, "warm": 0.0, "pause_ms": 100}
+      "fx": {
+        "gain_db": 0.3,
+        "bright": 0.22,
+        "warm": 0.0,
+        "pause_ms": 100
+      },
+      "identity_tone": {
+        "file": "audio/pixel_identity.wav",
+        "hz": 305,
+        "sha256": "184405de6599496163eb1c0bfd53c0b30d83209686de11eb5b93b3e1d89929c7",
+        "bytes": 16844
+      }
     },
     "bublik": {
       "id": "bublik",
@@ -41,7 +85,18 @@
       "voice": "ru",
       "pitch": 58,
       "speed": 138,
-      "fx": {"gain_db": 0.2, "bright": 0.08, "warm": 0.12, "pause_ms": 160}
+      "fx": {
+        "gain_db": 0.2,
+        "bright": 0.08,
+        "warm": 0.12,
+        "pause_ms": 160
+      },
+      "identity_tone": {
+        "file": "audio/bublik_identity.wav",
+        "hz": 293,
+        "sha256": "0dca416ba9eedd9f4e5d2bc4d723c7e4c0402db9929d5de2eae10050c4c72eba",
+        "bytes": 16844
+      }
     },
     "adult": {
       "id": "adult",
@@ -49,7 +104,18 @@
       "voice": "ru",
       "pitch": 40,
       "speed": 135,
-      "fx": {"gain_db": 0.0, "bright": 0.06, "warm": 0.10, "pause_ms": 130}
+      "fx": {
+        "gain_db": 0.0,
+        "bright": 0.06,
+        "warm": 0.1,
+        "pause_ms": 130
+      },
+      "identity_tone": {
+        "file": "audio/adult_identity.wav",
+        "hz": 392,
+        "sha256": "f6705248bbbf37c0f6919821517009f0d8c233a6a2c9e967777709982fdc45fa",
+        "bytes": 16844
+      }
     }
   }
 }
