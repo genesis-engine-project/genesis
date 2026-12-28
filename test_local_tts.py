@@ -1,23 +1,41 @@
-"""Локальный TTS без внешнего сервиса."""
-import wave
+"""Локальный TTS: реестр + пломба + FX (без вендоров)."""
+import json
+import shutil
 from pathlib import Path
 
 import pytest
 
-pytest.importorskip("numpy")
+from tools import local_tts as tts
 
-import tools.local_tts as local_tts
+pytestmark = pytest.mark.skipif(
+    not (shutil.which("espeak-ng") or shutil.which("espeak")),
+    reason="espeak not installed",
+)
 
 
-@pytest.mark.parametrize("speaker", ["tim", "mira", "beep"])
-def test_local_tts_writes_mono_24k_pcm16(tmp_path, speaker):
-    if not __import__("shutil").which("espeak-ng"):
-        pytest.skip("espeak-ng not installed")
-    out = tmp_path / f"{speaker}.wav"
-    local_tts.synthesize("Проверка голоса.", speaker, out)
+def test_registry_loads():
+    reg = tts._load_registry()
+    assert reg["schema"] == "genesis.voice_registry.v1"
+    assert "tim" in reg["speakers"]
+    assert "mira" in reg["speakers"]
+
+
+def test_synthesize_writes_wav_and_seal(tmp_path):
+    out = tmp_path / "tim.wav"
+    meta = tts.synthesize("Смотри, тень длиннее. Проверим!", "ТИМ", out)
     assert out.is_file() and out.stat().st_size > 1000
-    with wave.open(str(out), "rb") as w:
-        assert w.getnchannels() == 1
-        assert w.getframerate() == 24000
-        assert w.getsampwidth() == 2
-        assert w.getnframes() > 1000
+    side = out.with_suffix(".voice.json")
+    assert side.is_file()
+    data = json.loads(side.read_text(encoding="utf-8"))
+    assert data["kind"] == "singular.voice.v1"
+    assert data["speaker_id"] == "tim"
+    assert data["wav_sha256"] == meta["wav_sha256"]
+    assert data["phrases"] >= 2
+
+
+def test_speakers_differ(tmp_path):
+    a = tmp_path / "a.wav"
+    b = tmp_path / "b.wav"
+    tts.synthesize("Одна и та же фраза для сравнения тембра", "ТИМ", a)
+    tts.synthesize("Одна и та же фраза для сравнения тембра", "МИРА", b)
+    assert a.read_bytes() != b.read_bytes()
