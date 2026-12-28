@@ -97,6 +97,26 @@ def _validate_image_ref_sidecar(out: Path, refs: list[Path]) -> dict:
     placements = data.get("placements")
     if not isinstance(placements, list) or len(placements) != len(expected):
         raise ProductionError(f"image-ref sidecar: число размещений не совпадает с числом эталонов для {out.name}")
+    placed = []
+    canvas = data.get("canvas")
+    if (not isinstance(canvas, list) or len(canvas) != 2
+            or any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in canvas)):
+        raise ProductionError("image-ref sidecar: некорректный размер canvas")
+    for item in placements:
+        if not isinstance(item, dict) or not isinstance(item.get("ref"), str):
+            raise ProductionError("image-ref sidecar: некорректная запись размещения")
+        xy, size = item.get("xy"), item.get("size")
+        if (not isinstance(xy, list) or len(xy) != 2
+                or not isinstance(size, list) or len(size) != 2
+                or any(isinstance(v, bool) or not isinstance(v, int) for v in xy + size)
+                or size[0] <= 0 or size[1] <= 0
+                or xy[0] < 0 or xy[1] < 0
+                or xy[0] + size[0] > canvas[0] or xy[1] + size[1] > canvas[1]):
+            raise ProductionError("image-ref sidecar: размещение выходит за границы canvas")
+        placed.append(item["ref"])
+    if sorted(placed) != sorted(expected):
+        raise ProductionError("image-ref sidecar: размещения не соответствуют эталонам")
+
     return {
         "file": str(sidecar),
         "kind": data["kind"],
