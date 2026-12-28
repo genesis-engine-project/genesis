@@ -213,27 +213,25 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
                 approval_evidence=["approved_screenplay", "production_authorization"],
                 ffprobe=FFPROBE,
             )
-            with patch("real_video_runtime_v08.verify_media",
-                       return_value={"status": "PASS", "failures": []}), \\
-                 patch("genesis_core_v09.verify_media_file",
-                       return_value={"status": "PASS", "failures": []}):
-                result = execute_genesis_media(
-                    manifest,
-                    decree=DECREE, decree_policy=DECREE_POLICY,
-                    decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
-                    authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
-                    authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
-                    sandbox_root=root,
-                    journal_path=root / "core-events.jsonl",
-                    artifact_store_path=root / "core-artifacts",
-                    ffprobe=FFPROBE, mode="sandbox", now=NOW,
-                    production_engine={
-                        "project_root": str(project),
-                        "script_path": str(script),
-                        "config_path": str(config_path),
-                    },
-                )
-            self.assertEqual(result["run"]["status"], "ACCEPTED", msg=str(result.get("blockers")))
+            with patch("real_video_runtime_v08.verify_media", return_value={"status": "PASS", "failures": []}):
+                with patch("genesis_core_v09.verify_media_file", return_value={"status": "PASS", "failures": []}):
+                    result = execute_genesis_media(
+                        manifest,
+                        decree=DECREE, decree_policy=DECREE_POLICY,
+                        decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                        authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                        authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                        sandbox_root=root,
+                        journal_path=root / "core-events.jsonl",
+                        artifact_store_path=root / "core-artifacts",
+                        ffprobe=FFPROBE, mode="sandbox", now=NOW,
+                        production_engine={
+                            "project_root": str(project),
+                            "script_path": str(script),
+                            "config_path": str(config_path),
+                        },
+                    )
+                self.assertEqual(result["run"]["status"], "ACCEPTED", msg=str(result.get("blockers")))
             self.assertEqual(result["witness"]["status"], "PASS")
             self.assertEqual(result["release"]["decision"], "HOLD")
             self.assertEqual(result["production_release"], "HOLD")
