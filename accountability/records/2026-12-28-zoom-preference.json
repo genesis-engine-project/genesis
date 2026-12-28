@@ -1,0 +1,35 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-zoom-preference",
+    "granted_by": "rtynbirf",
+    "scope": "zoom из контракта → art.spec → image_cmd; preference.score в contour. Репозиторий: genesis. Без вендоров. РШ-027.",
+    "paths": [
+      "GENESIS/production/apo-chemu/scripts/scenario_to_contract.py",
+      "tools/produce_episode.py",
+      "tools/singular_contour.py",
+      "providers_singular.json",
+      "tools/examples/providers_singular.json",
+      "test_singular_contour.py",
+      "accountability/records/2026-12-28-zoom-preference.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "art.spec.zoom из сценария",
+    "produce передаёт {zoom} в image_cmd",
+    "contour.preference.score 0..1 из hero+gates",
+    "pytest + check-runs",
+    "production-контент серий не тронут"
+  ],
+  "evidence": ["test_singular_contour.py", "scenario_to_contract tests", "check-runs"],
+  "handoff": {
+    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
+    "done": ["zoom passthrough", "preference.score"],
+    "next": ["свой preference выше rule-gates при наличии данных", "голос voice-atlas принципов"],
+    "blocked_by": ["РШ-027"]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-manifest-provenance-correction",
+    "granted_by": "rtynbirf",
+    "scope": "Correct the corpus manifest so X.3.3–X.3.7 are accurately classified as theory-derived analytical reconstructions, not recovered primary dialogue or completed historical corpus links. Align all five entries with the merged provenance correction in PR #194. No primary source content is altered.",
+    "paths": [
+      "corpus/Проточеловек/**",
+      "accountability/records/2026-12-27-protohuman-manifest-provenance-correction.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "X.3.3–X.3.7 are explicitly classified as theory-derived analytical reconstructions.",
+    "The primary dialogue gap after X.3.2 remains open; no historical continuity or primary-source recovery is claimed.",
+    "No source corpus files, theoretical source files, SHA256SUMS entries, or production code are changed.",
+    "Manifest correction is submitted through a pull request and validated by repository CI."
+  ],
+  "evidence": [
+    "PR #194 merged into the corpus restoration branch and subsequently into main through PR #185; its correction document explicitly classifies X.3.3–X.3.7 as theory-derived analytical reconstructions and says primary X.3.3 dialogue remains missing.",
+    "Previous MANIFEST.md still claimed the X.3.3 primary source was located inside the corpus and that X.3.3/X.3.4 checkpoints were completed; those statements contradicted the merged correction.",
+    "This change replaces only the two inaccurate X.3.3/X.3.4 manifest bullets. Primary source files and checksum registry remain unchanged."
+  ]
+}

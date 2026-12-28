@@ -1,0 +1,45 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-synthesis-audit",
+    "granted_by": "rtynbirf",
+    "scope": "Independently compare the analytical positions in ADD_Проточеловек.txt, reconstruct the logical research sequence against the normalized theory documents, preserve source files byte-for-byte, and add a separately identified derivative synthesis artifact. Do not modify production code, CI, or configuration.",
+    "paths": [
+      "corpus/Проточеловек/**",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Проточеловек.txt and ADD_Проточеловек.txt remain unchanged byte-for-byte.",
+    "Source statements, interpretations, hypotheses, and empirical status are distinguished.",
+    "No individual LLM authorship or independence is invented where the corpus does not identify it.",
+    "The logical sequence is cross-checked against the normalized theory and version 1.2; raw source order is not silently rewritten.",
+    "The synthesis artifact is listed in MANIFEST.md and SHA256SUMS.txt with a matching SHA-256.",
+    "Only archival/research documentation and accountability paths are changed; production code, CI, and configuration remain untouched."
+  ],
+  "evidence": [
+    "Supplementary Claude registry reviewed: Проточеловек реестр X.3.2 и A1–A8.md (90 lines; 12,196 bytes); its own provenance note states that X.3.2 pathologies/hypotheses/questions and A1-A3 are newly written, not recovered originals, and no empirical tests were performed.",
+    "Original X.3.2 anchors verified in Проточеловек.txt lines 4935-4964: four blindness signals, four anti-apophenia checks, three knowledge-entry routes, significance filter, anomaly buffer.",
+    "Original X.3.2 checkpoint lines 27962-28030 gives counts and statuses but points to a separate attachment for detailed lists; that referenced attachment was not found in the accessible Library listing.",
+    "Source-checked operational sections: X.2.3 (lines 27365-27716), X.2.4 (26955-27366), X.2.5 (26377-26954), V.3 (17276-17561), V.4 (17562-17818), V.5 (17819-18100), VIII.6 / IX.3 / X.4 (5230-5325), 26-practice regulation (10845-10964), and O/RK/G definitions (8104, 10524).",
+    "Grok critique in Library file Вставленный текст(5).txt was treated as a competing assessment; its qualitative coverage gaps were cross-checked, its percentage estimates were not accepted as measured.",
+    "Terminology corrected: Проточеловек.txt is treated as an accumulated source archive, not as uniformly author-authenticated prose; provenance is assigned per fragment.",
+    "Supplementary Library source reviewed: Вставленный текст(3).txt (2,085 lines; 120,932 bytes), explicitly treated as a secondary, incomplete reconstruction rather than a primary source.",
+    "Recovered analytic branch A1-A8 from the supplementary reconstruction: A1-A3 remain unrecovered; A4-A8 are partial analytic work, not verified contents of primary X.3.3.",
+    "Sources reviewed: corpus/Проточеловек/Проточеловек.txt (28,030 lines); ADD_Проточеловек.txt (2,429 lines); Теория проточеловека.md; Теория проточеловека, версия 1.2.md; GENESIS_исправленный_исследовательский_текст.txt; MANIFEST.md; SHA256SUMS.txt.",
+    "Theoretical spine checked against Parts II-X of Теория проточеловека.md and Parts X-XI / test appendix of version 1.2.",
+    "Final primary-source checkpoint at Проточеловек.txt lines 27942-28030 records X.3.2 analytical completion, empirical validation NOT PERFORMED, and no authorization to jump to X.3.3 without its exact source.",
+    "ADD_Проточеловек.txt contains multiple iterative positions but does not consistently identify model authors; synthesis therefore compares arguments rather than assigning model identities.",
+    "Derivative artifact SHA-256: f43b0fd5ad1569c6d56d1c37745c08a14fe867c951504f8e380f6aa872d755a6; UTF-8 bytes: 90780."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-chain-boundary-audit",
+    "granted_by": "rtynbirf",
+    "scope": "Independently audit source boundaries and ordering representations of the Protohuman corpus; distinguish archival sequence, conceptual dependency chain, and the nonlinear investigated process; record missing context and provenance limitations. Do not alter primary source files, theory files, checksums, code, CI, or configuration.",
+    "paths": [
+      "corpus/Проточеловек/АУДИТ_ГРАНИЦ_И_ПОСЛЕДОВАТЕЛЬНОСТЕЙ_v0.1.md",
+      "accountability/records/2026-12-27-protohuman-chain-boundary-audit.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Source facts are tied to visible files and ranges; absent context is not invented.",
+    "The 80 archival segments, 35 conceptual nodes, and nonlinear process are explicitly distinguished.",
+    "Primary gaps and analytical reconstructions are assigned separate statuses.",
+    "No primary source, theory, checksum, production code, CI, or configuration is modified.",
+    "PR is submitted and exact-HEAD CI evidence is recorded."
+  ],
+  "evidence": [
+    "corpus/Проточеловек/Проточеловек.txt begins at line 1 with «То есть:» followed by five points; no preceding context exists in this file.",
+    "The Library artifact Проточеловек_полная_линейная_цепь.txt maps 80 archival segments and lists source ranges; its separate analytic document maps 35 Z-nodes to those segments.",
+    "The master-chain text itself states the process is not a chronological ladder and includes parallel/cyclic restructuring.",
+    "Current main MANIFEST classifies X.3.3–X.3.7 as analytical reconstructions and leaves the primary dialogue gap open.",
+    "After PR #196 merge, main SHA a3ba07746da507366b63f3bb47044265b829c677a5c7d7cea5e2e6b1e6d51029 has successful pentad run 52022856160 and full test suite run 52022856140."
+  ]
+}

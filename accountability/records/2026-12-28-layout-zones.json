@@ -1,0 +1,35 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-layout-zones",
+    "granted_by": "rtynbirf",
+    "scope": "Layout-зоны singular.layout.v1 из composition до пикселей (принцип REVO). Репозиторий: genesis. Без вендоров. Без выпуска. РШ-027.",
+    "paths": [
+      "tools/singular_offline_art.py",
+      "test_singular_offline_art.py",
+      "accountability/records/2026-12-28-layout-zones.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "build_layout даёт horizon/heroes/shadow/sun/roof из composition",
+    "zoom out|in меняет scale героев",
+    "sidecar image_ref.json содержит layout",
+    "детерминизм сохранён",
+    "production-контент не затронут",
+    "pytest + check-runs зелёные"
+  ],
+  "evidence": ["test_singular_offline_art.py", "check-runs этого PR"],
+  "handoff": {
+    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
+    "done": ["singular.layout.v1", "zoom scale", "shadow/sun/roof/chalk zones"],
+    "next": [
+      "протащить zoom из контракта в image_cmd",
+      "голос по принципам voice-atlas выше espeak"
+    ],
+    "blocked_by": ["РШ-027 на выпуск"]
+  }
+}
