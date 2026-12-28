@@ -7,6 +7,11 @@ on:
       - "tools/stub_providers.py"
       - "tools/singular_offline_art.py"
       - "tools/local_tts.py"
+      - "tools/frame_cast_check.py"
+      - "tools/image_slot.py"
+      - "test_frame_cast_check.py"
+      - "test_image_slot.py"
+      - "test_singular_offline_art.py"
       - "test_produce*.py"
       - "GENESIS/production/apo-chemu/scripts/**"
       - "providers_singular.json"
@@ -16,6 +21,8 @@ on:
     paths:
       - "tools/produce_episode.py"
       - "test_produce*.py"
+      - "tools/frame_cast_check.py"
+      - "tools/singular_offline_art.py"
       - "GENESIS/production/apo-chemu/scripts/**"
   workflow_dispatch:
 
@@ -46,6 +53,6 @@ jobs:
       - name: Install deps
         run: python -m pip install -r requirements.txt pytest==9.2.0
       - name: Smoke produce tests
-        run: python -m pytest -q -p no:cacheprovider test_produce_episode.py test_produce_fast_path.py test_produce_sidecars.py
+        run: python -m pytest -q -p no:cacheprovider test_produce_episode.py test_produce_fast_path.py test_produce_sidecars.py test_singular_offline_art.py test_frame_cast_check.py
       - name: Tree clean
         run: test -z "$(git status --porcelain)"
