@@ -187,17 +187,17 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
                 "master_filename": "ep002_master_16x9_v1.mp4",
             }), encoding="utf-8")
             script.write_text(
-                "import hashlib, json, pathlib, subprocess, sys\\n"
-                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\\n"
-                "stage=sys.argv[sys.argv.index('--stage')+1]\\n"
-                "episode=cfg['episode_dir']; name=cfg['master_filename']\\n"
-                "folder=pathlib.Path('assets/release')/episode\\n"
-                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\\n"
-                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\\n"
-                "if stage == 'verify':\\n"
-                " subprocess.run(["+repr(FFMPEG)+",'-nostdin','-v','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=2','-f','lavfi','-i','sine=frequency=440:sample_rate=48000:duration=2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-shortest','-movflags','+faststart',str(master)],check=True)\\n"
-                " report={'status':'PASS','checks':{'duration':{'ok':True},'frames':{'sampled':3,'ok_blank':True,'ok_flash':True},'audio_stream':True,'loudness':{'ok':True}},'master_sha256':hashlib.sha256(master.read_bytes()).hexdigest(),'master_size_bytes':master.stat().st_size}\\n"
-                " (qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\\n",
+                "import hashlib, json, pathlib, subprocess, sys\n"
+                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
+                "stage=sys.argv[sys.argv.index('--stage')+1]\n"
+                "episode=cfg['episode_dir']; name=cfg['master_filename']\n"
+                "folder=pathlib.Path('assets/release')/episode\n"
+                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\n"
+                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\n"
+                "if stage == 'verify':\n"
+                " subprocess.run(["+repr(FFMPEG)+",'-nostdin','-v','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=2','-f','lavfi','-i','sine=frequency=440:sample_rate=48000:duration=2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-shortest','-movflags','+faststart',str(master)],check=True)\n"
+                " report={'status':'PASS','checks':{'duration':{'ok':True},'frames':{'sampled':3,'ok_blank':True,'ok_flash':True},'audio_stream':True,'loudness':{'ok':True}},'master_sha256':hashlib.sha256(master.read_bytes()).hexdigest(),'master_size_bytes':master.stat().st_size}\n"
+                " (qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\n",
                 encoding="utf-8",
             )
             manifest = build_real_video_manifest(
@@ -227,7 +227,7 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
                     "config_path": str(config_path),
                 },
             )
-                self.assertEqual(result["run"]["status"], "ACCEPTED", msg=str(result.get("blockers")))
+            self.assertEqual(result["run"]["status"], "ACCEPTED", msg=str(result.get("blockers")))
             self.assertEqual(result["witness"]["status"], "PASS")
             self.assertEqual(result["release"]["decision"], "HOLD")
             self.assertEqual(result["production_release"], "HOLD")
