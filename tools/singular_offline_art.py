@@ -435,13 +435,18 @@ def compose(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--prompt", required=True)
+    ap.add_argument("--request", type=Path, help="genesis.image_request.v1")
     ap.add_argument("--refs", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--ref-strength", type=float, default=0.85)
     ap.add_argument("--zoom", default=None, help="in|out|wide|close — из контракта кадра")
     a = ap.parse_args()
     refs = [Path(x.strip()) for x in a.refs.split(",") if x.strip()]
-    path = compose(a.prompt, refs, Path(a.out), ref_strength=a.ref_strength, zoom=a.zoom)
+    # раскладка читает только описание кадра, а не стиль и приметы героев
+    prompt = a.prompt
+    if a.request:
+        prompt = json.loads(a.request.read_text(encoding="utf-8"))["composition"]
+    path = compose(prompt, refs, Path(a.out), ref_strength=a.ref_strength, zoom=a.zoom)
     print(f"[singular_offline_art] {path} {path.stat().st_size}b refs={len(refs)} layout=v1")
 
 

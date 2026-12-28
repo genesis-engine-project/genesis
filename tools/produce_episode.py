@@ -35,6 +35,12 @@ cast_check = _ilu.module_from_spec(_fc)
 _fc.loader.exec_module(cast_check)
 
 
+_is = _ilu.spec_from_file_location(
+    "image_slot", Path(__file__).resolve().parent / "image_slot.py")
+image_slot = _ilu.module_from_spec(_is)
+_is.loader.exec_module(image_slot)
+
+
 class ProductionError(RuntimeError):
     pass
 
@@ -223,9 +229,21 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
                               + [engine.CHAR_PROMPTS[c] for c in spec["cast"]]) + engine.SAFETY_SUFFIX
             used = [str(refs[c]) for c in spec["cast"]]
             zoom = spec.get("zoom") or "in"
+            hero_refs = {c: refs[c] for c in spec["cast"]}
+            slot = providers.get("image_protocol") == image_slot.PROTOCOL
+            request = ""
+            if slot:
+                request = str(image_slot.write_request(
+                    out, prompt=prompt, composition=spec["composition"],
+                    refs=hero_refs, zoom=zoom))
             _run(providers["image_cmd"],
                  {"prompt": prompt, "refs": ",".join(used), "out": str(out),
-                  "zoom": zoom}, out)
+                  "zoom": zoom, "request": request}, out)
+            if slot:
+                try:
+                    image_slot.validate_output(out, hero_refs)
+                except image_slot.SlotError as exc:
+                    raise ProductionError(str(exc)) from exc
             # test_only: skip 4K upscale (CI smoke / fast path). Production keeps 3840.
             if not record["test_only"]:
                 engine.run_ok(engine.ff("-i", str(out), "-vf",
