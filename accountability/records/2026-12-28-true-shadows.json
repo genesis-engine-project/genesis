@@ -1,0 +1,20 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Claude (Anthropic)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Claude (Anthropic)"],
+  "mandate": {
+    "id": "2026-12-28-true-shadows",
+    "granted_by": "rtynbirf",
+    "scope": "Тень в offline-кадре строится из силуэта героя, мел обводит эту тень; без выпуска эпизодов и без снятия РШ-027; слияние по выполнении критериев",
+    "paths": ["tools/singular_offline_art.py", "test_singular_offline_art.py"],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "тень начинается у ног, направлена от солнца и длиннее при низком солнце",
+    "кадры tech_30s проходят проверку состава",
+    "полный pytest зелёный",
+    "все check-runs на точном SHA успешны"
+  ],
+  "evidence": ["test_singular_offline_art.py", "CI этого PR"]
+}

@@ -62,3 +62,20 @@ def test_only_one_full_body_pose_enters_the_frame(hero):
     # заливка фона не выгрызла фигуру
     alpha = pose.getchannel("A").point(lambda v: 255 if v > 0 else 0)
     assert alpha.histogram()[255] / (pose.width * pose.height) > 0.45
+
+
+def test_shadow_grows_from_feet_and_is_longer_under_low_sun():
+    hero = Image.new("RGBA", (100, 300), (0, 0, 0, 255))
+    low = soa.cast_shadow(hero, 800, 300, soa.shadow_ratio("солнце низко"), -1).getbbox()
+    noon = soa.cast_shadow(hero, 800, 300, soa.shadow_ratio("полдень"), -1).getbbox()
+    feet = 600
+    for left, top, right, bottom in (low, noon):
+        assert abs(bottom - feet) <= 2 and abs(right - 900) <= 8   # от ног (скос даёт несколько px)
+        assert top > 500                                          # лежит на земле
+    assert low[0] < noon[0] - 200                                 # тень влево, длиннее
+
+
+def test_keywords_match_whole_words_only():
+    assert soa.build_layout("дети смело идут", 2, seed=1)["chalk"] is False
+    assert soa.build_layout("обводят тень мелом", 2, seed=1)["chalk"] is True
+    assert soa.shadow_ratio("yellow flowers") == soa.shadow_ratio("")

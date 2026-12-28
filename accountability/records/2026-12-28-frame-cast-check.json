@@ -1,0 +1,20 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Claude (Anthropic)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Claude (Anthropic)"],
+  "mandate": {
+    "id": "2026-12-28-frame-cast-check",
+    "granted_by": "rtynbirf",
+    "scope": "Проверка состава кадра по пикселям и её включение в конвейер; без выпуска эпизодов и без снятия РШ-027; слияние по выполнении критериев",
+    "paths": ["tools/frame_cast_check.py", "test_frame_cast_check.py", "tools/singular_offline_art.py", "tools/produce_episode.py", "providers_singular.json"],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "кадр с целым модельным листом, лишним или пропавшим героем отклоняется",
+    "кадры tech_30s проходят",
+    "полный pytest зелёный",
+    "все check-runs на точном SHA успешны"
+  ],
+  "evidence": ["test_frame_cast_check.py", "CI этого PR"]
+}
