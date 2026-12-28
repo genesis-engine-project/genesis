@@ -73,3 +73,9 @@ def test_shadow_grows_from_feet_and_is_longer_under_low_sun():
         assert abs(bottom - feet) <= 2 and abs(right - 900) <= 8   # от ног (скос даёт несколько px)
         assert top > 500                                          # лежит на земле
     assert low[0] < noon[0] - 200                                 # тень влево, длиннее
+
+
+def test_keywords_match_whole_words_only():
+    assert soa.build_layout("дети смело идут", 2, seed=1)["chalk"] is False
+    assert soa.build_layout("обводят тень мелом", 2, seed=1)["chalk"] is True
+    assert soa.shadow_ratio("yellow flowers") == soa.shadow_ratio("")

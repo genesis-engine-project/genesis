@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -113,7 +114,7 @@ def build_layout(prompt: str, n_heroes: int, seed: int, zoom: str | None = None)
     if "крыш" in p or "roof" in p:
         roof = {"x0": 0.55, "y0": horizon - 0.18, "x1": 0.98, "y1": horizon, "kind": "roof"}
 
-    chalk = "мел" in p or "обвод" in p
+    chalk = bool(re.search(r"\b(мел(ом|ок|ком)?\b|обвод)", p))
 
     heroes = []
     for i, x in enumerate(xs):
@@ -281,6 +282,12 @@ def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, 
         lo, hi = x0 + int(0.35 * tall), x0 + int(0.85 * tall)
         keep[:, lo + int(keep[:, lo:hi].sum(axis=0).argmin()):] = False
         keep = _paint(near.shape, max(_components(keep), key=lambda p: sum(r[2] - r[1] for r in p)))
+    rgb = rgba[:, :, :3].astype(np.int16)
+    bg = np.median(rgb[[0, 0, -1, -1], [0, -1, 0, -1]], axis=0)
+    pale = np.abs(rgb - bg).sum(axis=2) < 45
+    for _ in range(3):  # снимаем кайму цвета фона, только с наружного края
+        rim = Image.fromarray((~keep).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3))
+        keep = keep & ~(pale & (np.array(rim) > 0))
     rgba[:, :, 3] = np.where(keep, rgba[:, :, 3], 0)
     out = Image.fromarray(rgba, "RGBA")
     box = out.getchannel("A").getbbox()
@@ -310,7 +317,7 @@ GROUND = 0.22  # сжатие плоскости земли в перспект�
 def shadow_ratio(prompt: str) -> float:
     """Длина тени в ростах героя: чем ниже солнце, тем длиннее."""
     p = prompt.lower()
-    if any(k in p for k in ("низк", "длинн", "вечер", "закат", "long", "low")):
+    if re.search(r"\b(низк|длинн|вечер|закат|long\b|low\b)", p):
         return 1.6
     if any(k in p for k in ("полдень", "высок", "коротк", "noon")):
         return 0.35
