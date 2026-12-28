@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 """Sandbox-only integration: canonical GENESIS Core through a real H.264/AAC master."""
 import hashlib
+import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -10,6 +12,7 @@ from pathlib import Path
 
 from genesis_core_v09 import execute_genesis_media
 from independent_witness_v01 import verify_event_chain
+from real_video_runtime_v08 import build_real_video_manifest
 
 
 FFMPEG = shutil.which("ffmpeg")
@@ -169,6 +172,100 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
             result = self.run_media(root, config=config)
             self.assertEqual(result["status"], "BLOCKED")
             self.assertIn("escapes sandbox_root", result["reason"])
+
+    def test_existing_real_video_engine_runs_inside_core_sandbox(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "project"
+            script = project / "scripts" / "real_video_engine.py"
+            config_path = project / "episodes" / "episode.json"
+            script.parent.mkdir(parents=True)
+            config_path.parent.mkdir(parents=True)
+            config_path.write_text(json.dumps({
+                "episode_dir": "episode-002",
+                "episode_no": 2,
+                "master_filename": "ep002_master_16x9_v1.mp4",
+            }), encoding="utf-8")
+            script.write_text(
+                "import hashlib, json, pathlib, subprocess, sys\n"
+                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
+                "stage=sys.argv[sys.argv.index('--stage')+1]\n"
+                "episode=cfg['episode_dir']; name=cfg['master_filename']\n"
+                "folder=pathlib.Path('assets/release')/episode\n"
+                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\n"
+                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\n"
+                "if stage == 'verify':\n"
+                " subprocess.run(["+repr(FFMPEG)+",'-nostdin','-v','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=2','-f','lavfi','-i','sine=frequency=440:sample_rate=48000:duration=2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-shortest','-movflags','+faststart',str(master)],check=True)\n"
+                " report={'status':'PASS','checks':{'duration':{'ok':True},'frames':{'sampled':3,'ok_blank':True,'ok_flash':True},'audio_stream':True,'loudness':{'ok':True}},'master_sha256':hashlib.sha256(master.read_bytes()).hexdigest(),'master_size_bytes':master.stat().st_size}\n"
+                " (qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\n",
+                encoding="utf-8",
+            )
+            manifest = build_real_video_manifest(
+                intent_id=INTENT_ID,
+                objective="Exercise the existing episode engine through GENESIS Core",
+                project_root=project,
+                config_path=config_path,
+                script_path=script,
+                state_dir=root / "state",
+                release_dir=root / "release",
+                approval_evidence=["approved_screenplay", "production_authorization"],
+                ffprobe=FFPROBE,
+            )
+            result = execute_genesis_media(
+                manifest,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                sandbox_root=root,
+                journal_path=root / "core-events.jsonl",
+                artifact_store_path=root / "core-artifacts",
+                ffprobe=FFPROBE, mode="sandbox", now=NOW,
+                production_engine={
+                    "project_root": str(project),
+                    "script_path": str(script),
+                    "config_path": str(config_path),
+                },
+            )
+            self.assertEqual(result["run"]["status"], "ACCEPTED", msg=str(result.get("blockers")))
+            self.assertEqual(result["witness"]["status"], "PASS")
+            self.assertEqual(result["release"]["decision"], "HOLD")
+            self.assertEqual(result["production_release"], "HOLD")
+            self.assertTrue(Path(result["final_master"]["video_path"]).is_file())
+            self.assertEqual(
+                hashlib.sha256(Path(result["final_master"]["video_path"]).read_bytes()).hexdigest(),
+                result["final_master"]["sha256"],
+            )
+            self.assertTrue((project / "assets/release/episode-002/qc/runtime_final_master_qa.json").is_file())
+
+    def test_existing_engine_paths_outside_sandbox_are_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            root = Path(tmp)
+            project = Path(outside)
+            script = project / "real_video_engine.py"
+            config = project / "episode.json"
+            script.write_text("# test only\n", encoding="utf-8")
+            config.write_text("{}", encoding="utf-8")
+            manifest = self.manifest(root)
+            manifest["providers"].pop("video_command")
+            result = execute_genesis_media(
+                manifest,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                sandbox_root=root,
+                journal_path=root / "core-events.jsonl",
+                artifact_store_path=root / "core-artifacts",
+                ffprobe=FFPROBE, mode="sandbox", now=NOW,
+                production_engine={
+                    "project_root": str(project),
+                    "script_path": str(script),
+                    "config_path": str(config),
+                },
+            )
+            self.assertEqual(result["status"], "BLOCKED")
+            self.assertIn("project_root escapes sandbox_root", result["reason"])
 
 
 if __name__ == "__main__":
