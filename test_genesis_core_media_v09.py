@@ -4,11 +4,11 @@
 import hashlib
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import patch
 
 from genesis_core_v09 import execute_genesis_media
 from independent_witness_v01 import verify_event_chain
@@ -187,19 +187,17 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
                 "master_filename": "ep002_master_16x9_v1.mp4",
             }), encoding="utf-8")
             script.write_text(
-                "import hashlib, json, pathlib, sys\n"
-                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
-                "episode=cfg['episode_dir']; name=cfg['master_filename']\n"
-                "folder=pathlib.Path('assets/release')/episode\n"
-                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\n"
-                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\n"
-                "master.write_bytes(b'sandbox-only-master')\n"
-                "report={'status':'PASS','checks':{'duration':{'ok':True},"
-                "'frames':{'sampled':3,'ok_blank':True,'ok_flash':True},"
-                "'audio_stream':True,'loudness':{'ok':True}},"
-                "'master_sha256':hashlib.sha256(master.read_bytes()).hexdigest(),"
-                "'master_size_bytes':master.stat().st_size}\n"
-                "(qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\n",
+                "import hashlib, json, pathlib, subprocess, sys\\n"
+                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\\n"
+                "stage=sys.argv[sys.argv.index('--stage')+1]\\n"
+                "episode=cfg['episode_dir']; name=cfg['master_filename']\\n"
+                "folder=pathlib.Path('assets/release')/episode\\n"
+                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\\n"
+                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\\n"
+                "if stage == 'verify':\\n"
+                " subprocess.run(["+repr(FFMPEG)+",'-nostdin','-v','error','-y','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=2','-f','lavfi','-i','sine=frequency=440:sample_rate=48000:duration=2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-shortest','-movflags','+faststart',str(master)],check=True)\\n"
+                " report={'status':'PASS','checks':{'duration':{'ok':True},'frames':{'sampled':3,'ok_blank':True,'ok_flash':True},'audio_stream':True,'loudness':{'ok':True}},'master_sha256':hashlib.sha256(master.read_bytes()).hexdigest(),'master_size_bytes':master.stat().st_size}\\n"
+                " (qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\\n",
                 encoding="utf-8",
             )
             manifest = build_real_video_manifest(
@@ -213,24 +211,22 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
                 approval_evidence=["approved_screenplay", "production_authorization"],
                 ffprobe=FFPROBE,
             )
-            with patch("real_video_runtime_v08.verify_media", return_value={"status": "PASS", "failures": []}):
-                with patch("genesis_core_v09.verify_media_file", return_value={"status": "PASS", "failures": []}):
-                    result = execute_genesis_media(
-                        manifest,
-                        decree=DECREE, decree_policy=DECREE_POLICY,
-                        decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
-                        authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
-                        authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
-                        sandbox_root=root,
-                        journal_path=root / "core-events.jsonl",
-                        artifact_store_path=root / "core-artifacts",
-                        ffprobe=FFPROBE, mode="sandbox", now=NOW,
-                        production_engine={
-                            "project_root": str(project),
-                            "script_path": str(script),
-                            "config_path": str(config_path),
-                        },
-                    )
+            result = execute_genesis_media(
+                manifest,
+                decree=DECREE, decree_policy=DECREE_POLICY,
+                decree_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                authority_decision=AUTHORITY, authority_policy=AUTHORITY_POLICY,
+                authority_signature_verifier=lambda record: record["signature"]["value"] == "signed",
+                sandbox_root=root,
+                journal_path=root / "core-events.jsonl",
+                artifact_store_path=root / "core-artifacts",
+                ffprobe=FFPROBE, mode="sandbox", now=NOW,
+                production_engine={
+                    "project_root": str(project),
+                    "script_path": str(script),
+                    "config_path": str(config_path),
+                },
+            )
                 self.assertEqual(result["run"]["status"], "ACCEPTED", msg=str(result.get("blockers")))
             self.assertEqual(result["witness"]["status"], "PASS")
             self.assertEqual(result["release"]["decision"], "HOLD")
