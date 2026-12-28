@@ -1,0 +1,53 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-image-ref-pipeline-verification",
+    "granted_by": "rtynbirf",
+    "scope": "Самостоятельная инженерная реализация собственного image-ref генератора в производственном контуре Genesis: проверка sidecar provenance, точных эталонов, выходных пикселей и геометрии компоновки; интеграция в produce_episode; тестирование только на tech_30s в TEST_ONLY. Без внешних вендоров, сетевых API, production-контента, выпуска и изменений других репозиториев.",
+    "paths": [
+      "tools/produce_episode.py",
+      "tools/examples/providers_singular.json",
+      "test_produce_episode.py"
+    ],
+    "expires": "2027-01-11"
+  },
+  "criteria": [
+    "каждый кадр собственного singular renderer проверяется по схеме singular.image_ref.v1",
+    "SHA-256 кадра и каждого исходного эталона сверяются с sidecar",
+    "набор эталонов, уникальность и геометрия каждого placement проверяются fail-closed",
+    "sidecar path и digest включаются в provenance.json",
+    "providers_singular требует image-ref provenance",
+    "unit-тесты отклоняют подмену эталона и изменение пикселей кадра",
+    "сквозной tech_30s тест использует собственные offline renderer и local TTS и создаёт только TEST_ONLY master",
+    "все обязательные CI проверки проходят на точном head SHA"
+  ],
+  "evidence": [
+    "test_produce_episode.py",
+    "GitHub Actions check-runs для PR #219",
+    "provenance.json временного tech_30s прогона"
+  ],
+  "handoff": {
+    "repo": "genesis-engine-project/genesis",
+    "done": [
+      "fail-closed image-ref sidecar validation",
+      "reference and output SHA-256 verification",
+      "placement identity and canvas bounds validation",
+      "local renderer and local TTS test path"
+    ],
+    "next": [
+      "semantic composition zones and layout-first scene renderer"
+    ],
+    "blocked_by": [
+      "РШ-027: запрещены production content changes and release"
+    ]
+  }
+}
