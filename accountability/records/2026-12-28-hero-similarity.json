@@ -1,0 +1,54 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-hero-similarity",
+    "granted_by": "rtynbirf",
+    "scope": "Проверка сходства кадра с эталонным модельным листом героя. Механизм исполнения, без выпуска эпизодов. РШ-027 на выпуск действует. В ENGINE_EXEMPT добавлен hero_similarity.py.",
+    "paths": [
+      "tools/hero_similarity.py",
+      "tools/produce_episode.py",
+      "test_hero_similarity.py",
+      "GENESIS/production/apo-chemu/agent_pr_gate.py",
+      "accountability/records/2026-12-28-hero-similarity.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "compare_to_sheet возвращает score 0..1 по hist/edge/hash",
+    "check_art_heroes помечает грубый дрейф",
+    "produce_episode записывает hero_similarity в provenance",
+    "при fail_on_hero_drift=true дрейф останавливает производство",
+    "production-контент не затронут",
+    "полный pytest и все check-runs на точном SHA успешны"
+  ],
+  "evidence": [
+    "test_hero_similarity.py",
+    "check-runs этого PR"
+  ],
+  "handoff": {
+    "done": [
+      "hero_similarity.py",
+      "запись в provenance produce_episode",
+      "опциональный fail_on_hero_drift",
+      "unit-тесты"
+    ],
+    "next": [
+      "подобрать порог min_score на реальных генерациях",
+      "детекция лица/силуэта героя в кадре (сейчас full-frame)",
+      "полный прогон с image-ref генератором"
+    ],
+    "blocked_by": [
+      "РШ-027 на выпуск",
+      "нет image-ref генератора в CI"
+    ]
+  }
+}

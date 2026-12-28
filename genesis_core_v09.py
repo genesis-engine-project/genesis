@@ -11,8 +11,10 @@ stdlib only.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 from threading import Lock
 from typing import Any, Callable, Mapping
@@ -925,14 +927,18 @@ def execute_genesis_media(
     ffprobe: str = "ffprobe",
     mode: str = "sandbox",
     now: datetime | None = None,
+    production_engine: Mapping[str, Any] | None = None,
 ) -> dict:
     """Connect the real media pipeline to CORE while keeping production paused.
 
     Only sandbox mode is executable. All persistent media/runtime/release paths
-    must remain under sandbox_root. The media pipeline's own RELEASE_CANDIDATE
-    is independently re-hashed and ffprobed by this module's Witness; the
-    canonical GENESIS release remains HOLD because this adapter deliberately
-    supplies no production checkpoint or production-release authority.
+    must remain under sandbox_root. By default this uses the generic media
+    pipeline workers. When production_engine is supplied, the existing
+    real_video_runtime_v08 workers are registered into that same pipeline;
+    no second Runtime or release manifest is created. Engine, project and
+    episode-config paths must all be inside sandbox_root. The media pipeline's
+    RELEASE_CANDIDATE is independently re-hashed and ffprobed by this module's
+    Witness; canonical GENESIS release remains HOLD.
     """
     raw_intent = pipeline_manifest.get("intent") if isinstance(pipeline_manifest, Mapping) else None
     if not isinstance(raw_intent, Mapping):
@@ -967,8 +973,24 @@ def execute_genesis_media(
         providers = pipeline_manifest.get("providers", {})
         if not isinstance(providers, Mapping):
             raise ValueError("pipeline providers must be an object")
-        if not providers.get("video_command"):
-            raise ValueError("sandbox media run requires an explicit video_command")
+        if production_engine is None:
+            if not providers.get("video_command"):
+                raise ValueError("sandbox media run requires an explicit video_command")
+        else:
+            if not isinstance(production_engine, Mapping):
+                raise ValueError("production_engine must be an object")
+            for key in ("project_root", "script_path", "config_path"):
+                if not isinstance(production_engine.get(key), (str, Path)):
+                    raise ValueError(f"production_engine.{key} is required")
+            project_root = Path(production_engine["project_root"]).resolve()
+            script_path = Path(production_engine["script_path"]).resolve()
+            config_path = Path(production_engine["config_path"]).resolve()
+            if not project_root.is_relative_to(root):
+                raise ValueError("production_engine.project_root escapes sandbox_root")
+            if not script_path.is_file() or not script_path.is_relative_to(project_root):
+                raise ValueError("production_engine.script_path must be an existing file inside project_root")
+            if not config_path.is_file() or not config_path.is_relative_to(project_root):
+                raise ValueError("production_engine.config_path must be an existing file inside project_root")
     except (OSError, TypeError, ValueError) as exc:
         return _blocked_run(
             intent_id=intent_id, journal_path=journal_path,
@@ -978,6 +1000,25 @@ def execute_genesis_media(
         )
 
     from genesis_pipeline_v07 import run_pipeline
+
+    worker_overrides = None
+    worker_fingerprint = "generic"
+    if production_engine is not None:
+        from media_adapters_v07 import BinaryArtifactStore
+        from real_video_runtime_v08 import production_worker_overrides
+
+        production_store = BinaryArtifactStore(paths["binary_store"])
+        worker_overrides = production_worker_overrides(
+            script_path, project_root, config_path, production_store,
+            python=str(production_engine.get("python") or sys.executable),
+            ffprobe=ffprobe,
+            timeout_seconds=int(production_engine.get("timeout_seconds", 14400)),
+        )
+        worker_fingerprint = sha256_value({
+            "engine_sha256": hashlib.sha256(script_path.read_bytes()).hexdigest(),
+            "episode_config_sha256": hashlib.sha256(config_path.read_bytes()).hexdigest(),
+            "workers": {key: value[1] for key, value in sorted(worker_overrides.items())},
+        })[:16]
 
     canonical_intent = {
         "schema": "genesis.intent",
@@ -1010,7 +1051,7 @@ def execute_genesis_media(
         manifest = inputs.get("pipeline_manifest")
         if not isinstance(manifest, Mapping):
             raise ValueError("pipeline_manifest artifact is unavailable")
-        result = run_pipeline(dict(manifest))
+        result = run_pipeline(dict(manifest), worker_overrides=worker_overrides)
         if result.get("status") != "RELEASE_CANDIDATE":
             raise RuntimeError(
                 f"media pipeline did not produce a release candidate: "
@@ -1035,7 +1076,7 @@ def execute_genesis_media(
 
     workers.register(
         "media.pipeline", media_pipeline_worker,
-        version="genesis-pipeline-v07-core-adapter-0.1",
+        version=f"genesis-pipeline-v07-core-adapter-0.2:{worker_fingerprint}",
     )
 
     def independent_media_check(value: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -1045,8 +1086,12 @@ def execute_genesis_media(
             value.get("video_path", ""),
             value.get("sha256", ""),
             ffprobe=ffprobe,
-            require_audio=bool(providers.get("require_audio", False)),
-            min_duration=float(providers.get("min_duration", 0.1)),
+            require_audio=bool(providers.get("require_audio", False) or production_engine is not None),
+            min_duration=float(
+                production_engine.get("min_duration_seconds", 1.0)
+                if production_engine is not None
+                else providers.get("min_duration", 0.1)
+            ),
             allowed_root=root,
         )
 

@@ -1,0 +1,59 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-model-sheets-in-contract",
+    "granted_by": "rtynbirf",
+    "scope": "Эталонные модельные листы в контракте эпизода, кэше ART и produce_episode. Механизм исполнения, без выпуска эпизодов. РШ-027 на выпуск действует. Слияние по выполнении критериев.",
+    "paths": [
+      "GENESIS/production/apo-chemu/scripts/real_video_engine.py",
+      "GENESIS/production/apo-chemu/scripts/scenario_to_contract.py",
+      "tools/produce_episode.py",
+      "test_scenario_to_contract.py",
+      "accountability/records/2026-12-28-model-sheets-in-contract.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "контракт всегда несёт model_sheets для героев кадра",
+    "пути эталонов только под assets/model-sheets/",
+    "проверка файлов эталонов только при require_repo_model_sheets",
+    "produce_episode копирует эталоны providers в work и фиксирует в контракте",
+    "art cache обратно совместим со старыми манифестами",
+    "production-контент (сценарии серий, мастера, реестр) не затронут",
+    "полный pytest и все check-runs на точном SHA успешны"
+  ],
+  "evidence": [
+    "test_scenario_to_contract.py",
+    "test_produce_episode.py",
+    "check-runs этого PR",
+    "accountability/records/2026-12-28-model-sheets-in-contract.json"
+  ],
+  "handoff": {
+    "done": [
+      "MODEL_SHEETS в engine",
+      "validate_contract + model_sheets",
+      "stage_art model_sheet_sha256 в кэше",
+      "scenario_to_contract инжект",
+      "produce_episode копирует refs в work",
+      "CI-фиксы совместимости"
+    ],
+    "next": [
+      "merge #212 по зелёным критериям",
+      "offline TTS без внешнего сервиса",
+      "визуальная сверка героя с эталоном (не только путь)"
+    ],
+    "blocked_by": [
+      "РШ-027 на выпуск",
+      "нет генератора изображений с image-ref в среде CI"
+    ]
+  }
+}
