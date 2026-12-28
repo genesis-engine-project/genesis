@@ -127,7 +127,7 @@ def test_real_video_producer_runs_as_core_worker_without_production_release(tmp_
     catalog.upsert(
         ProcessSpec(
             "produce-real-video-episode",
-            (),
+            ("scenario_path", "providers_path", "work_path"),
             ("master",),
             "media.real_video.produce",
             cost=1.0,
@@ -137,12 +137,12 @@ def test_real_video_producer_runs_as_core_worker_without_production_release(tmp_
     )
     workers = WorkerRegistry()
 
-    # The current Core planner adapter does not expose execute_genesis()
-    # seeded initial-artifact names to IntentSpec. Keep the sandbox fixture
-    # paths captured by this test worker rather than declaring unresolved DAG
-    # dependencies; the media producer itself remains unchanged.
-    def produce_worker(_inputs):
-        result = producer.produce(SCENARIO, providers, work)
+    def produce_worker(inputs):
+        result = producer.produce(
+            Path(inputs["scenario_path"]),
+            Path(inputs["providers_path"]),
+            Path(inputs["work_path"]),
+        )
         if result.get("status") != "TEST_ONLY":
             raise RuntimeError(
                 f"producer did not preserve TEST_ONLY status: {result.get('status')}"
