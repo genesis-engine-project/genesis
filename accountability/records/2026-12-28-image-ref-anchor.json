@@ -1,0 +1,58 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-image-ref-anchor",
+    "granted_by": "rtynbirf",
+    "scope": "Image-ref якорь идентичности в singular_offline_art: эталон задаёт КТО, промпт ГДЕ/ЧТО; ref_strength; sidecar provenance. Принципы cref/IP-Adapter без вендоров. Репозиторий развития: genesis. Метод: REVO. Без выпуска эпизодов. РШ-027.",
+    "paths": [
+      "tools/singular_offline_art.py",
+      "tools/examples/providers_singular.json",
+      "test_singular_offline_art.py",
+      "accountability/records/2026-12-28-image-ref-anchor.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "эталон — единственный источник пикселей героя",
+    "ref_strength меняет вписывание, identity остаётся с листа",
+    "sidecar .image_ref.json с sha256 эталонов",
+    "детерминизм prompt+refs+strength",
+    "нет сети и вендоров",
+    "production-контент не затронут",
+    "полный pytest и все check-runs на точном SHA успешны"
+  ],
+  "evidence": [
+    "test_singular_offline_art.py",
+    "check-runs этого PR"
+  ],
+  "handoff": {
+    "repos": {
+      "genesis-engine-project/genesis": "контур производства и image-ref генератор",
+      "rtynbirf/revo": "принцип layout→render (не править без нужды)",
+      "rtynbirf/voice-atlas-llm": "принципы голоса для следующего шага"
+    },
+    "done": [
+      "image-ref anchor + ref_strength",
+      "palette tint сцены от эталона",
+      "sidecar provenance",
+      "4 unit-теста"
+    ],
+    "next": [
+      "produce_episode tech_30s на providers_singular — полный master",
+      "зоны layout из composition (REVO-стиль JSON layout)",
+      "локальный голос выше espeak по принципам voice-atlas"
+    ],
+    "blocked_by": [
+      "РШ-027 на выпуск"
+    ]
+  }
+}

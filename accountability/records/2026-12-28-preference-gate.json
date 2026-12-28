@@ -1,0 +1,30 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-preference-gate",
+    "granted_by": "rtynbirf",
+    "scope": "prefer_min_score: preference.score ниже порога → REJECTED. Репозиторий: genesis. РШ-027.",
+    "paths": [
+      "tools/produce_episode.py",
+      "test_preference_gate.py",
+      "accountability/records/2026-12-28-preference-gate.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "apply_preference_gate: ниже порога → REJECTED",
+    "без порога статус не меняется",
+    "pytest + check-runs",
+    "production-контент не тронут"
+  ],
+  "evidence": ["test_preference_gate.py", "check-runs"],
+  "handoff": {
+    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
+    "done": ["preference layer controls status via prefer_min_score"],
+    "next": ["РШ-027"],
+    "blocked_by": ["РШ-027"]
+  }
+}

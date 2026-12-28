@@ -1,0 +1,67 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-voice-seal",
+    "granted_by": "rtynbirf",
+    "scope": "seal/verify/lint + identity-тона в реестре голосов (принцип atlas П56). Репозиторий: genesis. Без вендоров. РШ-027.",
+    "paths": [
+      "tools/voices/seal.py",
+      "tools/voices/lint.py",
+      "tools/voices/make_identity_tones.py",
+      "tools/voices/manifest.json",
+      "test_voice_seal.py",
+      "accountability/records/2026-12-28-voice-seal.json",
+      "tools/voices/audio/adult_identity.wav",
+      "tools/voices/audio/adult_identity.wav.seal.json",
+      "tools/voices/audio/beep_identity.wav",
+      "tools/voices/audio/beep_identity.wav.seal.json",
+      "tools/voices/audio/bublik_identity.wav",
+      "tools/voices/audio/bublik_identity.wav.seal.json",
+      "tools/voices/audio/mira_identity.wav",
+      "tools/voices/audio/mira_identity.wav.seal.json",
+      "tools/voices/audio/pixel_identity.wav",
+      "tools/voices/audio/pixel_identity.wav.seal.json",
+      "tools/voices/audio/tim_identity.wav",
+      "tools/voices/audio/tim_identity.wav.seal.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "VOICES_LINT=PASS",
+    "seal selftest PASS",
+    "identity_tone sha256 в manifest",
+    "pytest + check-runs",
+    "production-контент не тронут"
+  ],
+  "evidence": [
+    "test_voice_seal.py",
+    "check-runs"
+  ],
+  "handoff": {
+    "repos": {
+      "genesis-engine-project/genesis": "единственный репозиторий развития"
+    },
+    "done": [
+      "seal/verify",
+      "identity tones",
+      "lint",
+      "manifest seals"
+    ],
+    "next": [
+      "produce_episode пишет voice seals в provenance files",
+      "после РШ-027 — независимая QA"
+    ],
+    "blocked_by": [
+      "РШ-027"
+    ]
+  }
+}

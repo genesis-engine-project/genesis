@@ -1,0 +1,37 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-metadata-correction",
+    "granted_by": "rtynbirf",
+    "scope": "Audit and correct derivative corpus metadata without changing owner-provided raw files or rewriting prior accountability records.",
+    "paths": [
+      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/SHA256SUMS.txt",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "ADD_Проточеловек.txt remains byte-for-byte unchanged.",
+    "MANIFEST.md byte count matches the exact raw GitHub object.",
+    "Existing SHA-256 for ADD_Проточеловек.txt matches the exact raw bytes.",
+    "The original corpus-restoration accountability record remains unchanged; this correction is recorded in a new append-only record.",
+    "No production code, CI, or configuration is modified."
+  ],
+  "evidence": [
+    "Raw GitHub base64 object for ADD_Проточеловек.txt is 199412 bytes.",
+    "SHA-256 of that exact object is a472500b3e5519851cc62bc229b196d42c1414a1f78b717c6cb1c1cfddfb62a9, matching SHA256SUMS.txt.",
+    "Prior MANIFEST.md and restoration record stated 196984 bytes; corrected MANIFEST.md to 199412 bytes.",
+    "No bytes in ADD_Проточеловек.txt or Проточеловек.txt were modified.",
+    "The original accountability/records/2026-12-27-protochelovek-corpus-restoration.json was restored byte-for-byte from the base branch and remains append-only."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "house.org-map.v1",
+  "updated": "2026-12-28",
+  "owner": "rtynbirf",
+  "production": {
+    "genesis-engine-project/genesis": {
+      "role": "film production pipeline",
+      "status": "active",
+      "entry": ["HANDOFF.md", "accountability/LATEST.json"]
+    }
+  },
+  "principles": {
+    "rtynbirf/revo": {"role": "layout→render", "status": "principle"},
+    "rtynbirf/voice-atlas-llm": {"role": "voice registry/quality", "status": "principle"},
+    "rtynbirf/cell-swarm": {"role": "swarm pointers", "status": "principle"},
+    "rtynbirf/edinyy-svod": {"role": "constitution", "status": "principle"},
+    "rtynbirf/meta": {"role": "fleet meta-map", "status": "principle"},
+    "rtynbirf/khozyain": {"role": "account state machine", "status": "principle"}
+  },
+  "dormant_policy": "Do not modify dormant/principle-only repos without explicit mandate paths in accountability."
+}

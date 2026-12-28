@@ -47,6 +47,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -78,6 +79,16 @@ CHAR_PROMPTS = {
     "pixel": "кот с графитовой серой шерстью и зелёным ошейником",
     "bublik": "щенок с кремовой шерстью и оранжевым платком",
     "adult": "взрослый помощник в нейтральной серой рабочей одежде",
+}
+
+# Эталонные модельные листы (CHARACTER_MODEL_SHEETS_SPEC).
+# Путь относительно APO. Отсутствие файла = FAIL при check_inputs.
+MODEL_SHEETS = {
+    "tim": "assets/model-sheets/MS_TIM_v1.png",
+    "mira": "assets/model-sheets/MS_MIRA_v1.png",
+    "beep": "assets/model-sheets/MS_BEEP_v1.png",
+    "pixel": "assets/model-sheets/MS_PIXEL_v1.png",
+    "bublik": "assets/model-sheets/MS_BUBLIK_v1.png",
 }
 
 # W3/W1: фиксированные параметры монтажа (детерминизм)
@@ -182,6 +193,28 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
         cast = spec.get("cast", [])
         if not isinstance(cast, list) or any(person not in CHAR_PROMPTS for person in cast):
             raise ValueError(f"art[{index}].spec.cast contains an unknown character")
+        refs = spec.get("model_sheets")
+        if refs is None:
+            refs = {person: MODEL_SHEETS[person] for person in cast if person in MODEL_SHEETS}
+            spec["model_sheets"] = refs
+        if not isinstance(refs, dict):
+            raise ValueError(f"art[{index}].spec.model_sheets must be an object")
+        for person in cast:
+            if person == "adult":
+                continue
+            rel = refs.get(person)
+            if not rel:
+                raise ValueError(f"art[{index}].spec.model_sheets missing entry for '{person}'")
+            rel_norm = str(rel).replace("\\", "/")
+            if ".." in Path(rel_norm).parts or Path(rel_norm).is_absolute():
+                raise ValueError(f"art[{index}].spec.model_sheets['{person}'] must be relative path")
+            if not rel_norm.startswith("assets/model-sheets/"):
+                raise ValueError(
+                    f"art[{index}].spec.model_sheets['{person}'] must live under assets/model-sheets/")
+            if check_inputs and cfg.get("require_repo_model_sheets"):
+                path = APO / rel
+                if not path.is_file() or path.stat().st_size <= 0:
+                    raise ValueError(f"model sheet missing or empty for '{person}': {rel}")
 
     chips = cfg.get("chips", [])
     if not isinstance(chips, list):
@@ -276,6 +309,17 @@ def validate_contract(cfg: dict, *, check_inputs: bool = False) -> dict:
         raise ValueError("shorts windows must be positive and start non-negative")
     if shorts["hook_s"] > duration or shorts["discovery_from_s"] + shorts["discovery_s"] > duration + 0.02:
         raise ValueError("shorts windows exceed episode duration")
+
+    silence = cfg.get("silence_check")
+    if silence is not None:
+        max_s = silence.get("max_s") if isinstance(silence, dict) else None
+        if (isinstance(max_s, bool) or not isinstance(max_s, (int, float))
+                or not math.isfinite(max_s) or max_s <= 0):
+            raise ValueError("silence_check.max_s must be finite and positive")
+        for window in silence.get("planned", []):
+            if (not isinstance(window, list) or len(window) != 2
+                    or not 0 <= window[0] < window[1] <= duration + 0.02):
+                raise ValueError("silence_check.planned windows must be [from_s, to_s] inside episode")
 
     missing = []
     if check_inputs:
@@ -427,12 +471,22 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
         out = art_dir / f"{name}.png"
         cast = " ".join(CHAR_PROMPTS[c] for c in spec.get("cast", []))
         prompt = f"{STYLE_PREFIX} {spec['composition']} {cast}.{SAFETY_SUFFIX}"
+        sheet_hashes = {}
+        for person, rel in (spec.get("model_sheets") or {}).items():
+            sp = APO / rel
+            sheet_hashes[person] = sha256(sp) if sp.is_file() else None
         previous = have.get(out.name, {})
         image_hash = sha256(out) if out.is_file() else None
+        prev_sheets = previous.get("model_sheet_sha256")
+        sheets_match = (
+            prev_sheets == sheet_hashes
+            or (prev_sheets is None and all(v is None for v in sheet_hashes.values()))
+        )
         cache_valid = (
             not force and out.is_file()
             and previous.get("prompt") == prompt
             and previous.get("sha256") == image_hash
+            and sheets_match
         )
         if cache_valid:
             status = "cache"
@@ -453,7 +507,9 @@ def stage_art(cfg: dict, force: bool = False) -> Path:
             big_hash = sha256(big) if big.is_file() else None
         manifest["images"].append({"file": out.name, "prompt": prompt, "status": status,
                                    "sha256": image_hash, "upscaled": big.name,
-                                   "upscaled_sha256": big_hash})
+                                   "upscaled_sha256": big_hash,
+                                   "model_sheets": dict(spec.get("model_sheets") or {}),
+                                   "model_sheet_sha256": sheet_hashes})
         print(f"[art] {name}: {status} ({out.stat().st_size // 1024} KiB)")
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[art] манифест: {manifest_path}")
@@ -932,6 +988,33 @@ def stage_package(cfg: dict) -> dict:
 
 # ================================================================ СТАДИЯ VERIFY (только реальные проверки)
 
+def unplanned_silence(silences: list, planned: list, max_s: float) -> list:
+    """Куски тишины длиннее max_s, не покрытые паузами из контракта."""
+    found = []
+    for start, end in silences:
+        cursor = start
+        for p_start, p_end in sorted(planned):
+            if p_end <= cursor or p_start >= end:
+                continue
+            if p_start - cursor > max_s:
+                found.append([round(cursor, 2), round(p_start, 2)])
+            cursor = max(cursor, p_end)
+        if end - cursor > max_s:
+            found.append([round(cursor, 2), round(end, 2)])
+    return found
+
+
+def detect_silences(video: Path, duration_s: float, min_s: float) -> list:
+    """Интервалы тише -45 дБ не короче min_s (ffmpeg silencedetect)."""
+    p = sh(["ffmpeg", "-nostdin", "-i", str(video), "-vn", "-af",
+            f"silencedetect=n=-45dB:d={min_s}", "-f", "null", "-"], timeout=900)
+    run_ok(p, "silencedetect")
+    starts = [float(x) for x in re.findall(r"silence_start: (-?[0-9.]+)", p.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: (-?[0-9.]+)", p.stderr)]
+    ends += [duration_s] * (len(starts) - len(ends))
+    return [[max(0.0, a), b] for a, b in zip(starts, ends)]
+
+
 def stage_verify(cfg: dict, mode: str) -> dict:
     qc_dir = APO / "assets/release" / cfg["episode_dir"] / "qc"
     qc_dir.mkdir(parents=True, exist_ok=True)
@@ -1015,6 +1098,14 @@ def stage_verify(cfg: dict, mode: str) -> dict:
             "status": "UNKNOWN", "error": f"{type(exc).__name__}: {exc}",
         }
 
+    # 6) незапланированная тишина - только если контракт задаёт порог
+    silence_cfg = cfg.get("silence_check")
+    if silence_cfg is not None:
+        max_s = float(silence_cfg["max_s"])
+        bad = unplanned_silence(detect_silences(vid, dur, max_s),
+                                silence_cfg.get("planned", []), max_s)
+        report["checks"]["silence"] = {"max_s": max_s, "unplanned": bad, "ok": not bad}
+
     # Bind the verdict to exact bytes and reject a file changed during QC.
     final_master_sha256 = sha256(vid)
     report["master_sha256"] = final_master_sha256
@@ -1031,6 +1122,7 @@ def stage_verify(cfg: dict, mode: str) -> dict:
         and report["checks"].get("audio_duration", {}).get("ok") is True
         and report["checks"].get("artifact_stability", {}).get("ok") is True
         and report["checks"].get("loudness", {}).get("ok") is True
+        and report["checks"].get("silence", {"ok": True}).get("ok") is True
     )
     report["status"] = "PASS" if required_checks else "FAIL"
     qc_out = qc_dir / f"{vid.stem}_verify.json"

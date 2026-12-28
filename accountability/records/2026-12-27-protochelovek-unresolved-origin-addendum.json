@@ -1,0 +1,36 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6 (ChatGPT session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-unresolved-origin-addendum",
+    "granted_by": "rtynbirf",
+    "scope": "Record evidence that the first available source fragment is a continuation, not a proven absolute beginning, and that related analytical files are partial and separate from primary-source chronology.",
+    "paths": [
+      "corpus/Проточеловек/АУДИТ_ПОСЛЕДОВАТЕЛЬНОСТИ_И_ПРОПУСКОВ_v0.1.md",
+      "corpus/Проточеловек/MANIFEST.md",
+      "corpus/Проточеловек/SHA256SUMS.txt"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Do not call the first available line the absolute beginning of the research.",
+    "Distinguish the raw transcript from analytic passes and canonical theory documents.",
+    "Do not invent missing preceding dialogue or provenance for Проточеловек(5).txt.",
+    "Keep raw source files unchanged."
+  ],
+  "evidence": [
+    "The first line of the 80-link chain's first source segment is «То есть:»; the first segment is a continuation.",
+    "PROTOHUMAN_INITIAL_FIVE_STAGE_MODEL.md in branch analysis/protohuman-x3-2-3-3 explicitly says its source Проточеловек(5).txt lines 1–148 also begins «То есть» and that earlier context is absent.",
+    "PROTOHUMAN_FROM_BEGINNING_PART_00_I.md is a partial analysis of Parts 0 and I of the canonical theory, not evidence of the original conversation's beginning.",
+    "The referenced Проточеловек(5).txt source bytes were not located in the accessible repository tree or Library search; its provenance remains unresolved.",
+    "Audit updated with unresolved absolute origin; manifest and SHA-256 inventory refreshed."
+  ]
+}
