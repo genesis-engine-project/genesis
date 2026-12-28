@@ -16,7 +16,8 @@
     "paths": [
       "genesis_core_v09.py",
       "test_genesis_core_media_v09.py",
-      "accountability/records/2026-12-28-core-existing-production-engine-bridge.json"
+      "accountability/records/2026-12-28-core-existing-production-engine-bridge.json",
+      "docs/assurance/REVIEW_PACKAGE.json"
     ],
     "expires": "2027-01-09"
   },
