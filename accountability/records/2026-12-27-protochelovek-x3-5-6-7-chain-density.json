@@ -1,0 +1,59 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM (ZCode session, 2026-12-27)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM (ZCode session, 2026-12-27)"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protochelovek-x3-5-6-7-chain-density",
+    "granted_by": "rtynbirf",
+    "scope": "Owner's direct mandate (session 2026-12-27): run through the whole chain list and build the missing links so the chain becomes denser. Work is analytic-layer only: create analytic passes X.3.5-X.3.7 from canonical bases already present on main, add a chain density map with explicit gap register, and record accountability. No changes to production code, CI, configuration, or the author corpus; no invented primary text; the corpus-level checkpoint rule for X.3.3 stays binding.",
+    "paths": [
+      "docs/agent-workspace/**",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Первичные файлы корпуса не изменяются байт-в-байт.",
+    "Каждое [ТЕКСТ]-цитирование сверено с файлом на main по указанному blob SHA и диапазону строк.",
+    "Не изобретается ни один первичный текст; корпус-уровень X.3.3 не имитируется; контрольная точка корпуса остаётся обязательной.",
+    "Статусы проходов не завышаются: PARTIAL без эмпирики и независимой рецензии.",
+    "Изменения только в docs/agent-workspace/** и accountability/records/**; код, CI и конфигурации не затрагиваются.",
+    "Каждый артефакт получает SHA-256 в этой записи; карточка источника в каждом проходе содержит blob SHA."
+  ],
+  "evidence": [
+    "Теория проточеловека.md, main, blob 8b0f1f3c51a59861d400b25c08c20621ddc834655f71b79b13c86f0d9ad3f54b, 677 строк: IV.7 строки 247-266, IV.8 267-289, VII.4 441-454, VIII.6 565-577, IX.3 611-619, X.4 669-677, II.5 78-86, III.3 127-135, V.4 318-328, VI.3 385-394 - все цитаты проходов сверены с этими диапазонами.",
+    "Теория проточеловека, версия 1.2.md, main, blob 1be1f1830fec2b9ccff2842a03efaea4ad52d51bd0c4bfcdf8b06dbb50ffef4f, 202 строк: X.3 способности №5-№7, X.6 патологии, X.8 открытые вопросы - формулы перенесены дословно.",
+    "Проточеловек.txt на main: blob 38886733fe080bd086843092f1bb9fd3597c4261beb91a6f9677cb0bff53d7cf, 23631 строка (файл не изменялся). Контрольная точка X.3.2 (строки 27942-28030) цитируется по 28030-строчной версии ветки agent/corpus-restoration-2026-12-27-v01 (PR #185, blob d3df13d7...) - приведено раздельно, чтобы не смешивать версии.",
+    "Проверка расхождения: раздел IV.9, на который ссылается аудит PR #186 в обоснование сводок X.2.1/X.2.9/X.2.10, в main-версии Теории проточеловека.md отсутствует (Часть IV заканчивается IV.8, строка 290); прямым поиском вхождения X.2.1/X.2.9/X.2.10 в теорию 1.0 и v1.2 - 0. Копия «Теория проточеловека (1).md» - тот же blob 8b0f1f3c. Слой сводок не локализован; статусы трёх генеалогий понижены до MISSING на всех уровнях.",
+    "Аналитическое покрытие до ветки: X.3.1 (PR #183), X.3.2-X.3.4 (PR #184). После ветки: X.3.5-X.3.7 закрыты аналитически из полностью доступных канонических оснований; корпус-уровень X.3.5-X.3.7 не имитировался.",
+    "Перечень лакун для владельца (8 позиций) собран из аудита PR #186 §5, реконструкции §24, provenance gap PR #184 и проверки §5.1; восстановление по догадке запрещено регламентом 26 практик (строки 10845-10964, №2).",
+    "Производный артефакт «X.3.5 Быть автором различений»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md - SHA-256 ffa4914e4de5bbcf16f4d448ee50510433ebc280cd227ab6370b7b2856303fdf, UTF-8, 38380 байт.",
+    "Производный артефакт «X.3.6 Оплачивать пересмотр и завершение»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_6_REVISION_PAYMENT.md - SHA-256 02fb41734c5f210095f21dbcbcb2e0fd0dffb4cb43b351de3efef3f57395c6fb, UTF-8, 38187 байт.",
+    "Производный артефакт «X.3.7 Передавать возможность пересборки»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_TRANSFER_OF_REBUILD.md - SHA-256 ee09a9ac3ccef54777bd01152e58de983cbadd96ebd6bdecf92dc51c26d5965f, UTF-8, 38633 байт.",
+    "Производный артефакт «Карта плотности цепи v0.1»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md - SHA-256 2c8513deca5a1d76cda069c69eb174da1bff707cba1bfad86a0cf421c47bc27b, UTF-8, 20400 байт."
+  ],
+  "provenance_refresh_2026_12_28": {
+    "reason": "The analysis files and chain map were updated after PR #185 and PR #194 merged to main. Original SHA-256 values in evidence remain historical checksums for the pre-refresh versions; they are not checksums of the current branch contents.",
+    "current_git_blob_shas": {
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md": "b62e0594aa65b7ed977a887802580dbf748c54ac1a50e7eef549490fe97bc014",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_6_REVISION_PAYMENT.md": "8ef28b0c50514b8eaa86657e6b3ac53a2dce134aa21f92e2399fb875f79e4334",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_TRANSFER_OF_REBUILD.md": "7e5646d8333f2ecaba66a67c87decc289a65927fd1a97a99040baa2d75587585",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md": "c3fe2ec839a7819246971524891afe0244cba8dc6aaee8c0911a044165b7a64d"
+    },
+    "current_main_reconstruction_blobs": {
+      "ADD_X3_3": "05064580c4ff2fe8e85ee7710589f04c178583134373128251140902d286cca3",
+      "ADD_X3_4": "8d254d2b24f070b48f731715765e3da995efc214c0001459dcc4400862fb9ad0",
+      "ADD_X3_5": "4afaf3c1e6bebcac84a08d6a7324c6e9d5b265ebcce5a0b908179e7e5758d452",
+      "ADD_X3_6": "612c93935c87022d5deab5806751fc58a6c85293afe0cb363600f8d1b7c9a948",
+      "ADD_X3_7": "d9b33931f7a96238f3deca2b0b9875906b11c5075337aec002622f67a2a065ab"
+    },
+    "status": "supersedes only the artifact hash/primary-vs-reconstruction status interpretation; does not change original actor, mandate, or historical work."
+  }
+}
