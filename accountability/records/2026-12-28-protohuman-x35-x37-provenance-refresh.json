@@ -1,0 +1,59 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-x35-x37-provenance-refresh",
+    "granted_by": "rtynbirf",
+    "scope": "Independent source-provenance review of the existing X.3.5-X.3.7 analytic chain and correction of stale corpus references after PR #185 merged to main. No primary corpus bytes or theory claims modified.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md",
+      "accountability/records/2026-12-28-protohuman-x35-x37-provenance-refresh.json"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Re-fetch canonical main source after PR #185 merge.",
+    "Replace stale main corpus blob and line-count references in X.3.5 and chain map.",
+    "Preserve the distinction between analytical X.3.5-X.3.7 work and corpus-level continuation.",
+    "Record exact source and updated document blob SHAs."
+  ],
+  "evidence": [
+    "Current main corpus corpus/Проточеловек/Проточеловек.txt: Git blob SHA d3df13d7574328c2f923f8b4862b8ee508e9475353cd1631393d6049b021ed36; 28,030 lines; X.3 Seven Abilities at lines 6307-6313; checkpoint X.3.2 at lines 27,942-28,030.",
+    "PR #185 is merged. Its corpus and ADD_Проточеловек.txt artifacts are now on main; ADD_Проточеловек.txt blob SHA b217a81b1edee18676d711d37bb7c86f3ab598d31ef0206621abb4031ff4f291, 2,429 newline-delimited lines including terminal newline.",
+    "The previous X.3.5/map references described the pre-PR185 main corpus as 23,631 lines with blob 38886733fe080bd086843092f1bb9fd3597c4261beb91a6f9677cb0bff53d7cf; that is historical, not current main."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md",
+      "git_blob_sha": "38853c13584c318d7ed4a3f14c8ea370e02217fc8811fdf3bcd6ca8fe101e062",
+      "note": "Updated source item 0.1.3 to current main blob and exact X.3 lines."
+    },
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md",
+      "git_blob_sha": "5c7ac17eb65d0a2be2ef4b9908ef3719e42f749ec3c89518209fe04846b48313",
+      "note": "Replaced historical corpus row with current main and marked PR #185 merged."
+    }
+  ],
+  "verification": {
+    "source_repo": "genesis-engine-project/genesis",
+    "source_ref": "main",
+    "source_blob_sha": "d3df13d7574328c2f923f8b4862b8ee508e9475353cd1631393d6049b021ed36",
+    "source_line_count": 28030,
+    "source_ranges": {
+      "x3_abilities": "6307-6313",
+      "x32_checkpoint": "27942-28030"
+    },
+    "pr185_merged": true,
+    "scope": "provenance metadata only; no primary corpus or theory text changed",
+    "prior_stale_blob_sha": "38886733fe080bd086843092f1bb9fd3597c4261beb91a6f9677cb0bff53d7cf"
+  }
+}
