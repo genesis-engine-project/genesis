@@ -1,0 +1,46 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-tech30s-singular-proof",
+    "granted_by": "rtynbirf",
+    "scope": "Доказательный прогон tech_30s: singular image-ref + local_tts → master. Репозиторий: genesis. Без вендоров. Без выпуска. РШ-027.",
+    "paths": [
+      "tools/local_tts.py",
+      "tools/examples/providers_singular.json",
+      "tools/examples/README_SINGULAR.md",
+      "providers_singular.json",
+      "accountability/records/2026-12-28-tech30s-singular-proof.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "local_tts принимает ТИМ/МИРА/БИП и espeak fallback",
+    "providers_singular указывает на model-sheets дома",
+    "полный путь tech_30s собирает master (доказано runtime, статус TEST_ONLY)",
+    "production-контент серий не затронут",
+    "pytest + check-runs зелёные"
+  ],
+  "evidence": [
+    "tools/examples/README_SINGULAR.md",
+    "check-runs этого PR"
+  ],
+  "handoff": {
+    "repos": {
+      "genesis-engine-project/genesis": "единственный репозиторий развития этой задачи"
+    },
+    "done": [
+      "tech_30s → master 21.4s TEST_ONLY на singular offline art + local_tts",
+      "speaker aliases RU→voice",
+      "espeak fallback"
+    ],
+    "next": [
+      "layout-зоны REVO-стиля в singular art",
+      "голос по принципам voice-atlas выше espeak",
+      "независимая QA только после снятия РШ-027"
+    ],
+    "blocked_by": ["РШ-027 на выпуск"]
+  }
+}

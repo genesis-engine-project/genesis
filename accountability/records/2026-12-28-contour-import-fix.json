@@ -1,0 +1,39 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-contour-import-fix",
+    "granted_by": "rtynbirf",
+    "scope": "produce: import singular_contour через importlib; preference читает frames/audio_stream. Доказано tech_30s: 4 voice + 3 image_ref в provenance. Репозиторий: genesis. РШ-027.",
+    "paths": [
+      "tools/produce_episode.py",
+      "tools/singular_contour.py",
+      "test_singular_contour.py",
+      "accountability/records/2026-12-28-contour-import-fix.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "contour без ModuleNotFoundError tools",
+    "preference.score из checks.frames + gates",
+    "pytest + check-runs",
+    "production-контент не тронут"
+  ],
+  "evidence": [
+    "runtime tech_30s: voice_blocks=4 image_ref_blocks=3 status=TEST_ONLY",
+    "test_singular_contour.py",
+    "check-runs"
+  ],
+  "handoff": {
+    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
+    "done": [
+      "tech_30s seal proof: 4 voice + 3 image_ref sidecars",
+      "contour importlib fix",
+      "preference frames"
+    ],
+    "next": ["РШ-027"],
+    "blocked_by": ["РШ-027"]
+  }
+}

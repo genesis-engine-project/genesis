@@ -1,0 +1,45 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-core-existing-production-engine-bridge",
+    "granted_by": "rtynbirf",
+    "scope": "Integrate the already-existing real_video_runtime_v08 render/verify, independent final-master QA and package workers into the existing GENESIS Core media entry point, using the existing genesis_pipeline_v07 Runtime in sandbox mode only. No parallel runtime, no production execution, no production release.",
+    "paths": [
+      "genesis_core_v09.py",
+      "test_genesis_core_media_v09.py",
+      "accountability/records/2026-12-28-core-existing-production-engine-bridge.json",
+      "docs/assurance/REVIEW_PACKAGE.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "existing real_video_runtime_v08 workers are registered through production_worker_overrides and executed by the existing genesis_pipeline_v07.run_pipeline",
+    "no second Runtime, Run Manifest format or media engine is created",
+    "project root, engine script, episode config and all persistent pipeline paths are confined to sandbox_root",
+    "worker versions and exact engine/config digests contribute to the Core worker fingerprint",
+    "sandbox integration test runs the existing worker contract against a temporary synthetic engine fixture",
+    "path escape is rejected before any worker is executed",
+    "canonical GENESIS production release remains HOLD and production mode remains blocked",
+    "no production credentials, real episode assets or production workers are used",
+    "full test suite and accountability checks pass on the exact commit"
+  ],
+  "evidence": [
+    "genesis_core_v09.py",
+    "test_genesis_core_media_v09.py",
+    "GitHub Actions check-runs on exact HEAD"
+  ],
+  "safety": {
+    "production_workers": "NOT_RUN",
+    "production_release": "HOLD",
+    "main_modified": false
+  }
+}

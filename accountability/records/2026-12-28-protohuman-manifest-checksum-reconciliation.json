@@ -1,0 +1,54 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-manifest-checksum-reconciliation",
+    "granted_by": "rtynbirf",
+    "scope": "Independently audit the canonical Protohuman manifest against its adjacent SHA256SUMS ledger and repair stale X.3.3-X.3.7 metadata without changing any source artifact.",
+    "paths": [
+      "corpus/Проточеловек/MANIFEST.md",
+      "accountability/records/2026-12-28-protohuman-manifest-checksum-reconciliation.json"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Compare each X.3.3-X.3.7 manifest byte count and SHA-256 with the corresponding current SHA256SUMS entry.",
+    "Check current UTF-8 byte lengths from fetched file contents.",
+    "Update only stale manifest metadata; preserve the reconstruction status and all corpus source bytes.",
+    "Read back the modified manifest."
+  ],
+  "evidence": [
+    "ADD_X3_3_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt: 30,973 UTF-8 bytes; SHA256SUMS entry 3411a315626b3f6ff6c3a7756c8633f8a72045c72a229662691aacec7b7a101f.",
+    "ADD_X3_4_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt: 46,813 UTF-8 bytes; SHA256SUMS entry 0a5789889ba889c36c8df28126cfb9d4c93cf9526d3abaf951b18b04029a6cde.",
+    "ADD_X3_5_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt: 26,973 UTF-8 bytes; SHA256SUMS entry 5fee793a30d425c09c66a0b5c5f5e0e5daca7c36781bbae055107451b13db837.",
+    "ADD_X3_6_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt: 39,579 UTF-8 bytes; SHA256SUMS entry 48be95adc579d526cba2d66cee65b164731bf711358c1631d2f977ed88eda627.",
+    "ADD_X3_7_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt: 29,528 UTF-8 bytes; SHA256SUMS entry 97616f7be7642585a34d74d3097ce3e5d7e708615e352e07a267a84fa9de4136."
+  ],
+  "artifacts": [
+    {
+      "path": "corpus/Проточеловек/MANIFEST.md",
+      "git_blob_sha": "79e8ea1bad90bd98192ae5f735a7864a3b14b8bbcead4f1622c75fe884c12469",
+      "note": "Five stale sizes and hashes replaced; note added. No corpus source files changed."
+    },
+    {
+      "path": "corpus/Проточеловек/SHA256SUMS.txt",
+      "git_blob_sha": "26943f553900c3705791eeffe97d0eada8ef86b404c97c5089bcaa88f45b25df",
+      "note": "Read-only comparison source; unchanged."
+    }
+  ],
+  "verification": {
+    "manifest_ref": "fix/protohuman-manifest-x33-x37-checksums-2026-12-28",
+    "manifest_blob_sha": "79e8ea1bad90bd98192ae5f735a7864a3b14b8bbcead4f1622c75fe884c12469",
+    "sha256sums_blob_sha": "26943f553900c3705791eeffe97d0eada8ef86b404c97c5089bcaa88f45b25df",
+    "result": "PASS: all five manifest entries now match the corresponding SHA256SUMS entry and observed UTF-8 byte length.",
+    "limitation": "Hash values were reconciled to the repository's SHA256SUMS ledger; this action did not independently recompute SHA-256 from the fetched file bytes."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-image-slot-protocol",
+    "granted_by": "rtynbirf",
+    "scope": "Протокол слота генератора кадра с проверкой результата; без выпуска эпизодов и без снятия РШ-027; слияние по выполнении критериев",
+    "paths": [
+      "tools/image_slot.py",
+      "test_image_slot.py",
+      "tools/produce_episode.py",
+      "tools/singular_offline_art.py",
+      "providers_singular.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "негодный кадр отклоняется",
+    "полный pytest зелёный",
+    "все check-runs на точном SHA успешны"
+  ],
+  "evidence": [
+    "test_image_slot.py"
+  ]
+}

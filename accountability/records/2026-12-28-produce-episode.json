@@ -1,0 +1,21 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Claude (Anthropic)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Claude (Anthropic)"],
+  "mandate": {
+    "id": "2026-12-28-produce-episode",
+    "granted_by": "rtynbirf",
+    "scope": "Инструмент механизма: сценарий -> мастер вне репозитория, с эталонами и происхождением. Без выпуска эпизодов. Слияние по выполнении критериев",
+    "paths": ["tools/produce_episode.py", "tools/stub_providers.py", "test_produce_episode.py"],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "без эталона героя генерация не начинается",
+    "на заглушках проходит путь сценарий -> мастер -> verify с записью происхождения",
+    "результат на заглушках помечается TEST_ONLY",
+    "в репозиторий при производстве ничего не пишется",
+    "полный pytest и все check-runs на точном SHA успешны"
+  ],
+  "evidence": ["test_produce_episode.py", "check-runs этого PR"]
+}

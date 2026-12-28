@@ -1,0 +1,36 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-voice-registry-fx",
+    "granted_by": "rtynbirf",
+    "scope": "Реестр голосов + FX-тембр + sha256 sidecar (принципы voice-atlas П56). Без ElevenLabs. Репозиторий: genesis. РШ-027.",
+    "paths": [
+      "tools/local_tts.py",
+      "tools/voices/manifest.json",
+      "test_local_tts.py",
+      "accountability/records/2026-12-28-voice-registry-fx.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "manifest genesis.voice_registry.v1",
+    "sidecar .voice.json с wav_sha256",
+    "FX-профиль спикера + паузы по пунктуации",
+    "разные спикеры → разные WAV",
+    "pytest + check-runs",
+    "production-контент не тронут"
+  ],
+  "evidence": ["test_local_tts.py", "check-runs"],
+  "handoff": {
+    "repos": {
+      "genesis-engine-project/genesis": "реализация",
+      "rtynbirf/voice-atlas-llm": "принцип реестра/пломб (не код вендора)"
+    },
+    "done": ["voice registry", "FX timbre", "phrase pauses", "voice.json seal"],
+    "next": ["опциональные эталон-семплы в tools/voices/audio с seal", "независимая QA после РШ-027"],
+    "blocked_by": ["РШ-027"]
+  }
+}
