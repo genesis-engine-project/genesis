@@ -1,0 +1,46 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "accountable_human": "rtynbirf",
+  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "mandate": {
+    "id": "2026-12-28-handoff-and-fast-test-only",
+    "granted_by": "rtynbirf",
+    "scope": "Точка handoff для агентов + fast path test_only (без 4K) + CI smoke produce. Репозиторий genesis. Без выпуска. РШ-027.",
+    "paths": [
+      "HANDOFF.md",
+      "accountability/LATEST.json",
+      "accountability/records/2026-12-28-handoff-and-fast-test-only.json",
+      "tools/produce_episode.py",
+      "test_produce_fast_path.py",
+      "org-map.json",
+      ".github/workflows/smoke-produce.yml"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "HANDOFF.md и LATEST.json существуют и указывают done/next/blocked_by",
+    "при test_only=true upscale 3840 не вызывается (копия native)",
+    "smoke workflow запускает pytest test_produce* или эквивалент",
+    "production-контент серий не затронут",
+    "pytest + check-runs на точном SHA"
+  ],
+  "evidence": [
+    "test_produce_fast_path.py",
+    "check-runs этого PR"
+  ],
+  "handoff": {
+    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
+    "done": [
+      "HANDOFF + LATEST",
+      "test_only skip 4K",
+      "org-map.json",
+      "smoke-produce.yml"
+    ],
+    "next": [
+      "hero_similarity стабильность",
+      "generator slot protocol"
+    ],
+    "blocked_by": ["РШ-027"]
+  }
+}

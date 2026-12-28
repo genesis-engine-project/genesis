@@ -211,9 +211,15 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             _run(providers["image_cmd"],
                  {"prompt": prompt, "refs": ",".join(used), "out": str(out),
                   "zoom": zoom}, out)
-            engine.run_ok(engine.ff("-i", str(out), "-vf",
-                                    "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160",
-                                    str(art_dir / f"{item['file']}_3840.png")), "upscale")
+            # test_only: skip 4K upscale (CI smoke / fast path). Production keeps 3840.
+            if not record["test_only"]:
+                engine.run_ok(engine.ff("-i", str(out), "-vf",
+                                        "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160",
+                                        str(art_dir / f"{item['file']}_3840.png")), "upscale")
+            else:
+                # engine still expects _3840 name in some paths — copy native resolution
+                dest3840 = art_dir / f"{item['file']}_3840.png"
+                dest3840.write_bytes(out.read_bytes())
             entry = {"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
                      "prompt": prompt, "heroes": spec["cast"], "zoom": zoom,
                      "sha256": engine.sha256(out)}
