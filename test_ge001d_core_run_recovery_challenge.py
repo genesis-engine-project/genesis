@@ -243,6 +243,11 @@ ExecutionEngine(
                 for line in journal_path.read_text(encoding="utf-8").splitlines()
             ]
             names = [event["event"] for event in events]
+            self.assertTrue(events)
+            self.assertEqual(
+                {event.get("run_id") for event in events},
+                {"ge001d-cr02-os-process"},
+            )
             self.assertEqual(
                 names[:3], ["RUN_STARTED", "TASK_QUEUED", "TASK_STARTED"]
             )
