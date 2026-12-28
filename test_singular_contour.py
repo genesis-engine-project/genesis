@@ -40,8 +40,10 @@ def test_preference_score_from_gates_and_hero():
         "checks": {
             "loudness": {"ok": True},
             "silence": {"ok": True},
-            "ok_blank": True,
-            "ok_flash": True,
+            "audio_duration": {"ok": True},
+            "artifact_stability": {"ok": True},
+            "audio_stream": True,
+            "frames": {"ok_blank": True, "ok_flash": True},
         },
     }
     ev = sc.evaluate_provenance(prov)
