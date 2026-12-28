@@ -1,0 +1,64 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-x35-independent-verification",
+    "granted_by": "rtynbirf",
+    "scope": "Owner's direct instruction in this conversation: independently select and execute the highest-priority available work. Perform the eight-step independent programmatic verification for the X.3.5 reconstruction without changing the primary corpus or overstating empirical validity.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_INDEPENDENT_VERIFICATION_2026-12-28.md",
+      "AUDIT.md",
+      "accountability/records/2026-12-28-protohuman-x35-independent-verification.json"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Reopen the exact X.3.5 reconstruction and its canonical IV.7 and version 1.2 sources on main.",
+    "Verify source coordinates, direct quotations, original claims I1-I10, and the separation of [ДОСТРОЙКА].",
+    "Verify the exact historical PR #187 source blob referenced by the reconstruction.",
+    "Verify the eight-step protocol and its control rule against the primary corpus.",
+    "Recalculate the reconstruction's UTF-8 size and SHA-256; compare with SHA256SUMS.",
+    "Record metadata mismatch without duplicating the already-open correction in PR #201.",
+    "Keep empirical validation, independent scientific review, user validation, and universality at their honest statuses."
+  ],
+  "evidence": [
+    "ADD_X3_5_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt main blob 4afaf3c1e6bebcac84a08d6a7324c6e9d5b265ebcce5a0b908179e7e5758d452; 219 lines; 26973 UTF-8 bytes; independently recalculated SHA-256 5fee793a30d425c09c66a0b5c5f5e0e5daca7c36781bbae055107451b13db837.",
+    "Теория проточеловека.md main blob 8b0f1f3c51a59861d400b25c08c20621ddc834655f71b79b13c86f0d9ad3f54b, IV.7 lines 247-266.",
+    "Теория проточеловека, версия 1.2.md main blob 1be1f1830fec2b9ccff2842a03efaea4ad52d51bd0c4bfcdf8b06dbb50ffef4f, X.3 ability 5 line 45.",
+    "PR #187 initial analytical source blob 19ffe8e07e91e829c8092a85fbf2988df1dbefec00a57f928f9754570ec4485b, added by commit 62dcaed8f44a657eb7787214cb2127dacb4d6af2e712d5c70cea9e9b894a2baf.",
+    "Primary corpus control protocol: Проточеловек.txt lines 28015-28024; control rule line 28026.",
+    "MANIFEST.md line 41 remains stale; size table line 77 and SHA256SUMS.txt contain the actual size and SHA-256. Correction is in open PR #201, not yet merged."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_INDEPENDENT_VERIFICATION_2026-12-28.md",
+      "note": "Independent programmatic verification of X.3.5 source fidelity, provenance, coverage, eight-step structure, metadata, and limits."
+    },
+    {
+      "path": "AUDIT.md",
+      "note": "Append-only section 26 records the verification and its limitations."
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_5_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "note": "Read-only target; not modified."
+    }
+  ],
+  "verification": {
+    "source_integrity": "PASS",
+    "original_claims": "PASS 10/10",
+    "protocol": "PASS 8/8",
+    "metadata": "FAIL_ON_MAIN_PENDING_PR_201",
+    "empirical_validation": "NOT_PERFORMED",
+    "independent_scientific_review": "NOT_RUN",
+    "user_validation": "NOT_RUN",
+    "universality": "UNKNOWN"
+  }
+}
