@@ -33,6 +33,39 @@ _hs.loader.exec_module(hero_sim)
 class ProductionError(RuntimeError):
     pass
 
+def _sidecar(path: Path, suffix: str) -> dict | None:
+    """Прочитать sidecar provenance рядом с артефактом, если есть."""
+    side = path.with_suffix(suffix)
+    if not side.is_file():
+        # image uses .image_ref.json from .png; voice uses .voice.json from .wav
+        alt = path.with_suffix(path.suffix + suffix) if not suffix.startswith(".") else None
+        return None
+    try:
+        return json.loads(side.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _voice_sidecar(path: Path) -> dict | None:
+    side = path.with_suffix(".voice.json")
+    if not side.is_file():
+        return None
+    try:
+        return json.loads(side.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _image_ref_sidecar(path: Path) -> dict | None:
+    side = path.with_suffix(".image_ref.json")
+    if not side.is_file():
+        return None
+    try:
+        return json.loads(side.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 
 def _run(template: list[str], values: dict[str, str], out: Path) -> None:
     cmd = []
@@ -99,9 +132,25 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             out.parent.mkdir(parents=True, exist_ok=True)
             _run(providers["voice_cmd"],
                  {"text": dub["text"], "speaker": dub["speaker"], "out": str(out)}, out)
-            record["files"].append({"file": rel, "cmd": providers["voice_cmd"],
-                                    "text": dub["text"], "speaker": dub["speaker"],
-                                    "sha256": engine.sha256(out)})
+            entry = {"file": rel, "cmd": providers["voice_cmd"],
+                     "text": dub["text"], "speaker": dub["speaker"],
+                     "sha256": engine.sha256(out)}
+            vmeta = _voice_sidecar(out)
+            if vmeta:
+                entry["voice"] = {
+                    "kind": vmeta.get("kind"),
+                    "speaker_id": vmeta.get("speaker_id"),
+                    "wav_sha256": vmeta.get("wav_sha256"),
+                    "text_sha256": vmeta.get("text_sha256"),
+                    "phrases": vmeta.get("phrases"),
+                    "engine": vmeta.get("engine"),
+                }
+                # согласованность пломбы
+                if vmeta.get("wav_sha256") and vmeta["wav_sha256"] != entry["sha256"]:
+                    raise ProductionError(
+                        f"voice seal mismatch {out.name}: "
+                        f"{vmeta['wav_sha256'][:12]} != {entry['sha256'][:12]}")
+            record["files"].append(entry)
         cfg, _ = s2c.build(text)  # тайминг по настоящей длине реплик
 
         art_dir = work / "assets/video" / cfg["episode_dir"] / "art"
@@ -118,9 +167,23 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             engine.run_ok(engine.ff("-i", str(out), "-vf",
                                     "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160",
                                     str(art_dir / f"{item['file']}_3840.png")), "upscale")
-            record["files"].append({"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
-                                    "prompt": prompt, "heroes": spec["cast"], "zoom": zoom,
-                                    "sha256": engine.sha256(out)})
+            entry = {"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
+                     "prompt": prompt, "heroes": spec["cast"], "zoom": zoom,
+                     "sha256": engine.sha256(out)}
+            imeta = _image_ref_sidecar(out)
+            if imeta:
+                entry["image_ref"] = {
+                    "kind": imeta.get("kind"),
+                    "ref_strength": imeta.get("ref_strength"),
+                    "zoom": imeta.get("zoom"),
+                    "layout_schema": (imeta.get("layout") or {}).get("schema"),
+                    "out_sha256": imeta.get("out_sha256"),
+                    "refs": imeta.get("refs"),
+                }
+                if imeta.get("out_sha256") and imeta["out_sha256"] != entry["sha256"]:
+                    raise ProductionError(
+                        f"image_ref seal mismatch {out.name}")
+            record["files"].append(entry)
             sheet_map = {}
             for hero in spec.get("cast") or []:
                 rel = (spec.get("model_sheets") or {}).get(hero)
