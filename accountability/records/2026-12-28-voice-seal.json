@@ -1,8 +1,14 @@
 {
   "schema": "genesis.accountability.v1",
-  "actor": {"kind": "agent", "id": "Grok (xAI)"},
+  "actor": {
+    "kind": "agent",
+    "id": "Grok (xAI)"
+  },
   "accountable_human": "rtynbirf",
-  "delegation_chain": ["rtynbirf", "Grok (xAI)"],
+  "delegation_chain": [
+    "rtynbirf",
+    "Grok (xAI)"
+  ],
   "mandate": {
     "id": "2026-12-28-voice-seal",
     "granted_by": "rtynbirf",
@@ -12,9 +18,20 @@
       "tools/voices/lint.py",
       "tools/voices/make_identity_tones.py",
       "tools/voices/manifest.json",
-      "tools/voices/audio/",
       "test_voice_seal.py",
-      "accountability/records/2026-12-28-voice-seal.json"
+      "accountability/records/2026-12-28-voice-seal.json",
+      "tools/voices/audio/adult_identity.wav",
+      "tools/voices/audio/adult_identity.wav.seal.json",
+      "tools/voices/audio/beep_identity.wav",
+      "tools/voices/audio/beep_identity.wav.seal.json",
+      "tools/voices/audio/bublik_identity.wav",
+      "tools/voices/audio/bublik_identity.wav.seal.json",
+      "tools/voices/audio/mira_identity.wav",
+      "tools/voices/audio/mira_identity.wav.seal.json",
+      "tools/voices/audio/pixel_identity.wav",
+      "tools/voices/audio/pixel_identity.wav.seal.json",
+      "tools/voices/audio/tim_identity.wav",
+      "tools/voices/audio/tim_identity.wav.seal.json"
     ],
     "expires": "2027-01-09"
   },
@@ -25,11 +42,26 @@
     "pytest + check-runs",
     "production-контент не тронут"
   ],
-  "evidence": ["test_voice_seal.py", "check-runs"],
+  "evidence": [
+    "test_voice_seal.py",
+    "check-runs"
+  ],
   "handoff": {
-    "repos": {"genesis-engine-project/genesis": "единственный репозиторий развития"},
-    "done": ["seal/verify", "identity tones", "lint", "manifest seals"],
-    "next": ["produce_episode пишет voice seals в provenance files", "после РШ-027 — независимая QA"],
-    "blocked_by": ["РШ-027"]
+    "repos": {
+      "genesis-engine-project/genesis": "единственный репозиторий развития"
+    },
+    "done": [
+      "seal/verify",
+      "identity tones",
+      "lint",
+      "manifest seals"
+    ],
+    "next": [
+      "produce_episode пишет voice seals в provenance files",
+      "после РШ-027 — независимая QA"
+    ],
+    "blocked_by": [
+      "РШ-027"
+    ]
   }
 }
