@@ -183,8 +183,14 @@ class EffectLedger:
             return {"status": "BLOCKED", "reason": "independent_evidence_verifier_unavailable"}
         # Verify a detached snapshot. A callback is untrusted code: it must not
         # be able to mutate the observation later persisted as independent proof.
-        verifier_input = deepcopy(dict(observation))
-        observation_sha = _sha(verifier_input)
+        try:
+            verifier_input = deepcopy(dict(observation))
+            observation_sha = _sha(verifier_input)
+        except Exception as exc:
+            return {
+                "status": "BLOCKED",
+                "reason": f"observation_snapshot_invalid:{type(exc).__name__}",
+            }
         try:
             verified = evidence_verifier(verifier_input)
             unchanged = _sha(verifier_input) == observation_sha
