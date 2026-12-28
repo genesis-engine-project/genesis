@@ -20,7 +20,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 
 W, H = 1344, 768
@@ -194,30 +194,6 @@ def _sky_ground(layout: dict, accent: tuple[int, int, int] | None) -> Image.Imag
             dr = ImageDraw.Draw(img)
         dr.ellipse([sx - rad, sy - rad, sx + rad, sy + rad], fill=(255, 245, 160))
 
-    # long shadow zone
-    if layout.get("shadow"):
-        sh = layout["shadow"]
-        shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(shade).polygon(
-            [
-                (int(sh["x0"] * W), int(sh["y1"] * H)),
-                (int(sh["x1"] * W), int(sh["y1"] * H)),
-                (int((sh["x0"] + sh["x1"]) / 2 * W * 0.4), int(sh["y0"] * H)),
-                (int(sh["x0"] * W * 0.5), int(sh["y0"] * H)),
-            ],
-            fill=(20, 30, 20, 95),
-        )
-        shade = shade.filter(ImageFilter.GaussianBlur(14))
-        img = Image.alpha_composite(img.convert("RGBA"), shade).convert("RGB")
-
-    # chalk marks
-    if layout.get("chalk"):
-        chalk = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        cd = ImageDraw.Draw(chalk)
-        base = int(H * 0.88)
-        cd.ellipse([int(W * 0.2), base - 10, int(W * 0.55), base + 30], outline=(240, 240, 230, 180), width=3)
-        img = Image.alpha_composite(img.convert("RGBA"), chalk).convert("RGB")
-
     return img
 
 
@@ -263,12 +239,8 @@ def _box(runs: list[tuple[int, int, int]]) -> tuple[int, int, int, int]:
             max(r[2] for r in runs), max(r[0] for r in runs) + 1)
 
 
-def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
-    """Вырезать из модельного листа одну фигуру в рост: самую левую из высоких.
-
-    Лист — это несколько ракурсов, головы и палитра; в кадр идёт только одна поза.
-    Фон — то, что похоже на цвет углов И связано с краем (белая одежда не дырявится).
-    """
+def figure_mask(sheet: Image.Image) -> tuple[np.ndarray, np.ndarray]:
+    """RGBA листа и маска всего, что не фон."""
     rgba = np.array(sheet.convert("RGBA"))
     rgb = rgba[:, :, :3].astype(np.int16)
     corners = rgb[[0, 0, -1, -1], [0, -1, 0, -1]]
@@ -282,6 +254,17 @@ def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, 
                if any(y in (0, h - 1) or x0 == 0 or x1 == w for y, x0, x1 in c)
                for r in c]
     figure = ~_paint(near.shape, outside)
+    return rgba, figure
+
+
+def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
+    """Вырезать из модельного листа одну фигуру в рост: самую левую из высоких.
+
+    Лист — это несколько ракурсов, головы и палитра; в кадр идёт только одна поза.
+    Фон — то, что похоже на цвет углов И связано с краем (белая одежда не дырявится).
+    """
+    rgba, figure = figure_mask(sheet)
+    near = figure  # только форма холста
     # сужение на 3 px рвёт тонкие касания соседних поз (усы, тени), затем рост обратно
     core = Image.fromarray(figure.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))
     parts = _components(np.array(core) > 0)
@@ -321,6 +304,33 @@ def _apply_ref_strength(hero: Image.Image, strength: float) -> Image.Image:
     return h
 
 
+GROUND = 0.22  # сжатие плоскости земли в перспективе
+
+
+def shadow_ratio(prompt: str) -> float:
+    """Длина тени в ростах героя: чем ниже солнце, тем длиннее."""
+    p = prompt.lower()
+    if any(k in p for k in ("низк", "длинн", "вечер", "закат", "long", "low")):
+        return 1.6
+    if any(k in p for k in ("полдень", "высок", "коротк", "noon")):
+        return 0.35
+    return 0.8
+
+
+def cast_shadow(hero: Image.Image, x: int, y: int, ratio: float, away: int) -> Image.Image:
+    """Маска тени на холсте: силуэт героя, уложенный на землю от его ног.
+
+    away: -1 - тень влево (солнце справа), 1 - вправо.
+    """
+    feet = y + hero.height
+    skew = away * ratio / GROUND
+    silhouette = hero.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+    return silhouette.transform(
+        (W, H), Image.Transform.AFFINE,
+        (1, skew, -x - skew * feet, 0, 1 / GROUND, hero.height - feet / GROUND),
+        resample=Image.Resampling.BILINEAR)
+
+
 def compose(
     prompt: str,
     ref_paths: list[Path],
@@ -352,22 +362,43 @@ def compose(
     accent = tuple(sum(a[i] for a in accents) // len(accents) for i in range(3)) if accents else None
     canvas = _sky_ground(layout, accent).convert("RGBA")
 
-    placements = []
+    placements, spots = [], []
     for i, hero in enumerate(heroes_img):
         hz = layout["heroes"][i]
         cx = int(hz["cx"] * W)
         x = max(10, min(W - hero.width - 10, cx - hero.width // 2))
         feet = H * (0.86 if (zoom or "").lower() in ("out", "wide") else 0.95)
         y = max(10, int(feet) - hero.height)
-        shadow = Image.new("RGBA", (hero.width, 24), (0, 0, 0, 0))
-        ImageDraw.Draw(shadow).ellipse([4, 4, hero.width - 4, 20], fill=(0, 0, 0, 70))
-        shadow = shadow.filter(ImageFilter.GaussianBlur(6))
-        canvas.alpha_composite(shadow, (x, y + hero.height - 14))
-        canvas.alpha_composite(hero, (x, y))
+        spots.append((x, y))
         placements.append({
             "ref": str(ref_paths[i]), "xy": [x, y], "size": [hero.width, hero.height],
             "zone": hz, "source_box": boxes[i],
         })
+
+    # сначала все тени на земле, потом все герои: тень не ложится поверх соседа
+    sunlit = layout["shadow"] is not None or layout["sun"] is not None
+    away = 1 if layout["sun"] and layout["sun"]["x"] < 0.5 else -1
+    ratio = shadow_ratio(prompt)
+    ground = Image.new("L", (W, H), 0)
+    for hero, (x, y) in zip(heroes_img, spots):
+        if sunlit:
+            mask = cast_shadow(hero, x, y, ratio, away)
+        else:
+            mask = Image.new("L", (W, H), 0)
+            ImageDraw.Draw(mask).ellipse(
+                [x + 4, y + hero.height - 10, x + hero.width - 4, y + hero.height + 6], fill=200)
+        ground = ImageChops.lighter(ground, mask)
+    shade = Image.new("RGBA", (W, H), (20, 30, 20, 0))
+    shade.putalpha(ground.point(lambda v: v * 110 // 255).filter(ImageFilter.GaussianBlur(2)))
+    canvas.alpha_composite(shade)
+    if layout["chalk"]:  # обвести тень мелом - контур самой тени
+        solid = ground.point(lambda v: 255 if v > 127 else 0)
+        line = ImageChops.subtract(solid.filter(ImageFilter.MaxFilter(7)), solid)
+        chalk = Image.new("RGBA", (W, H), (245, 245, 235, 0))
+        chalk.putalpha(line)
+        canvas.alpha_composite(chalk)
+    for hero, xy in zip(heroes_img, spots):
+        canvas.alpha_composite(hero, xy)
 
     final = canvas.convert("RGB")
     final = ImageEnhance.Color(final).enhance(1.06)
@@ -385,6 +416,7 @@ def compose(
         "refs": [{"path": str(p), "sha256": _sha(p)} for p in ref_paths],
         "placements": placements,
         "canvas": [W, H],
+        "cast_shadow": {"ratio": ratio, "away": away} if sunlit else None,
         "out_sha256": _sha(out),
     }
     out.with_suffix(".image_ref.json").write_text(

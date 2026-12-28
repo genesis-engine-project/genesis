@@ -29,6 +29,10 @@ _hs = _ilu.spec_from_file_location(
     "hero_similarity", Path(__file__).resolve().parent / "hero_similarity.py")
 hero_sim = _ilu.module_from_spec(_hs)
 _hs.loader.exec_module(hero_sim)
+_fc = _ilu.spec_from_file_location(
+    "frame_cast_check", Path(__file__).resolve().parent / "frame_cast_check.py")
+cast_check = _ilu.module_from_spec(_fc)
+_fc.loader.exec_module(cast_check)
 
 
 class ProductionError(RuntimeError):
@@ -124,6 +128,17 @@ def apply_preference_gate(record: dict, providers: dict) -> dict:
         record["reject_reason"] = (
             f"preference.score {score:.4f} < prefer_min_score {threshold:.4f}"
         )
+    return record
+
+
+def apply_cast_gate(record: dict) -> dict:
+    """Кадр с чужим, лишним или пропавшим героем делает весь выпуск REJECTED."""
+    bad = [f"{f['file']}: {'; '.join(f['cast_check']['problems'])}"
+           for f in record.get("files", [])
+           if "cast_check" in f and not f["cast_check"]["ok"]]
+    if bad:
+        record["status"] = "REJECTED"
+        record["reject_reason"] = "состав кадра: " + " | ".join(bad)
     return record
 
 
@@ -237,6 +252,11 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
                     raise ProductionError(
                         f"image_ref seal mismatch {out.name}")
             record["files"].append(entry)
+            if providers.get("require_cast_check"):
+                known = {h: (config.resolve().parent / p).resolve()
+                         for h, p in providers["heroes"].items()
+                         if (config.resolve().parent / p).is_file()}
+                entry["cast_check"] = cast_check.check_cast(out, known, spec["cast"])
             sheet_map = {}
             for hero in spec.get("cast") or []:
                 rel = (spec.get("model_sheets") or {}).get(hero)
@@ -277,6 +297,7 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
         except Exception as exc:  # noqa: BLE001
             record["contour"] = {"schema": "singular.contour.eval.v1", "error": str(exc)}
         record = apply_preference_gate(record, providers)
+        record = apply_cast_gate(record)
         (work / "provenance.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         return record
