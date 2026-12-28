@@ -72,5 +72,47 @@
     "Keep X.3.3 primary historical genealogy OPEN until a primary source is recovered.",
     "Continue cross-checking X.3.1–X.3.7 analytical artifacts against primary corpus and preserve PARTIAL statuses.",
     "Do not create X.3.8 or claim empirical/scientific validation."
+  ],
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-x31-x34-analysis-bundle",
+    "granted_by": "rtynbirf",
+    "scope": "Owner's direct instruction in this conversation: independently select and execute the highest-priority available work. Consolidate the existing Protohuman baseline and X.3.1-X.3.4 analytical working set into main with exact provenance boundaries, without changing primary corpus or overstating empirical validity.",
+    "paths": [
+      "AUDIT.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_FROM_BEGINNING_PART_00_I.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_INITIAL_FIVE_STAGE_MODEL.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_PART_II_1_FIVE_STAGE_MODEL.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_1_INVARIANTS.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_2_SELF_BLINDNESS_AUDIT.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_3_OPEN_ATTRIBUTION.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_4_FOREIGN_IRREDUCIBILITY.md"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Preserve exact blob coordinates for all seven analytical documents and record them in the accountability record.",
+    "Keep all seven analyses PARTIAL; do not promote analytical reconstruction or interpretation to primary-source status.",
+    "Preserve the X.3.2 missing-attachment provenance gap and do not infer that the source never existed.",
+    "Keep X.3.3 primary genealogy OPEN; distinguish ADD_X3_3 theoretical reconstruction from recovered primary dialogue.",
+    "Preserve X.3.4 verification and corrections already merged through PR #201, PR #230, and PR #232.",
+    "Append AUDIT.md sections 29-30 without overwriting existing sections 1-28.",
+    "Do not modify primary corpus, theoretical reconstruction files, production code, or claim empirical/scientific/user validation."
+  ],
+  "evidence": [
+    "Seven analytical documents are tracked by exact Git blob SHA in the artifacts array; X.3.1-X.3.4 remain PARTIAL.",
+    "X.3.2 references Вставленный текст(20261225-225455).txt; it is not present in the current main tree, so provenance remains OPEN.",
+    "ADD_X3_3 exists in main through PR #194 as a theoretical reconstruction, not a recovered primary dialogue.",
+    "PR #201 independently verifies X.3.4; PR #230 corrects handoff attribution; PR #232 reconciles MANIFEST metadata; PR #235 independently verifies X.3.5-X.3.7.",
+    "No primary corpus files or production code are changed by this PR; empirical validation, independent scientific review, and user validation remain NOT PERFORMED."
   ]
 }
