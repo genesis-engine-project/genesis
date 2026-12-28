@@ -263,12 +263,8 @@ def _box(runs: list[tuple[int, int, int]]) -> tuple[int, int, int, int]:
             max(r[2] for r in runs), max(r[0] for r in runs) + 1)
 
 
-def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
-    """Вырезать из модельного листа одну фигуру в рост: самую левую из высоких.
-
-    Лист — это несколько ракурсов, головы и палитра; в кадр идёт только одна поза.
-    Фон — то, что похоже на цвет углов И связано с краем (белая одежда не дырявится).
-    """
+def figure_mask(sheet: Image.Image) -> tuple[np.ndarray, np.ndarray]:
+    """RGBA листа и маска всего, что не фон."""
     rgba = np.array(sheet.convert("RGBA"))
     rgb = rgba[:, :, :3].astype(np.int16)
     corners = rgb[[0, 0, -1, -1], [0, -1, 0, -1]]
@@ -282,6 +278,17 @@ def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, 
                if any(y in (0, h - 1) or x0 == 0 or x1 == w for y, x0, x1 in c)
                for r in c]
     figure = ~_paint(near.shape, outside)
+    return rgba, figure
+
+
+def isolate_pose(sheet: Image.Image) -> tuple[Image.Image, tuple[int, int, int, int]]:
+    """Вырезать из модельного листа одну фигуру в рост: самую левую из высоких.
+
+    Лист — это несколько ракурсов, головы и палитра; в кадр идёт только одна поза.
+    Фон — то, что похоже на цвет углов И связано с краем (белая одежда не дырявится).
+    """
+    rgba, figure = figure_mask(sheet)
+    near = figure  # только форма холста
     # сужение на 3 px рвёт тонкие касания соседних поз (усы, тени), затем рост обратно
     core = Image.fromarray(figure.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))
     parts = _components(np.array(core) > 0)
