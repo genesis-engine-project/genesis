@@ -1,0 +1,69 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-x33-x37-reconstruction-status-sync",
+    "granted_by": "rtynbirf",
+    "scope": "Independently reconcile the X.3.5-X.3.7 analytic passes and chain map with the already-merged PR #194 provenance correction. Distinguish existing reconstruction artifacts from recovered primary dialogue. No primary source bytes are modified.",
+    "paths": [
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_6_REVISION_PAYMENT.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_TRANSFER_OF_REBUILD.md",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md",
+      "accountability/records/2026-12-28-protohuman-x33-x37-reconstruction-status-sync.json"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Verify current main contains ADD_X3_3 through ADD_X3_7 and each artifact is explicitly labeled as reconstruction (РК), not primary dialogue.",
+    "Update analytic pass status lines and chain-map table to reflect artifact existence without claiming primary historical continuity.",
+    "Keep the primary X.3.3 dialogue gap open and preserve the X.3.2 checkpoint.",
+    "Record exact Git blob SHAs for the five reconstruction artifacts and the updated analytic documents."
+  ],
+  "evidence": [
+    "PR #194 is merged and explicitly supersedes PR #188 et al.; its body says the X.3.3 primary-source gap remains open because IV.6 and formula #3 are theoretical reconstruction, not recovered dialogue.",
+    "Current main ADD_X3_3 blob 05064580c4ff2fe8e85ee7710589f04c178583134373128251140902d286cca3; header explicitly says the primary X.3.3 dialogue gap remains open.",
+    "Current main ADD_X3_4 blob 8d254d2b24f070b48f731715765e3da995efc214c0001459dcc4400862fb9ad0; header classifies it as a theoretical reconstruction, not a recovered historical transition.",
+    "Current main ADD_X3_5 blob 4afaf3c1e6bebcac84a08d6a7324c6e9d5b265ebcce5a0b908179e7e5758d452; header classifies it as a theoretical reconstruction, not a recovered dialogue.",
+    "Current main ADD_X3_6 blob 612c93935c87022d5deab5806751fc58a6c85293afe0cb363600f8d1b7c9a948; header classifies it as a theoretical reconstruction, not a recovered dialogue.",
+    "Current main ADD_X3_7 blob d9b33931f7a96238f3deca2b0b9875906b11c5075337aec002622f67a2a065ab; header classifies it as a theoretical reconstruction, not a recovered dialogue.",
+    "The status correction file docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_CORPUS_STATUS_CORRECTION_2026-12-27.md independently records that X.3.3-X.3.7 are theoretical reconstructions and the primary historical sequence is not confirmed."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md",
+      "git_blob_sha": "b62e0594aa65b7ed977a887802580dbf748c54ac1a50e7eef549490fe97bc014",
+      "note": "Updated to distinguish the existence of an ADD_X3_* reconstruction from recovery of primary historical dialogue."
+    },
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_6_REVISION_PAYMENT.md",
+      "git_blob_sha": "8ef28b0c50514b8eaa86657e6b3ac53a2dce134aa21f92e2399fb875f79e4334",
+      "note": "Updated to distinguish the existence of an ADD_X3_* reconstruction from recovery of primary historical dialogue."
+    },
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_TRANSFER_OF_REBUILD.md",
+      "git_blob_sha": "7e5646d8333f2ecaba66a67c87decc289a65927fd1a97a99040baa2d75587585",
+      "note": "Updated to distinguish the existence of an ADD_X3_* reconstruction from recovery of primary historical dialogue."
+    },
+    {
+      "path": "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md",
+      "git_blob_sha": "c3fe2ec839a7819246971524891afe0244cba8dc6aaee8c0911a044165b7a64d",
+      "note": "Updated to distinguish the existence of an ADD_X3_* reconstruction from recovery of primary historical dialogue."
+    }
+  ],
+  "verification": {
+    "pr194_merged": true,
+    "x33_primary_gap": "OPEN",
+    "x34_x37": "theoretical reconstructions (РК); primary historical continuity not confirmed",
+    "primary_corpus_bytes_modified": false,
+    "checkpoint": "X.3.2 remains binding"
+  }
+}
