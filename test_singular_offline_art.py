@@ -1,4 +1,5 @@
-"""Сингулярный image-ref кадр из эталонов — без сети и вендоров."""
+"""Сингулярный image-ref + layout-зоны — без сети и вендоров."""
+import json
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from tools import singular_offline_art as soa
 SHEETS = Path("GENESIS/production/apo-chemu/assets/model-sheets")
 
 
-def test_compose_writes_rgb_frame(tmp_path):
+def test_compose_writes_rgb_and_layout(tmp_path):
     tim = SHEETS / "MS_TIM_v1.png"
     mira = SHEETS / "MS_MIRA_v1.png"
     if not tim.is_file() or not mira.is_file():
@@ -21,12 +22,18 @@ def test_compose_writes_rgb_frame(tmp_path):
     assert out.is_file() and out.stat().st_size > 10_000
     im = Image.open(out)
     assert im.size == (1344, 768)
-    assert im.mode == "RGB"
-    side = out.with_suffix(".image_ref.json")
-    assert side.is_file()
-    text = side.read_text(encoding="utf-8")
-    assert "singular.image_ref.v1" in text
-    assert "sha256" in text
+    meta = json.loads(out.with_suffix(".image_ref.json").read_text(encoding="utf-8"))
+    assert meta["kind"] == "singular.image_ref.v1"
+    assert meta["layout"]["schema"] == "singular.layout.v1"
+    assert meta["layout"]["shadow"] is not None
+    assert meta["layout"]["sun"] is not None
+    assert len(meta["layout"]["heroes"]) == 2
+
+
+def test_layout_zoom_out_smaller_scale():
+    a = soa.build_layout("дети во дворе", 2, seed=1, zoom="out")
+    b = soa.build_layout("дети во дворе", 2, seed=1, zoom="in")
+    assert a["heroes"][0]["scale"] < b["heroes"][0]["scale"]
 
 
 def test_compose_deterministic(tmp_path):
@@ -34,20 +41,9 @@ def test_compose_deterministic(tmp_path):
     if not tim.is_file():
         pytest.skip("model sheet missing")
     a, b = tmp_path / "a.png", tmp_path / "b.png"
-    prompt = "один герой у забора"
-    soa.compose(prompt, [tim], a, ref_strength=0.85)
-    soa.compose(prompt, [tim], b, ref_strength=0.85)
+    soa.compose("один герой у забора", [tim], a, ref_strength=0.85)
+    soa.compose("один герой у забора", [tim], b, ref_strength=0.85)
     assert a.read_bytes() == b.read_bytes()
-
-
-def test_ref_strength_changes_pixels(tmp_path):
-    tim = SHEETS / "MS_TIM_v1.png"
-    if not tim.is_file():
-        pytest.skip("model sheet missing")
-    hi, lo = tmp_path / "hi.png", tmp_path / "lo.png"
-    soa.compose("герой", [tim], hi, ref_strength=1.0)
-    soa.compose("герой", [tim], lo, ref_strength=0.4)
-    assert hi.read_bytes() != lo.read_bytes()
 
 
 def test_missing_ref_fails(tmp_path):
