@@ -61,8 +61,8 @@
     },
     {
       "id": "CAPABILITY_REGISTRY.json",
-      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@f889f7336a74c0d37e0f57321a315be37ba659ad716c0be2fc91f4e81feea12c",
-      "sha256": "47ce140a434458a15fe4cd8be125cfaa7e4eb956fd6cfd2a1472549cb9822585"
+      "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@fca5df22ec1de5454fe845a9b7e639899290bcc710d72bf942ff8e1fd9181863",
+      "sha256": "fca5df22ec1de5454fe845a9b7e639899290bcc710d72bf942ff8e1fd9181863"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",

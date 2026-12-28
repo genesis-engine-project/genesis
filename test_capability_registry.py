@@ -97,5 +97,26 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertTrue(any("distinct producer and verifier" in item for item in result["errors"]))
 
 
+    def test_registry_includes_existing_assurance_tests_for_runtime_production_and_witness(self):
+        data = json.loads((ROOT / "docs/architecture/CAPABILITY_REGISTRY.json").read_text(encoding="utf-8"))
+        by_id = {item["id"]: set(item["tests"]) for item in data["capabilities"]}
+        expected = {
+            "CAP-RUNTIME-001": {"test_state_reconstruction_v01.py"},
+            "CAP-PROD-001": {
+                "test_media_adapters_v07.py",
+                "test_genesis_pipeline_v07.py",
+                "test_media_runtime_bridge_v07.py",
+            },
+            "CAP-WITNESS-001": {
+                "test_visual_qa_v09.py",
+                "test_independent_witness_v01.py",
+            },
+        }
+        for capability_id, paths in expected.items():
+            self.assertTrue(paths.issubset(by_id[capability_id]), capability_id)
+            for path in paths:
+                self.assertTrue((ROOT / path).is_file(), path)
+
+
 if __name__ == "__main__":
     unittest.main()

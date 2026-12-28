@@ -125,7 +125,8 @@
       "tests": [
         "test_runtime_v06.py",
         "test_distributed_v09.py",
-        "test_genesis_core_v09.py"
+        "test_genesis_core_v09.py",
+        "test_state_reconstruction_v01.py"
       ],
       "provenance": "docs/provenance/runtime.md",
       "limitations": [
@@ -279,7 +280,10 @@
       "tests": [
         "test_one_run_real_media_v07.py",
         "test_real_video_runtime_v08.py",
-        "test_genesis_core_media_v09.py"
+        "test_genesis_core_media_v09.py",
+        "test_media_adapters_v07.py",
+        "test_genesis_pipeline_v07.py",
+        "test_media_runtime_bridge_v07.py"
       ],
       "provenance": "docs/provenance/production.md",
       "limitations": [
@@ -330,7 +334,9 @@
         "test_real_video_runtime_v08.py",
         "test_genesis_contracts_v01.py",
         "test_genesis_core_v09.py",
-        "test_genesis_core_media_v09.py"
+        "test_genesis_core_media_v09.py",
+        "test_visual_qa_v09.py",
+        "test_independent_witness_v01.py"
       ],
       "provenance": "docs/provenance/witness.md",
       "limitations": [

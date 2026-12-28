@@ -1,0 +1,38 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-capability-registry-review-digest-refresh",
+    "granted_by": "rtynbirf",
+    "scope": "Refresh the content-addressed review-package reference for the capability registry after its assurance-test links are restored. No review verdict, capability status, canonical baseline, or production authorization is changed.",
+    "paths": [
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "accountability/records/2026-12-28-capability-registry-review-digest-refresh.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "review package repository-file reference uses the current Git-blob SHA-256",
+    "review package digest validator passes against the current worktree",
+    "all existing review package artifacts and test statuses remain present and unchanged except the registry digest reference",
+    "no capability status or assurance level is changed"
+  ],
+  "evidence": [
+    "docs/assurance/REVIEW_PACKAGE.json",
+    "tools/validate_review_package.py",
+    "GitHub Actions check-runs on exact HEAD"
+  ],
+  "safety": {
+    "production_execution": "NOT_AUTHORIZED",
+    "review_verdict": "UNCHANGED",
+    "main_modified": false
+  }
+}
