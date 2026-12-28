@@ -26,3 +26,25 @@ def test_evaluate_minimal_provenance():
     assert ev["roles_present"]["generator_voice"] is True
     assert ev["roles_present"]["joint"] is True
     assert ev["test_only"] is True
+
+
+def test_preference_score_from_gates_and_hero():
+    prov = {
+        "test_only": True,
+        "references": {"tim": "a"},
+        "files": [
+            {"file": "assets/audio/x.wav"},
+            {"file": "assets/video/ep/art/s.png",
+             "hero_similarity": {"ok": True, "worst": 0.4}},
+        ],
+        "checks": {
+            "loudness": {"ok": True},
+            "silence": {"ok": True},
+            "ok_blank": True,
+            "ok_flash": True,
+        },
+    }
+    ev = sc.evaluate_provenance(prov)
+    assert ev["preference"]["score"] is not None
+    assert 0.0 <= ev["preference"]["score"] <= 1.0
+    assert ev["preference"]["n_gates"] >= 2

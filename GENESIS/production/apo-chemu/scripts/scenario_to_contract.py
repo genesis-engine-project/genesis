@@ -143,7 +143,7 @@ def build(text: str, root: Path | None = None) -> tuple[dict, list[str]]:
             sheets = {c: engine.MODEL_SHEETS[c] for c in shot["cast"] if c in getattr(engine, "MODEL_SHEETS", {})}
             art.append({"file": art_id,
                         "spec": {"composition": shot["composition"], "cast": shot["cast"],
-                                 "model_sheets": sheets}})
+                                 "model_sheets": sheets, "zoom": shot["zoom"]}})
             shots.append(entry)
             if shot["quiet"]:
                 quiet.append([t, end])

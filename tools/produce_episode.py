@@ -111,13 +111,15 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
             prompt = " ".join([engine.STYLE_PREFIX, spec["composition"]]
                               + [engine.CHAR_PROMPTS[c] for c in spec["cast"]]) + engine.SAFETY_SUFFIX
             used = [str(refs[c]) for c in spec["cast"]]
+            zoom = spec.get("zoom") or "in"
             _run(providers["image_cmd"],
-                 {"prompt": prompt, "refs": ",".join(used), "out": str(out)}, out)
+                 {"prompt": prompt, "refs": ",".join(used), "out": str(out),
+                  "zoom": zoom}, out)
             engine.run_ok(engine.ff("-i", str(out), "-vf",
                                     "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160",
                                     str(art_dir / f"{item['file']}_3840.png")), "upscale")
             record["files"].append({"file": str(out.relative_to(work)), "cmd": providers["image_cmd"],
-                                    "prompt": prompt, "heroes": spec["cast"],
+                                    "prompt": prompt, "heroes": spec["cast"], "zoom": zoom,
                                     "sha256": engine.sha256(out)})
             sheet_map = {}
             for hero in spec.get("cast") or []:
