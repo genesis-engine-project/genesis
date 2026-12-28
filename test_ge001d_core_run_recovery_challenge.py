@@ -19,6 +19,7 @@ from state_reconstruction_v01 import reconstruct_state
 from operator_space_v06 import GoalSpec
 from planner_v06 import DAGPlanner, ProcessCatalog, ProcessSpec
 from runtime_v06 import ExecutionEngine, NonRetryableWorkerError, WorkerRegistry
+from retry_effect_ledger_v01 import EffectLedger
 
 
 class CoreRunRecoveryCharacterizationTests(unittest.TestCase):
@@ -266,6 +267,134 @@ ExecutionEngine(
                 catalog, fresh_workers, journal_path=journal_path
             )
             self.assertIsNotNone(fresh_engine)
+            self.assertEqual(
+                [json.loads(line)["event"] for line in journal_path.read_text().splitlines()],
+                names,
+            )
+
+
+    def test_cr03_process_crash_preserves_effect_unknown_and_fences_replay(self):
+        """UNKNOWN survives process loss; only an independent witness reconciles it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            journal_path = root / "runtime.jsonl"
+            effect_db = root / "effects.sqlite3"
+            external_state = root / "external-effect.json"
+            ready = root / "effect-durable"
+            script = r"""
+import json
+import os
+import time
+from pathlib import Path
+
+from operator_space_v06 import GoalSpec
+from planner_v06 import DAGPlanner, ProcessCatalog, ProcessSpec
+from retry_effect_ledger_v01 import EffectLedger
+from runtime_v06 import ExecutionEngine, WorkerRegistry
+
+root = Path(os.environ["GENESIS_EFFECT_CRASH_ROOT"])
+catalog = ProcessCatalog()
+catalog.upsert(
+    ProcessSpec("publish", (), ("result",), "external-effect", 1),
+    "synthetic Runtime/EffectLedger crash characterization",
+)
+plan = DAGPlanner(catalog).plan(
+    GoalSpec("ge001d-cr03-effect-crash", ("result",)),
+    available_capabilities={"external-effect"},
+)
+ledger = EffectLedger(root / "effects.sqlite3")
+workers = WorkerRegistry()
+
+def worker(_):
+    prepared = ledger.prepare(
+        retry_token="ge001d-cr03-original-attempt",
+        effect_name="publish-artifact",
+        payload={"artifact_sha256": "a" * 64},
+    )
+    if prepared.get("status") != "PASS":
+        raise RuntimeError("effect intent was not durably prepared")
+    dispatch = ledger.begin_dispatch(prepared["effect_id"])
+    if dispatch.get("decision") != "DISPATCH_STARTED":
+        raise RuntimeError("effect dispatch fence was not acquired")
+    with (root / "external-effect.json").open("w", encoding="utf-8") as stream:
+        json.dump({"effect_id": prepared["effect_id"], "state": "APPLIED"}, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    with (root / "effect-durable").open("w", encoding="utf-8") as stream:
+        stream.write("durable")
+        stream.flush()
+        os.fsync(stream.fileno())
+    while True:
+        time.sleep(1)
+
+workers.register("external-effect", worker)
+ExecutionEngine(
+    catalog, workers, journal_path=root / "runtime.jsonl"
+).execute(plan, max_retries=0, run_id="ge001d-cr03-effect-run")
+"""
+            env = dict(os.environ, GENESIS_EFFECT_CRASH_ROOT=str(root))
+            process = subprocess.Popen([sys.executable, "-c", script], env=env)
+            try:
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline and not ready.exists():
+                    if process.poll() is not None:
+                        self.fail("worker exited before the external effect became durable")
+                    time.sleep(0.05)
+                self.assertTrue(ready.is_file(), "external effect did not become durable")
+                process.kill()
+                process.wait(timeout=5)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=5)
+
+            events = [
+                json.loads(line)
+                for line in journal_path.read_text(encoding="utf-8").splitlines()
+            ]
+            names = [event["event"] for event in events]
+            self.assertEqual(
+                {event.get("run_id") for event in events},
+                {"ge001d-cr03-effect-run"},
+            )
+            self.assertIn("TASK_STARTED", names)
+            self.assertNotIn("TASK_ACCEPTED", names)
+            self.assertNotIn("TASK_FAILED", names)
+            self.assertNotIn("RUN_FINISHED", names)
+
+            # A fresh process sees the durable UNKNOWN and cannot dispatch again.
+            reopened = EffectLedger(effect_db)
+            effect_id = json.loads(external_state.read_text(encoding="utf-8"))["effect_id"]
+            self.assertEqual(reopened.get(effect_id)["state"], "UNKNOWN")
+            blocked = reopened.begin_dispatch(effect_id)
+            self.assertEqual(blocked["decision"], "DISPATCH_FENCED")
+            self.assertEqual(blocked["state"], "UNKNOWN")
+
+            # The external record is independently observed; only that witness
+            # may reconcile UNKNOWN. The Runtime worker's return is absent.
+            observation = {
+                "effect_id": effect_id,
+                "outcome": "APPLIED",
+                "observer_id": "synthetic-independent-witness",
+                "evidence_sha256": "d" * 64,
+            }
+            reconciled = reopened.reconcile(
+                effect_id,
+                observation,
+                evidence_verifier=lambda snapshot:
+                    snapshot.get("observer_id") == "synthetic-independent-witness"
+                    and snapshot.get("effect_id") == effect_id
+                    and snapshot.get("outcome") == "APPLIED",
+            )
+            self.assertEqual(reconciled["status"], "PASS")
+            self.assertEqual(reconciled["state"], "APPLIED")
+            self.assertFalse(reconciled["replay_permitted"])
+            self.assertEqual(reopened.get(effect_id)["state"], "APPLIED")
+            self.assertEqual(
+                reopened.begin_dispatch(effect_id)["decision"],
+                "DISPATCH_FENCED",
+            )
+            # No recovery step appended a terminal Runtime event or re-ran work.
             self.assertEqual(
                 [json.loads(line)["event"] for line in journal_path.read_text().splitlines()],
                 names,
