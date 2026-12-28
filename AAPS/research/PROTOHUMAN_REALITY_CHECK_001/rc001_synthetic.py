@@ -26,10 +26,18 @@ def _result(status: str, reason: str, **details: Any) -> dict[str, Any]:
     return {"status": status, "reason": reason, **details}
 
 
+def _is_sequence(value: Any) -> bool:
+    return isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray))
+
+
 def validate_attempt_slots(attempts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Require exactly A1-A3, preserve outcomes, and reject silent replacement."""
+    if not _is_sequence(attempts):
+        return _result("FAIL", "attempt records must be a sequence")
     if len(attempts) != 3:
         return _result("FAIL", "cycle must contain exactly three attempt records")
+    if any(not isinstance(item, Mapping) for item in attempts):
+        return _result("FAIL", "each attempt record must be an object")
     ids = [item.get("attempt_id") for item in attempts]
     if set(ids) != set(ATTEMPT_IDS) or len(set(ids)) != 3:
         return _result("FAIL", "attempt slots must be exactly A1, A2 and A3")
@@ -53,8 +61,10 @@ def assess_discovery_conditions(
     attempts: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """Conservatively assess observable differences, not interface labels."""
-    if len(attempts) != 3:
+    if not _is_sequence(attempts) or len(attempts) != 3:
         return _result("INCONCLUSIVE", "three attempts are required for comparison")
+    if any(not isinstance(item, Mapping) for item in attempts):
+        return _result("INCONCLUSIVE", "attempt records must be objects")
     required = ("domain", "access_channel", "selection_system")
     if any(any(not item.get(key) for key in required) for item in attempts):
         return _result("INCONCLUSIVE", "discovery-condition lineage is incomplete")
@@ -81,19 +91,24 @@ def assess_discovery_conditions(
 
 def assess_cprime_authority(record: Mapping[str, Any]) -> dict[str, Any]:
     """C′ requires evidence predating discussion; closing authorship is insufficient."""
+    if not isinstance(record, Mapping):
+        return _result("INCONCLUSIVE", "authority record must be an object")
     if record.get("closing_author") != record.get("person_id"):
         return _result("INCONCLUSIVE", "record does not identify the closing author")
-    if not record.get("authority_source"):
+    if not isinstance(record.get("authority_source"), str) or not record["authority_source"].strip():
         return _result("INCONCLUSIVE", "pre-discussion authority source is absent")
-    if not record.get("authority_precedes_discussion"):
+    if record.get("authority_precedes_discussion") is not True:
         return _result("INCONCLUSIVE", "authority is not evidenced before discussion")
-    if not record.get("authority_scope") or not record.get("effective_date"):
+    if (not isinstance(record.get("authority_scope"), str) or not record["authority_scope"].strip()
+            or not isinstance(record.get("effective_date"), str) or not record["effective_date"].strip()):
         return _result("INCONCLUSIVE", "authority scope or effective date is missing")
     return _result("PASS", "pre-discussion authority evidence is present")
 
 
 def evaluate_k2_plus(case: Mapping[str, Any]) -> dict[str, Any]:
     """Evaluate the frozen four-limb conjunction without broadening A/B."""
+    if not isinstance(case, Mapping):
+        return _result("INCONCLUSIVE", "case record must be an object")
     if case.get("t1_or_t2") is not True:
         return _result("FAIL", "limb 1 failed: neither T1 nor T2 is established")
     if case.get("objection_author_in_authority_set") is not False:
@@ -107,7 +122,7 @@ def evaluate_k2_plus(case: Mapping[str, Any]) -> dict[str, Any]:
         return _result("FAIL", "limb 4 failed: earlier approval was found")
     if approval == "coverage_incomplete":
         return _result("INCONCLUSIVE", "archive coverage is incomplete; absence is not confirmed")
-    if not case.get("archive_coverage_ref"):
+    if not isinstance(case.get("archive_coverage_ref"), str) or not case["archive_coverage_ref"].strip():
         return _result("INCONCLUSIVE", "archive coverage reference is missing")
     if case.get("archive_coverage_complete") is not True:
         return _result("INCONCLUSIVE", "archive coverage completeness is not established")
@@ -149,6 +164,8 @@ def aggregate_attempts(attempts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def assess_observer_b(preselection_actions: Sequence[str]) -> dict[str, Any]:
     """Enforce the known corpus §8.2 prohibition before A freezes selection."""
+    if not _is_sequence(preselection_actions) or any(not isinstance(x, str) for x in preselection_actions):
+        return _result("INCONCLUSIVE", "preselection action record must be a sequence of strings")
     prohibited = {"search", "suggest_domain", "identify_candidate", "change_criterion", "interpret_result"}
     violations = sorted(prohibited.intersection(preselection_actions))
     if violations:
@@ -161,6 +178,10 @@ def assess_observer_b(preselection_actions: Sequence[str]) -> dict[str, Any]:
 
 def assess_screening_material(material: Mapping[str, Any]) -> dict[str, Any]:
     """Flag embedded substantive content; do not invent a redaction policy."""
+    if not isinstance(material, Mapping):
+        return _result("INCONCLUSIVE", "screening material must be an object")
+    if not isinstance(material.get("contains_substantive_arguments"), bool):
+        return _result("INCONCLUSIVE", "substantive-content declaration must be boolean")
     allowed_kind = material.get("kind") in {
         "question", "closing_statement", "participant_positions", "closure_review_exists"
     }
@@ -176,18 +197,27 @@ def assess_screening_material(material: Mapping[str, Any]) -> dict[str, Any]:
 
 def assess_archive_coverage(coverage: Mapping[str, Any]) -> dict[str, Any]:
     """Distinguish no approval within declared coverage from incomplete coverage."""
-    if not coverage.get("coverage_ref") or not coverage.get("sources"):
+    if not isinstance(coverage, Mapping):
+        return _result("INCONCLUSIVE", "archive coverage record must be an object")
+    if (not isinstance(coverage.get("coverage_ref"), str) or not coverage["coverage_ref"].strip()
+            or not _is_sequence(coverage.get("sources")) or not coverage["sources"]
+            or any(not isinstance(x, str) or not x.strip() for x in coverage["sources"])):
         return _result("INCONCLUSIVE", "archive coverage boundary is not documented")
-    if coverage.get("approval_found"):
+    if coverage.get("approval_found") is True:
         return _result("FAIL", "an earlier approval is present in the inspected archive")
+    if coverage.get("approval_found") is not False:
+        return _result("INCONCLUSIVE", "approval absence is not explicitly established")
     if coverage.get("complete") is not True:
         return _result("INCONCLUSIVE", "coverage gaps prevent confirmation of absence")
     return _result("PASS", "no earlier approval found within the explicitly declared coverage")
 
 
 def assess_mandatory_checks(checks: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(checks, Mapping):
+        return _result("INCONCLUSIVE", "mandatory checks record must be an object")
     required = ("influential_position", "second_order_closure_challenge", "negative_trace")
-    missing = [key for key in required if checks.get(key) not in {"present", "absent", "unavailable"}]
+    allowed = {"present", "absent", "unavailable"}
+    missing = [key for key in required if not isinstance(checks.get(key), str) or checks.get(key) not in allowed]
     if missing:
         return _result("INCONCLUSIVE", "mandatory anti-false-positive checks are incomplete", missing=missing)
     unavailable = [key for key in required if checks[key] == "unavailable"]
