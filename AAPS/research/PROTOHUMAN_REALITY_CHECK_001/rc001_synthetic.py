@@ -39,10 +39,13 @@ def validate_attempt_slots(attempts: Sequence[Mapping[str, Any]]) -> dict[str, A
     if any(not isinstance(item, Mapping) for item in attempts):
         return _result("FAIL", "each attempt record must be an object")
     ids = [item.get("attempt_id") for item in attempts]
+    if any(not isinstance(item_id, str) or not item_id for item_id in ids):
+        return _result("FAIL", "attempt_id values must be non-empty strings")
     if set(ids) != set(ATTEMPT_IDS) or len(set(ids)) != 3:
         return _result("FAIL", "attempt slots must be exactly A1, A2 and A3")
     for item in attempts:
-        if item.get("source_native_outcome") not in SOURCE_OUTCOMES:
+        if (not isinstance(item.get("source_native_outcome"), str)
+                or item.get("source_native_outcome") not in SOURCE_OUTCOMES):
             return _result(
                 "INCONCLUSIVE",
                 "source-native outcome is missing or outside the frozen taxonomy",
@@ -66,8 +69,9 @@ def assess_discovery_conditions(
     if any(not isinstance(item, Mapping) for item in attempts):
         return _result("INCONCLUSIVE", "attempt records must be objects")
     required = ("domain", "access_channel", "selection_system")
-    if any(any(not item.get(key) for key in required) for item in attempts):
-        return _result("INCONCLUSIVE", "discovery-condition lineage is incomplete")
+    if any(any(not isinstance(item.get(key), str) or not item[key].strip()
+               for key in required) for item in attempts):
+        return _result("INCONCLUSIVE", "discovery-condition lineage must use non-empty strings")
     if any(item.get("lineage_known") is not True for item in attempts):
         return _result("INCONCLUSIVE", "upstream source/index lineage is missing or unknown")
     signatures = {
@@ -116,7 +120,7 @@ def evaluate_k2_plus(case: Mapping[str, Any]) -> dict[str, Any]:
     if case.get("diverges_from_documented_A_or_B") is not True:
         return _result("FAIL", "limb 3 failed: no divergence from a documented A/B position")
     approval = case.get("approval_state")
-    if approval not in APPROVAL_STATES:
+    if not isinstance(approval, str) or approval not in APPROVAL_STATES:
         return _result("INCONCLUSIVE", "prior-approval state is missing or invalid")
     if approval == "approval_found":
         return _result("FAIL", "limb 4 failed: earlier approval was found")
@@ -182,7 +186,7 @@ def assess_screening_material(material: Mapping[str, Any]) -> dict[str, Any]:
         return _result("INCONCLUSIVE", "screening material must be an object")
     if not isinstance(material.get("contains_substantive_arguments"), bool):
         return _result("INCONCLUSIVE", "substantive-content declaration must be boolean")
-    allowed_kind = material.get("kind") in {
+    allowed_kind = isinstance(material.get("kind"), str) and material.get("kind") in {
         "question", "closing_statement", "participant_positions", "closure_review_exists"
     }
     if not allowed_kind:
