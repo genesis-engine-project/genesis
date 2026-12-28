@@ -1,0 +1,47 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI ChatGPT GPT-6 (session 2026-12-28)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge001d-3a-r-runtime-effect-ledger-characterization",
+    "granted_by": "rtynbirf",
+    "scope": "Продолжить GE-001d.3a-R только синтетическими характеристическими испытаниями границы Runtime → внешний эффект → EffectLedger после потери процесса. Проверить, что долговременное UNKNOWN переживает перезапуск, не разрешает повторную отправку, а независимое свидетельство может отдельно сверить фактическое состояние. Не менять production Core/Runtime, не запускать production workers и не реализовывать resume engine.",
+    "paths": [
+      "test_ge001d_core_run_recovery_challenge.py",
+      "accountability/records/**"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Работа выполняется только в audit/genesis-organism-map-2026-12-27; main не изменяется.",
+    "Используются только временные локальные хранилища и синтетический внешний эффект.",
+    "Процесс аварийно завершается после durable dispatch marker; подтверждение Runtime не записывается.",
+    "После перезапуска EffectLedger восстанавливает UNKNOWN и блокирует повторный dispatch.",
+    "Только независимое свидетельство может перевести UNKNOWN в APPLIED или NOT_APPLIED; worker return не считается свидетельством.",
+    "Тест не повторяет внешний эффект и не утверждает продолжение исходного Core Run.",
+    "CI оценивается только для точного HEAD после изменения."
+  ],
+  "evidence": [
+    "Владелец проекта поручил ассистенту самостоятельно формулировать и выполнять первоочередные инженерные шаги, не перекладывая доступные технические решения на владельца.",
+    "На текущей ветке существуют отдельные Runtime crash probes, EffectLedger UNKNOWN/reconciliation tests и RetryContinuation dispatch-fence tests, но сквозная характеристическая проверка их поведения после одного аварийного процесса не обнаружена.",
+    "EffectLedger.begin_dispatch переводит PREPARED в UNKNOWN до вызова внешнего исполнителя; последующий begin_dispatch для UNKNOWN блокируется.",
+    "Runtime может сохранить TASK_STARTED без TASK_ACCEPTED/TASK_FAILED при аварийном завершении процесса."
+  ],
+  "artifacts": [
+    {
+      "path": "test_ge001d_core_run_recovery_challenge.py",
+      "status": "синтетический интеграционный characterization test Runtime crash + durable EffectLedger UNKNOWN + no-replay fence"
+    },
+    {
+      "path": "accountability/records/2026-12-28-ge001d-3a-r-runtime-effect-ledger-characterization.json",
+      "status": "append-only mandate для узкого испытания"
+    }
+  ]
+}
