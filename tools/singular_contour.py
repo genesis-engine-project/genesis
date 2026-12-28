@@ -85,6 +85,40 @@ def evaluate_provenance(prov: dict) -> dict:
     gates = prov.get("gates") or prov.get("qa") or {}
     # produce may nest verification differently
     status = prov.get("status") or ("TEST_ONLY" if prov.get("test_only") else "UNKNOWN")
+    # preference layer: house rules → scalar 0..1 (не ImageReward)
+    checks = prov.get("checks") or {}
+    gate_vals = []
+    for key in ("ok_blank", "ok_flash", "ok"):
+        # nested loudness/silence/audio_duration
+        pass
+    for section in ("loudness", "silence", "audio_duration", "artifact_stability"):
+        block = checks.get(section) if isinstance(checks, dict) else None
+        if isinstance(block, dict) and "ok" in block:
+            gate_vals.append(1.0 if block["ok"] else 0.0)
+    # blank/flash sometimes flat
+    if isinstance(checks, dict):
+        if "ok_blank" in checks:
+            gate_vals.append(1.0 if checks["ok_blank"] else 0.0)
+        if "ok_flash" in checks:
+            gate_vals.append(1.0 if checks["ok_flash"] else 0.0)
+    hero_scores = []
+    for s in sims:
+        if isinstance(s, dict):
+            if "worst" in s and s["worst"] is not None:
+                hero_scores.append(float(s["worst"]))
+            elif s.get("ok") is True:
+                hero_scores.append(1.0)
+            elif s.get("ok") is False:
+                hero_scores.append(0.0)
+    pref = {
+        "hero_mean": (sum(hero_scores) / len(hero_scores)) if hero_scores else None,
+        "gates_mean": (sum(gate_vals) / len(gate_vals)) if gate_vals else None,
+        "n_hero": len(hero_scores),
+        "n_gates": len(gate_vals),
+    }
+    parts = [x for x in (pref["hero_mean"], pref["gates_mean"]) if x is not None]
+    pref["score"] = (sum(parts) / len(parts)) if parts else None
+
     return {
         "schema": "singular.contour.eval.v1",
         "roles_present": {
@@ -98,6 +132,7 @@ def evaluate_provenance(prov: dict) -> dict:
         "test_only": bool(prov.get("test_only")),
         "status": status,
         "preference_samples": len(sims),
+        "preference": pref,
         "absent_neural": ABSENT,
         "roles_catalog": {k: v["principle"] for k, v in ROLES.items()},
     }
