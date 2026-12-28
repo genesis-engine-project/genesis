@@ -1,0 +1,40 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-capability-registry-review-digest-refresh",
+    "granted_by": "rtynbirf",
+    "scope": "Execute the previously granted refresh of the content-addressed capability-registry reference in the assurance review package. Preserve all other review-package entries and statuses; do not alter capability status, review verdict, canonical baseline, or production authorization.",
+    "paths": [
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "accountability/records/2026-12-28-capability-registry-review-package-digest-reconciliation.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "The review-package repository-file reference uses the current Git-blob SHA-256 observed from the exact main file.",
+    "Only the stale capability-registry digest reference is changed; all other review-package entries and statuses are preserved.",
+    "The review-package digest validator passes on the exact PR HEAD.",
+    "No capability status, assurance level, review verdict, canonical baseline, or production authorization is changed."
+  ],
+  "evidence": [
+    "Existing mandate: accountability/records/2026-12-28-capability-registry-review-digest-refresh.json",
+    "docs/assurance/REVIEW_PACKAGE.json",
+    "docs/architecture/CAPABILITY_REGISTRY.json",
+    "GitHub Actions check-runs on the exact PR HEAD"
+  ],
+  "safety": {
+    "production_execution": "NOT_AUTHORIZED",
+    "review_verdict": "UNCHANGED",
+    "capability_status": "UNCHANGED",
+    "main_modified": false
+  }
+}
