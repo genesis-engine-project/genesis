@@ -187,19 +187,19 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
                 "master_filename": "ep002_master_16x9_v1.mp4",
             }), encoding="utf-8")
             script.write_text(
-                "import hashlib, json, pathlib, sys\\n"
-                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\\n"
-                "episode=cfg['episode_dir']; name=cfg['master_filename']\\n"
-                "folder=pathlib.Path('assets/release')/episode\\n"
-                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\\n"
-                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\\n"
-                "master.write_bytes(b'sandbox-only-master')\\n"
+                "import hashlib, json, pathlib, sys\n"
+                "cfg=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
+                "episode=cfg['episode_dir']; name=cfg['master_filename']\n"
+                "folder=pathlib.Path('assets/release')/episode\n"
+                "qc=folder/'qc'; qc.mkdir(parents=True, exist_ok=True)\n"
+                "master=folder/name; master.parent.mkdir(parents=True, exist_ok=True)\n"
+                "master.write_bytes(b'sandbox-only-master')\n"
                 "report={'status':'PASS','checks':{'duration':{'ok':True},"
                 "'frames':{'sampled':3,'ok_blank':True,'ok_flash':True},"
                 "'audio_stream':True,'loudness':{'ok':True}},"
                 "'master_sha256':hashlib.sha256(master.read_bytes()).hexdigest(),"
-                "'master_size_bytes':master.stat().st_size}\\n"
-                "(qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\\n",
+                "'master_size_bytes':master.stat().st_size}\n"
+                "(qc/(master.stem+'_verify.json')).write_text(json.dumps(report),encoding='utf-8')\n",
                 encoding="utf-8",
             )
             manifest = build_real_video_manifest(
@@ -248,7 +248,7 @@ class GenesisCoreMediaV09Tests(unittest.TestCase):
             project = Path(outside)
             script = project / "real_video_engine.py"
             config = project / "episode.json"
-            script.write_text("# test only\\n", encoding="utf-8")
+            script.write_text("# test only\n", encoding="utf-8")
             config.write_text("{}", encoding="utf-8")
             manifest = self.manifest(root)
             manifest["providers"].pop("video_command")
