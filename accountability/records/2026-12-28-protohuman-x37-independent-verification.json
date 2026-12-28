@@ -37,7 +37,9 @@
     "PR #187 initial analytical source blob 55ed1f3e31e89826f93d249226fc1395fd3382fac0618f6866484f20a8743fa8, added by commit 8bfa141b55ba79b289bad3a11bb5e0a2db3858ca06e769748076d765bc27ff85.",
     "Primary corpus control protocol: Проточеловек.txt lines 28015-28024; control rule line 28026.",
     "MANIFEST.md line 43 remains stale; size table line 79 and SHA256SUMS.txt contain actual size and SHA-256. Correction is in open PR #201, not yet merged.",
-    "The artifact's own 2026-12-27 status correction explicitly denies a proven continuous primary genealogy for X.3.1-X.3.7."
+    "The artifact's own 2026-12-27 status correction explicitly denies a proven continuous primary genealogy for X.3.1-X.3.7.",
+    "Post-audit reconciliation: PR #232 merged at af4f32bdb428ff62a13aa989fe4cc098dab159d31dc80c6b3403d7fc5c4872b8; MANIFEST.md line 43 now records 29528 UTF-8 bytes and SHA-256 97616f7be7642585a34d74d3097ce3e5d7e708615e352e07a267a84fa9de4136, matching the current corpus artifact and SHA256SUMS.txt.",
+    "PR #187 merged into main via merge commit 2198e46a56752bee81edf34533425e8cf737597125692f2aff2ea7b49b13866c; historical source blob references remain immutable and do not establish primary-source status."
   ],
   "artifacts": [
     {
@@ -57,11 +59,23 @@
     "source_integrity": "PASS",
     "original_claims": "PASS 10/10",
     "protocol": "PASS 8/8",
-    "metadata": "FAIL_ON_MAIN_PENDING_PR_201",
+    "metadata": "PASS_ON_CURRENT_MAIN_AFTER_PR_232",
     "empirical_validation": "NOT_PERFORMED",
     "independent_scientific_review": "NOT_PERFORMED",
     "user_validation": "NOT_PERFORMED",
     "universality": "UNKNOWN",
-    "continuous_primary_genealogy": "NOT_ESTABLISHED"
+    "continuous_primary_genealogy": "NOT_ESTABLISHED",
+    "metadata_history": "Initial audit observed stale MANIFEST values; corrected by PR #232 before this verification bundle was merged."
+  },
+  "post_merge_reconciliation": {
+    "date": "2026-12-28",
+    "correction_pr": 232,
+    "correction_merge_commit": "af4f32bdb428ff62a13aa989fe4cc098dab159d31dc80c6b3403d7fc5c4872b8",
+    "manifest_line": 43,
+    "utf8_bytes": 29528,
+    "sha256": "97616f7be7642585a34d74d3097ce3e5d7e708615e352e07a267a84fa9de4136",
+    "sha256_ledger": "corpus/Проточеловек/SHA256SUMS.txt",
+    "status": "PASS",
+    "historical_observation_preserved": true
   }
 }
