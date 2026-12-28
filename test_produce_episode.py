@@ -85,3 +85,29 @@ def test_image_ref_sidecar_rejects_reference_substitution(tmp_path):
     with pytest.raises(pe.ProductionError, match="набор эталонов"):
         pe._validate_image_ref_sidecar(out, [ref])
 
+def test_singular_offline_providers_create_test_master_with_image_ref_provenance(tmp_path):
+    """Exercise the actual in-house image renderer + local TTS on tech_30s only."""
+    if not shutil.which("espeak-ng"):
+        pytest.skip("espeak-ng not installed")
+    source = ROOT / "tools/examples/providers_singular.json"
+    providers = json.loads(source.read_text(encoding="utf-8"))
+    providers["test_only"] = True
+    providers["heroes"] = {
+        hero: str((source.parent / path).resolve())
+        for hero, path in providers["heroes"].items()
+    }
+    config = tmp_path / "providers_singular_test.json"
+    config.write_text(json.dumps(providers), encoding="utf-8")
+
+    record = pe.produce(SCENARIO, config, tmp_path / "singular-work")
+    assert record["status"] == "TEST_ONLY", record.get("checks")
+    assert Path(record["master"]).is_file()
+    provenance = json.loads((tmp_path / "singular-work/provenance.json").read_text(encoding="utf-8"))
+    frames = [item for item in provenance["files"] if item.get("image_ref")]
+    sidecars = [item for item in provenance["files"] if item.get("kind") == "image_ref_provenance"]
+    assert frames and len(frames) == len(sidecars)
+    for frame in frames:
+        assert frame["image_ref"]["kind"] == "singular.image_ref.v1"
+        assert frame["image_ref"]["sha256"]
+        assert frame["image_ref"]["references"]
+
