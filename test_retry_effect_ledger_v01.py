@@ -68,6 +68,55 @@ class EffectLedgerV01Tests(unittest.TestCase):
         self.assertEqual(applied["state"], "APPLIED")
         self.assertFalse(applied["replay_permitted"])
 
+    def test_verifier_receives_detached_snapshot_and_cannot_mutate_saved_evidence(self):
+        original = self.observation()
+        original["details"] = {"provider": {"receipt": "receipt-1"}}
+
+        def mutating_verifier(snapshot):
+            snapshot["details"]["provider"]["receipt"] = "forged-by-verifier"
+            return True
+
+        result = self.ledger.reconcile(
+            self.effect_id, original, evidence_verifier=mutating_verifier
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["reason"], "evidence_verifier_mutated_observation")
+        self.assertEqual(original["details"]["provider"]["receipt"], "receipt-1")
+        self.assertEqual(self.ledger.get(self.effect_id)["state"], "PREPARED")
+        self.assertIsNone(self.ledger.get(self.effect_id)["evidence_sha256"])
+
+    def test_verifier_exception_preserves_unknown_and_does_not_reconcile(self):
+        self.ledger.begin_dispatch(self.effect_id)
+
+        def unavailable(_):
+            raise TimeoutError("witness unavailable")
+
+        result = self.ledger.reconcile(
+            self.effect_id, self.observation("APPLIED"),
+            evidence_verifier=unavailable,
+        )
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertIn("TimeoutError", result["reason"])
+        self.assertEqual(self.ledger.get(self.effect_id)["state"], "UNKNOWN")
+        self.assertIsNone(self.ledger.get(self.effect_id)["evidence_sha256"])
+
+    def test_verifier_success_persists_exact_verified_snapshot(self):
+        original = self.observation()
+        seen = []
+
+        def verifier(snapshot):
+            seen.append(snapshot)
+            return True
+
+        result = self.ledger.reconcile(
+            self.effect_id, original, evidence_verifier=verifier
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["state"], "APPLIED")
+        self.assertIsNot(seen[0], original)
+        self.assertEqual(self.ledger.get(self.effect_id)["evidence_sha256"],
+                         __import__("retry_effect_ledger_v01")._sha(original))
+
     def test_terminal_outcome_is_immutable(self):
         self.ledger.reconcile(
             self.effect_id, self.observation("APPLIED"), evidence_verifier=self.verify)
