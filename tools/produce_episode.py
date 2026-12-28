@@ -215,7 +215,11 @@ def produce(scenario: Path, config: Path, work: Path) -> dict:
         else:
             record["status"] = "TEST_ONLY" if record["test_only"] else "AWAITING_INDEPENDENT_QA"
         try:
-            from tools import singular_contour as sc
+            import importlib.util as _ilu2
+            _sc_path = Path(__file__).resolve().parent / "singular_contour.py"
+            _sc_spec = _ilu2.spec_from_file_location("singular_contour", _sc_path)
+            sc = _ilu2.module_from_spec(_sc_spec)
+            _sc_spec.loader.exec_module(sc)
             record["contour"] = sc.evaluate_provenance(record)
         except Exception as exc:  # noqa: BLE001
             record["contour"] = {"schema": "singular.contour.eval.v1", "error": str(exc)}

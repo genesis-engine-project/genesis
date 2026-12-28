@@ -101,6 +101,16 @@ def evaluate_provenance(prov: dict) -> dict:
             gate_vals.append(1.0 if checks["ok_blank"] else 0.0)
         if "ok_flash" in checks:
             gate_vals.append(1.0 if checks["ok_flash"] else 0.0)
+        frames = checks.get("frames") or {}
+        if isinstance(frames, dict):
+            if "ok_blank" in frames:
+                gate_vals.append(1.0 if frames["ok_blank"] else 0.0)
+            if "ok_flash" in frames:
+                gate_vals.append(1.0 if frames["ok_flash"] else 0.0)
+        if checks.get("audio_stream") is True:
+            gate_vals.append(1.0)
+        elif checks.get("audio_stream") is False:
+            gate_vals.append(0.0)
     hero_scores = []
     for s in sims:
         if isinstance(s, dict):
