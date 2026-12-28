@@ -206,7 +206,7 @@ def test_real_video_producer_runs_as_core_worker_without_production_release(tmp_
     assert result["run"]["status"] == "ACCEPTED", result.get("blockers")
     assert result["status"] == "PARTIAL"
     assert result["release"]["decision"] == "HOLD"
-    assert result["witness"]["status"] != "PASS"
+    assert result["witness"]["status"] == "PASS", result["witness"]
     master = result["run"]["artifacts"]["artifacts"]
     master_record = next(item for item in master if item["name"] == "master")
     descriptor = master_record["value"]
