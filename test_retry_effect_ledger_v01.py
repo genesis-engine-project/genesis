@@ -100,6 +100,24 @@ class EffectLedgerV01Tests(unittest.TestCase):
         self.assertEqual(self.ledger.get(self.effect_id)["state"], "UNKNOWN")
         self.assertIsNone(self.ledger.get(self.effect_id)["evidence_sha256"])
 
+    def test_non_json_observation_is_rejected_before_verifier(self):
+        observation = self.observation()
+        observation["unserializable"] = object()
+        called = []
+
+        def verifier(_):
+            called.append(True)
+            return True
+
+        result = self.ledger.reconcile(
+            self.effect_id, observation, evidence_verifier=verifier
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("observation_snapshot_invalid", result["reason"])
+        self.assertEqual(called, [])
+        self.assertEqual(self.ledger.get(self.effect_id)["state"], "PREPARED")
+        self.assertIsNone(self.ledger.get(self.effect_id)["evidence_sha256"])
+
     def test_verifier_success_persists_exact_verified_snapshot(self):
         original = self.observation()
         seen = []
