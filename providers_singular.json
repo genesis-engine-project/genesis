@@ -31,6 +31,7 @@
     "--out",
     "{out}"
   ],
+  "require_cast_check": true,
   "fail_on_hero_drift": false,
   "hero_min_score": 0.15
 }
