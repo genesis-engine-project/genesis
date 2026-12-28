@@ -1,0 +1,31 @@
+{
+  "schema": "genesis.handoff.v1",
+  "updated": "2026-12-28",
+  "actor": "Grok (xAI)",
+  "accountable_human": "rtynbirf",
+  "repos": {
+    "genesis-engine-project/genesis": "единственный репозиторий развития этой задачи"
+  },
+  "done": [
+    "produce_episode: сценарий → мастер одной командой",
+    "model sheets + image-ref + singular offline art",
+    "local_tts + voice seals",
+    "preference gate prefer_min_score",
+    "scenario_to_contract + silence gate",
+    "test_only: skip 4K upscale (fast path)",
+    "HANDOFF.md + accountability/LATEST.json",
+    "CI smoke produce workflow"
+  ],
+  "next": [
+    "стабильный hero_similarity на singular art (иначе prefer_min_score слепой)",
+    "интерфейс слота генератора (protocol: prompt, refs, zoom, out)",
+    "независимая QA-процедура в коде до снятия РШ-027"
+  ],
+  "blocked_by": ["РШ-027 на выпуск эпизодов"],
+  "read_first": [
+    "HANDOFF.md",
+    "accountability/LATEST.json",
+    "tools/produce_episode.py",
+    "providers_singular.json"
+  ]
+}
