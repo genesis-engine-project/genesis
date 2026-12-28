@@ -5,6 +5,11 @@ import sys
 from copy import deepcopy
 from genesis_blinded_experiment_v01 import sha256
 from external_commitment_v01 import TimestampAuthority, TrustPolicy
+
+ROOT_KEY = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+ROOT_PIN = "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9"
+ROOT_SIG = "71738680261617a0e47650f1cacc02f48e77ba28d4c66c5c5d4bd5509542373b1ab74d9cb5008c66313243dc15db6970fbf93370e25d1a1efc38c437ba637c03"
+TSA_CERT = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 from genesis_blinded_experiment_v01 import (
     Executor, Reviewer, ExperimentError, run_blinded_experiment, verify_experiment,
     subprocess_executor
@@ -29,10 +34,14 @@ class BlindedExperimentTests(unittest.TestCase):
         self.timestamp_submissions = []
         def submit(digest):
             self.timestamp_submissions.append(digest)
-            return {"token": "unit-test-receipt", "message_imprint": digest}
+            return {"token": "unit-test-receipt", "message_imprint": digest,
+                    "tsa_certificate_sha256": TSA_CERT}
         def verify(digest, receipt):
             return receipt.get("token") == "unit-test-receipt" and receipt.get("message_imprint") == digest
-        self.tsa = TimestampAuthority(submit, verify, TrustPolicy("test-tsa", "1", ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",)))
+        self.tsa = TimestampAuthority(
+            submit, verify, TrustPolicy("test-tsa", "1", (TSA_CERT,)),
+            ROOT_KEY, ROOT_PIN, ROOT_SIG,
+        )
         self.a = Executor("executor-A", lambda x: (self.seen_a.append(x) or {"claim": "left"}))
         self.b = Executor("executor-B", lambda x: (self.seen_b.append(x) or {"claim": "right"}))
         def assess(x):
@@ -70,9 +79,11 @@ class BlindedExperimentTests(unittest.TestCase):
                 executor_b=self.b, reviewer=self.r)
 
     def test_invalid_timestamp_receipt_blocks_reveal(self):
-        bad_tsa = TimestampAuthority(lambda digest: {"forged": True},
-                                     lambda digest, receipt: False,
-                                     self.tsa.trust_policy)
+        bad_tsa = TimestampAuthority(
+            lambda digest: {"forged": True, "tsa_certificate_sha256": TSA_CERT},
+            lambda digest, receipt: False, self.tsa.trust_policy,
+            ROOT_KEY, ROOT_PIN, ROOT_SIG,
+        )
         with self.assertRaisesRegex(ExperimentError, "reveal blocked"):
             run_blinded_experiment(experiment_id="bad-tsa", task={"q": "Q"},
                 protocol_sha256=H, case_sha256="b" * 64, executor_a=self.a,
