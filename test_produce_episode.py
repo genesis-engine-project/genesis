@@ -55,6 +55,7 @@ def test_image_ref_sidecar_is_verified_fail_closed(tmp_path):
         "ref_strength": 0.85,
         "refs": [{"path": str(ref), "sha256": pe.engine.sha256(ref)}],
         "placements": [{"ref": str(ref), "xy": [10, 20], "size": [30, 40]}],
+        "canvas": [100, 100],
         "out_sha256": pe.engine.sha256(out),
     }), encoding="utf-8")
 
@@ -79,6 +80,7 @@ def test_image_ref_sidecar_rejects_reference_substitution(tmp_path):
         "ref_strength": 0.85,
         "refs": [{"path": str(substituted), "sha256": pe.engine.sha256(substituted)}],
         "placements": [{"ref": str(substituted), "xy": [10, 20], "size": [30, 40]}],
+        "canvas": [100, 100],
         "out_sha256": pe.engine.sha256(out),
     }), encoding="utf-8")
 
