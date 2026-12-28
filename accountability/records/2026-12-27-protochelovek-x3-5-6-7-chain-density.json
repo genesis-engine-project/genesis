@@ -38,5 +38,22 @@
     "Производный артефакт «X.3.6 Оплачивать пересмотр и завершение»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_6_REVISION_PAYMENT.md - SHA-256 02fb41734c5f210095f21dbcbcb2e0fd0dffb4cb43b351de3efef3f57395c6fb, UTF-8, 38187 байт.",
     "Производный артефакт «X.3.7 Передавать возможность пересборки»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_TRANSFER_OF_REBUILD.md - SHA-256 ee09a9ac3ccef54777bd01152e58de983cbadd96ebd6bdecf92dc51c26d5965f, UTF-8, 38633 байт.",
     "Производный артефакт «Карта плотности цепи v0.1»: docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md - SHA-256 2c8513deca5a1d76cda069c69eb174da1bff707cba1bfad86a0cf421c47bc27b, UTF-8, 20400 байт."
-  ]
+  ],
+  "provenance_refresh_2026_12_28": {
+    "reason": "The analysis files and chain map were updated after PR #185 and PR #194 merged to main. Original SHA-256 values in evidence remain historical checksums for the pre-refresh versions; they are not checksums of the current branch contents.",
+    "current_git_blob_shas": {
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_5_AUTHORSHIP.md": "b62e0594aa65b7ed977a887802580dbf748c54ac1a50e7eef549490fe97bc014",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_6_REVISION_PAYMENT.md": "8ef28b0c50514b8eaa86657e6b3ac53a2dce134aa21f92e2399fb875f79e4334",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_7_TRANSFER_OF_REBUILD.md": "7e5646d8333f2ecaba66a67c87decc289a65927fd1a97a99040baa2d75587585",
+      "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md": "c3fe2ec839a7819246971524891afe0244cba8dc6aaee8c0911a044165b7a64d"
+    },
+    "current_main_reconstruction_blobs": {
+      "ADD_X3_3": "05064580c4ff2fe8e85ee7710589f04c178583134373128251140902d286cca3",
+      "ADD_X3_4": "8d254d2b24f070b48f731715765e3da995efc214c0001459dcc4400862fb9ad0",
+      "ADD_X3_5": "4afaf3c1e6bebcac84a08d6a7324c6e9d5b265ebcce5a0b908179e7e5758d452",
+      "ADD_X3_6": "612c93935c87022d5deab5806751fc58a6c85293afe0cb363600f8d1b7c9a948",
+      "ADD_X3_7": "d9b33931f7a96238f3deca2b0b9875906b11c5075337aec002622f67a2a065ab"
+    },
+    "status": "supersedes only the artifact hash/primary-vs-reconstruction status interpretation; does not change original actor, mandate, or historical work."
+  }
 }
