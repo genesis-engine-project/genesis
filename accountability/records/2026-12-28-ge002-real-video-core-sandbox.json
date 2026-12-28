@@ -1,0 +1,42 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge002-real-video-core-sandbox",
+    "granted_by": "rtynbirf",
+    "scope": "Sandbox-only integration characterization: invoke the existing produce_episode producer as a GENESIS Core worker using synthetic stub providers; verify the exact resulting MP4 independently; preserve TEST_ONLY provenance and HOLD canonical release. No production execution, no production credentials, no changes to main.",
+    "paths": [
+      "test_genesis_core_real_video_v01.py",
+      "accountability/records/2026-12-28-ge002-real-video-core-sandbox.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "existing produce_episode implementation is reused; no duplicate media engine is created",
+    "all generated media and runtime artifacts remain inside a temporary sandbox",
+    "producer result must remain TEST_ONLY",
+    "Core worker output is bound to the exact master SHA-256",
+    "a separate ffprobe/hash verifier checks the final MP4 and required audio/video streams",
+    "Core Run Identity, journal, manifest and Evidence bind to the same artifact",
+    "without production checkpoint authority, canonical Core release remains HOLD",
+    "test is skipped only when required local media dependencies are unavailable",
+    "full test suite and accountability checks pass on the exact commit"
+  ],
+  "evidence": [
+    "test_genesis_core_real_video_v01.py",
+    "GitHub Actions check-runs on exact HEAD"
+  ],
+  "safety": {
+    "production_workers": "NOT_RUN",
+    "production_release": "HOLD",
+    "main_modified": false
+  }
+}
