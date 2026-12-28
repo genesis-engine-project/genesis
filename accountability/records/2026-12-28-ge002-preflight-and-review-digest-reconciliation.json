@@ -32,5 +32,11 @@
     "production_workers": "NOT_RUN",
     "production_release": "HOLD",
     "main_modified": false
-  }
+  },
+  "evidence": [
+    "test_genesis_core_real_video_v01.py",
+    "docs/assurance/REVIEW_PACKAGE.json",
+    "genesis_core_v09.py",
+    "source-commit:10745af3282db0dafe8c352bcd3808b873e68e68580a958599ce95c2a994f633"
+  ]
 }
