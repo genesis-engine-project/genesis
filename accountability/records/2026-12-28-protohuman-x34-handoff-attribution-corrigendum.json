@@ -1,0 +1,53 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-x34-handoff-attribution-corrigendum",
+    "granted_by": "rtynbirf",
+    "scope": "Direct owner instruction in this conversation: independently select and execute the highest-priority work. Narrow corrective action: independently re-check the X.3.4 handoff attribution and append the verified correction to the canonical AUDIT.md. No primary corpus artifact is modified.",
+    "paths": [
+      "AUDIT.md",
+      "accountability/records/2026-12-28-protohuman-x34-handoff-attribution-corrigendum.json"
+    ],
+    "expires": "2027-01-04"
+  },
+  "criteria": [
+    "Reopen the exact PR #184 source blob rather than relying on PR descriptions or search.",
+    "Locate the handoff instruction and record exact path, blob SHA, section, and line.",
+    "Correct the false-negative attribution verdict in the canonical audit append-only without modifying the corpus artifact.",
+    "Preserve the distinction between an analytical handoff source and primary corpus evidence."
+  ],
+  "evidence": [
+    "PR #184 branch analysis/protohuman-x3-2-3-3, docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_X3_4_FOREIGN_IRREDUCIBILITY.md, blob a38314bfc5f158854b1962cdf6f84f95425ede8712bd9f2ae8b5d1167691d50d, §14, line 273: exact handoff instruction.",
+    "Main corpus artifact corpus/Проточеловек/ADD_X3_4_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt, §10: attribution to PR #184.",
+    "Canonical AUDIT.md §25 records the corrected PASS and the limits of the evidence."
+  ],
+  "artifacts": [
+    {
+      "path": "AUDIT.md",
+      "note": "Append-only corrigendum §25; previous FAIL is retained historically and explicitly superseded."
+    },
+    {
+      "path": "corpus/Проточеловек/ADD_X3_4_КОРПУС-ПРОДОЛЖЕНИЕ_v0.1.txt",
+      "note": "Read-only verification target; not modified."
+    }
+  ],
+  "verification": {
+    "source_blob": "a38314bfc5f158854b1962cdf6f84f95425ede8712bd9f2ae8b5d1167691d50d",
+    "source_section": "§14 Handoff",
+    "source_line": 273,
+    "verdict": "PASS",
+    "limitations": [
+      "Does not establish primary-corpus provenance.",
+      "Does not perform empirical validation or user validation."
+    ]
+  }
+}
