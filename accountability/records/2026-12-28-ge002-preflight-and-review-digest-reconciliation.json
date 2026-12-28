@@ -1,0 +1,36 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-ge002-preflight-and-review-digest-reconciliation",
+    "granted_by": "rtynbirf",
+    "scope": "Repair only the sandbox integration fixture's intent-bound decree and authority scopes, and reconcile the existing review-package Git blob reference for genesis_core_v09.py with the exact source now present on this branch. No production execution, no release, no main changes.",
+    "paths": [
+      "test_genesis_core_real_video_v01.py",
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "accountability/records/2026-12-28-ge002-preflight-and-review-digest-reconciliation.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "sandbox decree scope binds the exact generated intent_id",
+    "sandbox authority scope binds the exact generated intent_id",
+    "review package records the current genesis_core_v09.py Git blob digest and its source commit",
+    "no producer or production worker changes",
+    "all media remains under pytest temporary sandbox",
+    "full test suite and accountability checks pass on exact HEAD"
+  ],
+  "safety": {
+    "production_workers": "NOT_RUN",
+    "production_release": "HOLD",
+    "main_modified": false
+  }
+}
