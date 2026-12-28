@@ -1,0 +1,41 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-capability-registry-evidence-links",
+    "granted_by": "rtynbirf",
+    "scope": "Restore links from existing GENESIS runtime, production and witness capabilities to their already-existing executable assurance tests. No capability status promotion, no new capability IDs, no production authorization.",
+    "paths": [
+      "docs/architecture/CAPABILITY_REGISTRY.json",
+      "test_capability_registry.py",
+      "accountability/records/2026-12-28-capability-registry-evidence-links.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "CAP-RUNTIME-001 includes the existing state reconstruction test",
+    "CAP-PROD-001 includes existing media adapter, pipeline and runtime bridge tests",
+    "CAP-WITNESS-001 includes existing visual QA and independent witness tests",
+    "regression test verifies every newly linked test file exists",
+    "no capability status or assurance level is changed",
+    "full test suite and accountability checks pass on the exact commit"
+  ],
+  "evidence": [
+    "docs/architecture/CAPABILITY_REGISTRY.json",
+    "test_capability_registry.py",
+    "GitHub Actions check-runs on exact HEAD"
+  ],
+  "safety": {
+    "production_execution": "NOT_AUTHORIZED",
+    "capability_promotion": "NOT_AUTHORIZED",
+    "main_modified": false
+  }
+}
