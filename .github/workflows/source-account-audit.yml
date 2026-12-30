@@ -2,21 +2,9 @@ name: GENESIS read-only source-account audit
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - agent/implement-agreements-wave-1
-    paths:
-      - .github/workflows/source-account-audit.yml
-      - tools/source_account_audit.py
-      - tools/source_capability_discovery.py
-      - tools/source_overlap_audit.py
 
 permissions:
   contents: write
-  actions: read
-  issues: read
-  pull-requests: read
-  security-events: read
 
 concurrency:
   group: genesis-source-audit-${{ github.ref }}
@@ -42,14 +30,13 @@ jobs:
       - name: Audit exact source-code blob overlap
         run: python3 tools/source_overlap_audit.py --ledger source-audit-output/source_repository_ledger.jsonl --output-dir source-audit-output
       - name: Preserve compressed source snapshot in target repository
-        continue-on-error: true
         env:
           BRANCH: ${{ github.ref_name }}
           AUDIT_RUN_ID: ${{ github.run_id }}
           AUDIT_SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          DEST="docs/migration/source-audit/2026-12-22"
+          DEST="docs/migration/source-audit/run-$AUDIT_RUN_ID"
           mkdir -p "$DEST"
           cp source-audit-output/source_account_manifest.json "$DEST/"
           cp source-audit-output/source_audit_summary.md "$DEST/"
@@ -62,7 +49,7 @@ jobs:
           gzip -n -9 -c source-audit-output/source_repository_ledger.jsonl > "$DEST/source_repository_ledger.jsonl.gz"
           gzip -n -9 -c source-audit-output/source_tree_manifest.jsonl > "$DEST/source_tree_manifest.jsonl.gz"
           cat > "$DEST/README.md" <<EOF
-          # Source account snapshot — 2026-12-22
+          # Source account snapshot — run $AUDIT_RUN_ID
 
           - Source owner: rtynbirf
           - Read-only audit workflow run: $AUDIT_RUN_ID
