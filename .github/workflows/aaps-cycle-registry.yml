@@ -10,6 +10,7 @@ on:
     paths:
       - "AAPS/registry/**"
       - ".github/workflows/aaps-cycle-registry.yml"
+      - "AAPS/architecture/cycle_artifact_coverage.v0.1.0.json"
   workflow_dispatch:
 
 concurrency:

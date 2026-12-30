@@ -1,0 +1,34 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-30-ci-symmetry-61",
+    "granted_by": "rtynbirf",
+    "scope": "Issue #61: push/PR path-filter symmetry and pentad write contract",
+    "paths": [
+      ".github/workflows/aaps-cycle-registry.yml",
+      ".github/workflows/aaps-genesis-integration.yml",
+      ".github/workflows/genesis-v05-watch.yml",
+      ".github/workflows/smoke-produce.yml",
+      "docs/security/THREAT_MODEL.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "push and pull_request path sets are equal where both are filtered",
+    "pentad write contract recorded in the threat model",
+    "PR checks green"
+  ],
+  "evidence": [
+    "set comparison of parsed YAML",
+    "check-runs on the PR head"
+  ]
+}
