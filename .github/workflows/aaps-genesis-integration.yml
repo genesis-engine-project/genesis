@@ -15,6 +15,8 @@ on:
       - "GENESIS/production/apo-chemu/PRODUCTION_PIPELINE.json"
       - "GENESIS/production/apo-chemu/**"
       - ".github/workflows/aaps-genesis-integration.yml"
+      - "AAPS/integrations/commons_taskgraph_adapter.py"
+      - "AAPS/integrations/commons-requirements.txt"
   workflow_dispatch:
 
 concurrency:

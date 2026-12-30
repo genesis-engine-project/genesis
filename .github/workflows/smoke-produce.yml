@@ -24,6 +24,14 @@ on:
       - "tools/frame_cast_check.py"
       - "tools/singular_offline_art.py"
       - "GENESIS/production/apo-chemu/scripts/**"
+      - "tools/stub_providers.py"
+      - "tools/local_tts.py"
+      - "tools/image_slot.py"
+      - "test_frame_cast_check.py"
+      - "test_image_slot.py"
+      - "test_singular_offline_art.py"
+      - "providers_singular.json"
+      - ".github/workflows/smoke-produce.yml"
   workflow_dispatch:
 
 concurrency:

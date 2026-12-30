@@ -45,6 +45,11 @@ on:
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
       - ".github/workflows/genesis-v05-watch.yml"
+      - "witness_v05.py"
+      - "genesis_recovery_v01.py"
+      - "test_genesis_recovery_v01.py"
+      - "capability_acceptance_v01.py"
+      - "test_capability_acceptance_v01.py"
   pull_request:
     paths:
       - "source_event_import_v01.py"
@@ -92,6 +97,7 @@ on:
       - "test_planner_v06.py"
       - "docs/assurance/REVIEW_PACKAGE.json"
       - ".github/workflows/genesis-v05-watch.yml"
+      - "test_runtime_v06.py"
   workflow_dispatch:
   schedule:
     - cron: "35 5 * * 1"
