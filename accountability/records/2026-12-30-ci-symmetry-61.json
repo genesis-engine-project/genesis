@@ -18,7 +18,7 @@
       ".github/workflows/aaps-genesis-integration.yml",
       ".github/workflows/genesis-v05-watch.yml",
       ".github/workflows/smoke-produce.yml",
-      "docs/security/THREAT_MODEL.md"
+      "docs/security/PENTAD_WRITE_CONTRACT.md"
     ],
     "expires": "2027-01-09"
   },

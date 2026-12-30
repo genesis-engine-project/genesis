@@ -61,11 +61,3 @@ This document is not a certification. A threat is controlled only when the contr
 | T-23 | Identity/continuity conflation | Recovery or repository lineage incorrectly presented as proof of same-system identity or uninterrupted integrity | PARTIAL |
 
 These are required scenario families, not proof that they have been fully modeled or tested. Safety and liveness must be assessed separately; blocking every action may satisfy a narrow safety property while preventing legitimate challenge, succession or recovery.
-
-## Pentad write contract
-
-`pentad.yml` holds `contents: write` and `pull-requests: write` and runs only on `main`. `tools/pentad_publish.sh` never pushes to `main`: it appends the journal on the branch `pentad/journal` (pushed with `--force-with-lease`), opens one accumulating PR and requests auto-merge, so `main` rules apply to the bot.
-
-- Writes intended: `dm/**` and one `accountability/records/pentad-<run>.json` per delivery.
-- Fail-closed: the branch journal is reused only if it extends the journal on `main`.
-- Residual risk: the path limit is checked by the accountability record, which the bot writes itself; `PENTAD_TOKEN`, when set, may carry more rights than the job needs.
