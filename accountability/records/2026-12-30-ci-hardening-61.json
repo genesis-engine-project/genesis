@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-30-ci-hardening-61",
+    "granted_by": "rtynbirf",
+    "scope": "Issue #61: least privilege, persist-credentials, append-only audit snapshot",
+    "paths": [
+      ".github/workflows/source-account-audit.yml",
+      ".github/workflows/source-pin-verification.yml",
+      ".github/workflows/source-python-dependency-graph.yml"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "read-only checkouts keep no credentials",
+    "source-account-audit has no unused permissions, no masked push failure, never overwrites a snapshot",
+    "PR checks green"
+  ],
+  "evidence": [
+    "diff",
+    "YAML parse",
+    "check-runs on the PR head"
+  ]
+}
