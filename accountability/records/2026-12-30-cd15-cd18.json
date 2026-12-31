@@ -1,0 +1,33 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-30-cd15-cd18",
+    "granted_by": "rtynbirf",
+    "scope": "Issue #65: CD-15 and visible R_ij truncation from CD-18",
+    "paths": [
+      "genesis_core_v09.py",
+      "reconcile.py",
+      "test_issue65_cd15_cd18.py",
+      "docs/assurance/REVIEW_PACKAGE.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "existing journal gives structured BLOCKED and stays unchanged",
+    "R_ij truncation is reported",
+    "full test suite green"
+  ],
+  "evidence": [
+    "test_issue65_cd15_cd18.py",
+    "check-runs on the PR head"
+  ]
+}

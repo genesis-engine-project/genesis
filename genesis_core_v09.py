@@ -480,6 +480,10 @@ def execute_genesis(
     interfaces. No permissive default exists. If either is unavailable, the
     system blocks or holds release rather than manufacturing a PASS.
     """
+    if Path(journal_path).exists():
+        # A journal belongs to one run: never overwrite or extend it.
+        return {"schema": "genesis.core-run.v0.9", "status": "BLOCKED",
+                "reason": "journal_path_exists", "run": None}
     try:
         canonical_intent = validate_intent(intent)
         spec = IntentSpec.from_mapping(_planner_intent(canonical_intent))
