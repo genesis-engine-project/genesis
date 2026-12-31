@@ -1,0 +1,32 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Polymath (ChatGPT)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Polymath (ChatGPT)"
+  ],
+  "mandate": {
+    "id": "2026-12-31-aaps-pass-evidence",
+    "granted_by": "rtynbirf",
+    "scope": "Close the evidence-verifier false acceptance where a production gate marked PASS has an empty evidence list.",
+    "paths": [
+      "AAPS/integrations/genesis/verify_manifest_evidence.py",
+      "AAPS/integrations/genesis/test_verify_manifest_evidence.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "A gate with status PASS and no evidence references is rejected.",
+    "A non-PASS gate such as NOT_STARTED may retain an empty evidence list.",
+    "Regression tests cover both conditions.",
+    "The read-only GENESIS integration and required full test suite pass on the exact PR head."
+  ],
+  "evidence": [
+    "AAPS/integrations/genesis/test_verify_manifest_evidence.py regression tests.",
+    "Pull request #253 exact-head GitHub Actions checks."
+  ]
+}
