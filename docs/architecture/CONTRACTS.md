@@ -43,6 +43,13 @@ A human approval string is not a signed authority decision. Existing runtime app
 
 `decree_verification_v01.py` separates a normative Decree from the identity/authority decision. It binds the exact intent, action, required scopes, issuer, policy version and validity interval. A trusted issuer policy and external signature-verifier callback are mandatory. DENY/PENDING, missing policy, stale scope, unavailable verifier and invalid signatures never produce PASS. The module verifies a decision; it does not execute the authorized action.
 
+## Trusted key registry v0.1
+
+**Implementation:** `trusted_keys_v01.py`
+**Tests:** `test_trusted_keys_v01.py` (real Ed25519 end-to-end with a generated keypair; openssl-dependent tests skip when the binary is absent, the missing-tool path itself is fail-closed and always tested)
+
+The registry is an append-only, hash-chained JSONL journal of key lifecycle events (`KEY_ADMITTED`, `KEY_REVOKED`); every load re-verifies the chain and a tampered registry is unusable. Admission validates that the key material parses and is Ed25519; expiry is a record property, revocation is an event, and both are checked at verification time. `signed_decree_bytes` defines the exact signed payload: `canonical_json` of the decree record without the `signature` field. Signature verification is real Ed25519 through the openssl command-line tool (external tool contract, the same dependency class as ffprobe for the witness); `decree_signature_verifier(registry)` is the drop-in `signature_verifier` for the Decree path above. Unknown, revoked or expired keys, a missing tool and failing verification never produce PASS. Honest boundary: this makes forged authority signatures cryptographically infeasible and the lifecycle tamper-evident; it does not establish who admits the first key (root-of-trust admission stays a human act recorded with provenance) and does not separate the verification domain from the execution domain — those remain open items of CAP-AUTH-001 and CAP-WITNESS-001.
+
 ## State reconstruction
 
 `state_reconstruction_v01.py` replays the complete supplied event chain deterministically, validates the chain before projection, rejects malformed transitions and returns UNKNOWN for unsupported event kinds. It emits a canonical state hash and snapshot bound to the event head. An optional checkpoint can be compared, but it is a trust anchor only if stored/attested independently. Without one, the result explicitly reports ABSENT; replay alone cannot prove that the entire source history was not rewritten.

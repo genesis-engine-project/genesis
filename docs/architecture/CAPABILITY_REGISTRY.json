@@ -69,7 +69,8 @@
         "real_video_runtime_v08.py",
         "genesis_contracts_v01.py",
         "decree_verification_v01.py",
-        "genesis_core_v09.py"
+        "genesis_core_v09.py",
+        "trusted_keys_v01.py"
       ],
       "source_candidates": [
         "rtynbirf/polymath-os",
@@ -81,13 +82,14 @@
       "tests": [
         "test_genesis_contracts_v01.py",
         "test_decree_verification_v01.py",
-        "test_genesis_core_v09.py"
+        "test_genesis_core_v09.py",
+        "test_trusted_keys_v01.py"
       ],
       "provenance": "docs/provenance/authority.md",
       "limitations": [
-        "legacy approval strings are not authenticated signatures",
-        "trusted key policy and revocation are not implemented",
-        "Core enforces execute/release scopes, but production key lifecycle remains absent"
+        "legacy approval strings in the runtime compatibility path are not authenticated signatures",
+        "trusted key registry v0.1 exists (append-only, revocation, real Ed25519 via openssl), but the owner key ceremony and production deployment of the registry remain absent",
+        "root-of-trust admission is a human act recorded with provenance; the verification domain is not separated from the execution domain"
       ],
       "source_evidence_ids": [
         "SRC-DECREE-RUNTIME-001"
@@ -101,9 +103,9 @@
         "observability": "UNKNOWN",
         "acceptance_evidence": "UNKNOWN",
         "completion_state": "PARTIAL",
-        "next_step": "Implement and test trusted-key policy, authenticated signatures, expiry and revocation in the existing Decree/Authority path.",
+        "next_step": "Perform the owner key ceremony, admit the production signing key, and wire decree_signature_verifier(TrustedKeyRegistry(...)) into the Core release path; domain separation stays with CAP-WITNESS-001.",
         "owner": "ARCHITECT",
-        "blocker": "legacy approval strings are not authenticated signatures; trusted key policy and revocation are not implemented; Core enforces execute/release scopes, but production key lifecycle remains absent"
+        "blocker": "trusted key registry v0.1 with authenticated signatures, expiry and revocation is implemented and tested, but the owner key ceremony is not performed, the registry verifier is not yet wired into Core entry points, and the verification domain remains shared with the execution domain"
       }
     },
     {
