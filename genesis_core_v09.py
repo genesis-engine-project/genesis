@@ -486,7 +486,21 @@ def execute_genesis(
                 "reason": "journal_path_exists", "run": None}
     try:
         canonical_intent = validate_intent(intent)
-        spec = IntentSpec.from_mapping(_planner_intent(canonical_intent))
+        if not isinstance(initial_artifacts, (dict, type(None))):
+            raise ValueError("initial_artifacts must be an object mapping names to values")
+        seeded_names = list(initial_artifacts or {})
+        if any(not isinstance(name, str) or not name.strip() for name in seeded_names):
+            raise ValueError("initial_artifacts keys must be non-empty strings")
+        planner_intent = _planner_intent(canonical_intent)
+        constraints = dict(planner_intent.get("constraints", {}))
+        declared_names = constraints.get("initial_artifacts", [])
+        if not isinstance(declared_names, list) or any(
+            not isinstance(name, str) or not name.strip() for name in declared_names
+        ):
+            raise ValueError("constraints.initial_artifacts must be a list of non-empty strings")
+        constraints["initial_artifacts"] = list(dict.fromkeys([*declared_names, *seeded_names]))
+        planner_intent["constraints"] = constraints
+        spec = IntentSpec.from_mapping(planner_intent)
     except (TypeError, ValueError) as exc:
         return {"schema": "genesis.core-run.v0.9", "status": "FAIL",
                 "reason": f"intent_invalid: {exc}", "run": None}

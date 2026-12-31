@@ -1,0 +1,34 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Polymath (ChatGPT)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Polymath (ChatGPT)"
+  ],
+  "mandate": {
+    "id": "2026-12-31-core-seeded-artifacts",
+    "granted_by": "rtynbirf",
+    "scope": "Fix and regression-test the Core to Planner initial_artifacts handoff defect tracked by issue #250.",
+    "paths": [
+      "genesis_core_v09.py",
+      "test_genesis_core_seeded_artifacts_v09.py",
+      "docs/assurance/REVIEW_PACKAGE.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "Declared and runtime-seeded artifact names are merged into the planner IntentSpec without duplicates.",
+    "Invalid initial_artifacts container types and blank or non-string keys fail closed.",
+    "Regression tests cover seeded names, merge and deduplication, and invalid input shapes.",
+    "The complete required GitHub Actions test suite passes on the exact pull request head."
+  ],
+  "evidence": [
+    "genesis_core_v09.py planner IntentSpec construction.",
+    "test_genesis_core_seeded_artifacts_v09.py regression coverage.",
+    "GitHub Actions checks for pull request #252."
+  ]
+}
