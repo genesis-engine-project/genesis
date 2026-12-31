@@ -1,0 +1,39 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-28-protohuman-genesis-capability-crosswalk-reconciliation",
+    "granted_by": "rtynbirf",
+    "scope": "Update the research-only C1-C7 crosswalk to reflect the merged Protohuman X3.4-X3.7 analytical artifacts and the current primary-source gap. Preserve the distinction between theoretical reconstructions and recovered primary records. No runtime, capability status, theory verdict, or production authority changes.",
+    "paths": [
+      "docs/architecture/PROTOHUMAN_GENESIS_CAPABILITY_CROSSWALK_v0.1.md",
+      "accountability/records/2026-12-28-protohuman-genesis-capability-crosswalk-reconciliation.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "X3.4 independent review and handoff correction are accurately attributed to merged PR #184",
+    "X3.5-X3.7 analyses and chain density map are accurately attributed to merged PR #187",
+    "ADD_X3_3-X3_7 are explicitly described as theoretical reconstructions, not recovered primary dialogues",
+    "X3.3 primary-source gap remains open",
+    "no empirical validation, full C1-C7 implementation, or production acceptance is inferred"
+  ],
+  "evidence": [
+    "AUDIT.md",
+    "accountability/records/2026-12-28-protohuman-x31-x34-analysis-bundle.json",
+    "docs/agent-workspace/text-analysis/analyses/PROTOHUMAN_CHAIN_DENSITY_MAP_v0.1.md"
+  ],
+  "safety": {
+    "production_execution": "NOT_AUTHORIZED",
+    "theory_verdict": "UNCHANGED",
+    "main_modified": false
+  }
+}
