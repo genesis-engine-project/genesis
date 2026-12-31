@@ -89,7 +89,7 @@ The Semantic Core preserves a trace from the exact canonical Intent through inte
 
 A semantic PASS requires an independent reviewer, evidence bound to the exact artifact digest, every required output reviewed, an Intent-rooted claim path, all mandatory constraints represented, and no unresolved contradictions or ambiguities. Changed artifact bytes invalidate the review. Missing assessment returns BLOCKED. The module checks the evidence and trace contract; it does not claim that meaning or truth can be certified by the producer or by this validator alone.
 
-Core v0.9 release-gate integration is a separate step; until then the module is an independently tested capability, not a universal release gate.
+Core v0.9 integration exists as a conditional-mandatory gate (fact-sync 2027-01-01, matrix §8): when the canonical Intent declares `acceptance_criteria.semantic_review_required`, `genesis_core_v09.py` requires an independent semantic assessor and returns BLOCKED when it is unavailable (genesis_core_v09.py:578-580, :641-642; journal event `SEMANTIC_ASSESSMENT_REGISTERED`; tests test_genesis_core_v09.py:238, :249, :308). The module remains not a universal release gate: Intents without the semantic flag release without semantic review, and the validator still does not certify meaning or truth.
 
 ## Binary media identity versus registry-record identity
 
