@@ -2549,3 +2549,50 @@ GENESIS = система с четырьмя взаимосвязанными с
 - Эмпирическая проверка, независимая научная рецензия и пользовательская валидация X.3.2–X.3.4 не выполнены. Статусы не повышаются до PASS по факту наличия аналитических документов.
 - X.3.2 остаётся binding checkpoint; первичная лакуна X.3.3 и непрерывная первичная генеалогия X.3.1–X.3.7 остаются OPEN/NOT ESTABLISHED.
 - Ни один первичный корпусный файл, теоретическая реконструкция или production code не изменён этим аналитическим набором.
+
+
+---
+
+## 31. LIVE REFRESH 2026-12-31 — mainline, issue #250, stale sandbox PR
+
+**Проверенный срез:** `main` @ `a655ddb5cf66d357db6cee8ea2e1b2a8a2f85d3de1b56a67a1302a4e2339cd9a` (merge PR #249, 2026-12-31 10:44:53 UTC). GitHub API read-only snapshot, 2026-12-31; все выводы ниже относятся только к этому SHA и указанным API-ответам.
+
+### 31.1 Текущий дефект Core → Planner → Runtime
+
+- **VERIFIED / OPEN / P1:** Issue [#250](https://github.com/genesis-engine-project/genesis/issues/250) — `execute_genesis()` не передаёт имена фактически seeded `initial_artifacts` в `IntentSpec.constraints.initial_artifacts`.
+- Подтверждение на текущем main: `genesis_core_v09.py`, строки 480–481: `spec = IntentSpec.from_mapping(_planner_intent(canonical_intent))`; отдельный параметр `initial_artifacts` присутствует в сигнатуре функции, но его ключи не включены в planner intent.
+- Последствие: планировщик может отклонить корректный процесс как неразрешимый, хотя требуемые входные артефакты передаются Runtime.
+- Issue #250 уже содержит точный план и критерии: объединить declared constraints и реально переданные seeded names; не допускать отсутствующие артефакты; проверить declared-only, seeded-only, combined и negative cases; сохранить sandbox-only границу.
+- Полный тестовый workflow на том же main SHA: run [52950407712](https://github.com/genesis-engine-project/genesis/actions/runs/52950407712) — success. Этот прогон не обнаруживает дефект: regression coverage отсутствует на main. Это **не** доказательство отсутствия дефекта.
+
+### 31.2 Существующий кандидат исправления — PR #228
+
+- [PR #228](https://github.com/genesis-engine-project/genesis/pull/228) содержит соответствующий кодовый патч, sandbox integration test и accountability records; повторно использовать его, а не создавать параллельный фикс.
+- Состояние при проверке: OPEN, DRAFT, `mergeable=false`, `mergeable_state=dirty`; ветка `audit/ge002-real-video-core-sandbox-2026-12-28` — 12 commits ahead и 24 commits behind main.
+- Последний head: `08d2ac82bc9724ce701e45865751e95546daf2585b839627182854cb19f77c90`; base SHA PR: `35042ef25e0cc52621b8a1c23837292d7f7ffe921274b4037cfe06aa43cfc5b8`.
+- Состав diff: `genesis_core_v09.py` (+7/−1), `test_genesis_core_real_video_v01.py` (+227), три accountability records и обновление `docs/assurance/REVIEW_PACKAGE.json`.
+- PR head CI run [52290006452](https://github.com/genesis-engine-project/genesis/actions/runs/52290006452) — success на 2026-12-28. Он относится к старому head и не является проверкой актуального main.
+- **Вердикт:** кандидат содержит ожидаемую реализацию, но PR не готов к слиянию; его результат не засчитывается как исправление main. Требуется синхронизировать изменения с актуальным main, повторно проверить конфликтующие изменения и запустить целевые + полные тесты на одном exact HEAD SHA.
+
+### 31.3 Платформенный снимок
+
+| Контроль | Фактическое состояние на 2026-12-31 |
+|---|---|
+| main | `a655ddb5cf66d357db6cee8ea2e1b2a8a2f85d3de1b56a67a1302a4e2339cd9a` |
+| Open issues (без PR) | 2: #250 (P1 defect), #77 (single canonical AUDIT governance) |
+| Open PR | 7: #228, #208, #207, #206, #195, #182, #181 |
+| Workflows | 21 workflow files |
+| Actions run inventory | API сообщает 8,254 run; последний main full-test run success; последний push на main связан с PR #249 |
+| Latest main PR | #249, merged 2026-12-31; clock-skew tolerance for leases (CD-14) |
+| PR #181 | свежие проверки на ветке `pentad/journal` вернули `action_required`; это не PASS и не обычный code failure — требуется установить точную причину/approval gate |
+| Audit governance | Issue #77 всё ещё OPEN; единственный канонический файл остаётся `AUDIT.md` |
+
+### 31.4 Следующие действия, без дублирования работ
+
+1. Синхронизировать PR #228 с актуальным main либо перенести его минимальный доказанный diff в один чистый PR; не создавать второй issue для того же дефекта.
+2. Запустить regression matrix для declared / seeded / combined / missing artifacts и полный test suite на одном exact HEAD SHA.
+3. Проверить причины `action_required` на PR #181; не трактовать это состояние как успешную проверку.
+4. После подтверждения слияния повторно проверить main и закрыть Issue #250 только при выполнении всех критериев приёмки.
+5. Сохранить этот файл единственным каноническим аудитом; дальнейшие обновления — append-only, с SHA и прямыми evidence links.
+
+**Граница:** production execution и release не запускались; sandbox characterization не является доказательством production readiness. Никакой процент готовности не повышается на основании наличия открытого PR.
