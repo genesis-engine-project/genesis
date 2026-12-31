@@ -36,7 +36,9 @@ def audit(manifest_path: Path, repository_root: Path) -> dict[str, Any]:
                 raise ValueError(f"{product_id}/{gate_id}: gate must be an object")
             refs = gate.get("evidence", [])
             if not isinstance(refs, list) or not all(isinstance(x, str) and x.strip() for x in refs):
-                raise ValueError(f"{product_id}/{gate_id}: evidence must be non-empty path strings")
+                raise ValueError(f"{product_id}/{gate_id}: evidence must be a list of non-empty path strings")
+            if gate.get("status") == "PASS" and not refs:
+                raise ValueError(f"{product_id}/{gate_id}: PASS gate requires at least one evidence reference")
             for ref in refs:
                 target = (manifest_path.parent / ref).resolve()
                 if not target.is_relative_to(root):
