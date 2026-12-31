@@ -1,0 +1,45 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM (Z CLI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM (Z CLI)"
+  ],
+  "mandate": {
+    "id": "2027-01-01-trusted-keys-v01",
+    "granted_by": "rtynbirf",
+    "scope": "Execute priority 1 of the evidence matrix on main e77f34a9: trusted key registry v0.1 — append-only hash-chained key lifecycle (admission, expiry, revocation) with real Ed25519 signature verification via the openssl external tool contract, exposed as a drop-in signature_verifier for the existing Decree path, with regression tests; fact-sync CAP-AUTH-001 registry target/tests/limitations and CONTRACTS.md; append-only AUDIT.md session entry. Direct human instruction of 2027-01-01: criteria and evidence decide. No capability status promotion, no Core code changes, no production authorization, no key ceremony (a key ceremony is a separate human act).",
+    "paths": [
+      "trusted_keys_v01.py",
+      "test_trusted_keys_v01.py",
+      "docs/architecture/CONTRACTS.md",
+      "docs/architecture/CAPABILITY_REGISTRY.json",
+      "AUDIT.md",
+      "accountability/records/2027-01-01-trusted-keys-v01.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "registry journal is append-only and hash-chained; a tampered registry file fails closed on load (regression test)",
+    "real Ed25519 signature verification works end-to-end through openssl with a generated keypair; wrong key, tampered decree, revoked key, expired key, unknown key, non-Ed25519 key and missing openssl never produce PASS (regression test for each)",
+    "the full existing Decree path reaches PASS with a real signature via decree_signature_verifier and FAIL/BLOCKED without it (integration test with decree_verification_v01.verify_decree)",
+    "Python stays stdlib-only; openssl is an external tool contract (the same dependency class as ffprobe for the witness)",
+    "no existing .py file is modified; CAPABILITY_REGISTRY statuses and dimensions are unchanged, only target/tests/limitations/blocker/next_step fact-synced",
+    "full test suite passes on the PR head commit"
+  ],
+  "evidence": [
+    "trusted_keys_v01.py, test_trusted_keys_v01.py (17 tests, 4 subtests, real Ed25519 end-to-end)",
+    "full pytest on the PR head tree: 2318 passed, 2 skipped, 572 subtests, 0 failed",
+    "GitHub Actions check-runs observed on the PR head SHA"
+  ],
+  "safety": {
+    "production_execution": "NOT_AUTHORIZED",
+    "capability_promotion": "NOT_AUTHORIZED",
+    "main_modified": false,
+    "key_ceremony_performed": false
+  }
+}
