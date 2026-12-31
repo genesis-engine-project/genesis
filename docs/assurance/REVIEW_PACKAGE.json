@@ -62,7 +62,7 @@
     {
       "id": "CAPABILITY_REGISTRY.json",
       "uri": "repo-file:docs/architecture/CAPABILITY_REGISTRY.json@0b62e66be1a50d6ae3e1c51d33f6b8363f6de3c477a04b75eeaa016cddd8cd35",
-      "sha256": "0b62e66be1a50d6ae3e1c51d33f6b8363f6de3c477a04b75eeaa016cddd8cd35"
+      "sha256": "4f3293641caea10b4663847624c7b6505c6703018d9b41a4f715783ae2435008"
     },
     {
       "id": "REQUIREMENT_TRACEABILITY.md",

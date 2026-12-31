@@ -12,14 +12,15 @@
   "mandate": {
     "id": "2027-01-01-trusted-keys-v01",
     "granted_by": "rtynbirf",
-    "scope": "Execute priority 1 of the evidence matrix on main e77f34a9: trusted key registry v0.1 — append-only hash-chained key lifecycle (admission, expiry, revocation) with real Ed25519 signature verification via the openssl external tool contract, exposed as a drop-in signature_verifier for the existing Decree path, with regression tests; fact-sync CAP-AUTH-001 registry target/tests/limitations and CONTRACTS.md; append-only AUDIT.md session entry. Direct human instruction of 2027-01-01: criteria and evidence decide. No capability status promotion, no Core code changes, no production authorization, no key ceremony (a key ceremony is a separate human act).",
+    "scope": "Execute priority 1 of the evidence matrix on main e77f34a9: trusted key registry v0.1 — append-only hash-chained key lifecycle (admission, expiry, revocation) with real Ed25519 signature verification via the openssl external tool contract, exposed as a drop-in signature_verifier for the existing Decree path, with regression tests; fact-sync CAP-AUTH-001 registry target/tests/limitations and CONTRACTS.md; append-only AUDIT.md session entry. Direct human instruction of 2027-01-01: criteria and evidence decide. No capability status promotion, no Core code changes, no production authorization, no key ceremony (a key ceremony is a separate human act). Review-package digest refreshed with the official tools/refresh_review_package_digests.py after the registry fact-sync (guard test_review_package_manifest).",
     "paths": [
       "trusted_keys_v01.py",
       "test_trusted_keys_v01.py",
       "docs/architecture/CONTRACTS.md",
       "docs/architecture/CAPABILITY_REGISTRY.json",
       "AUDIT.md",
-      "accountability/records/2027-01-01-trusted-keys-v01.json"
+      "accountability/records/2027-01-01-trusted-keys-v01.json",
+      "docs/assurance/REVIEW_PACKAGE.json"
     ],
     "expires": "2027-01-09"
   },
