@@ -1,0 +1,42 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Z.ai GLM (Z CLI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Z.ai GLM (Z CLI)"
+  ],
+  "mandate": {
+    "id": "2027-01-01-evidence-matrix",
+    "granted_by": "rtynbirf",
+    "scope": "Build the capability evidence matrix on main d99910d3 from fresh test runs and code inspection; sync the CONTRACTS.md Semantic Core integration sentence with the implemented conditional gate; append-only AUDIT.md session entry. Direct human instruction of 2027-01-01: work autonomously per the verified plan, criteria decide. No capability status promotion, no code changes, no production authorization.",
+    "paths": [
+      "docs/architecture/EVIDENCE_MATRIX_v0.1.md",
+      "docs/architecture/CONTRACTS.md",
+      "AUDIT.md",
+      "accountability/records/2027-01-01-evidence-matrix.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "every test result cited in the matrix comes from a fresh run on the exact HEAD d99910d3, not from older audit snapshots",
+    "the matrix covers all 11 registry capabilities without changing any registry status",
+    "CONTRACTS.md edit states code facts with exact anchors and adds no new claims beyond the code",
+    "AUDIT.md change is append-only: one new §10 register row and one new session section §31",
+    "full test suite passes on the PR head commit",
+    "no production content and no executable code is modified"
+  ],
+  "evidence": [
+    "docs/architecture/EVIDENCE_MATRIX_v0.1.md (per-capability fresh pytest runs, wiring map, e2e inventory, blob SHAs)",
+    "full pytest on the exact HEAD tree: 2301 passed, 2 skipped, 568 subtests, 0 failed, two independent runs (102.53s, 103.61s), exit 0",
+    "GitHub Actions check-runs observed on the PR head SHA"
+  ],
+  "safety": {
+    "production_execution": "NOT_AUTHORIZED",
+    "capability_promotion": "NOT_AUTHORIZED",
+    "main_modified": false
+  }
+}
