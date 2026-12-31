@@ -1,0 +1,31 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-31-cd14-skew",
+    "granted_by": "rtynbirf",
+    "scope": "Issue #65 CD-14: declared clock skew tolerance for leases",
+    "paths": [
+      "distributed_v09.py",
+      "test_issue65_cd14_skew.py",
+      "docs/assurance/REVIEW_PACKAGE.json",
+      "accountability/criteria/cd14-lease-clock.json"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "CD14-LEASE-CLOCK 1.0.0, conditions C1-C5"
+  ],
+  "evidence": [
+    "test_issue65_cd14_skew.py",
+    "check-runs on the PR head"
+  ]
+}
