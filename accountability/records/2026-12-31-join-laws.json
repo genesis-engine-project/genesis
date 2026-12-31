@@ -1,0 +1,29 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-31-join-laws",
+    "granted_by": "rtynbirf",
+    "scope": "Property test for lattice.join merge laws",
+    "paths": [
+      "test_lattice_join_laws.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "join is idempotent, commutative, associative on canonical states",
+    "full suite green"
+  ],
+  "evidence": [
+    "test_lattice_join_laws.py",
+    "check-runs on the PR head"
+  ]
+}
