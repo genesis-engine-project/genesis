@@ -134,7 +134,14 @@ def _connect(db_path: Path) -> sqlite3.Connection:
 class DistributedStore:
     """Durable shared queue, artifact registry and journal on one filesystem."""
 
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, *, clock_skew_tolerance: float = 0.0):
+        # CD-14: leases use wall clocks of several hosts. A lease is treated as
+        # live until expires + tolerance; 0 keeps the strict behaviour.
+        if (isinstance(clock_skew_tolerance, bool)
+                or not isinstance(clock_skew_tolerance, (int, float))
+                or not math.isfinite(clock_skew_tolerance) or clock_skew_tolerance < 0):
+            raise ValueError("clock_skew_tolerance must be finite and non-negative")
+        self.clock_skew_tolerance = float(clock_skew_tolerance)
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self.db_path = self.root / "state.db"
@@ -460,7 +467,7 @@ class DistributedStore:
             "worker_id": previous_worker,
             "attempt": attempt,
             "lease_expires_at": datetime.fromtimestamp(
-                float(lease_expires), timezone.utc
+                float(lease_expires) + self.clock_skew_tolerance, timezone.utc
             ).isoformat().replace("+00:00", "Z"),
         }
         effective_policy = dict(policy) if isinstance(policy, dict) else policy
@@ -536,7 +543,8 @@ class DistributedStore:
                     "UPDATE tasks SET claim_expires=?, updated_at=?"
                     " WHERE process_id=? AND claim_owner=? AND claim_token=? AND status='RUNNING'"
                     " AND claim_expires IS NOT NULL AND claim_expires >= ?",
-                    (now + ttl_seconds, now, task_id, owner, claim_token, now),
+                    (now + ttl_seconds, now, task_id, owner, claim_token,
+                     now - self.clock_skew_tolerance),
                 ).rowcount
                 conn.commit()
             except Exception:
@@ -563,7 +571,8 @@ class DistributedStore:
                 status, lease_owner, claim_expires = row[0], row[1], row[2]
                 if (status != "RUNNING" or lease_owner != owner
                         or row[6] != claim_token
-                        or claim_expires is None or float(claim_expires) < now):
+                        or claim_expires is None
+                        or float(claim_expires) + self.clock_skew_tolerance < now):
                     self._event(conn, "TASK_COMPLETION_REJECTED", task_id=task_id,
                                 owner=owner, reason="stale_or_foreign_lease")
                     conn.commit()
@@ -669,7 +678,7 @@ class DistributedStore:
                     status == "RUNNING" and lease_owner == owner
                     and current_token == claim_token
                     and claim_expires is not None
-                    and float(claim_expires) >= now
+                    and float(claim_expires) + self.clock_skew_tolerance >= now
                 )
                 if not live_lease:
                     conn.commit()
@@ -697,7 +706,8 @@ class DistributedStore:
                         " WHERE process_id=? AND claim_owner=? AND claim_token=?"
                         " AND status='RUNNING'"
                         " AND claim_expires IS NOT NULL AND claim_expires >= ?",
-                        (now, task_id, owner, claim_token, now),
+                        (now, task_id, owner, claim_token,
+                         now - self.clock_skew_tolerance),
                     ).rowcount
                     if updated:
                         self._event(conn, "TASK_ABANDONED", task_id=task_id,
@@ -724,7 +734,8 @@ class DistributedStore:
             if last_error:
                 errors[pid] = last_error
             if status == "RUNNING" and (
-                    claim_expires is None or float(claim_expires) < now):
+                    claim_expires is None
+                    or float(claim_expires) + self.clock_skew_tolerance < now):
                 stale_running.append(pid)
             if status == "QUEUED":
                 requires = json.loads(req_json)
