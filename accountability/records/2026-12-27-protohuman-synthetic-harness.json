@@ -1,0 +1,40 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-synthetic-harness",
+    "granted_by": "rtynbirf",
+    "scope": "Implement and test a minimal isolated synthetic-only reference harness for the Protohuman × GENESIS Reality Check 001 three-attempt cycle, limited to pure deterministic checks over synthetic inputs. No real candidate search, participant data, network access, identity verification, observer-independence claims, live protocol execution, canonical protocol mutation, production/runtime code, CI configuration, or production writes. Source-owned GENESIS/AAPS contracts remain authoritative.",
+    "paths": [
+      "AAPS/research/PROTOHUMAN_REALITY_CHECK_001/rc001_synthetic.py",
+      "AAPS/research/PROTOHUMAN_REALITY_CHECK_001/test_rc001_synthetic.py",
+      "accountability/records/2026-12-27-protohuman-synthetic-harness.json"
+    ],
+    "expires": "2027-01-10"
+  },
+  "criteria": [
+    "The harness is deterministic, pure and uses only caller-supplied synthetic data.",
+    "The harness preserves exactly three attempt slots and the frozen source-native outcome labels.",
+    "The K2+ evaluator preserves all four limbs and does not broaden the A/B divergence condition.",
+    "Incomplete archive coverage and missing authority evidence produce INCONCLUSIVE rather than a positive finding.",
+    "Observer B prior exposure and pre-A restrictions are represented without claiming independence.",
+    "Mixed attempt outcomes remain unresolved and do not initiate review.",
+    "Tests use synthetic fixtures only and do not search, contact, or ingest real participants or cases.",
+    "No canonical source, runtime, production configuration or CI file is modified."
+  ],
+  "evidence": [
+    "User instruction in this conversation requested a prototype and its specification/roadmap for the Protohuman × GENESIS work.",
+    "REUSE_AUDIT_001.md identifies existing read-only GENESIS/AAPS observation and evidence mechanisms and recommends only a small isolated synthetic harness for the research-specific lifecycle.",
+    "rc001_synthetic.py contains pure deterministic functions and explicitly disclaims live search, participant data, identity/independence verification and production authority.",
+    "test_rc001_synthetic.py contains deterministic synthetic unit tests for the adversarial cases and cycle invariants.",
+    "The frozen source corpus remains unchanged; this harness is non-canonical and does not authorize a live pilot."
+  ]
+}

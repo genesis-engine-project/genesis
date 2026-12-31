@@ -1,0 +1,39 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "OpenAI GPT-6"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "OpenAI GPT-6"
+  ],
+  "mandate": {
+    "id": "2026-12-27-protohuman-reality-check-001",
+    "granted_by": "rtynbirf",
+    "scope": "Prepare and maintain a documentation-only research, methodology, prototype requirements, roadmap and synthetic test-planning package for Protohuman × GENESIS Reality Check 001; inspect repository sources; perform document-level adversarial review; correct inconsistencies against the frozen corpus; add traceability and remediation records; update PR #206. No changes to canonical corpus, theory, production code, runtime configuration, CI, participant data, live screening, or production authority. No live pilot authorization.",
+    "paths": [
+      "AAPS/research/PROTOHUMAN_REALITY_CHECK_001/**",
+      "accountability/records/2026-12-27-protohuman-reality-check-001.json"
+    ],
+    "expires": "2027-01-10"
+  },
+  "criteria": [
+    "All protocol claims are bounded by the frozen Protohuman v1.2 corpus; the research package never overrides the source.",
+    "The three-attempt cycle, discovery-condition distinctions, no-replacement rule and joint aggregation are represented without collapsing outcomes.",
+    "The K2+ predicate preserves the A/B divergence limb and requires pre-discussion evidence for C′ authority.",
+    "Known Observer B exposure and corpus §8.2 restrictions remain visible; no unsupported independence claim is made.",
+    "Synthetic fixtures are labelled NOT_RUN until deterministic execution evidence exists.",
+    "All changes remain documentation-only; canonical corpus, theory, runtime, production configuration, CI and participant records are untouched.",
+    "PR #206 remains open and unmerged pending human review and successful required checks."
+  ],
+  "evidence": [
+    "User instruction in this conversation explicitly requested the prototype plan, specification and roadmap to be placed on the account and pushed; subsequent instructions requested the full methodology and a methodological contradiction attempting to break it.",
+    "PR #206 contains the research package under AAPS/research/PROTOHUMAN_REALITY_CHECK_001/.",
+    "METHODOLOGY.md v0.2.0 was reconciled against corpus/Проточеловек/Пакет документов испытательного цикла.md §§2.2, 2.5, 5.2, 7–8 and 10–11.",
+    "SYNTHETIC_TEST_MATRIX_001.md defines twelve adversarial fixtures; TEST_TRACEABILITY_MATRIX_001.md maps them to prototype acceptance requirements. Neither document claims the tests have been executed.",
+    "PROTOTYPE_SPEC.md models three pre-registered attempts A1–A3 and a separate cycle disposition; README.md and ROADMAP.md describe a three-attempt cycle.",
+    "PR #206 is documentation-only; no canonical corpus or production/runtime files are in the changed-file set."
+  ]
+}
