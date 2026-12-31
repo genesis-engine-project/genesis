@@ -1,0 +1,30 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "Claude (Anthropic)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "Claude (Anthropic)"
+  ],
+  "mandate": {
+    "id": "2026-12-31-cd18-latest",
+    "granted_by": "rtynbirf",
+    "scope": "Issue #65 CD-18: final gate reads the latest pointer",
+    "paths": [
+      "genesis_pipeline_v07.py",
+      "test_issue65_cd18_latest.py"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "gate uses the runtime latest pointer",
+    "full suite green"
+  ],
+  "evidence": [
+    "test_issue65_cd18_latest.py",
+    "check-runs on the PR head"
+  ]
+}

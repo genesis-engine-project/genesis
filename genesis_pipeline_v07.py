@@ -185,6 +185,16 @@ def _deterministic_core(config: dict, intent, plan: dict, workers,
     }
 
 
+def current_records(snapshot: dict) -> dict:
+    """Artifact records the runtime ``latest`` pointer names, keyed by name.
+
+    Insertion order is not currency: republishing earlier content moves the
+    pointer back to an older record.
+    """
+    by_id = {record["artifact_id"]: record for record in snapshot["artifacts"]}
+    return {name: by_id[artifact_id] for name, artifact_id in snapshot["latest"].items()}
+
+
 def _assemble_manifest(deterministic: dict, *, verdict: str, stage: str,
                        reason: str, run: dict | None = None,
                        journal_path=None, release=None) -> dict:
@@ -302,7 +312,7 @@ def run_pipeline(manifest, *, worker_overrides=None) -> dict:
                 "plan": plan, "run": run, "run_manifest_path": str(manifest_path)}
 
     snapshot = run["artifacts"]
-    records = {record["name"]: record for record in snapshot["artifacts"]}
+    records = current_records(snapshot)
     qa_name = config.get("qa_output", "media_qa")
     video_name = config.get("video_output", "video")
     if qa_name not in records or video_name not in records:
