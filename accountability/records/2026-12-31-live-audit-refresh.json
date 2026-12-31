@@ -1,0 +1,41 @@
+{
+  "schema": "genesis.accountability.v1",
+  "actor": {
+    "kind": "agent",
+    "id": "ChatGPT (OpenAI)"
+  },
+  "accountable_human": "rtynbirf",
+  "delegation_chain": [
+    "rtynbirf",
+    "ChatGPT (OpenAI)"
+  ],
+  "mandate": {
+    "id": "2026-12-31-live-audit-refresh",
+    "granted_by": "rtynbirf",
+    "scope": "Append a source-grounded live refresh to the single canonical AUDIT.md in genesis-engine-project/genesis, recording the exact main SHA, verified Issue #250 defect, existing PR #228 state, and current GitHub platform snapshot. Documentation and audit only; no production code, production workers, releases, workflows, branch rules, or settings.",
+    "paths": [
+      "AUDIT.md"
+    ],
+    "expires": "2027-01-09"
+  },
+  "criteria": [
+    "AUDIT.md remains the sole canonical consolidated audit; no competing audit document is created",
+    "all new claims are tied to the exact main SHA or exact GitHub API evidence and are labeled by verification state",
+    "Issue #250 and PR #228 are referenced without creating duplicate defect records",
+    "no readiness percentage is increased based on an open or stale PR",
+    "no production execution, release, workflow, branch rule, or repository setting is changed",
+    "the PR accountability gate and all required checks pass on the exact final HEAD SHA"
+  ],
+  "evidence": [
+    "main commit a655ddb5cf66d357db6cee8ea2e1b2a8a2f85d3de1b56a67a1302a4e2339cd9a",
+    "Issue https://github.com/genesis-engine-project/genesis/issues/250",
+    "PR https://github.com/genesis-engine-project/genesis/pull/228 and compare evidence (12 ahead, 24 behind, dirty)",
+    "full test run https://github.com/genesis-engine-project/genesis/actions/runs/52950407712",
+    "PR #251 audit diff and GitHub API snapshot captured 2026-12-31"
+  ],
+  "safety": {
+    "production_workers": "NOT_RUN",
+    "production_release": "NOT_RUN",
+    "main_modified": false
+  }
+}
