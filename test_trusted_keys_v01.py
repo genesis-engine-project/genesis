@@ -185,6 +185,13 @@ class TrustedKeysTests(unittest.TestCase):
             TrustedKeyRegistry(path)
         self.assertIn("chain verification failed", str(caught.exception))
 
+    def test_each_event_is_terminated_by_one_real_newline_byte(self):
+        path = self.fixture.registry.path
+        raw = path.read_bytes()
+        self.assertTrue(raw.endswith(b"\\n"))
+        self.assertNotIn(b"\\\\n", raw)
+        self.assertEqual(raw.count(b"\\n"), len(self.fixture.registry.events))
+
     def test_registry_events_are_append_only_jsonl(self):
         path = self.fixture.registry.path
         before = path.read_text(encoding="utf-8")
