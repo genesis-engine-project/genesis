@@ -28,6 +28,8 @@ import base64
 import hashlib
 import json
 import os
+import time
+from contextlib import contextmanager
 import shutil
 import subprocess
 import tempfile
@@ -98,6 +100,52 @@ def verify_registry_chain(events: list[dict]) -> dict:
 def signed_decree_bytes(record: Mapping[str, Any]) -> bytes:
     """Exact bytes a decree signature covers: the record without signature."""
     return canonical_json({k: v for k, v in record.items() if k != "signature"})
+
+
+@contextmanager
+def _journal_lock(path: Path, *, timeout: float = 10.0):
+    """Cross-process advisory lock; the OS releases it when a process exits."""
+    lock_path = path.with_name(path.name + ".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    stream = lock_path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            if lock_path.stat().st_size == 0:
+                stream.write(b"\\0")
+                stream.flush()
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TrustedKeyRegistryError("registry lock timeout")
+                    time.sleep(0.01)
+            try:
+                yield
+            finally:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise TrustedKeyRegistryError("registry lock timeout")
+                    time.sleep(0.01)
+            try:
+                yield
+            finally:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+    finally:
+        stream.close()
 
 
 def _write_exclusive(path: Path, text: str) -> None:
@@ -171,6 +219,9 @@ class TrustedKeyRegistry:
             self._load()
 
     def _load(self) -> None:
+        self.events = []
+        if not self.path.exists():
+            return
         with self.path.open(encoding="utf-8") as stream:
             for number, line in enumerate(stream, 1):
                 if not line.strip():
@@ -186,21 +237,41 @@ class TrustedKeyRegistry:
             raise TrustedKeyRegistryError(f"registry chain verification failed: {result['reason']}")
 
     def _append(self, kind: str, payload: Mapping[str, Any], actor: str) -> dict:
-        event = _build_event(
-            sequence=len(self.events),
-            kind=kind,
-            actor=actor,
-            occurred_at=_utc_now().isoformat(),
-            payload=payload,
-            previous_event_hash=self.head_sha256 or None,
-        )
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        self.events.append(event)
-        return event
+        try:
+            with _journal_lock(self.path):
+                # Reload and verify under the process lock; the instance snapshot
+                # may have become stale since construction.
+                self._load()
+                key_id = payload.get("key_id")
+                admitted = self._admitted_records()
+                revoked = self._revoked_keys()
+                if kind == KEY_ADMITTED and key_id in admitted:
+                    raise TrustedKeyRegistryError(f"key_id already admitted: {key_id}")
+                if kind == KEY_REVOKED:
+                    if key_id not in admitted:
+                        raise TrustedKeyRegistryError(f"cannot revoke unknown key_id: {key_id}")
+                    if key_id in revoked:
+                        raise TrustedKeyRegistryError(f"key_id already revoked: {key_id}")
+                event = _build_event(
+                    sequence=len(self.events),
+                    kind=kind,
+                    actor=actor,
+                    occurred_at=_utc_now().isoformat(),
+                    payload=payload,
+                    previous_event_hash=self.head_sha256 or None,
+                )
+                encoded = json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n"
+                with self.path.open("a", encoding="utf-8") as stream:
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                self.events.append(event)
+                return event
+        except TrustedKeyRegistryError:
+            raise
+        except OSError as exc:
+            raise TrustedKeyRegistryError(f"registry persistence failed: {exc}") from exc
 
     @property
     def head_sha256(self) -> str:

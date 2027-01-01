@@ -9,6 +9,7 @@ behaviour (missing tool) is covered by a mocked test that always runs.
 from __future__ import annotations
 
 import json
+import multiprocessing
 import shutil
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ from decree_verification_v01 import verify_decree
 from trusted_keys_v01 import (
     KEY_ADMITTED,
     KEY_REVOKED,
+    _journal_lock,
     TrustedKeyRegistry,
     TrustedKeyRegistryError,
     decree_signature_verifier,
@@ -40,6 +42,23 @@ MUCH_LATER = NOW + timedelta(days=400)
 
 def _iso(moment: datetime) -> str:
     return moment.isoformat()
+
+
+def _crash_while_holding_lock(path: str) -> None:
+    with _journal_lock(Path(path)):
+        import os
+        os._exit(0)
+
+
+def _concurrent_revoke_worker(path: str, barrier, results) -> None:
+    registry = TrustedKeyRegistry(path)
+    barrier.wait(timeout=10)
+    try:
+        registry.revoke_key("owner-signing-2027-01", reason="concurrent test",
+                            actor="multiprocess-test")
+        results.put("PASS")
+    except TrustedKeyRegistryError:
+        results.put("REJECTED")
 
 
 class TrustedKeysFixture:
@@ -121,6 +140,40 @@ class TrustedKeysTests(unittest.TestCase):
         self.assertEqual(reloaded.key_state("other-signing-2027-01"), "REVOKED")
         self.assertEqual(verify_registry_chain(reloaded.events)["status"], "PASS")
 
+    def test_multiprocess_duplicate_revoke_is_serialized(self):
+        path = self.fixture.registry.path
+        context = multiprocessing.get_context("spawn")
+        barrier = context.Barrier(2)
+        results = context.Queue()
+        workers = [
+            context.Process(target=_concurrent_revoke_worker,
+                            args=(str(path), barrier, results))
+            for _ in range(2)
+        ]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(20)
+            self.assertFalse(worker.is_alive(), "writer did not terminate")
+            self.assertEqual(worker.exitcode, 0)
+        outcomes = sorted(results.get(timeout=2) for _ in workers)
+        self.assertEqual(outcomes, ["PASS", "REJECTED"])
+        reopened = TrustedKeyRegistry(path)
+        self.assertEqual(reopened.key_state("owner-signing-2027-01"), "REVOKED")
+        self.assertEqual(verify_registry_chain(reopened.events)["status"], "PASS")
+        self.assertEqual(sum(e["kind"] == KEY_REVOKED for e in reopened.events), 1)
+
+    def test_process_crash_releases_registry_lock(self):
+        path = self.fixture.registry.path
+        context = multiprocessing.get_context("spawn")
+        worker = context.Process(target=_crash_while_holding_lock, args=(str(path),))
+        worker.start()
+        worker.join(10)
+        self.assertEqual(worker.exitcode, 0)
+        # OS-managed locks must be released even though the holder skipped cleanup.
+        with _journal_lock(path, timeout=1.0):
+            self.assertTrue(True)
+
     def test_tampered_registry_fails_closed(self):
         path = self.fixture.registry.path
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -131,6 +184,13 @@ class TrustedKeysTests(unittest.TestCase):
         with self.assertRaises(TrustedKeyRegistryError) as caught:
             TrustedKeyRegistry(path)
         self.assertIn("chain verification failed", str(caught.exception))
+
+    def test_each_event_is_terminated_by_one_real_newline_byte(self):
+        path = self.fixture.registry.path
+        raw = path.read_bytes()
+        self.assertTrue(raw.endswith(b"\n"))
+        self.assertNotIn(b"\\n", raw)
+        self.assertEqual(raw.count(b"\n"), len(self.fixture.registry.events))
 
     def test_registry_events_are_append_only_jsonl(self):
         path = self.fixture.registry.path
