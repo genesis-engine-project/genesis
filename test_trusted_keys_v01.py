@@ -22,6 +22,7 @@ from decree_verification_v01 import verify_decree
 from trusted_keys_v01 import (
     KEY_ADMITTED,
     KEY_REVOKED,
+    _journal_lock,
     TrustedKeyRegistry,
     TrustedKeyRegistryError,
     decree_signature_verifier,
@@ -41,6 +42,12 @@ MUCH_LATER = NOW + timedelta(days=400)
 
 def _iso(moment: datetime) -> str:
     return moment.isoformat()
+
+
+def _crash_while_holding_lock(path: str) -> None:
+    with _journal_lock(Path(path)):
+        import os
+        os._exit(0)
 
 
 def _concurrent_revoke_worker(path: str, barrier, results) -> None:
@@ -155,6 +162,17 @@ class TrustedKeysTests(unittest.TestCase):
         self.assertEqual(reopened.key_state("owner-signing-2027-01"), "REVOKED")
         self.assertEqual(verify_registry_chain(reopened.events)["status"], "PASS")
         self.assertEqual(sum(e["kind"] == KEY_REVOKED for e in reopened.events), 1)
+
+    def test_process_crash_releases_registry_lock(self):
+        path = self.fixture.registry.path
+        context = multiprocessing.get_context("spawn")
+        worker = context.Process(target=_crash_while_holding_lock, args=(str(path),))
+        worker.start()
+        worker.join(10)
+        self.assertEqual(worker.exitcode, 0)
+        # OS-managed locks must be released even though the holder skipped cleanup.
+        with _journal_lock(path, timeout=1.0):
+            self.assertTrue(True)
 
     def test_tampered_registry_fails_closed(self):
         path = self.fixture.registry.path
