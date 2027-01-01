@@ -261,7 +261,7 @@ class TrustedKeyRegistry:
                     payload=payload,
                     previous_event_hash=self.head_sha256 or None,
                 )
-                encoded = json.dumps(event, ensure_ascii=False, sort_keys=True) + "\\n"
+                encoded = json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n"
                 with self.path.open("a", encoding="utf-8") as stream:
                     stream.write(encoded)
                     stream.flush()
