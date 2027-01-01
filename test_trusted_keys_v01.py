@@ -9,6 +9,7 @@ behaviour (missing tool) is covered by a mocked test that always runs.
 from __future__ import annotations
 
 import json
+import multiprocessing
 import shutil
 import tempfile
 import unittest
@@ -40,6 +41,17 @@ MUCH_LATER = NOW + timedelta(days=400)
 
 def _iso(moment: datetime) -> str:
     return moment.isoformat()
+
+
+def _concurrent_revoke_worker(path: str, barrier, results) -> None:
+    registry = TrustedKeyRegistry(path)
+    barrier.wait(timeout=10)
+    try:
+        registry.revoke_key("owner-signing-2027-01", reason="concurrent test",
+                            actor="multiprocess-test")
+        results.put("PASS")
+    except TrustedKeyRegistryError:
+        results.put("REJECTED")
 
 
 class TrustedKeysFixture:
@@ -120,6 +132,29 @@ class TrustedKeysTests(unittest.TestCase):
         self.assertEqual(reloaded.key_state("owner-signing-2027-01"), "ADMITTED")
         self.assertEqual(reloaded.key_state("other-signing-2027-01"), "REVOKED")
         self.assertEqual(verify_registry_chain(reloaded.events)["status"], "PASS")
+
+    def test_multiprocess_duplicate_revoke_is_serialized(self):
+        path = self.fixture.registry.path
+        context = multiprocessing.get_context("spawn")
+        barrier = context.Barrier(2)
+        results = context.Queue()
+        workers = [
+            context.Process(target=_concurrent_revoke_worker,
+                            args=(str(path), barrier, results))
+            for _ in range(2)
+        ]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(20)
+            self.assertFalse(worker.is_alive(), "writer did not terminate")
+            self.assertEqual(worker.exitcode, 0)
+        outcomes = sorted(results.get(timeout=2) for _ in workers)
+        self.assertEqual(outcomes, ["PASS", "REJECTED"])
+        reopened = TrustedKeyRegistry(path)
+        self.assertEqual(reopened.key_state("owner-signing-2027-01"), "REVOKED")
+        self.assertEqual(verify_registry_chain(reopened.events)["status"], "PASS")
+        self.assertEqual(sum(e["kind"] == KEY_REVOKED for e in reopened.events), 1)
 
     def test_tampered_registry_fails_closed(self):
         path = self.fixture.registry.path
