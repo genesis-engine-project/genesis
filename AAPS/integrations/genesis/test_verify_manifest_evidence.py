@@ -54,6 +54,21 @@ class EvidenceAuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(self.manifest, self.root)
 
+    def test_rejects_pass_gate_without_evidence(self):
+        data = manifest([])
+        data["products"]["p1"]["gates"]["G0"]["status"] = "PASS"
+        self.write_manifest(data)
+        with self.assertRaisesRegex(ValueError, "PASS gate requires at least one evidence reference"):
+            audit(self.manifest, self.root)
+
+    def test_allows_not_started_gate_without_evidence(self):
+        data = manifest([])
+        data["products"]["p1"]["gates"]["G0"]["status"] = "NOT_STARTED"
+        self.write_manifest(data)
+        report = audit(self.manifest, self.root)
+        self.assertEqual(report["summary"]["references_checked"], 0)
+        self.assertEqual(report["summary"]["missing_or_empty"], 0)
+
     def test_rejects_missing_gate(self):
         data = manifest([])
         del data["products"]["p1"]["gates"]["G7"]
